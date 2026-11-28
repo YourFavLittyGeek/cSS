@@ -2101,7 +2101,33 @@ def outline_quality():
     n = sum(C.values())
     return dict(n=n, studies=len(studies), counts=dict(C), ok_pct=(round(100 * C["ok"] / n) if n else None), by_reviewer=dict(per),
                 with_leak_warning=dict(leak), basis="reviewers' outline ratings of the full extent (latest per reviewer and candidate)",
-                ready_for_stage2=bool(len(studies) >= 20), note="Stage 2 (NOX / LUMOS learning from the extent) needs about 20-30 rated studies")
+                ready_for_stage2=bool(len(studies) >= 20), note="Stage 2 (NOX / LUMOS learning from the extent) needs about 20-30 rated studies",
+                reference=reference_agreement())
+
+
+def reference_agreement():
+    """2026-11-28 Stage 1b: agreement of the full extent and of the ridge core with the reviewers' corrected outlines (reference masks,
+    review/ID_refmask_by_*.jsonl - the latest saved outline per reviewer and candidate; withdrawn ones left out). Medians + quartiles of
+    Dice and HD95; paired: extent better than the core on how many candidates. Outline quality only: never a label, never training data."""
+    import numpy as np
+    last = {}
+    for f in glob.glob(os.path.join(B(), "review", "*_refmask_by_*.jsonl")):
+        with open(f, encoding="utf-8") as fh:
+            for line in fh:
+                try: e = json.loads(line)
+                except ValueError: continue
+                last[(e.get("study"), e.get("reviewer"), int(e.get("cand_id", 0)))] = e
+    rows = [e for e in last.values() if not e.get("cleared")]
+    def summ(key, metric):
+        v = [float(e[key][metric]) for e in rows if isinstance(e.get(key), dict) and e[key].get(metric) is not None]
+        if not v: return None
+        q = np.percentile(v, [25, 50, 75]); return dict(n=len(v), median=round(float(q[1]), 3), q1=round(float(q[0]), 3), q3=round(float(q[2]), 3))
+    pair = [(e["vs_extent"]["dice"], e["vs_core"]["dice"]) for e in rows if isinstance(e.get("vs_extent"), dict) and isinstance(e.get("vs_core"), dict)
+            and e["vs_extent"].get("dice") is not None and e["vs_core"].get("dice") is not None]
+    return dict(n=len(rows), studies=len({e.get("study") for e in rows}), reviewers=len({e.get("reviewer") for e in rows}),
+                extent_dice=summ("vs_extent", "dice"), extent_hd95_mm=summ("vs_extent", "hd95_mm"), core_dice=summ("vs_core", "dice"), core_hd95_mm=summ("vs_core", "hd95_mm"),
+                extent_better=sum(1 for a, b in pair if a > b), core_better=sum(1 for a, b in pair if b > a), paired=len(pair),
+                basis="reviewers' corrected outlines (reference masks), latest per reviewer and candidate; outline quality only, never a label")
 
 
 _EXT_CACHE = {}

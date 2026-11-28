@@ -141,13 +141,14 @@ table.cmp tr.r{cursor:pointer}table.cmp tr.r:hover{background:var(--bg)}table.cm
     <div class="say" id="aisay" style="display:none"></div><div class="mut sm" id="aisrc"></div><div class="mut sm" id="aiconf" style="display:none"></div></div></div>
    <div class="card" id="s3card"><div class="h"><span>3-D shape of the dark structure</span><span class="mut sm"><a href="#" id="s3hide" style="color:inherit">hide <kbd>3</kbd></a></span></div>
     <div id="s3body"><button class="btn" id="bM3" style="width:100%;margin-bottom:6px" title="Isolated 3-D analysis of this candidate: surface, voxels, local tube / sheet / blob, thickness, cross-sections, Hessian, vessels, pial surface">Open 3-D analysis ▸</button><canvas id="s3cv" width="300" height="200" style="width:100%;border-radius:8px;background:#0e1116;cursor:grab;touch-action:none"></canvas>
-    <div class="mut sm">drag = rotate · wheel = zoom · double-click = reset · <span style="color:#e04b4b">red</span> structure, <span style="color:#ffd25a">yellow</span> detector object, <span style="color:#7d8590">grey</span> cortex</div>
+    <div class="mut sm">drag = rotate · wheel = zoom · double-click = reset · <span style="color:#50d7eb">cyan</span> full extent (the outline), <span style="color:#ffd25a">yellow</span> ridge core inside, <span style="color:#e04b4b">red</span> dark structure beyond, <span style="color:#7d8590">grey</span> cortex</div>
     <div class="say" id="s3say"></div><div class="mut sm" id="s3meas"></div></div></div>
    <!-- 2026-11-25: the experimental Unified-score card was removed (not part of ALBUS -> NOX + LUMOS -> PERCIVAL); its 3 useful measurements are NOX inputs -->
    <div class="card" id="deccard"><div class="h"><span title="Your call as the human reviewer. AI values are shown separately and never become your call.">Your call (human reviewer)</span><span class="mut sm" id="curcall"></span></div>
     <div class="dec" id="dec"></div>
     <div id="orate" class="mut sm" style="display:none;margin:6px 0 2px" title="How well does the outline (the full extent) follow the lesion border? This rates the OUTLINE only - it never changes your call.">Outline:
      <button class="btn" data-orate="ok">OK</button><button class="btn" data-orate="too_small">Too small</button><button class="btn" data-orate="too_large">Too large</button><button class="btn" data-orate="wrong">Wrong shape</button></div>
+    <div id="refbox" class="mut sm" style="display:none;margin:4px 0 2px" title="Stage 1b: draw the lesion border as you see it (a reference outline). It measures how well the full extent and the ridge core follow the border (Dice, HD95). It never changes your call or the detector's outline."></div>
     <input type="text" id="comment" placeholder="Add a comment…  (C)" maxlength="500" autocomplete="off">
     <div class="saved" id="saved"></div></div>
    <div class="card"><div class="h">Image</div>
@@ -309,7 +310,7 @@ const PLN=["Axial","Coronal","Sagittal"];
 const VIEWS=[{h:0,v:1,s:2},{h:0,v:2,s:1},{h:1,v:2,s:0}];
 const ORI=[["R","L","A","P"],["R","L","S","I"],["A","P","S","I"]];
 const DEFPL=[0,1,2,0];
-let M=null, LAB=null, EXT=null, OUT={}, vols={}, seqmeta={}, WLs={}, luts={};
+let M=null, LAB=null, EXT=null, OUT={}, REFS={}, REFM={}, FIX=null, fixR=LS("fixr",1.0), vols={}, seqmeta={}, WLs={}, luts={};
 let nx,ny,nz,vox, cur=[0,0,0], ctr=[0,0,0], zoom=1;
 let layout=LS("layout","1"), panes=[], act=0;
 let ci=0, calls={}, undo=[], tool=LS("tool","pan"), ruler=null, probe=null, missed=[], draft=null, shape="rect", onlyDiffer=false;
@@ -363,7 +364,7 @@ function resetView(){const p=panes[act];delete WLs[p.seq];delete luts[p.seq];fit
 // E[2] = this candidate's ridge CORE (the detector's own object: its number, fingerprint and measurements), a thin dotted line inside.
 // Without an extent (or switched off) the core is the outline, as before. The core files are never changed.
 const extMain=()=>!!(EXT&&showExt);
-function strokeEdges(x,g,E,scale){for(const [q,L] of E.entries()){if(!L.length)continue;x.strokeStyle=q===2?"rgba(255,150,150,.9)":q?"rgba(255,200,60,.85)":"#ff4646";x.lineWidth=(q===2?1.0:q?1.2:1.8)/scale;x.setLineDash(q===2?[2/scale,2/scale]:[]);x.lineJoin="round";x.beginPath();
+function strokeEdges(x,g,E,scale){for(const [q,L] of E.entries()){if(!L.length)continue;x.strokeStyle=q===3?"#3ee07a":q===2?"rgba(255,150,150,.9)":q?"rgba(255,200,60,.85)":"#ff4646";x.lineWidth=(q===3?2.0:q===2?1.0:q?1.2:1.8)/scale;x.setLineDash(q===2?[2/scale,2/scale]:[]);x.lineJoin="round";x.beginPath();
     for(let n=0;n<L.length;n+=4){x.moveTo(g.ox+L[n]*g.sx,g.oy+L[n+1]*g.sy);x.lineTo(g.ox+L[n+2]*g.sx,g.oy+L[n+3]*g.sy)}x.stroke()}x.setLineDash([])}
 function drawShape(x,g,type,strokes,label,dash){x.strokeStyle="#35d0ff";x.fillStyle="rgba(53,208,255,.12)";x.lineWidth=2.2;x.setLineDash(dash?[7,4]:[]);
   let lx=null,ly=0;
@@ -373,9 +374,10 @@ function drawShape(x,g,type,strokes,label,dash){x.strokeStyle="#35d0ff";x.fillSt
 function buildSlice(p){ // the slice image + outlines of the pane (offscreen), recomputed on every render
   const VOL=vols[p.seq]; if(!VOL){p.ready=false;return} p.ready=true;
   const V=VIEWS[p.plane],d=[nx,ny,nz],nh=d[V.h],nv=d[V.v],off=p.off; if(off.width!==nh||off.height!==nv){off.width=nh;off.height=nv}
-  const octx=off.getContext("2d"),img=octx.createImageData(nh,nv),D=new Uint32Array(img.data.buffer),E=[[],[],[]],lut=lutFor(p.seq),PR=extMain()?EXT:LAB;
+  const octx=off.getContext("2d"),img=octx.createImageData(nh,nv),D=new Uint32Array(img.data.buffer),E=[[],[],[],[]],lut=lutFor(p.seq),PR=extMain()?EXT:LAB;
   const gd=(mir&&V.h===0)?-1:1,st=[1,nx,nx*ny],sh=st[V.h],sv=st[V.v],ss=st[V.s],s0=cur[V.s]*ss,c=cand(),curId=c?c.id:-1;
   const slab=(p.mip&&p.plane===0&&p.seq!=="phase")?Math.max(1,Math.round(4/vox[2])):0; let x0=1e9,x1=-1,y0=1e9,y1=-1;
+  const RS=showMark?refSet(curId):null;     // 2026-11-28 Stage 1b: the reviewer's reference outline (green), being edited or saved
   for(let y=0;y<nv;y++){const vv=(nv-1-y)*sv;for(let x=0;x<nh;x++){const b=(gd>0?nh-1-x:x)*sh+vv,q=b+s0;let val=VOL[q];
       if(slab){for(let k=Math.max(0,cur[2]-slab);k<=Math.min(nz-1,cur[2]+slab);k++){const w=VOL[b+k*ss];if(w<val&&w>0)val=w}}
       const gv=lut[val];D[y*nh+x]=0xff000000|(gv<<16)|(gv<<8)|gv;
@@ -385,7 +387,10 @@ function buildSlice(p){ // the slice image + outlines of the pane (offscreen), r
           if(y===0||PR[q+sv]!==l)L.push(x,y,x+1,y);if(y===nv-1||PR[q-sv]!==l)L.push(x,y+1,x+1,y+1)}}}
       if(PR===EXT&&LAB&&showCore&&showMark&&LAB[q]===curId&&curId>0){const l=curId,L=E[2];
           if(x===0||LAB[q+gd*sh]!==l)L.push(x,y,x,y+1);if(x===nh-1||LAB[q-gd*sh]!==l)L.push(x+1,y,x+1,y+1);
-          if(y===0||LAB[q+sv]!==l)L.push(x,y,x+1,y);if(y===nv-1||LAB[q-sv]!==l)L.push(x,y+1,x+1,y+1)}}}
+          if(y===0||LAB[q+sv]!==l)L.push(x,y,x+1,y);if(y===nv-1||LAB[q-sv]!==l)L.push(x,y+1,x+1,y+1)}
+      if(RS&&RS.has(q)){const L=E[3];
+          if(x===0||!RS.has(q+gd*sh))L.push(x,y,x,y+1);if(x===nh-1||!RS.has(q-gd*sh))L.push(x+1,y,x+1,y+1);
+          if(y===0||!RS.has(q+sv))L.push(x,y,x+1,y);if(y===nv-1||!RS.has(q-sv))L.push(x,y+1,x+1,y+1)}}}
   octx.putImageData(img,0,0);p.E=E;p.box=x1>=0?{x0,x1,y0,y1}:null}
 function niceBar(pxPerMm,maxPx){for(const mm of [100,50,20,10,5,2]){if(mm*pxPerMm<=maxPx)return mm}return 2}
 function drawPane(p,x,W,H,o){
@@ -508,6 +513,7 @@ async function loadStudy(sid){if(draftOk(draft))flushDraft();status("loading stu
   const b=$("#banner"),msg=[M.qc,M.note,sideChk&&sideChk.bad?sideMsg():""].filter(Boolean).join("  ·  ");$("#seqnote").textContent=M.missing_seqs.length?("Not imported for this patient: "+M.missing_seqs.join(", ")):"";b.textContent=msg;b.style.display=msg?"block":"none";
   const lr=await fetch(`/api/labels?study=${M.study}&reviewer=${encodeURIComponent(reviewer())}&mode=${WSM?"wholestudy":vmode?"validation":""}`);const LB=new Uint16Array(await lr.arrayBuffer());if(stale())return;LAB=LB;EXT=null;
   if(!WSM)fetch(`/api/labels?study=${M.study}&reviewer=${encodeURIComponent(reviewer())}&mode=${vmode?"validation":""}&kind=extent`).then(async r=>{if(stale()||!(r.headers.get("content-type")||"").startsWith("application/octet-stream"))return;EXT=new Uint16Array(await r.arrayBuffer());draw();paintOutline();paintLists()}).catch(()=>{});
+  REFS={};REFM={};FIX=null;if(!WSM)loadRefs();
   await loadVol("swi");if(stale())return;panes.forEach(p=>{p.seq="swi";p.mip=false});fitView();
   buildStrip();setMissed(M.missed);const first=M.cands.findIndex(c=>!isDone(c));go(first<0?0:first);status("");fetchSecondLook(M.study);fetchAlbusMarks(M.study);
   if(!reviewer())status("Enter your name (upper right) before the first decision.",true)}
@@ -584,9 +590,12 @@ function s3Proj(p,cx,cy,sc){const[x,y,z]=p,cY=Math.cos(s3.ry),sY=Math.sin(s3.ry)
   const x1=x*cY+y*sY,y1=-x*sY+y*cY,z1=z;const y2=y1*cX-z1*sX,z2=y1*sX+z1*cX;return[cx+x1*sc,cy-z2*sc,y2]}
 function s3Draw(){const cv=$("#s3cv");if(!cv)return;const g=cv.getContext("2d"),W=cv.width,H=cv.height;g.clearRect(0,0,W,H);const d=s3.d;
   if(!d||d.error){g.fillStyle="#8a8f98";g.font="12px sans-serif";g.fillText(d&&d.error?d.error.slice(0,48):"loading…",10,24);return}
-  let r=8;for(const set of [d.struct,d.core,d.cortex])for(const p of set)r=Math.max(r,Math.hypot(p[0],p[1],p[2]));
+  let r=8;for(const set of [d.struct,d.core,d.extent||[],d.cortex])for(const p of set)r=Math.max(r,Math.hypot(p[0],p[1],p[2]));
   const sc=Math.min(W,H)/2/Math.min(r,26)*0.92*s3.z,cx=W/2,cy=H/2;
-  const lay=[[d.cortex,"rgba(125,133,144,.35)",1.4],[d.others,"rgba(70,160,255,.5)",1.8],[d.struct,"rgba(224,75,75,.85)",2.4],[d.core,"rgba(255,210,90,.95)",2.6]];
+  // 2026-11-28 Stage 1a: the full extent (cyan, as the 2-D outline) is the candidate's main shape; the ridge core = small dots inside
+  const ex=!!(d.extent&&extMain()),coreL=ex?(showCore?[d.core,"rgba(255,210,90,.95)",1.3]:[[],"",0]):[d.core,"rgba(255,210,90,.95)",2.6];
+  const lay=[[d.cortex,"rgba(125,133,144,.35)",1.4],[d.others,"rgba(70,160,255,.5)",1.8],[d.struct,"rgba(224,75,75,.85)",2.4],
+    [d.extent||[],ex?"rgba(80,215,235,.9)":"rgba(224,75,75,.85)",ex?2.6:2.4],coreL];
   const all=[];for(const[set,col,sz]of lay)for(const p of set){const q=s3Proj(p,cx,cy,sc);all.push([q[2],q[0],q[1],col,sz])}
   all.sort((a,b)=>a[0]-b[0]);for(const[,x,y,col,sz]of all){g.fillStyle=col;g.fillRect(x-sz/2,y-sz/2,sz,sz)}
   // orientation triad: canonical axes x = patient right, y = anterior, z = superior
@@ -609,7 +618,7 @@ function s3Bind(){const cv=$("#s3cv");if(!cv||cv._b)return;cv._b=1;let dr=null;
   cv.addEventListener("dblclick",()=>{s3.rx=-1.0;s3.ry=0.6;s3.z=1;s3Draw()});
   $("#s3hide").addEventListener("click",e=>{e.preventDefault();s3Toggle()})}
 function s3Toggle(){showS3=!showS3;try{localStorage.setItem("css_s3",JSON.stringify(showS3))}catch(e){}s3.key="";s3Load()}
-function go(i,keepView){if(!M.cands.length){paintLists();draw();return}ci=Math.max(0,Math.min(M.cands.length-1,i));const c=M.cands[ci];cur=c.centre.slice();
+function go(i,keepView){if(!M.cands.length){paintLists();draw();return}if(FIX&&M.cands[Math.max(0,Math.min(M.cands.length-1,i))].id!==FIX.cid)fixEnd(true);ci=Math.max(0,Math.min(M.cands.length-1,i));const c=M.cands[ci];cur=c.centre.slice();
   if(!keepView&&zoom>1.001){ctr=cur.slice()}            // nothing is zoomed for you: an existing zoom is only re-centred on the candidate
   ruler=null;probe=null;if(tool!=="miss")$("#readout").textContent="";
   $("#candinfo").textContent=(c.audit&&c.rule?`EXCLUDED OBJECT (rule: ${c.rule}) · `:"")+`Candidate ${ci+1} of ${M.cands.length} · #${did(c)} · ${c.hemi==="L"?"left":"right"} ${c.region} · ${Math.round(c.volume)} mm³`;
@@ -617,11 +626,46 @@ function go(i,keepView){if(!M.cands.length){paintLists();draw();return}ci=Math.m
   paintDecision();paintLists();draw();s3Bind();s3Load()}
 function paintOutline(){const c=cand(),el=$("#orate");if(!el)return;const on=!!(c&&!c.audit&&EXT&&extMain()&&c.ext_volume!=null);el.style.display=on?"":"none";if(!on)return;
   $$("#orate [data-orate]").forEach(b=>{const sel=OUT[c.id]===b.dataset.orate;b.classList.toggle("on",sel);b.style.borderColor=sel?"#35d0ff":"";b.style.background=sel?"#35d0ff33":""})}
+// ---------- 2026-11-28 Stage 1b: the reviewer corrects the outline -> reference mask (Dice / HD95 of the extent and of the core against it) ----------
+// Brush on the shown slice: drag = add, Alt-drag (or E) = erase, , / . = smaller / larger brush, Enter = save, Esc = discard. Starts from the
+// reviewer's saved reference, else from the shown outline (full extent, or the core). Never a call; the detector's files are never changed.
+const REFC={};function refSet(cid){if(FIX&&FIX.cid===cid)return FIX.S;const a=REFS[cid];if(!a)return null;if(!REFC[cid]||REFC[cid].a!==a)REFC[cid]={a,S:new Set(a)};return REFC[cid].S}
+async function loadRefs(){const st=M&&M.study;if(!st||!reviewer())return;try{const d=await api(`/api/refmask?study=${st}&reviewer=${encodeURIComponent(reviewer())}&mode=${vmode?"validation":""}`);
+  if(!M||M.study!==st)return;REFS=d.refs||{};REFM=d.metrics||{};paintRef();draw()}catch(e){}}
+const pct=v=>v==null?"–":Math.round(v*100)+" %",mmf=v=>v==null?"–":(+v).toFixed(1)+" mm";
+function paintRef(){const el=$("#refbox"),c=cand();if(!el)return;const on=!!(c&&!c.audit&&M&&!WSM);el.style.display=on?"":"none";if(!on)return;
+  if(FIX&&FIX.cid===c.id){el.innerHTML=`<b style="color:#3ee07a">Correcting the outline</b> · ${FIX.S.size} voxels · brush ${fixR.toFixed(1)} mm (<kbd>,</kbd> <kbd>.</kbd>) · ${FIX.erase?"<b>erasing</b>":"adding"} (<kbd>E</kbd> or Alt-drag = erase)<br>
+   <button class="btn" data-ref="save">Save <kbd>↵</kbd></button><button class="btn" data-ref="cancel">Discard <kbd>Esc</kbd></button><button class="btn" data-ref="restart" title="start again from the shown outline">Start from outline</button>${REFS[c.id]?'<button class="btn" data-ref="remove" title="withdraw your reference for this candidate">Remove reference</button>':""}`}
+  else{const m=REFM[c.id];el.innerHTML=`<button class="btn" data-ref="start">✎ Correct the outline</button> `+(REFS[c.id]?`<span style="color:#3ee07a">your reference</span> ${m&&m.ref_mm3!=null?Math.round(m.ref_mm3)+" mm³":""}`
+    +(m&&m.extent?` · full extent: Dice ${pct(m.extent.dice)}, HD95 ${mmf(m.extent.hd95_mm)}`:"")+(m&&m.core?` · core: Dice ${pct(m.core.dice)}`:""):"no reference drawn")}
+  $$("#refbox [data-ref]").forEach(b=>b.onclick=()=>{const a=b.dataset.ref;if(a==="start")fixStart();else if(a==="save")fixEnd(true);else if(a==="cancel")fixEnd(false);else if(a==="restart")fixStart(true);else if(a==="remove")fixRemove()})}
+function fixStart(fromOutline){const c=cand();if(!c||c.audit)return;if(!reviewer()){status("Enter your name (upper right) first.",true);return}
+  const S=new Set();let start="saved";if(!fromOutline&&REFS[c.id])REFS[c.id].forEach(q=>S.add(q));
+  else{const PR=extMain()?EXT:LAB;start=extMain()?"extent":"core";for(let q=0;q<PR.length;q++)if(PR[q]===c.id)S.add(q)}
+  FIX={cid:c.id,S,start,erase:false,dirty:!!fromOutline};setTool("fix");paintRef();draw();status("Correct the outline: drag to add, Alt-drag to erase, Enter to save")}
+function fixPaint(p,a,b,erase){const V=VIEWS[p.plane],h=V.h,v=V.v,d=[nx,ny,nz],s=cur[V.s],rh=fixR/vox[h],rv=fixR/vox[v];
+  const n=Math.max(1,Math.ceil(Math.hypot(b[h]-a[h],b[v]-a[v])*2));
+  for(let t=0;t<=n;t++){const ch=a[h]+(b[h]-a[h])*t/n,cv=a[v]+(b[v]-a[v])*t/n;
+    for(let i=Math.floor(ch-rh);i<=Math.ceil(ch+rh);i++)for(let j=Math.floor(cv-rv);j<=Math.ceil(cv+rv);j++){if(i<0||j<0||i>=d[h]||j>=d[v])continue;
+      if(((i-ch)*vox[h])**2+((j-cv)*vox[v])**2>fixR*fixR+1e-6&&!(Math.round(ch)===i&&Math.round(cv)===j))continue;
+      const pt=[0,0,0];pt[h]=i;pt[v]=j;pt[V.s]=s;const q=IDX(pt[0],pt[1],pt[2]);
+      if(erase)FIX.S.delete(q);else{const o=LAB&&LAB[q],e2=EXT&&EXT[q];if((o&&o!==FIX.cid&&o<AUDIT_OFF)||(e2&&e2!==FIX.cid&&e2<AUDIT_OFF))continue;FIX.S.add(q)}}}
+  FIX.dirty=true;paintRef();draw()}
+const AUDIT_OFF=10000;
+function fixBrush(f){fixR=Math.max(0.3,Math.min(6,fixR*f));LSS("fixr",fixR);paintRef()}
+function fixErase(){if(!FIX)return;FIX.erase=!FIX.erase;paintRef()}
+async function fixSave(cid,arr,start){const x=await api("/api/refmask",{study:M.study,reviewer:reviewer(),cand_id:cid,vox:arr,start,mode:vmode?"validation":""});
+  if(x.cleared){delete REFS[cid];delete REFM[cid]}else{REFS[cid]=arr;REFM[cid]={extent:x.extent,core:x.core,ref_mm3:x.ref_mm3,time:x.saved}}return x}
+async function fixEnd(save){const F=FIX;if(!F)return;FIX=null;if(tool==="fix")setTool("pan");
+  if(save&&F.dirty){const arr=[...F.S].sort((a,b)=>a-b);try{const x=await fixSave(F.cid,arr,F.start);status(x.cleared?"✓ Reference removed":`✓ Reference outline saved · full extent Dice ${pct(x.extent&&x.extent.dice)} · HD95 ${mmf(x.extent&&x.extent.hd95_mm)}`)}
+    catch(e){status("Reference outline NOT saved: "+e.message,true)}}
+  else if(!save&&F.dirty)status("Outline changes discarded");paintRef();draw()}
+async function fixRemove(){const F=FIX;if(!F)return;FIX=null;if(tool==="fix")setTool("pan");try{await fixSave(F.cid,[],F.start);status("✓ Reference removed for this candidate")}catch(e){status("NOT removed: "+e.message,true)}paintRef();draw()}
 async function rateOutline(r){const c=cand();if(!c)return;if(!reviewer()){status("Enter your name (upper right) first.",true);return}
   const val=OUT[c.id]===r?"":r;   // pressing the same rating again clears it
   try{const x=await api("/api/outline",{study:M.study,reviewer:reviewer(),cand_id:c.id,rating:val,mode:vmode?"validation":""});OUT=x.outline||{};paintOutline();status("✓ Outline rating saved · "+x.saved.slice(11))}
   catch(e){status("Outline rating NOT saved: "+e.message,true)}}
-function paintDecision(){const c=cand();if(!c)return;paintOutline();const st=calls[c.id]||{};$$("#dec .b.qa").forEach(b=>{const on=b.dataset.call===st.call;b.classList.toggle("on",on);b.style.borderColor=on?CALLCOL[st.call]:"";b.style.background=on?CALLCOL[st.call]+"33":""});
+function paintDecision(){const c=cand();if(!c)return;paintOutline();paintRef();const st=calls[c.id]||{};$$("#dec .b.qa").forEach(b=>{const on=b.dataset.call===st.call;b.classList.toggle("on",on);b.style.borderColor=on?CALLCOL[st.call]:"";b.style.background=on?CALLCOL[st.call]+"33":""});
   $$("#dec .chip").forEach(b=>{const on=b.dataset.call===st.call&&b.dataset.fine===st.fine;b.classList.toggle("on",on);b.style.display=b.dataset.call===st.call||!st.call?"":"none"});
   $("#qaWho").textContent=reviewer()?`human reviewer: ${reviewer()}`:"enter your name to call";
   $("#curcall").textContent=st.call?("your call: "+CALLLBL[st.call]+(st.fine&&FINELBL[st.fine]?" · "+FINELBL[st.fine]:"")):"not read yet";if(document.activeElement!==$("#comment"))$("#comment").value=st.comment||""}
@@ -796,7 +840,7 @@ function cancelDraft(){const had=draftOk(draft);draft=null;$("#dNote").value="";
 function undoStroke(){if(draft){draft.strokes.pop();if(!draft.strokes.length)draft=null;draw()}}
 
 // ---------- tools ----------
-function setTool(t){tool=t;LSS("tool",t==="miss"?"pan":t);if(t!=="miss")flushDraft();panes.forEach(p=>p.cv.style.cursor=t==="pan"?"grab":t==="zoom"?"zoom-in":t==="scroll"?"ns-resize":"crosshair");
+function setTool(t){if(t!=="fix"&&FIX)fixEnd(true);if(t==="fix"&&!FIX)t="pan";tool=t;LSS("tool",t==="miss"||t==="fix"?"pan":t);if(t!=="miss")flushDraft();panes.forEach(p=>p.cv.style.cursor=t==="pan"?"grab":t==="zoom"?"zoom-in":t==="scroll"?"ns-resize":"crosshair");
   $("#drawbar").classList.toggle("show",t==="miss");if(t==="miss")setShape(shape);
   $("#readout").textContent={pan:"",zoom:"Zoom: drag up / down.",wl:"Window: drag left–right = contrast, up–down = brightness.",scroll:"Scroll: drag up / down.",dark:"Darkness probe: click a point.",ruler:"Ruler: drag a line.",miss:"Missed cSS: draw on the slice where it is clearest, then Save."}[t]||"";paintToolbar();draw()}
 function doProbe(p,pt){const V=VIEWS[p.plane],d=[nx,ny,nz],VOL=vols[p.seq];let s=0,n=0;for(let a=-1;a<=1;a++)for(let b=-1;b<=1;b++){const q=pt.slice();q[V.h]+=a;q[V.v]+=b;if(q[V.h]<0||q[V.v]<0||q[V.h]>=d[V.h]||q[V.v]>=d[V.v])continue;s+=VOL[IDX(q[0],q[1],q[2])];n++}
@@ -818,6 +862,7 @@ function attachPane(p){const c=p.cv,pos=e=>{const r=c.getBoundingClientRect();re
     if(e.button===2||(e.button===0&&e.ctrlKey&&MAC))mode="wlmenu";else if(e.button===1)mode="pan";else if(e.button===0)mode=e.shiftKey?"wl":tool;else return;
     drag={p,mode,btn:e.button,x:e.clientX,y:e.clientY,mx,my,moved:false,ctr:ctr.slice(),zoom0:zoom,wl0:getWL(p.seq),s0:cur[V.s],p0:toVox(p,mx,my)};
     if(mode==="ruler")ruler={k:p.plane,s:cur[V.s],a:drag.p0,b:drag.p0,mm:0};
+    if(mode==="fix"){if(!FIX){drag=null;return}drag.erase=e.altKey||FIX.erase;drag.last=toVoxF(p,mx,my);fixPaint(p,drag.last,drag.last,drag.erase);return}
     if(mode==="miss"){const s=cur[V.s],pt=toVoxF(p,mx,my);if(!draft||draft.k!==p.plane||draft.s!==s||draft.type!==shape||shape==="rect"){flushDraft();draft={k:p.plane,s,type:shape,strokes:[],study:M.study}}draft.strokes.push(shape==="rect"?[pt,pt]:[pt]);draw()}})}
 window.addEventListener("mousemove",e=>{if(!drag)return;const d=drag,p=d.p,dx=e.clientX-d.x,dy=e.clientY-d.y,V=VIEWS[p.plane];if(Math.abs(dx)+Math.abs(dy)>3)d.moved=true;
   const r=p.cv.getBoundingClientRect(),mx=e.clientX-r.left,my=e.clientY-r.top;
@@ -826,6 +871,7 @@ window.addEventListener("mousemove",e=>{if(!drag)return;const d=drag,p=d.p,dx=e.
   else if(d.mode==="zoom"){if(d.moved)zoomFrom(p,d.mx,d.my,d.zoom0,d.ctr,d.zoom0*Math.exp(-dy*0.008))}
   else if(d.mode==="scroll"){const n=[nx,ny,nz][V.s];cur[V.s]=Math.max(0,Math.min(n-1,d.s0-Math.trunc(dy/6)));draw()}
   else if(d.mode==="ruler"&&ruler){ruler.b=toVox(p,mx,my);ruler.mm=Math.hypot((ruler.b[V.h]-ruler.a[V.h])*vox[V.h],(ruler.b[V.v]-ruler.a[V.v])*vox[V.v]);$("#readout").textContent="Length "+ruler.mm.toFixed(1)+" mm";draw()}
+  else if(d.mode==="fix"&&FIX){const pt=toVoxF(p,mx,my);fixPaint(p,d.last,pt,d.erase);d.last=pt}
   else if(d.mode==="miss"&&draft){const s=draft.strokes[draft.strokes.length-1],pt=toVoxF(p,mx,my);if(draft.type==="rect")s[1]=pt;else s.push(pt);draw()}});
 window.addEventListener("mouseup",e=>{if(!drag)return;const d=drag,p=d.p,V=VIEWS[p.plane];drag=null;
   if(d.mode==="wlmenu"){if(!d.moved)ctxMenu(e.clientX,e.clientY,p,d.p0);return}
@@ -903,6 +949,7 @@ const A={m3d:{l:"3-D analysis of the candidate…",ic:"cube",f:()=>m3Open()},sav
  auto:{l:"Auto-next after a decision",k:"G",ic:"next",f:()=>{autoNext=!autoNext;tog();status("Auto-next "+(autoNext?"on":"off"))},on:()=>autoNext},
  pan:{l:"Pan (click = crosshair)",ic:"hand",f:()=>setTool("pan"),on:()=>tool==="pan"},zoomtool:{l:"Zoom tool (drag)",ic:"zoomin",f:()=>setTool("zoom"),on:()=>tool==="zoom"},wl:{l:"Window / level tool (drag)",ic:"sliders",f:()=>setTool("wl"),on:()=>tool==="wl"},scroll:{l:"Scroll tool (drag)",ic:"scroll",f:()=>setTool("scroll"),on:()=>tool==="scroll"},
  dark:{l:"Darkness probe",k:"D",ic:"dark",f:()=>setTool(tool==="dark"?"pan":"dark"),on:()=>tool==="dark"},ruler:{l:"Ruler",k:"L",ic:"ruler",f:()=>setTool(tool==="ruler"?"pan":"ruler"),on:()=>tool==="ruler"},
+ fixol:{l:"Correct the outline (reference)…",ic:"pin",f:()=>FIX?fixEnd(true):fixStart(),on:()=>!!FIX,dis:()=>!(cand()&&!cand().audit)},
  miss:{l:"Mark a missed cSS…",k:"X",ic:"plus",f:()=>setTool(tool==="miss"?"pan":"miss"),on:()=>tool==="miss"},
  snap:{l:"Take snapshot",k:MOD+(MAC?"":"+")+"S",ic:"cam",f:()=>takeSnapshot(false)},snapas:{l:"Save snapshot as…",k:"⇧"+MOD+(MAC?"":"+")+"S",ic:"disk",f:()=>takeSnapshot(true)},snapfolder:{l:"Open snapshot folder",ic:"folder",f:openSnapFolder},snapset:{l:"Snapshot settings…",ic:"gear",f:openSnapSettings},
  vmode:{l:"Validation read (meter hidden, excluded audit)",ic:"eye",f:()=>setVmode(!vmode),on:()=>vmode},
@@ -917,7 +964,7 @@ const themeItems=()=>["light","dark","blue"].map(t=>({l:t==="blue"?"Eye-preservi
 const studyItems=()=>M.studies.map(s=>({l:s,ic:"folder",f:()=>loadStudy(s),on:()=>s===M.study}));
 const planeItems=()=>PLN.map((n,i)=>({l:n,ic:"cube",f:()=>setPlane(i),on:()=>panes[act]&&panes[act].plane===i}));
 const MENUS={file:()=>[{sub:"Open patient",ic:"folder",items:studyItems},"savefinal","summary","blind","ws","-","import","exportcsv","-","screencap","snap","snapfolder"],
- cand:()=>["prev","next","unread","-","call_y","call_v","call_n","call_a","call_u","call_h","-","undo","clear","comment","miss","audit"],
+ cand:()=>["prev","next","unread","-","call_y","call_v","call_n","call_a","call_u","call_h","-","undo","clear","comment","miss","fixol","audit"],
  view:()=>[{sub:"Plane",ic:"cube",k:"Tab",items:planeItems},{sub:"Sequence",ic:"seq",items:seqItems},{sub:"Layout",ic:"l4",k:"\\",items:()=>["lay1","lay2","lay4"]},"-","zin","zout","fit","actual","reset","centre","-","mark","mip","mag","s3","m3d","hidepanel"],
  tools:()=>["pan","zoomtool","wl","scroll","-","ruler","dark","side","-","screencap","snap","snapas","-","help"],
  settings:()=>["openset"],help:()=>["help"]};
@@ -972,12 +1019,12 @@ const M3DEF={volume:"voxel count x voxel volume (mm3)",surface:"area of the marc
  hess:"image intensity Hessian at 0.8 / 1.6 mm (detect_css.py convention: |l1|<=|l2|<=|l3|, dark structure -> l3 > 0): curvature of the SWI signal, independent of the mask",
  surf:"share of candidate voxels within 1 mm of the pial surface (signed distance of the T1 labels); footprint = cortex-surface voxels within 1.5 mm",
  ves:"the detector's vessel map (work/ID_vessels): a connection is evidence of vascular anatomy, not proof that the candidate is a vessel"};
-function m3Defaults(){return {mode:"isolated",rep:"surface",color:"geometry",layers:{vessel:false,dark:false,cortex:false,skeleton:false,pca:false,footprint:false,contact:true,core:false,support:false,mri:{axial:false,coronal:false,sagittal:false}},comp:null,slab:-1,margin:8,light:document.documentElement.dataset.theme==="light"}}
+function m3Defaults(){return {mode:"isolated",rep:"surface",color:"geometry",layers:{vessel:false,dark:false,cortex:false,skeleton:false,pca:false,footprint:false,contact:true,core:false,support:false,ridge:true,mri:{axial:false,coronal:false,sagittal:false}},comp:null,slab:-1,margin:8,obj:"extent",light:document.documentElement.dataset.theme==="light"}}
 async function m3Open(){const c=M&&M.cands[ci];if(!c||c.audit){status("3-D analysis: choose a shown candidate",true);return}
   $("#m3d").classList.add("show");m3open=true;if(!m3o)m3o=m3Defaults();m3o.light=document.documentElement.dataset.theme==="light";
   if(!m3init){try{M3.init($("#m3cv"),m3o);m3init=true}catch(e){$("#m3left").innerHTML=`<p class="err">${esc(e.message)}</p>`;return}}
   $("#m3title").textContent=`3-D analysis · ${M.study} · candidate ${did(c)}`;$("#m3right").innerHTML='<p class="mut">computing …</p>';
-  try{const d=await api(`/api/morph3d?study=${M.study}&cand=${c.id}&margin=${m3o.margin}&reviewer=${encodeURIComponent(reviewer())}`);M3.load(d,m3Pick);m3Panels();m3Prof();M3.setMarker(cur)}
+  try{const d=await api(`/api/morph3d?study=${M.study}&cand=${c.id}&margin=${m3o.margin}&obj=${m3o.obj||"extent"}&reviewer=${encodeURIComponent(reviewer())}`);M3.load(d,m3Pick);m3Panels();m3Prof();M3.setMarker(cur)}
   catch(e){$("#m3right").innerHTML=`<p class="err">${esc(e.message)}</p>`}}
 function m3Close(){$("#m3d").classList.remove("show");m3open=false}
 function m3Pick(idx,k){cur=idx.slice();ctr=cur.slice();draw();M3.setMarker(cur);const V=M3.data().voxels,cl=["tube-like","sheet-like","blob-like","uncertain","not resolved (too small for the voxel grid)","not resolved (slice geometry / acquisition-limited)"];
@@ -985,21 +1032,22 @@ function m3Pick(idx,k){cur=idx.slice();ctr=cur.slice();draw();M3.setMarker(cur);
 function m3Panels(){const d=M3.data(),m=d.measures,o=m3o,sel=(g,cur,opts)=>`<div class="m3seg" data-g="${g}">${opts.map(([v,l,t])=>`<button data-v="${v}" class="${String(cur)===String(v)?"on":""}" title="${t||""}">${l}</button>`).join("")}</div>`;
   const ck=(k,l,col,on)=>`<label><input type="checkbox" data-l="${k}" ${on?"checked":""}><span class="m3sw" style="background:${col}"></span>${l}</label>`,L=o.layers,lock=vmode;
   if(lock&&["geometry","hessian"].includes(o.color))o.color="plain";if(lock){L.core=false;L.support=false}
-  $("#m3left").innerHTML=`<h5>View</h5>${sel("mode",o.mode,[["isolated","Isolated"],["context","Anatomical context"]])}
+  $("#m3left").innerHTML=`<h5>Object</h5>${d.object==="extent"||o.obj==="core"?sel("obj",o.obj||"extent",[["extent","Full extent","the candidate's outline in the reviewer (one unit): the detector's dark voxels joined to the core within 5 mm"],["core","Ridge core","the detector's ridge core only (the original candidate mask)"]]):'<div class="mut sm">ridge core (no full extent for this study)</div>'}
+   <h5>View</h5>${sel("mode",o.mode,[["isolated","Isolated"],["context","Anatomical context"]])}
    <h5>Representation</h5>${sel("rep",o.rep,[["surface","Surface","marching cubes + Taubin smoothing of a display copy"],["voxels","Voxels","the exact original mask, one box per voxel"],["both","Both"]])}
    <h5>Colour by</h5>${sel("color",o.color,[["geometry","Local shape",lock?"hidden in a validation read":""],["hessian","Image Hessian"],["thickness","Thickness"],["component","Piece"],["plain","Plain"]].filter(x=>!lock||!["geometry","hessian"].includes(x[0])))}
    <div class="mut sm" style="margin-top:4px">${o.color==="geometry"||o.color==="hessian"?'<span style="color:#4aa3ff">■</span> tube <span style="color:#f0a040">■</span> sheet <span style="color:#c77dff">■</span> blob <span style="color:#5c5e66">■</span> unresolved <span style="color:#d9d9d1">■</span> acquisition-limited <span style="color:#8a8f98">■</span> uncertain':o.color==="thickness"?"blue thin → red thick (p10–p90)":""}</div>
    <h5>Layers</h5>${ck("vessel","Vessel map nearby","#4aa3ff",L.vessel)}${ck("dark","Other dark structures","#6b6b73",L.dark)}${ck("cortex","Cortical surface","#9ea3ad",L.cortex)}
    ${ck("mri.axial","MRI axial plane","#ddd",L.mri.axial)}${ck("mri.coronal","MRI coronal plane","#ddd",L.mri.coronal)}${ck("mri.sagittal","MRI sagittal plane","#ddd",L.mri.sagittal)}
    ${lock?'<div class="mut sm">dark core / support: hidden in a validation read 🔒</div>':`${ck("core","Dark core (experimental)","#ff4b4b",L.core)}${ck("support","Blooming / support","#4aa3ff",L.support)}`}
-   ${ck("contact","Contact with vessels","#ff3399",L.contact)}${ck("footprint","Cortical footprint","#5cd980",L.footprint)}${ck("skeleton","Skeleton"+(m.skeleton.ok?"":" (n/a)"),"#fff",L.skeleton)}${ck("pca","Principal axes","#ff5050",L.pca)}
+   ${d.ridge_pts?ck("ridge","Ridge core inside","#ffd25a",L.ridge):""}${ck("contact","Contact with vessels","#ff3399",L.contact)}${ck("footprint","Cortical footprint","#5cd980",L.footprint)}${ck("skeleton","Skeleton"+(m.skeleton.ok?"":" (n/a)"),"#fff",L.skeleton)}${ck("pca","Principal axes","#ff5050",L.pca)}
    <h5>Pieces (${m.components.length})</h5>${m.components.map(c=>`<label><input type="checkbox" data-c="${c.id}" ${!o.comp||o.comp.has(c.id)?"checked":""}>piece ${c.id} · ${c.volume_mm3} mm³</label>`).join("")}
    <h5>Camera</h5><div class="m3seg">${["R","L","A","P","S","I"].map(k=>`<button data-cam="${k}">${k}</button>`).join("")}<button data-cam="best" title="look along the thinnest axis">Best</button><button data-cam="fit">Fit</button></div>
    <h5>Context margin</h5>${sel("margin",o.margin,[[5,"5 mm"],[8,"8 mm"],[12,"12 mm"],[16,"16 mm"]])}
    <p class="mut sm" style="margin-top:10px">Read-only view: the candidate, its score and the detector output are never changed. Measurements are descriptive, not a diagnosis.</p>`;
   const tr=(k,l,v)=>`<tr title="${esc(M3DEF[k]||"")}"><td>${l}</td><td>${v}</td></tr>`,t=m.thickness_mm,bar=(l,v,c)=>`<div class="m3bar"><span style="width:70px">${l}</span><div><i style="width:${Math.round(v*100)}%;background:${c}"></i></div><span style="width:38px;text-align:right">${Math.round(v*100)} %</span></div>`;
   const h=m.hessian,sf=m.surface||{},vs=m.vessel||{};
-  $("#m3right").innerHTML=`<h5>Candidate morphology</h5><table>
+  $("#m3right").innerHTML=`<h5>Candidate morphology · ${d.object==="extent"?"full extent":"ridge core"}</h5><table>
    ${tr("volume","Volume",m.volume_mm3+" mm³")}${tr("surface","Surface area",m.surface_mm2+" mm²")}${tr("length","Length (1st axis)",m.extent_mm[0]+" mm")}${tr("length","Width / depth (2nd / 3rd)",m.extent_mm[1]+" / "+m.extent_mm[2]+" mm")}
    ${tr("thick","Thickness median (min–max)",`${t.median} mm (${t.min}–${t.max})`)}${tr("thick","Thickness mean",t.mean+" mm")}${tr("pca","Principal spread ratio",m.pca_ratio.join(" : "))}
    ${tr("sph","Sphericity",m.sphericity)}${tr("sph","Surface / volume",m.sa_to_vol+" /mm")}${tr("xs","Cross-section variability (CV)",m.xsection_cv??"–")}
@@ -1021,7 +1069,7 @@ function m3Panels(){const d=M3.data(),m=d.measures,o=m3o,sel=(g,cur,opts)=>`<div
    <h5>Measurement reliability: ${esc(m.reliability)}</h5><div class="mut sm">${m.reliability_notes.map(esc).join("<br>")||"no limitation found"}</div>
    <details style="margin-top:8px"><summary class="mut sm">Definitions</summary><div class="mut sm">${Object.entries(M3DEF).map(([k,v])=>`<p><b>${k}</b>: ${esc(v)}</p>`).join("")}</div></details>`;
   $$("#m3left [data-g]").forEach(g=>g.querySelectorAll("button").forEach(b=>b.onclick=()=>{const k=g.dataset.g,v=b.dataset.v;
-    if(k==="margin"){o.margin=+v;m3Open();return}o[k]=v;
+    if(k==="margin"){o.margin=+v;m3Open();return}if(k==="obj"){o.obj=v;o.comp=null;m3Open();return}o[k]=v;
     if(k==="mode"){Object.assign(o.layers,v==="context"?{vessel:true,cortex:true,dark:false,mri:{axial:true,coronal:false,sagittal:false}}:{vessel:false,cortex:false,dark:false,mri:{axial:false,coronal:false,sagittal:false}});M3.fit()}
     m3Panels();M3.rebuild()}));
   $$("#m3left [data-l]").forEach(e=>e.onchange=()=>{const k=e.dataset.l;if(k.startsWith("mri."))o.layers.mri[k.slice(4)]=e.checked;else o.layers[k]=e.checked;M3.draw()});
@@ -1121,14 +1169,15 @@ $("#comment").addEventListener("blur",saveComment);
 $("#reviewer").addEventListener("change",async()=>{const n=reviewer();if(!n)return;await api("/api/reviewer",{name:n});await loadStudy(M?M.study:"");status("Reviewer: "+n)});
 new ResizeObserver(()=>draw()).observe($("#vgrid"));
 window.addEventListener("keydown",e=>{const tag=(e.target.tagName||"").toLowerCase(),typing=(tag==="input"&&(e.target.type==="text"||e.target.type==="search"))||tag==="textarea";
-  if(e.key==="Escape"){if($(".menu")){closeMenus();return}if(typing){e.target.blur();return}if($(".modal.show")){$$(".modal").forEach(m=>m.classList.remove("show"));return}if(tool==="miss"){flushDraft();setTool("pan");return}setTool("pan");ruler=null;probe=null;draw();return}
+  if(e.key==="Escape"){if($(".menu")){closeMenus();return}if(typing){e.target.blur();return}if($(".modal.show")){$$(".modal").forEach(m=>m.classList.remove("show"));return}if(tool==="miss"){flushDraft();setTool("pan");return}if(FIX){fixEnd(false);return}setTool("pan");ruler=null;probe=null;draw();return}
   if(typing){if(e.key==="Enter"){if(e.target.id==="dNote"){e.target.blur();flushDraft()}else if(e.target.id!=="saName"&&e.target.id!=="saFolder")e.target.blur()}return}
   if(!M)return;if((e.metaKey||e.ctrlKey)&&e.key==="Enter"){e.preventDefault();saveFinal();return}
   if((e.metaKey||e.ctrlKey)&&!e.altKey&&e.key.toLowerCase()==="s"){e.preventDefault();takeSnapshot(e.shiftKey);return}
   if(e.altKey||((e.metaKey||e.ctrlKey)&&!["=","-","+","_"].includes(e.key)))return;
   if($(".modal.show")&&e.key!=="?")return;
   const k=e.key.length===1?e.key.toLowerCase():e.key;let used=true;
-  if(tool==="miss"&&k==="Enter")flushDraft();else if(tool==="miss"&&k==="w")setShape(shape==="rect"?"pen":"rect");else if(tool==="miss"&&(k==="Backspace"||k==="Delete"))undoStroke();
+  if(FIX&&k==="Enter")fixEnd(true);else if(FIX&&(k===","||k==="."))fixBrush(k==="."?1.25:0.8);else if(FIX&&k==="e")fixErase();
+  else if(tool==="miss"&&k==="Enter")flushDraft();else if(tool==="miss"&&k==="w")setShape(shape==="rect"?"pen":"rect");else if(tool==="miss"&&(k==="Backspace"||k==="Delete"))undoStroke();
   else if(k==="h"&&e.shiftKey)setMirror(!mir);else if(e.shiftKey&&/^Digit[1-6]$/.test(e.code))pickFine(+e.code.slice(5));else if(CALLKEYS[k])decide(CALLKEYS[k]);
   else if(k==="ArrowRight")go(ci+1);else if(k==="ArrowLeft")go(ci-1);else if(k==="j")nextUnread();
   else if(k==="ArrowUp")step(panes[act],1);else if(k==="ArrowDown")step(panes[act],-1);else if(k==="PageUp")step(panes[act],5);else if(k==="PageDown")step(panes[act],-5);

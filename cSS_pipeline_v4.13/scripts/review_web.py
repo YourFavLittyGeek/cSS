@@ -268,19 +268,30 @@ class Study:
         near = edge & (dd <= 14) if dd is not None else edge
         others = ((self.lab[sl] > 0) & (self.lab[sl] != cid))
         sm = {k: (None if (isinstance(v, float) and not np.isfinite(v)) else v) for k, v in sm.items()}
-        return dict(id=cid, measures=sm, struct=pts_mm(st & ~obj, 1800, 1), core=pts_mm(obj, 900, 2), cortex=pts_mm(near, 2200, 3), others=pts_mm(others, 500, 4),
+        # 2026-11-28 Stage 1a in 3-D: the candidate's full extent (the reviewer's main outline, "one unit") as its own layer; the ridge core inside.
+        # Display only - the shape measures above are unchanged (they regrow the whole dark structure from the core, as before).
+        E_ = self.extent(); ext = ((E_[sl] == cid) & ~obj) if E_ is not None else None
+        if ext is not None and not ext.any() and not (E_[sl] == cid).any(): ext = None
+        return dict(id=cid, measures=sm, struct=pts_mm(st & ~obj & (~ext if ext is not None else True), 1800, 1), core=pts_mm(obj, 900, 2),
+                    extent=pts_mm(ext, 1800, 5) if ext is not None else None, cortex=pts_mm(near, 2200, 3), others=pts_mm(others, 500, 4),
                     n_struct=int(st.sum()), vox=[float(v) for v in vox])
 
-    def morph3d(self, cid, margin_mm=8.0):
+    def morph3d(self, cid, margin_mm=8.0, obj="extent"):
         """3-D morphology analysis of ONE candidate (css_morph3d) on a candidate-local crop of the canonical grid.
+        2026-11-28 Stage 1a: the analysed object is the candidate's full extent (the reviewer's main outline, "one unit") when it exists,
+        obj="core" = the detector's ridge core as before; the core is returned as its own layer (ridge_pts).
         Read-only: the candidate mask, the SWI and every detector file are only read; results are cached per candidate."""
         import css_morph3d as cm, base64 as b64
-        key = (cid, round(float(margin_mm), 1))
+        obj = "core" if obj == "core" else "extent"
+        key = (cid, round(float(margin_mm), 1), obj)
         if not hasattr(self, "_m3"): self._m3 = {}
         if key in self._m3: return self._m3[key]
         if cid >= AUDIT_OFFSET: return dict(error="3-D analysis is available for the shown candidates")
-        full = self.lab == cid
-        if not full.any(): return dict(error="object not found")
+        core_full = self.lab == cid
+        if not core_full.any(): return dict(error="object not found")
+        E_ = self.extent() if obj == "extent" else None
+        obj_used = "extent" if (E_ is not None and (E_ == cid).any()) else "core"
+        full = ((E_ == cid) | core_full) if obj_used == "extent" else core_full
         vox = np.array(self.vox, float); P0 = np.argwhere(full); mg = np.ceil(margin_mm / vox).astype(int)
         lo = np.maximum(P0.min(0) - mg, 0); hi = np.minimum(P0.max(0) + mg + 1, self.shape); sl = tuple(slice(a, b) for a, b in zip(lo, hi))
         mask = full[sl].copy()
@@ -309,7 +320,7 @@ class Study:
             try: v, f, _, _ = marching_cubes(np.pad(m.astype(np.float32), 1), 0.5, spacing=tuple(vox), step_size=step)
             except Exception: return None
             v = v - vox; return dict(v=np.round(v - cen * vox, 2).ravel().tolist(), f=f.ravel().tolist())
-        out = dict(id=cid, measures=res, vox=vox.tolist(), origin=lo.tolist(), centroid_vox=np.round(lo + cen, 2).tolist(),
+        out = dict(id=cid, object=obj_used, extent_available=E_ is not None and obj_used == "extent", measures=res, vox=vox.tolist(), origin=lo.tolist(), centroid_vox=np.round(lo + cen, 2).tolist(),
                    voxels=dict(p=rel(arr["P_idx"]), idx=(arr["P_idx"] + lo).tolist(), comp=comp.tolist(), gcls=arr["gcls"].tolist(),
                                thick=np.round(arr["thick"], 2).tolist(), spread=np.round(arr["desc"], 2).tolist(),
                                slab=np.clip(((((arr["P_idx"] * vox) - (arr["P_idx"] * vox).mean(0)) @ np.array(res["pca_axes"]).T[:, 0]
@@ -318,6 +329,7 @@ class Study:
         if "hess" in arr:
             h = arr["hess"]; out["voxels"].update(hcls=h["cls"].tolist(), htube=np.round(h["tube"], 2).tolist(), hsheet=np.round(h["sheet"], 2).tolist(),
                                                   heig=np.round(h["eig"], 3).tolist(), haxis=np.round(h["axis"], 2).tolist())
+        if obj_used == "extent": out["ridge_pts"] = rel(np.argwhere(core_full[sl]))     # the detector's ridge core inside the extent
         if "footprint" in arr: out["footprint"] = rel(arr["footprint"])
         if "contact" in arr: out["contact"] = rel(arr["contact"])
         if ves is not None and "vessel_conn" in arr:
@@ -453,6 +465,81 @@ class Study:
                  extent_available=ext is not None, read_phase=str(info.get("read_phase", "")), ai_visible=str(info.get("ai_visible", "")))
         with RIO.study_lock(B, self.sid): RIO.append_line(self.opath(reviewer), json.dumps(e, default=str))
         return self.outline_ratings(reviewer)
+
+    # 2026-11-28 Stage 1b: the reviewer's CORRECTED outline of a candidate = a reference mask (the lesion border as the reviewer sees it). Stored on
+    # the detector's native SWI grid (value = candidate id), one file per reviewer, plus an append-only log with the agreement of the full extent
+    # and of the ridge core with it (Dice, HD95 ... uengine/imaging/seg_metrics.py). Outline quality only: never a call, never changes the detector
+    # files, the extent or the calls. Empty = the reviewer's reference for that candidate is withdrawn (logged).
+    REF_MAX_VOX = 200000
+    def refpath(self, reviewer): return f"{B}/review/{self.sid}_refmask_by_{slug(reviewer)}.nii.gz"
+    def reflog(self, reviewer): return f"{B}/review/{self.sid}_refmask_by_{slug(reviewer)}.jsonl"
+
+    def ref_canon(self, reviewer):
+        """this reviewer's reference masks on the canonical grid (uint16 candidate ids) or None"""
+        p = self.refpath(reviewer)
+        if not reviewer or not os.path.exists(p): return None
+        return self._grid(p, order=0).astype(np.uint16)
+
+    def ref_state(self, reviewer):
+        """-> (refs {cid: flat canonical indices (Fortran order, as /api/labels)}, metrics {cid: latest saved agreement})"""
+        R = self.ref_canon(reviewer); refs = {}
+        if R is not None:
+            flat = R.ravel(order="F"); nz = np.flatnonzero(flat)
+            for cid in np.unique(flat[nz]): refs[int(cid)] = nz[flat[nz] == cid].tolist()
+        met = {}; lp = self.reflog(reviewer)
+        if reviewer and os.path.exists(lp):
+            with open(lp, encoding="utf-8") as f:
+                for line in f:
+                    try: e = json.loads(line)
+                    except ValueError: continue
+                    met[int(e["cand_id"])] = dict(extent=e.get("vs_extent"), core=e.get("vs_core"), ref_mm3=e.get("ref_mm3"), time=e.get("time"), cleared=e.get("cleared"))
+        return refs, {k: v for k, v in met.items() if not v.get("cleared") and k in refs}
+
+    @staticmethod
+    def _seg_metrics():
+        ue = os.path.join(os.path.dirname(HERE), "unified_engine")
+        if ue not in sys.path: sys.path.insert(0, ue)
+        from uengine.imaging import seg_metrics as SM
+        return SM
+
+    def ref_agreement(self, ref, cid):
+        """agreement of the full extent and of the ridge core with a reference mask (canonical bool), on a crop around both (mm distances)"""
+        SM = self._seg_metrics(); core = self.lab == cid; E_ = self.extent(); ext = (E_ == cid) if E_ is not None else None
+        allm = ref | core | (ext if ext is not None else False); P = np.argwhere(allm); vox = np.array(self.vox, float)
+        lo = np.maximum(P.min(0) - 3, 0); hi = np.minimum(P.max(0) + 4, self.shape); sl = tuple(slice(a, b) for a, b in zip(lo, hi))
+        keep = ("dice", "iou", "sensitivity", "precision", "volume_ratio", "assd_mm", "hd95_mm", "hd_max_mm", "boundary_f1", "ref_mm3", "pred_mm3", "slice_recall")
+        rd = lambda o: {k: (round(float(o[k]), 4) if isinstance(o.get(k), (int, float)) and o.get(k) is not None else o.get(k)) for k in keep if k in o}
+        return (rd(SM.overlap(ref[sl], ext[sl], vox)) if ext is not None and ext.any() else None), rd(SM.overlap(ref[sl], core[sl], vox)), SM.VERSION
+
+    def save_ref(self, reviewer, cand_id, flat, **info):
+        cid = int(cand_id)
+        if cid not in set(int(x) for x in self.df.cand_id): raise RB.BlindError("unknown candidate", 400)
+        if not isinstance(flat, list) or len(flat) > self.REF_MAX_VOX: raise RB.BlindError("invalid or too large outline", 400)
+        n_all = int(np.prod(self.shape))
+        try: fl = np.unique(np.asarray(flat, dtype=np.int64))
+        except (TypeError, ValueError): raise RB.BlindError("invalid outline", 400)
+        if len(fl) and (fl.min() < 0 or fl.max() >= n_all): raise RB.BlindError("outline outside the image", 400)
+        ijk = np.array(np.unravel_index(fl, self.shape, order="F")).T                       # canonical voxel indices
+        nat = np.rint((self.c2n @ np.c_[ijk, np.ones(len(ijk))].T).T[:, :3]).astype(int) if len(ijk) else np.zeros((0, 3), int)
+        ns = self.native.shape[:3]
+        if len(nat) and ((nat < 0).any() or (nat >= np.array(ns)).any()): raise RB.BlindError("outline outside the image", 400)
+        ref = np.zeros(self.shape, bool)
+        if len(ijk): ref[tuple(ijk.T)] = True
+        ext_m, core_m, smv = self.ref_agreement(ref, cid) if ref.any() else (None, None, self._seg_metrics().VERSION)
+        rec = getattr(self, "_ext_rec", None) or {}; p = self.refpath(reviewer)
+        with RIO.study_lock(B, self.sid):
+            if os.path.exists(p): img0 = nib.load(p); V = np.asarray(img0.dataobj).astype(np.uint16)
+            else: V = np.zeros(ns, np.uint16)
+            if V.shape != tuple(ns): raise RB.BlindError("the saved reference does not match the SWI grid", 409)
+            V[V == cid] = 0
+            if len(nat): V[tuple(nat.T)] = cid
+            im = nib.Nifti1Image(V, self.native.affine); im.set_data_dtype(np.uint16)
+            nib.save(im, p + ".tmp.nii.gz"); os.replace(p + ".tmp.nii.gz", p)
+            e = dict(time=now(), reviewer=reviewer, study=self.sid, cand_id=cid, n_vox=int(len(fl)), ref_mm3=round(float(len(fl) * np.prod(self.vox)), 2),
+                     cleared=not len(fl), start=str(info.get("start", ""))[:20], vs_extent=ext_m, vs_core=core_m, metrics_version=smv,
+                     extent_version=rec.get("version"), extent_inputs=rec.get("inputs"), read_phase=str(info.get("read_phase", "")), ai_visible=str(info.get("ai_visible", "")))
+            RIO.append_line(self.reflog(reviewer), json.dumps(e, default=str))
+        return dict(cand_id=cid, n_vox=e["n_vox"], ref_mm3=e["ref_mm3"], extent=ext_m, core=core_m, cleared=e["cleared"])
 
     def apath(self, reviewer): return f"{B}/review/{self.sid}_excluded_audit_{slug(reviewer)}.csv"
 
@@ -1125,7 +1212,8 @@ ROUTES = {("GET", "/"): "static", ("GET", "/morph3d.js"): "static", ("GET", "/ap
           ("POST", "/api/call"): "write", ("POST", "/api/missed"): "write", ("POST", "/api/finish"): "write", ("POST", "/api/unblind"): "write",
           ("POST", "/api/wholestudy"): "write", ("GET", "/api/pensieve"): "settings", ("POST", "/api/pensieve_restore"): "settings",
           ("GET", "/api/ident"): "settings", ("GET", "/api/second_look"): "refused", ("POST", "/api/lumos_reject"): "refused",
-          ("GET", "/api/albus_marks"): "refused", ("POST", "/api/albus_confirm"): "refused", ("POST", "/api/outline"): "write"}
+          ("GET", "/api/albus_marks"): "refused", ("POST", "/api/albus_confirm"): "refused", ("POST", "/api/outline"): "write",
+          ("GET", "/api/refmask"): "redacted", ("POST", "/api/refmask"): "write"}
 SAFE_ERRORS = (RIO.RecoveryError, RIO.LockTimeout)
 
 
@@ -1181,8 +1269,11 @@ class H(BaseHTTPRequestHandler):
             if u.path == "/api/second_look": return self._send(second_look(q["study"]))
             if u.path == "/api/albus_marks": return self._send(albus_marks(q["study"]))
             if u.path == "/api/uscore": return self._send(uscore_report(q["study"], int(q["cand"])))   # v5.14-gui screen B (read-only)
-            if u.path == "/api/morph3d": return self._send(study(q["study"]).morph3d(int(q["cand"]), float(q.get("margin", 8))))
+            if u.path == "/api/morph3d": return self._send(study(q["study"]).morph3d(int(q["cand"]), float(q.get("margin", 8)), q.get("obj", "extent")))
             if u.path == "/morph3d.js": return self._send(open(os.path.join(HERE, "morph3d_view.js"), "rb").read(), "text/javascript; charset=utf-8")
+            if u.path == "/api/refmask":                                       # 2026-11-28 Stage 1b: this reviewer's corrected outlines (own drawings)
+                refs, met = st.ref_state(q.get("reviewer", "")); tb = (lambda k: ctx.to_blind(k)) if blind else (lambda k: k)
+                return self._send(dict(refs={tb(k): v for k, v in refs.items() if not blind or tb(k)}, metrics={tb(k): v for k, v in met.items() if not blind or tb(k)}))
             if u.path == "/api/labels" and q.get("kind") == "extent":       # 2026-11-28: candidate extent (derived outline, not a decision)
                 E_ = study(q["study"]).extent()
                 if E_ is None: return self._send(dict(extent=None, reason="the detector's dark map or candidate map is missing"))
@@ -1280,6 +1371,11 @@ class H(BaseHTTPRequestHandler):
                 if not rev: return self._send(dict(error="enter your name first"), code=400)
                 cid = ctx.to_true(d.get("cand_id", 0)); r_ = s.rate_outline(rev, cid, str(d.get("rating", "")), **jinfo)
                 return self._send(dict(ok=True, outline={(ctx.to_blind(k) if blind else k): v for k, v in r_.items()}, saved=now()))
+            if u.path == "/api/refmask":                                       # 2026-11-28 Stage 1b: corrected outline = reference mask (never a call)
+                if not rev: return self._send(dict(error="enter your name first"), code=400)
+                cid = ctx.to_true(d.get("cand_id", 0)); r_ = s.save_ref(rev, cid, d.get("vox") or [], start=d.get("start", ""), **jinfo)
+                r_["cand_id"] = ctx.to_blind(cid) if blind else cid
+                return self._send(dict(ok=True, saved=now(), **r_))
             if u.path == "/api/call":
                 d["cand_id"] = ctx.to_true(d.get("cand_id", 0))                   # blinded id -> candidate (unknown id refused)
             if u.path == "/api/call" and int(d.get("cand_id", 0)) >= AUDIT_OFFSET:      # v5.7 excluded-object audit call

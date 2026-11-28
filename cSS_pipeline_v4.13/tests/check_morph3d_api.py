@@ -10,7 +10,8 @@ h = lambda: {f: hashlib.md5(open(f, "rb").read()).hexdigest() for f in glob.glob
 before = h(); rw.IDS[:] = ["PH6"]; s = rw.study("PH6"); lab0 = s.lab.copy()
 tr = s._grid(f"{B}/work/PH6_truth.nii.gz", 0); ve = s._grid(f"{B}/work/PH6_veins.nii.gz", 0); fails = []
 for c in range(1, len(s.df) + 1):
-    o = s.morph3d(c); m = o["measures"]; obj = s.lab == c; t, v = (tr[obj] > 0).mean(), (ve[obj] > 0).mean()
+    # 2026-11-28: the classifier expectations below are for the ridge core (the viewer now opens the full extent)
+    o = s.morph3d(c, obj="core"); m = o["measures"]; obj = s.lab == c; t, v = (tr[obj] > 0).mean(), (ve[obj] > 0).mean()
     sh = m["local_share"]; kind = "cSS" if t >= 0.3 else ("vein" if v >= 0.3 else "other")
     # v5.14-gui EXPECTATION CHANGE for the vein (#6), docs/INVESTIGATION_morph3d_cylinder.md: the detected vein object is 0.8 mm thick
     # and spans ~1.8 x 1.2 samples across (0.8 x 0.8 x 1.2 mm voxels) - below the two-sample limit, so round vs flat cannot be
@@ -20,9 +21,13 @@ for c in range(1, len(s.df) + 1):
     print(("ok    " if ok else "FAIL  ") + f"PH6 #{c} ({kind}): tube {sh['tube']} sheet {sh['sheet']} blob {sh['blob']} | {m['summary'][:70]}")
     if not ok: fails.append(c)
     assert len(o["voxels"]["p"]) == int(obj.sum()), "every candidate voxel is sent (no subsampling)"
+    x = s.morph3d(c)                                                  # Stage 1a full extent: reported, not yet a requirement (no reference outlines)
+    if x.get("object") == "extent":
+        xs = x["measures"]["local_share"]; assert len(x["ridge_pts"]) == int(obj.sum()) and len(x["voxels"]["p"]) >= int(obj.sum())
+        print(f"      full extent #{c}: {len(x['voxels']['p'])} vox (core {int(obj.sum())}) tube {xs['tube']} sheet {xs['sheet']} blob {xs['blob']}")
 # v5.15: with FreeSurfer's mri_vol2vol on the PATH the reviewer writes ONE display cache, work/PH6_t1_swispace.nii.gz (review_web._make_t1,
-# by design, once). Every file that existed before must still be byte-identical; that cache is the only new file allowed.
+# by design, once). Every file that existed before must still be byte-identical; that cache is the only new file allowed (2026-11-28: + the derived extent outline files, review/PH6_candidates_extent / _extent.csv / .json).
 after = h(); cache = f"{B}/work/PH6_t1_swispace.nii.gz"
-check = np.array_equal(lab0, s.lab) and all(after.get(f) == v for f, v in before.items()) and set(after) - set(before) <= {cache}
+check = np.array_equal(lab0, s.lab) and all(after.get(f) == v for f, v in before.items()) and set(after) - set(before) <= {cache} | {f"{B}/review/PH6_{n}" for n in ("candidates_extent.nii.gz", "extent.csv", "extent.json")}
 print(("ok    " if check else "FAIL  ") + "candidate labels and every PH6 review / work file unchanged")
 print(f"RESULT morph3d_api {'OK' if not fails and check else 'FAILED'}"); sys.exit(0 if not fails and check else 1)

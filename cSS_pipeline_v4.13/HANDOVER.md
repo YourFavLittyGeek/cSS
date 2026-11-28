@@ -164,7 +164,15 @@ Read this first, then CLAUDE.md (project science + history). Do not trust older 
   too large / wrong -> review/ID_outline_by_<reviewer>.jsonl (never a call); PERCIVAL > ALBUS "Outline quality" card. Zip
   Percival_v5.25-dev_68dedbe.zip (sha256 b66e0d272ad25d43e07532d337fa7c365744c40445b84f87cdf99756dd5b901a). NEXT (not built): Stage 1b
   hand-correction of the outline (reference masks for Dice/HD95); Stage 2 NOX/LUMOS on the extent (paired comparison, after ~20 rated
-  studies); Stage 3 grading by extent vs expert grades. 3-D view still uses the core.
+  studies); Stage 3 grading by extent vs expert grades.
+- Stage 1a in 3-D + Stage 1b (user chose "both, 3-D first", 2026-11-28): 3-D card = full extent cyan (struct3d 'extent' layer), core yellow dots
+  inside, shape measures unchanged; 3-D analysis (morph3d obj=extent default, obj=core switch, 'Ridge core inside' layer; check_morph3d_api
+  pinned to obj=core, PH6 extent readings printed: cSS stay sheet, vein #9 sheet 0.35 -> 0.44). Stage 1b reviewer "✎ Correct the outline"
+  (Candidate menu too): brush on the shown slice (drag add, Alt-drag / E erase, , . brush, Enter save, Esc discard, moving on saves), starts
+  from the saved reference else the shown outline; POST/GET /api/refmask (write / redacted) -> review/ID_refmask_by_<rev>.nii.gz (native SWI
+  grid, value = cand id) + .jsonl log with vs_extent / vs_core (seg_metrics: Dice, HD95 ...); never a call. PERCIVAL > ALBUS outline card:
+  "Against your corrected outlines" (reference_agreement: medians/IQR, extent-vs-core paired count). Tests test_stage1b_refmask (5),
+  test_stage1a_extent Test3D (3); headless-Chrome CDP check of the editor (no JS errors). Not yet built: Stage 2 / 3.
 - 0283000 (user requests): CORE fixed-weight baseline + Shadow Lab demo REMOVED (module, routes, setting, GUI); training card
   "Training complete" + finish time + last cycle after restart; red "Emergency eject" button in the sidebar
   (/api/storage/emergency_eject: hold new drive work, pause all transfers at a safe boundary, unmount). Zip

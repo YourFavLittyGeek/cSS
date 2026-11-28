@@ -59,6 +59,44 @@ class TestViewer(unittest.TestCase):
         self.assertIn('api("/api/outline"', H); self.assertIn("extMain()&&c.ext_volume!=null?c.ext_volume:c.volume", H)
 
 
+class Test3D(unittest.TestCase):
+    """the 3-D card and the 3-D analysis show the full extent as the main object, the ridge core inside (display only)"""
+    def _study(self, with_ext=True):
+        import numpy as np, review_web as RW
+        st = RW.Study.__new__(RW.Study); st.sid = "S1"; sh = (40, 40, 30); st.shape = sh; st.vox = (1.0, 1.0, 1.0)
+        lab = np.zeros(sh, np.uint16); lab[18:22, 15:25, 12:16] = 1; st.lab = lab                      # ridge core
+        ext = np.zeros(sh, np.uint16); ext[16:24, 13:27, 11:18] = 1                                     # full extent around it
+        dark = ext > 0; seg = np.zeros(sh, np.int32); seg[10:30, 10:30, 5:13] = 1035
+        st._s3 = dict(dark=dark, ctx=(seg >= 1000) & (seg < 3000), psd=None)
+        st._m3maps = dict(psd=None, ves=None, dark=dark, ctx=(seg >= 1000) & (seg < 3000))
+        img = np.full(sh, 100.0, np.float32); img[dark] = 30.0; st._Ican = img
+        st._ext = ext if with_ext else None; st._ext_rec = dict(measures={}) if with_ext else None
+        if not with_ext: st.extent = lambda: None
+        return st, int((lab > 0).sum()), int((ext > 0).sum())
+
+    def test_struct3d_extent_layer(self):
+        st, n_core, n_ext = self._study(); d = st.struct3d(1)
+        self.assertNotIn("error", d, d.get("error"))
+        self.assertEqual((len(d["core"]), len(d["extent"])), (n_core, n_ext - n_core))               # extent layer = extent minus core
+        self.assertEqual(len(d["struct"]), 0)                                                            # dark beyond the extent: none here
+        st2, n_core2, _ = self._study(with_ext=False); d2 = st2.struct3d(1)
+        self.assertIsNone(d2["extent"]); self.assertEqual(len(d2["core"]), n_core2)                      # no extent: as before
+        self.assertEqual(d["measures"], d2["measures"])                                                   # shape measures unchanged
+
+    def test_morph3d_analyses_extent(self):
+        st, n_core, n_ext = self._study(); d = st.morph3d(1, 5.0)
+        self.assertNotIn("error", d, d.get("error"))
+        self.assertEqual(d["object"], "extent"); self.assertEqual(len(d["voxels"]["p"]), n_ext); self.assertEqual(len(d["ridge_pts"]), n_core)
+        c = st.morph3d(1, 5.0, "core")
+        self.assertEqual(c["object"], "core"); self.assertEqual(len(c["voxels"]["p"]), n_core); self.assertNotIn("ridge_pts", c)
+        st2, n_core2, _ = self._study(with_ext=False); e = st2.morph3d(1, 5.0)
+        self.assertEqual(e["object"], "core"); self.assertEqual(len(e["voxels"]["p"]), n_core2)          # no extent -> the core, as before
+
+    def test_viewer_wiring(self):
+        self.assertIn("d.extent&&extMain()", H); self.assertIn("&obj=${m3o.obj||\"extent\"}", H); self.assertIn('ck("ridge","Ridge core inside"', H)
+        J = open(os.path.join(ROOT, "scripts", "morph3d_view.js")).read(); self.assertIn('pts("ridge", D.ridge_pts', J); self.assertIn('if (L.ridge)', J)
+
+
 class TestSummary(unittest.TestCase):
     def test_quality_summary(self):
         import percival_gui as PG
