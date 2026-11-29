@@ -173,7 +173,8 @@ Read this first, then CLAUDE.md (project science + history). Do not trust older 
   grid, value = cand id) + .jsonl log with vs_extent / vs_core (seg_metrics: Dice, HD95 ...); never a call. PERCIVAL > ALBUS outline card:
   "Against your corrected outlines" (reference_agreement: medians/IQR, extent-vs-core paired count). Tests test_stage1b_refmask (5),
   test_stage1a_extent Test3D (3); headless-Chrome CDP check of the editor (no JS errors). Commit 3292459, zip Percival_v5.25-dev_3292459.zip
-  (sha256 1c7e9d4d99de14ce0f6e219100c54e6bdb639c0c0a5c49589fd5f1074ab958ad), suite 637 / 0 (7 skipped). Not yet built: Stage 2 / 3.
+  (sha256 1c7e9d4d99de14ce0f6e219100c54e6bdb639c0c0a5c49589fd5f1074ab958ad), suite 637 / 0 (7 skipped). b351481: the panel button sat ~1600 px down (user could not find it) -> pen icon in the left tool strip;
+  zip Percival_v5.25-dev_b351481.zip (sha256 196b464a9909d6bbab6b9f15d24ed7789c45fb6b9e76a3ea63712282dfe507ca). Not yet built: Stage 2 / 3.
 - 0283000 (user requests): CORE fixed-weight baseline + Shadow Lab demo REMOVED (module, routes, setting, GUI); training card
   "Training complete" + finish time + last cycle after restart; red "Emergency eject" button in the sidebar
   (/api/storage/emergency_eject: hold new drive work, pause all transfers at a safe boundary, unmount). Zip
