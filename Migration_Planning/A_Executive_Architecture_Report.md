@@ -38,3 +38,18 @@ Reports: B–Q in this folder. Labels: [V] verified, [A] assumption, [U] unknown
 
 ## What was not verified [U]
 The state of the user's Mac (uncommitted work, installed build, real data inventory), the actual test results at `ee1bd97` (HANDOVER claims 637/637), native-Windows behaviour of every third-party tool, and all university infrastructure facts.
+
+---
+
+## Planning stage 2: revised plan summary (2026-11-30)
+- **Baseline vs GUI build:** the protected scientific baseline is `3466ecb240c54aaa0b1483bdba78d4a417c9af7e`. The reported final GUI build is `ee1bd97` (its code parent). The two are recorded separately (U: D1, D2).
+- **Isolation done:** the experimental branch is pushed at the baseline and the separate worktree is created. The before/after ref comparison shows no protected ref changed (P §5).
+- **Processing workflow:** submit → queue → claim (lease) → stage and verify inputs → run the unchanged pipeline → stage outputs → validate → atomic publish. It includes cancellation, crash/lease recovery, retry with a method choice, and delivery by content hash (**R**).
+- **Vault security:** a Tier A/B/C model (the share is Tier B, de-identified, until approved), a PS3.15 de-identification profile with geometry preservation verified by test, a separate identity store, encryption, RBAC through service-account writes, a hash-chained audit, PITR plus snapshot DR. Periods are left to governance (**E §5–11**).
+- **Existing outputs:** migrated with a per-study provenance bundle (source hashes, outputs, candidate fingerprints, annotations, versions and parameters). Never regenerated (**T**).
+- **Science frozen:** ALBUS, NOX, LUMOS, PERCIVAL CORE, Pensieve and SHADOW responsibilities unchanged. No retuning, retraining, threshold or ground-truth changes (**T**, D8).
+- **Bugs (S):**
+  1. `_dil` is unbound when there are no cortex labels (a 1-line output-neutral fix plus a scientific decision on cortex-less studies).
+  2. The original `patients.json.tmp` race is already fixed in `safe_json.py`, but the same pattern remains in `write_results_file`/`ai_backfill`, `/api/vset` and others.
+  3. The test snapshot counts `*_score_ai.json` files that the app creates at start-up. This is most likely a test defect.
+- **Dependency map:** **T**. **Decision register:** **U**. Retention suggestions are withdrawn (D15).

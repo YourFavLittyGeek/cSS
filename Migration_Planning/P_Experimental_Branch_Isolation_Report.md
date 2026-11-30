@@ -33,3 +33,12 @@ Labels used in every report: **[V]** verified fact (checked in git or code) · *
 1. Push `experimental/windows-university-vault` to GitHub.
 2. Create the separate worktree directory.
 3. Whether the experimental branch should start from `3466ecb` (recommended) or from `ee1bd97` (the same code without the HANDOVER note).
+
+## 5. Stage 2 update: branch and directory prepared and verified (2026-11-30)
+- **Scientific baseline (protected):** `3466ecb240c54aaa0b1483bdba78d4a417c9af7e`.
+- **Reported final GUI build (recorded separately, not the baseline):** `ee1bd97`. It is the code parent of `3466ecb`, which adds only the HANDOVER note.
+- **Pushed:** `experimental/windows-university-vault` → GitHub at `3466ecb` (a new ref; no existing ref was touched).
+- **Verification:** `git ls-remote origin` taken before and after the push and diffed. The **only** difference is the added line `3466ecb… refs/heads/experimental/windows-university-vault`. `main`, `release/v5.14`, `claude/phase0-safety`, `claude/css-detection-audit-2esnbb`, every other branch and the tag `percival-v5.25-dev-20261125` are unchanged.
+- **Separate working directory:** `/home/user/Percival_Development/Percival_Experimental_Windows` (a git worktree of the experimental branch, in this cloud container). Its tree is clean, with HEAD = `3466ecb`.
+- **Mac installation and research data:** not reachable from this container, so **neither operation could modify them**. Both operations were git-only, on GitHub and in this container. On your Mac, the existing worktrees (`~/percival_code_only`, `~/Projects/cSS`, `~/Projects/cSS-unified-score-ml`) gain nothing unless someone fetches. A fetch only adds a remote-tracking ref and does not change their checkouts.
+- **Recommended on the Mac, only when you choose:** create a new folder outside those worktrees with `git clone --branch experimental/windows-university-vault … ~/Percival_Development/Percival_Experimental_Windows`. Don't use `git worktree add` from `~/percival_code_only`, because of the shared-metadata warning in the HANDOVER.

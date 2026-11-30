@@ -31,7 +31,7 @@
 3. **Copy** through a staged upload, with read-back hashing on the share and atomic publication. The journal makes it resumable.
 4. **Reconcile:** source count, size and hash set must equal the destination exactly. Any mismatch blocks sign-off.
 5. **Post-migration validation:** reopen a sample of studies in the reviewer. Recompute NOX on migrated inputs and compare (report O). Ground-truth row counts per reviewer must match `review/` files.
-6. **Sources stay untouched** until the PI signs off, plus a retention period (≥ 90 days, to be confirmed).
+6. **Sources stay untouched** until the PI signs off and the approved retention period has passed (D15).
 
-## 3. Retention policy (proposal, needs governance approval)
-Originals and expert labels: keep for the IRB-defined period (indefinitely during the study). Processed outputs: keep while referenced by a dataset version or model. Otherwise archive after 1 year. Temporary data: 7 days after verified publication. Logs: per the university's audit retention requirement [U].
+## 3. Retention policy
+**Not chosen** (decision register D15). The retention periods for originals, processed outputs, temporary data, quarantine, logs, audit and backups will come from the IRB, the records office and IT. The numeric suggestions in the first version of this report are withdrawn. Until that decision exists: nothing is deleted, and the sources stay untouched.
