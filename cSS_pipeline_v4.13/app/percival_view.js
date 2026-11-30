@@ -299,7 +299,7 @@ async function intelView(v){{const hq=location.hash.match(/^#intel\?tab=(\w+)/);
   }
   if(PV.tab==="evidence"&&X)el.innerHTML=pvEvidence(X,s);
   if((PV.tab==="components"||PV.tab==="meta"||PV.tab==="evidence")&&!X)el.innerHTML='<div class="card"><p class="note">No model yet - start a training cycle.</p></div>';
-  v.querySelectorAll("[data-pvt]").forEach(b=>b.onclick=()=>{PV.tab=b.dataset.pvt;intelView(v)});
+  v.querySelectorAll("[data-pvt]").forEach(b=>b.onclick=()=>{PV.tab=b.dataset.pvt;if(typeof NAV_ARC!=="undefined")NAV_ARC="";intelView(v);if(typeof navHL==="function")navHL()});
   v.querySelectorAll("[data-pvp]").forEach(b=>b.onclick=async()=>{const ver=b.dataset.pvp;if(!confirm(`Make ${ver} the active Percival model? Studies are re-assessed; earlier assessments stay in the ledger.`))return;let r=await api("/api/percival/promote",{version:ver});
     if(!r.ok&&r.needs_override){const why=prompt(`${r.error}\n\nType the reason to make it active anyway (recorded in the promotion log), or cancel:`);if(!why||!why.trim()){toast("not made active");return}r=await api("/api/percival/promote",{version:ver,override:true,why:why.trim()})}
     toast(r.ok?`${esc(r.version)} active`:esc(r.error),!r.ok);intelView(v)});
