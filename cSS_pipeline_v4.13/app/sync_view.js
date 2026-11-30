@@ -70,7 +70,7 @@ function renderSyncCenter(v) {
       <div class="row" style="gap:8px;margin:0">
         <button class="b" id="sync-recheck-btn">↻ Recheck Status</button>
         <button class="b pri" id="sync-now-btn" ${(!isConnected || (prev.items_to_copy || []).length === 0) ? 'disabled' : ''}>
-          ⚡ Manual Sync Now
+          <i class=ei-sync></i> Manual Sync Now
         </button>
       </div>
     </div>
@@ -194,7 +194,7 @@ function renderSyncCenter(v) {
   const bSyncNow = $("#sync-now-btn");
   if (bSyncNow) bSyncNow.onclick = async () => {
     const toCopy = prev.items_to_copy || [];
-    if (!confirm(`Execute Manual Synchronization?\n\nFiles to archive: ${toCopy.length} (${(Math.round(prev.total_bytes / (1024 * 1024) * 10) / 10).toFixed(1)} MB)\nDestination: External Data Vault\nIntegrity: In-flight SHA-256 + atomic commit\n\nClick OK to proceed.`)) return;
+    if (!await uiConfirm(`Execute Manual Synchronization?\n\nFiles to archive: ${toCopy.length} (${(Math.round(prev.total_bytes / (1024 * 1024) * 10) / 10).toFixed(1)} MB)\nDestination: External Data Vault\nIntegrity: In-flight SHA-256 + atomic commit\n\nClick OK to proceed.`)) return;
 
     bSyncNow.disabled = true;
     bSyncNow.textContent = "Synchronizing…";
@@ -206,7 +206,7 @@ function renderSyncCenter(v) {
     } else {
       toast(`Sync error: ${res.error}`, true);
       bSyncNow.disabled = false;
-      bSyncNow.textContent = "⚡ Manual Sync Now";
+      bSyncNow.textContent = "Manual Sync Now";
     }
   };
 

@@ -59,10 +59,10 @@ async function cvRender(){
   $("#cv-q")&&($("#cv-q").onchange=e=>CV.quorum=+e.target.value);$("#cv-fb")&&($("#cv-fb").onchange=e=>CV.fallback=e.target.checked?"consensus":"none");
   if(CV.mode==="reference"&&!CV.reviewer)CV.reviewer=experts[0]||"";
   $("#cv-apply").onclick=async()=>{const rule=CV.mode==="reference"?{mode:"reference",reviewer:CV.reviewer,fallback:CV.fallback}:{mode:"consensus",quorum:CV.quorum};
-    const where=CV.scope==="all"?"all studies":`${CV.scope} ${CV.target}`;if(!confirm(`Apply this rule to ${where}? The effective calls and scores are re-built; reviewers' own calls are not changed.`))return;
+    const where=CV.scope==="all"?"all studies":`${CV.scope} ${CV.target}`;if(!await uiConfirm(`Apply this rule to ${where}? The effective calls and scores are re-built; reviewers' own calls are not changed.`))return;
     const x=await api("/api/calls/policy",{scope:CV.scope,target:CV.target,rule,by:localStorage.getItem("cssapp_reviewer")||"app user"});if(!x.ok)return toast(esc(x.error),1);
     toast(`rule applied · ${x.updated.length} studies · ${x.updated.filter(u=>u.changed).length} changed`);cvRender();if(typeof render==="function")render()};
-  el.querySelectorAll("[data-cvrm]").forEach(b=>b.onclick=async()=>{const [s,t]=b.dataset.cvrm.split("|");if(!confirm(`Remove the rule for ${s} ${t}? It then follows the broader rule.`))return;
+  el.querySelectorAll("[data-cvrm]").forEach(b=>b.onclick=async()=>{const [s,t]=b.dataset.cvrm.split("|");if(!await uiConfirm(`Remove the rule for ${s} ${t}? It then follows the broader rule.`))return;
     const x=await api("/api/calls/policy",{scope:s,target:t,rule:null});if(!x.ok)toast(esc(x.error),1);cvRender()});
   el.querySelectorAll("[data-cvrole]").forEach(b=>b.onclick=()=>{const role=cvAsk(`Role for ${b.dataset.cvrole} (${r.role_names.join(" / ")}):`);if(!role)return;
     cvAdmin("role",{name:b.dataset.cvrole,role},r.confirm.role)});

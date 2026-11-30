@@ -97,14 +97,14 @@ async function renderFileManager(v) {
     <!-- Mode Switcher Toolbar -->
     <div class="row" style="justify-content:space-between;align-items:center;margin-bottom:12px;gap:8px;flex-wrap:wrap">
       <div class="row" style="gap:8px;margin:0">
-        <button class="b ${FM.viewMode==='studies'?'pri':''}" id="fm-tab-studies">🗂 Study Workspaces (${FM.studies.length})</button>
-        <button class="b ${FM.viewMode==='files'?'pri':''}" id="fm-tab-files">📁 Directory Files Browser</button>
+        <button class="b ${FM.viewMode==='studies'?'pri':''}" id="fm-tab-studies"><i class=ei-stack></i> Study Workspaces (${FM.studies.length})</button>
+        <button class="b ${FM.viewMode==='files'?'pri':''}" id="fm-tab-files"><i class=ei-folder></i> Directory Files Browser</button>
       </div>
 
       <div class="row" style="gap:8px;margin:0">
         ${rec.unregistered_count > 0 ? `
           <button class="b warn sm" id="fm-batch-reg-btn">
-            ⚡ Reconcile: Register ${rec.unregistered_count} Discovered Studies
+            <i class=ei-sync></i> Reconcile: Register ${rec.unregistered_count} Discovered Studies
           </button>
         ` : ""}
         <button class="b sm" id="fm-toggle-right">${FM.rightPanelOpen ? 'Hide Details ⇥' : '⇤ Show Details'}</button>
@@ -120,7 +120,7 @@ async function renderFileManager(v) {
           <div style="font-size:11px;font-weight:700;color:var(--mut);text-transform:uppercase;letter-spacing:0.5px;padding:4px 8px">Storage Topology</div>
           <div style="display:flex;flex-direction:column;gap:2px">
             <button class="b sm ${FM.viewMode==='studies'?'pri':''}" id="nav-ws-ledger" style="justify-content:flex-start;text-align:left;width:100%;padding:6px 10px">
-              🗂 Study Workspaces
+              <i class=ei-stack></i> Study Workspaces
             </button>
           </div>
         </div>
@@ -130,7 +130,7 @@ async function renderFileManager(v) {
           <div style="display:flex;flex-direction:column;gap:2px">
             ${Object.entries(FM.categories).map(([k, c]) => `
               <button class="b sm ${FM.viewMode==='files' && FM.currentCategory===k ? 'pri' : ''}" data-nav-cat="${esc(k)}" style="justify-content:flex-start;text-align:left;width:100%;padding:6px 10px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">
-                📁 ${esc(c.name)}
+                <i class=ei-folder></i> ${esc(c.name)}
               </button>
             `).join("")}
           </div>
@@ -139,7 +139,7 @@ async function renderFileManager(v) {
         <div style="margin-top:auto;border-top:1px solid var(--line);padding-top:10px">
           <div style="font-size:11px;font-weight:700;color:var(--mut);text-transform:uppercase;letter-spacing:0.5px;padding:4px 8px">Safety &amp; Recovery</div>
           <button class="b sm ${FM.viewMode==='files' && FM.currentCategory==='quarantine' ? 'pri' : ''}" data-nav-cat="quarantine" style="justify-content:flex-start;text-align:left;width:100%;padding:6px 10px;color:var(--bad)">
-            ☣ Recovery &amp; Quarantine
+            <i class=ei-alert></i> Recovery &amp; Quarantine
           </button>
         </div>
       </div>
@@ -234,11 +234,11 @@ function renderFilesCenterPane(data, curCat) {
     <!-- Bulk Operations Action Bar -->
     <div class="row" style="gap:6px;padding:6px 10px;background:var(--panel2);border:1px solid var(--line);border-radius:6px;margin-bottom:10px;font-size:12px">
       <span class="note" id="fm-sel-count" style="margin-right:6px">0 selected</span>
-      <button class="b sm" id="fm-copy" disabled>📋 Copy</button>
+      <button class="b sm" id="fm-copy" disabled><i class=ei-copy></i> Copy</button>
       <button class="b sm" id="fm-move" disabled>✂ Move</button>
-      <button class="b sm" id="fm-archive" disabled>📦 Archive</button>
-      <button class="b sm" id="fm-restore" disabled>📥 Restore</button>
-      <button class="b sm bad" id="fm-del" disabled>🗑 Delete</button>
+      <button class="b sm" id="fm-archive" disabled><i class=ei-box></i> Archive</button>
+      <button class="b sm" id="fm-restore" disabled><i class=ei-restore></i> Restore</button>
+      <button class="b sm bad" id="fm-del" disabled><i class=ei-trash></i> Delete</button>
     </div>
 
     <!-- File Table -->
@@ -262,10 +262,10 @@ function renderFilesCenterPane(data, curCat) {
                 <td>
                   ${it.is_dir ? `
                     <a href="javascript:void(0)" class="fm-dir-link" data-sub="${esc(it.rel_path)}" style="font-weight:600;display:flex;align-items:center;gap:6px;text-decoration:none">
-                      📁 ${esc(it.name)}
+                      <i class=ei-folder></i> ${esc(it.name)}
                     </a>
                   ` : `
-                    <span style="display:flex;align-items:center;gap:6px">📄 ${esc(it.name)}</span>
+                    <span style="display:flex;align-items:center;gap:6px"><i class=ei-doc></i> ${esc(it.name)}</span>
                   `}
                 </td>
                 <td class="mono" style="font-size:11px">${esc(it.size_str)}</td>
@@ -310,7 +310,7 @@ function renderRightDetailsPane() {
 
       <div>
         <span class="mut">Full Path:</span><br>
-        <span class="mono" style="font-size:10px;word-break:break-all">${esc(item.path || item.active_workspace_location || item.original_mri_location || '—')}</span>
+        <span class="mono" style="font-size:11px;word-break:break-all">${esc(item.path || item.active_workspace_location || item.original_mri_location || '—')}</span>
       </div>
 
       <div>
@@ -325,11 +325,11 @@ function renderRightDetailsPane() {
         </div>
         <div>
           <span class="mut">Original Source:</span><br>
-          <span class="mono" style="font-size:10px;word-break:break-all">${esc(item.original_mri_location || '—')}</span>
+          <span class="mono" style="font-size:11px;word-break:break-all">${esc(item.original_mri_location || '—')}</span>
         </div>
         <div>
           <span class="mut">Archive Location:</span><br>
-          <span class="mono" style="font-size:10px;word-break:break-all">${esc(item.hdd_archive_location || '—')}</span>
+          <span class="mono" style="font-size:11px;word-break:break-all">${esc(item.hdd_archive_location || '—')}</span>
         </div>
       ` : `
         <div>
@@ -451,7 +451,7 @@ function bindFileManagerEvents(v, data) {
       const res = await api("/api/files/verify", { path: p });
       verBtn.disabled = false;
       verBtn.textContent = "✓ Verify SHA-256 Checksum";
-      if (res.ok) alert(`SHA-256 Verified:\nFile: ${esc(p)}\nChecksum: ${res.sha256}`);
+      if (res.ok) await uiAlert(`SHA-256 Verified:\nFile: ${esc(p)}\nChecksum: ${res.sha256}`);
       else toast(`Error: ${res.error}`, true);
     };
   }
@@ -469,22 +469,22 @@ function bindFileManagerEvents(v, data) {
     for (const p of paths) {const r = await call(p); if (r && r.ok) ok++; else bad.push(`${p.split("/").pop()}: ${(r && (r.error || r.message)) || "failed"}`)}
     toast(`${label}: ${ok} done${bad.length ? ` · ${bad.length} refused - ${bad.slice(0, 3).join("; ")}` : ""}`, bad.length > 0); await renderFileManager(v)};
   const askDest = (what) => prompt(`${what} - destination folder (full path inside this project or the Data Vault):`, FM.currentPath || "");
-  const mk = $("#fm-mkdir"); if (mk) mk.onclick = async () => {const n = prompt("New folder name:"); if (!n) return;
+  const mk = $("#fm-mkdir"); if (mk) mk.onclick = async () => {const n = await uiPrompt("New folder name:"); if (!n) return;
     const r = await api("/api/files/mkdir", {parent_dir: FM.currentPath, dir_name: n}); toast(r.ok ? `Folder '${esc(n)}' created` : esc(r.error || "refused"), !r.ok); if (r.ok) renderFileManager(v)};
   const cp = $("#fm-copy"); if (cp) cp.onclick = async () => {const d = askDest("Copy"); if (!d) return;
     await report("Copy (verified)", sel(), p => api("/api/files/copy", {src: p, dst_dir: d, conflict_mode: "keep_both"}))};
   const mv = $("#fm-move"); if (mv) mv.onclick = async () => {const d = askDest("Move"); if (!d) return;
-    if (!confirm(`Move ${sel().length} item(s) to\n${d}?\n\nEach copy is verified before the original is removed.`)) return;
+    if (!await uiConfirm(`Move ${sel().length} item(s) to\n${d}?\n\nEach copy is verified before the original is removed.`)) return;
     await report("Move (verified)", sel(), p => api("/api/files/move", {src: p, dst_dir: d, conflict_mode: "keep_both"}))};
-  const ar = $("#fm-archive"); if (ar) ar.onclick = async () => {if (!confirm(`Archive ${sel().length} item(s) to the Data Vault (verified copy; the originals stay)?`)) return;
+  const ar = $("#fm-archive"); if (ar) ar.onclick = async () => {if (!await uiConfirm(`Archive ${sel().length} item(s) to the Data Vault (verified copy; the originals stay)?`)) return;
     await report("Archive to the Data Vault", sel(), p => api("/api/files/archive", {src: p, vault_category: "archive"}))};
   const rs = $("#fm-restore"); if (rs) rs.onclick = async () => {const d = askDest("Restore to the Mac"); if (!d) return;
     await report("Restore (verified)", sel(), p => api("/api/files/restore", {vault_path: p, dst_dir: d}))};
-  const del = async (paths) => {if (!paths.length) return; const t = prompt(`Move ${paths.length} item(s) to the Trash?\n${paths.slice(0, 5).map(p => p.split("/").pop()).join("\n")}\n\nProtected files (MRI, reviews, databases, identities) are refused by the app.\nType TRASH to confirm:`);
+  const del = async (paths) => {if (!paths.length) return; const t = await uiPrompt(`Move ${paths.length} item(s) to the Trash?\n${paths.slice(0, 5).map(p => p.split("/").pop()).join("\n")}\n\nProtected files (MRI, reviews, databases, identities) are refused by the app.\nType TRASH to confirm:`);
     if (t !== "TRASH") return; await report("Moved to the Trash", paths, p => api("/api/files/delete", {path: p, confirm: true}))};
   const db = $("#fm-del"); if (db) db.onclick = () => del(sel());
   v.querySelectorAll("[data-del]").forEach(b => b.onclick = () => del([b.dataset.del]));
-  v.querySelectorAll("[data-rename]").forEach(b => b.onclick = async () => {const n = prompt("New name:", b.dataset.name); if (!n || n === b.dataset.name) return;
+  v.querySelectorAll("[data-rename]").forEach(b => b.onclick = async () => {const n = await uiPrompt("New name:", b.dataset.name); if (!n || n === b.dataset.name) return;
     const r = await api("/api/files/rename", {path: b.dataset.rename, new_name: n}); toast(r.ok ? "Renamed" : esc(r.error || "refused"), !r.ok); if (r.ok) renderFileManager(v)});
   v.querySelectorAll("[data-verify]").forEach(b => b.onclick = async () => {b.disabled = true; const r = await api("/api/files/verify", {path: b.dataset.verify}); b.disabled = false;
     toast(r.ok ? `SHA-256 ${r.sha256.slice(0, 16)}… (${esc(b.dataset.verify.split("/").pop())})` : esc(r.error || "refused"), !r.ok)});
@@ -516,12 +516,12 @@ function bindFileManagerEvents(v, data) {
   v.querySelectorAll("[data-ws-clean]").forEach(b => {
     b.onclick = async () => {
       const sid = b.dataset.wsClean;
-      if (!confirm(`Clean local SSD workspace for study '${sid}'?\n\nSafety check: Only permitted if study is verified in Vault and review is completed.`)) return;
+      if (!await uiConfirm(`Clean local SSD workspace for study '${sid}'?\n\nSafety check: Only permitted if study is verified in Vault and review is completed.`)) return;
       b.disabled = true;
       b.textContent = "Cleaning…";
       const r = await api("/api/workspace/clean", { study_id: sid });
       if (r.ok) { toast(`Cleaned local workspace for ${sid}`); filesView(v); }
-      else { alert(`Clean refused by safety policy:\n${r.error || r.message}`); b.disabled = false; b.textContent = "Clean"; }
+      else { await uiAlert(`Clean refused by safety policy:\n${r.error || r.message}`); b.disabled = false; b.textContent = "Clean"; }
     };
   });
 }

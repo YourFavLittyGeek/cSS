@@ -26,7 +26,7 @@ function openStudyEdit(code){const x=((W.data&&W.data.rows)||[]).find(r=>r.code=
   $("#sef-ok").onclick=async()=>{const ch={};el.querySelectorAll("[data-sef]").forEach(q=>{if(q.value.trim()!==orig[q.dataset.sef].trim())ch[q.dataset.sef]=q.value.trim()});
     if(!Object.keys(ch).length){el.innerHTML="";return toast("nothing changed")}
     const idf=["mrn","patient_name","accession","deid_code"].filter(k=>k in ch);
-    if(idf.length&&!confirm(`Change ${idf.join(", ")} of this study? The change is audited and applied everywhere.`))return;
+    if(idf.length&&!await uiConfirm(`Change ${idf.join(", ")} of this study? The change is audited and applied everywhere.`))return;
     const r=await api("/api/sa/edit",{code,fields:ch,confirm:true,reason:el.querySelector("[data-sef-reason]").value});
     if(!r.ok){$("#sef-err").textContent="✗ "+(r.error||"not saved");return}
     toast(`saved${r.library?" · "+esc(r.library):""}`);el.innerHTML="";S=await api("/api/state");W.data=null;await loadStudies();if(V==="studies")studiesView($("#view"));openSheet(code)}}
@@ -42,12 +42,12 @@ async function bulkEdit(codes){if(!codes.length)return toast("tick the studies t
     if(!r.ok&&r.errors){o.querySelector("#be-err").innerHTML=r.errors.map(esc).join("<br>");return}o.remove();toast(`${r.n} studies updated`);W.data=null;S=await api("/api/state");render()}}
 // ---------- archive
 async function archiveStudies(codes,on){if(!codes.length)return toast("tick the studies first",1);
-  if(!confirm(`${on?"Archive":"Restore"} ${codes.length} studies? ${on?"They leave the Studies, Activity and Review lists; every file is kept (Studies › Archive).":""}`))return;
+  if(!await uiConfirm(`${on?"Archive":"Restore"} ${codes.length} studies? ${on?"They leave the Studies, Activity and Review lists; every file is kept (Studies › Archive).":""}`))return;
   const r=await api("/api/sa/archive",{codes,on});toast(`${r.done.length} studies ${on?"archived":"restored"}${r.skipped.length?` · ${r.skipped.length} skipped (processing)`:""}`);W.sel.clear();W.data=null;S=await api("/api/state");render()}
 async function archiveCohort(){const c=(S.cohorts||[]);if(!c.length)return toast("no cohort",1);
   const o=idModal(`<h2>Archive a cohort</h2><div class="row"><select id="ac-c">${c.map(x=>`<option>${esc(x)}</option>`).join("")}</select><span class="sp"></span><button class="b" id="ac-x">Cancel</button><button class="b pri" id="ac-ok">Archive cohort</button></div>`);
   o.querySelector("#ac-x").onclick=()=>o.remove();o.querySelector("#ac-ok").onclick=async()=>{const k=o.querySelector("#ac-c").value;o.remove();
-    if(!confirm(`Archive every study of cohort ${k}?`))return;const r=await api("/api/sa/archive_cohort",{cohort:k,on:true});toast(`${r.done.length} studies archived`);W.data=null;S=await api("/api/state");render()}}
+    if(!await uiConfirm(`Archive every study of cohort ${k}?`))return;const r=await api("/api/sa/archive_cohort",{cohort:k,on:true});toast(`${r.done.length} studies archived`);W.data=null;S=await api("/api/state");render()}}
 const AV={tab:"archived",sel:new Set()};
 async function archiveView(v){await loadStudies();const A=W.archivedRows||[],Rt=W.retiredRows||[],std=sidStd();
   const L=AV.tab==="archived"?A:Rt;

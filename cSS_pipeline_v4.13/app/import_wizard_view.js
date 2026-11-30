@@ -131,10 +131,10 @@ function iwPreview(){const P=IW.plan,el=$("#iw-prev");if(!el||!P)return;const st
   el.querySelectorAll("[data-iwk]").forEach(c=>c.onchange=()=>iwUpdate([{eid:c.dataset.iwk,code:c.value.trim()}]));
   el.querySelectorAll("[data-iwp]").forEach(s=>s.onchange=async()=>{const e=P.exams.find(x=>x.eid===s.dataset.iwp),r=typeof confirmPath==="function"?await confirmPath(e.code||e.eid,s.value,e.pathway_rec,e.pathway_reason):true;
     iwUpdate([{eid:e.eid,pathway:r===true?s.value:r==="rec"?e.pathway_rec:e.pathway}])});
-  $("#iw-imp")&&($("#iw-imp").onclick=async()=>{if(!confirm(`Import ${P.n_include} examination(s) as shown in the preview and start processing?`))return;
+  $("#iw-imp")&&($("#iw-imp").onclick=async()=>{if(!await uiConfirm(`Import ${P.n_include} examination(s) as shown in the preview and start processing?`))return;
     const nr=P.exams.filter(e=>e.include&&e.dup_choice==="replace").length,nk=P.exams.filter(e=>e.include&&e.dup_choice==="keep_ml").length;let rc="";
-    if(nr){rc=prompt(`${nr} existing studies will be PURGED (every file to the Trash) and replaced${P.exams.some(e=>e.include&&e.dup_choice==="replace"&&e.dup_other&&e.dup_other.has_calls)?" - some have reviewer calls (expert labels), which are deleted too":""}.${nk?` ${nk} existing studies keep their results for ML under a new identifier.`:""}\n\nType REPLACE to confirm.`)||"";if(rc.trim()!=="REPLACE")return toast("not imported: REPLACE was not typed",1)}
-    else if(nk&&!confirm(`${nk} existing studies will be removed - their results are kept for machine learning under a new identifier (RET-…) and their images go to the Trash. Continue?`))return;
+    if(nr){rc=await uiPrompt(`${nr} existing studies will be PURGED (every file to the Trash) and replaced${P.exams.some(e=>e.include&&e.dup_choice==="replace"&&e.dup_other&&e.dup_other.has_calls)?" - some have reviewer calls (expert labels), which are deleted too":""}.${nk?` ${nk} existing studies keep their results for ML under a new identifier.`:""}\n\nType REPLACE to confirm.`)||"";if(rc.trim()!=="REPLACE")return toast("not imported: REPLACE was not typed",1)}
+    else if(nk&&!await uiConfirm(`${nk} existing studies will be removed - their results are kept for machine learning under a new identifier (RET-…) and their images go to the Trash. Continue?`))return;
     const btn=$("#iw-imp");if(btn){btn.disabled=true;btn.textContent="Import started - see the progress window";}
     const reset=()=>{const b=$("#iw-imp");if(b){b.disabled=false;b.textContent=`Import ${P.n_include} examination(s) and start ▶`;}};
     // the copy into the project runs in the background (it used to run inside this click: the window looked frozen for minutes, and an

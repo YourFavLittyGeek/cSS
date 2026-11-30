@@ -196,7 +196,7 @@ async function tcAct(act, jobId) {
     if (!r.ok) toast(tcEsc(r.error.message), true);
     return r;
   }
-  if (act === "discard" && !confirm("Discard this job?\n\nOnly files this job wrote are removed (each checked by identity and content). " +
+  if (act === "discard" && !await (typeof uiConfirm === "function" ? uiConfirm : m => Promise.resolve(confirm(m)))("Discard this job?\n\nOnly files this job wrote are removed (each checked by identity and content). " +
       "Sources, files changed by others and unrecognized temporary files are never touched.")) return null;
   const r = await api(`/api/transfer/jobs/${act}`, { job_id: jobId });
   toast(r.ok ? `${TC_BUTTON[act][0].replace("…", "")}: request sent` : tcEsc(r.error.message), !r.ok);

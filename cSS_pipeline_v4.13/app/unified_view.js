@@ -167,7 +167,7 @@ async function testsView(el){const P=await api("/api/u/protocol");const col={pas
    <table class="fix">${head}${Mn.map(row).join("")}</table></div>`;
   el.querySelector("#ra").onclick=async()=>{toast("running automatic checks…");const r=await api("/api/u/protocol_run",{});if(r.ok===false)toast(esc(r.error),1);render()};
   el.querySelector("#sv").onclick=async()=>{const r=await api("/api/u/protocol_save",{});toast(r.ok===false?esc(r.error):"saved "+esc(r.path),r.ok===false)};
-  el.querySelectorAll("[data-m]").forEach(b=>b.onclick=async()=>{let note="";if(b.dataset.r==="fail"){note=prompt("What failed?")||""}await api("/api/u/protocol_mark",{id:b.dataset.m,result:b.dataset.r,note});render()})}
+  el.querySelectorAll("[data-m]").forEach(b=>b.onclick=async()=>{let note="";if(b.dataset.r==="fail"){note=await uiPrompt("What failed?")||""}await api("/api/u/protocol_mark",{id:b.dataset.m,result:b.dataset.r,note});render()})}
 
 // ---------------- step 0: study selection & training gate (v5.14.2-rc4, sketches v2 + v3)
 U.pend={};U.selF="all";U.selChk=new Set();

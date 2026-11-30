@@ -69,7 +69,7 @@ function pvJobCard(j,full){j=j||{};const on=PV_ACTIVE(j),st=j.stages||[];if(!on&
 // /api/percival/job poll every 3 s) - the page is no longer rebuilt (it flashed, jumped to the top and closed what was open).
 // One full refresh when the cycle ends, to show the new model.
 function pvBindJob(v){
-  v.querySelectorAll("[data-pv-cancel]").forEach(b=>b.onclick=async()=>{if(!confirm("Cancel the running training cycle? It stops at its next step and no model is registered."))return;b.disabled=true;const r=await api("/api/percival/job",{action:"cancel"});toast(r.ok?"cancelling - stops at the next step":esc(r.error),!r.ok);pvJobPoll(v)});
+  v.querySelectorAll("[data-pv-cancel]").forEach(b=>b.onclick=async()=>{if(!await uiConfirm("Cancel the running training cycle? It stops at its next step and no model is registered."))return;b.disabled=true;const r=await api("/api/percival/job",{action:"cancel"});toast(r.ok?"cancelling - stops at the next step":esc(r.error),!r.ok);pvJobPoll(v)});
   v.querySelectorAll("[data-pv-logd]").forEach(d=>d.ontoggle=()=>{PV.logOpen=d.open})}
 async function pvJobPoll(v,g){g=g??PV.jg;clearTimeout(PV.jt);if(V!=="intel"||g!==PV.jg)return;   // g: one poll chain only
   let j;try{j=await api("/api/percival/job")}catch(e){if(g===PV.jg)PV.jt=setTimeout(()=>pvJobPoll(v,g),5000);return}
@@ -129,7 +129,7 @@ async function intelView(v){{const hq=location.hash.match(/^#intel\?tab=(\w+)/);
        <tr><td><span class="pvb green"></span> green from</td><td class="mono">${pct(100*th.green_from)}</td><td class="mono">${g3(th.dev_at_green.sensitivity)}</td><td class="mono">${g3(th.dev_at_green.specificity)}</td><td class="mono">${g3((te.at_green||{}).sensitivity)}</td><td class="mono">${g3((te.at_green||{}).specificity)}</td></tr></table></div>
      <div class="card"><h3 style="margin:0 0 4px">Robustness on the locked test cohort</h3><table data-pv="subgroups">${PVMH}${["complete_inputs","missing_inputs","low_disagreement","high_disagreement"].map(k=>pvMetricsRow(k.replace("_"," "),te["subgroup_"+k])).join("")}</table><p class="note">${te.insufficient||0} test candidates had insufficient evidence (no learned source).</p></div>${pvLevels(te)}`}
   if(PV.tab==="explore"){const st=(s.selection||[]);if(!PV.study&&st.length)PV.study=st[0].code;const sc=PV.study?await api(`/api/percival/score?code=${encodeURIComponent(PV.study)}`):null,hi=PV.study?await api(`/api/percival/history?code=${encodeURIComponent(PV.study)}`):{ledger:[]};
-    el.innerHTML=`<div class="card"><div class="row"><span class="note">Study</span><select id="pv-st">${st.map(x=>`<option value="${esc(x.code)}" ${x.code===PV.study?"selected":""}>${esc(x.label)}</option>`).join("")}</select>${sc&&!sc.none?`<span class="note">model ${esc(sc.model)} · run ${esc(sc.run)}</span>`:""}${sc&&sc.hidden?`<span class="note" data-pv="hidden">hidden until the study's blind review is complete 🔒 (${esc(sc.reason||"")})</span>`:""}</div>
+    el.innerHTML=`<div class="card"><div class="row"><span class="note">Study</span><select id="pv-st">${st.map(x=>`<option value="${esc(x.code)}" ${x.code===PV.study?"selected":""}>${esc(x.label)}</option>`).join("")}</select>${sc&&!sc.none?`<span class="note">model ${esc(sc.model)} · run ${esc(sc.run)}</span>`:""}${sc&&sc.hidden?`<span class="note" data-pv="hidden">hidden until the study's blind review is complete <i class=ei-lock></i> (${esc(sc.reason||"")})</span>`:""}</div>
       ${sc&&!sc.none?`<table data-pv="explore"><tr><th>#</th><th>Percival</th><th>status</th><th>± (bootstrap)</th>${["math","char","image"].map(c=>`<th>${CN[c]}</th>`).join("")}<th>missing</th><th>disagreement</th><th>why uncertain</th></tr>
        ${sc.candidates.map(c=>`<tr><td class="mono">${c.cand_id}</td><td>${c.percival_score==null?'<span class="mut">—</span>':`<span class="pvb ${c.band}"></span> <b>${pct(c.percival_score)}</b>`}</td><td class="note">${esc(c.status)}</td><td class="mono">${c.uncertainty_sd}</td>${["math","char","image"].map(k=>`<td class="mono">${pct(c.components[k])}</td>`).join("")}<td class="note">${c.missing.map(m=>CN[m]).join(", ")||"—"}</td><td class="mono">${c.disagreement}</td><td class="note">${esc((c.reasons||[]).join("; "))||"—"}</td></tr>`).join("")}</table>
        <p class="note">Component columns: each source alone, in % (not the final score). AI predictions - never a human review.</p>`:'<p class="note">No Percival assessment for this study yet (no active model, or not processed).</p>'}
@@ -250,7 +250,7 @@ async function intelView(v){{const hq=location.hash.match(/^#intel\?tab=(\w+)/);
     el.querySelectorAll("[data-fm-tree]").forEach(b=>b.onclick=async()=>{
       const code=b.dataset.fmTree;
       const t=await api("/api/storage/tree?code="+encodeURIComponent(code));
-      alert(`Study: ${code}\nLocal files (${t.local_files_count}):\n${t.local_files.map(f=>f.name+" ("+f.location+")").join("\n") || "None"}\n\nVault files (${t.vault_files_count}):\n${t.vault_files.map(f=>f.name+" ("+f.location+")").join("\n") || "None"}`);
+      await uiAlert(`Study: ${code}\nLocal files (${t.local_files_count}):\n${t.local_files.map(f=>f.name+" ("+f.location+")").join("\n") || "None"}\n\nVault files (${t.vault_files_count}):\n${t.vault_files.map(f=>f.name+" ("+f.location+")").join("\n") || "None"}`);
     });
     if(typeof pvBind==="function")pvBind(el,()=>intelView(v));
     el.querySelectorAll("[data-fm-arch]").forEach(b=>b.onclick=async()=>{
@@ -268,7 +268,7 @@ async function intelView(v){{const hq=location.hash.match(/^#intel\?tab=(\w+)/);
     el.querySelectorAll("[data-fm-vrf]").forEach(b=>b.onclick=async()=>{
       const code=b.dataset.fmVrf;
       const r=await api("/api/storage/verify",{code});
-      alert(`Study ${code} Checksum Verification:\nAll Match: ${r.all_match?'YES (Identical SHA-256)':'MISMATCH'}\nFiles compared: ${r.common_files_count}`);
+      await uiAlert(`Study ${code} Checksum Verification:\nAll Match: ${r.all_match?'YES (Identical SHA-256)':'MISMATCH'}\nFiles compared: ${r.common_files_count}`);
     });
     el.querySelectorAll("[data-fm-cln]").forEach(b=>b.onclick=async()=>{
       const code=b.dataset.fmCln;
@@ -284,17 +284,17 @@ async function intelView(v){{const hq=location.hash.match(/^#intel\?tab=(\w+)/);
     });
     $("#vt-health")&&($("#vt-health").onclick=async()=>{
       const hc=await api("/api/health");
-      alert(`PERCIVAL Startup Health Check:\nOverall Status: ${hc.status}\nPassed: ${hc.passed} / ${hc.total_checks}\nWarnings: ${hc.warnings}\nDegraded: ${hc.degraded}\nBlocked: ${hc.blocked}\nRepairs Applied: ${hc.repairs_applied.length}`);
+      await uiAlert(`PERCIVAL Startup Health Check:\nOverall Status: ${hc.status}\nPassed: ${hc.passed} / ${hc.total_checks}\nWarnings: ${hc.warnings}\nDegraded: ${hc.degraded}\nBlocked: ${hc.blocked}\nRepairs Applied: ${hc.repairs_applied.length}`);
     });
     $("#vt-backup")&&($("#vt-backup").onclick=async()=>{
-      const dest=prompt("Enter destination directory for scientific backup:");
+      const dest=await uiPrompt("Enter destination directory for scientific backup:");
       if(!dest||!dest.trim())return;
       const r=await api("/api/percival/vault_backup",{destination:dest.trim()});
       toast(r.ok?r.message:esc(r.error),!r.ok);
       intelView(v);
     });
     $("#vt-eject")&&($("#vt-eject").onclick=async()=>{
-      if(!confirm("Safely prepare external Data Vault for disconnection? Active jobs will be checkpointed."))return;
+      if(!await uiConfirm("Safely prepare external Data Vault for disconnection? Active jobs will be checkpointed."))return;
       const r=await api("/api/percival/vault_eject",{});
       toast(r.ok?r.message:esc(r.error),!r.ok);
       intelView(v);
@@ -303,15 +303,15 @@ async function intelView(v){{const hq=location.hash.match(/^#intel\?tab=(\w+)/);
   if(PV.tab==="evidence"&&X)el.innerHTML=pvEvidence(X,s);
   if((PV.tab==="components"||PV.tab==="meta"||PV.tab==="evidence")&&!X)el.innerHTML='<div class="card"><p class="note">No model yet - start a training cycle.</p></div>';
   v.querySelectorAll("[data-pvt]").forEach(b=>b.onclick=()=>{PV.tab=b.dataset.pvt;if(typeof NAV_ARC!=="undefined")NAV_ARC="";intelView(v);if(typeof navHL==="function")navHL()});
-  v.querySelectorAll("[data-pvp]").forEach(b=>b.onclick=async()=>{const ver=b.dataset.pvp;if(!confirm(`Make ${ver} the active Percival model? Studies are re-assessed; earlier assessments stay in the ledger.`))return;let r=await api("/api/percival/promote",{version:ver});
-    if(!r.ok&&r.needs_override){const why=prompt(`${r.error}\n\nType the reason to make it active anyway (recorded in the promotion log), or cancel:`);if(!why||!why.trim()){toast("not made active");return}r=await api("/api/percival/promote",{version:ver,override:true,why:why.trim()})}
+  v.querySelectorAll("[data-pvp]").forEach(b=>b.onclick=async()=>{const ver=b.dataset.pvp;if(!await uiConfirm(`Make ${ver} the active Percival model? Studies are re-assessed; earlier assessments stay in the ledger.`))return;let r=await api("/api/percival/promote",{version:ver});
+    if(!r.ok&&r.needs_override){const why=await uiPrompt(`${r.error}\n\nType the reason to make it active anyway (recorded in the promotion log), or cancel:`);if(!why||!why.trim()){toast("not made active");return}r=await api("/api/percival/promote",{version:ver,override:true,why:why.trim()})}
     toast(r.ok?`${esc(r.version)} active`:esc(r.error),!r.ok);intelView(v)});
-  v.querySelectorAll("[data-pvst]").forEach(b=>b.onclick=async()=>{const st=b.dataset.st;let why="";if(st!=="restore"){why=prompt(`Reason to mark ${b.dataset.pvst} as ${st}:`);if(!why||!why.trim())return}
+  v.querySelectorAll("[data-pvst]").forEach(b=>b.onclick=async()=>{const st=b.dataset.st;let why="";if(st!=="restore"){why=await uiPrompt(`Reason to mark ${b.dataset.pvst} as ${st}:`);if(!why||!why.trim())return}
     const r=await api("/api/percival/status",{version:b.dataset.pvst,status:st,why});toast(r.ok?`${esc(r.version)}: ${esc(r.status)}`:esc(r.error),!r.ok);intelView(v)});
   $("#pv-mode-std")&&($("#pv-mode-std").onclick=()=>{PV.viewMode="standard";localStorage.setItem("pv_view_mode","standard");intelView(v)});
   $("#pv-mode-adv")&&($("#pv-mode-adv").onclick=()=>{PV.viewMode="advanced";localStorage.setItem("pv_view_mode","advanced");intelView(v)});
   $("#pv-rb")&&($("#pv-rb").onclick=async()=>{const r=await api("/api/percival/rollback",{});toast(r.ok?`rolled back to ${esc(r.version)}`:esc(r.error),!r.ok);intelView(v)});
-  $("#pv-on")&&($("#pv-on").onclick=async()=>{if(!confirm("Switch on local learning? Percival will read this project's MRI and expert reviews to learn - on this Mac only; nothing is uploaded and no external AI service is used."))return;await api("/api/percival/authorize",{on:true});const r=await api("/api/percival/train",{});toast(r.ok?"switched on - the first training cycle started":"switched on - "+esc(r.error||""),!r.ok);intelView(v)});
+  $("#pv-on")&&($("#pv-on").onclick=async()=>{if(!await uiConfirm("Switch on local learning? Percival will read this project's MRI and expert reviews to learn - on this Mac only; nothing is uploaded and no external AI service is used."))return;await api("/api/percival/authorize",{on:true});const r=await api("/api/percival/train",{});toast(r.ok?"switched on - the first training cycle started":"switched on - "+esc(r.error||""),!r.ok);intelView(v)});
   $("#pv-train")&&($("#pv-train").onclick=async()=>{const r=await api("/api/percival/train",{});toast(r.ok?"training cycle started":esc(r.error||"training refused"),!r.ok);intelView(v)});
   v.querySelectorAll("[data-pvsh]").forEach(b=>b.onclick=async()=>{const r=await api("/api/percival/shadow",{version:b.dataset.pvsh});toast(r.ok?`shadow run of ${esc(b.dataset.pvsh)} started`:esc(r.error),!r.ok);intelView(v)});
   v.querySelectorAll("[data-pvds]").forEach(a=>a.onclick=e=>{e.preventDefault();PV.tab="center";PV.ds=a.dataset.pvds;intelView(v)});
@@ -947,14 +947,14 @@ async function pvTestGroup(el){const T=await api("/api/percival/test_group"),C=T
    <p class="note">Split ${esc(T.version||"—")} (${esc(T.mode||"hash")})${T.unclassified?` · ${T.unclassified} patient(s) without a finished review are not counted`:""}${Object.keys(Pn.short||{}).length?" · still short: "+Object.entries(Pn.short).map(([k,v])=>`${k==="css"?"with cSS":"without cSS"} ${esc(v)}`).join("; "):""}</p>
    <div class="row"><button class="btn" id="pv-tg-bal" ${Pn.add?"":"disabled"}>Balance the test group (+${Pn.add||0} patient${Pn.add===1?"":"s"})…</button></div>
    ${pvSplitPolicy(T)}`;
-  const b=document.getElementById("pv-tg-bal");if(b)b.onclick=async()=>{const by=prompt("Your name (recorded):",arWho()||"");if(!by)return;const why=prompt("Reason:");if(!why)return;
-    const c=prompt(`Type ${T.confirm} to write the balanced split:`);const r=await api("/api/percival/test_group_balance",{by,reason:why,confirm:c});
+  const b=document.getElementById("pv-tg-bal");if(b)b.onclick=async()=>{const by=await uiPrompt("Your name (recorded):",arWho()||"");if(!by)return;const why=await uiPrompt("Reason:");if(!why)return;
+    const c=await uiPrompt(`Type ${T.confirm} to write the balanced split:`);const r=await api("/api/percival/test_group_balance",{by,reason:why,confirm:c});
     r.ok?toast(`split ${esc(r.version)}: ${r.added} patient(s) added to the test group`):toast(esc(r.error),1);pvTestGroup(el)};
-  const ask=async(url,body,phrase)=>{const by=prompt("Your name (recorded):",arWho()||"");if(!by)return;const why=prompt("Reason:");if(!why)return;
-    const c=prompt(`Type ${phrase} to confirm:`);if(c===null)return;const r=await api(url,Object.assign(body,{by,reason:why,confirm:c}));toast(r.ok?"recorded":esc(r.error),!r.ok);pvTestGroup(el)};
+  const ask=async(url,body,phrase)=>{const by=await uiPrompt("Your name (recorded):",arWho()||"");if(!by)return;const why=await uiPrompt("Reason:");if(!why)return;
+    const c=await uiPrompt(`Type ${phrase} to confirm:`);if(c===null)return;const r=await api(url,Object.assign(body,{by,reason:why,confirm:c}));toast(r.ok?"recorded":esc(r.error),!r.ok);pvTestGroup(el)};
   const d1=document.getElementById("pv-tg-dev");if(d1)d1.onclick=()=>ask("/api/percival/test_group_policy",{policy:"development_only"},T.confirm_dev_only);
-  const d2=document.getElementById("pv-tg-fresh");if(d2)d2.onclick=()=>{const t=prompt("Patients per class in the fresh test cohort (with cSS AND without):",String(T.target||30));if(!t)return;ask("/api/percival/test_group_policy",{policy:"fresh_test",target:+t},T.confirm_fresh)};
-  const d3=document.getElementById("pv-tg-open");if(d3)d3.onclick=()=>{if(!confirm("Open the final test? This is done ONCE: from now on the fresh cohort is evaluated at the next training cycle and no model change may be made because of its result."))return;ask("/api/percival/test_group_open",{},T.confirm_open)}}
+  const d2=document.getElementById("pv-tg-fresh");if(d2)d2.onclick=async ()=>{const t=await uiPrompt("Patients per class in the fresh test cohort (with cSS AND without):",String(T.target||30));if(!t)return;ask("/api/percival/test_group_policy",{policy:"fresh_test",target:+t},T.confirm_fresh)};
+  const d3=document.getElementById("pv-tg-open");if(d3)d3.onclick=async ()=>{if(!await uiConfirm("Open the final test? This is done ONCE: from now on the fresh cohort is evaluated at the next training cycle and no model change may be made because of its result."))return;ask("/api/percival/test_group_open",{},T.confirm_open)}}
 // 2026-11-26 the user's "mix": early-warning test group + development phase + ONE fresh, sealed, consecutive test cohort
 function pvSplitPolicy(T){const pol=T.policy||"random",F=T.fresh,E=T.early_test||{};
   const step=(n,on,done,txt)=>`<li style="margin:3px 0;${on?"font-weight:600":done?"":"opacity:.6"}">${done?'<span class="ok">✓</span>':on?'<span class="pulse">●</span>':'<span class="note">○</span>'} ${txt}</li>`;
@@ -976,10 +976,10 @@ async function pvPlan(el){const E=await api("/api/percival/evaluation_plan");con
    <table><tr><th>Model</th><th>Milestone</th><th>Test patients</th><th>Used for acceptance</th><th>When</th></tr>${C.slice(-8).map(c=>`<tr><td class="mono">${esc(c.version)}</td><td>${esc(c.milestone||"—")}</td><td>${c.n_patients}</td><td>${c.used_for_acceptance?'<span class="ok">yes</span>':"no (reported only)"}</td><td class="note">${esc(c.at)}</td></tr>`).join("")||'<tr><td colspan="5" class="empty">The locked test cohort has not been consulted yet.</td></tr>'}</table>
    <div class="row"><button class="btn" id="pv-plan-reg">${P?"Amend":"Register"} evaluation plan…</button><button class="btn" id="pv-plan-ms" ${P?"":"disabled"}>Declare next milestone…</button></div>`;
   const who=()=>prompt("Your name (recorded):",arWho()||"");
-  $("#pv-plan-reg").onclick=async()=>{const by=who();if(!by)return;const why=prompt("Reason:");if(!why)return;const n=prompt("Minimum locked-test patients per class (>= 5):","5");if(!n)return;
-    const c=prompt(`Type ${E.confirm_phrase} to register:`);const r=await api("/api/percival/evaluation_plan",{plan:{test_size:{min_test_patients_per_class:+n}},by,reason:why,confirm:c});r.ok?toast("evaluation plan registered"):toast(esc(r.error),1);pvPlan(el)};
-  $("#pv-plan-ms").onclick=async()=>{const by=who();if(!by)return;const nm=prompt("Milestone name:");if(!nm)return;const why=prompt("Reason:");if(!why)return;
-    const c=prompt(`Type ${E.confirm_phrase} to declare it:`);const r=await api("/api/percival/milestone",{name:nm,by,reason:why,confirm:c});r.ok?toast("milestone "+esc(r.milestone.id)+" declared"):toast(esc(r.error),1);pvPlan(el)}}
+  $("#pv-plan-reg").onclick=async()=>{const by=who();if(!by)return;const why=await uiPrompt("Reason:");if(!why)return;const n=await uiPrompt("Minimum locked-test patients per class (>= 5):","5");if(!n)return;
+    const c=await uiPrompt(`Type ${E.confirm_phrase} to register:`);const r=await api("/api/percival/evaluation_plan",{plan:{test_size:{min_test_patients_per_class:+n}},by,reason:why,confirm:c});r.ok?toast("evaluation plan registered"):toast(esc(r.error),1);pvPlan(el)};
+  $("#pv-plan-ms").onclick=async()=>{const by=who();if(!by)return;const nm=await uiPrompt("Milestone name:");if(!nm)return;const why=await uiPrompt("Reason:");if(!why)return;
+    const c=await uiPrompt(`Type ${E.confirm_phrase} to declare it:`);const r=await api("/api/percival/milestone",{name:nm,by,reason:why,confirm:c});r.ok?toast("milestone "+esc(r.milestone.id)+" declared"):toast(esc(r.error),1);pvPlan(el)}}
 async function pvHonesty(el){const A=await api("/api/percival/analysis");
   if(!A.available){el.innerHTML=`<p class="note">${esc(A.reason||"No model yet")}. These analyses appear after the first training cycle on eligible expert labels.</p>`;return}
   const pts=((A.learning_curve||{}).points||[]),ab=(((A.abstention||{}).development||{}).points||[]),md=((A.missing_data||{}).patterns||{});
@@ -1045,9 +1045,9 @@ async function pvShadow(el,v){const S=await api("/api/percival/shadow_gov"),H=S.
    approved configuration during training is the next integration step (not yet active).</p></div>`;
   $("#shg-reg").onclick=async()=>{const r=await api("/api/percival/shadow_gov_register",{target:"NOX",kind:"nox_measurement",variables:[$("#shg-var").value],rationale:$("#shg-why").value,by:arWho()});toast(r.ok?`registered ${esc(r.hypothesis.id)}`:esc(r.error),!r.ok);pvShadow(el,v)};
   el.querySelectorAll("[data-shg]").forEach(b=>b.onclick=async()=>{const op=b.dataset.shg,id=b.dataset.id;let body={id};
-    if(op==="approve"){const by=(prompt("Approve "+id+" - your name (the approver):",arWho())||"").trim();if(!by)return;const why=(prompt("Reason:")||"").trim();if(!why)return;
-      const c=prompt("Type exactly: APPROVE COMPONENT CHANGE");if(c===null)return;body=Object.assign(body,{by,reason:why,confirm:c.trim(),override:b.dataset.pass!=="1"})}
+    if(op==="approve"){const by=(await uiPrompt("Approve "+id+" - your name (the approver):",arWho())||"").trim();if(!by)return;const why=(await uiPrompt("Reason:")||"").trim();if(!why)return;
+      const c=await uiPrompt("Type exactly: APPROVE COMPONENT CHANGE");if(c===null)return;body=Object.assign(body,{by,reason:why,confirm:c.trim(),override:b.dataset.pass!=="1"})}
     b.disabled=true;const r=await api("/api/percival/shadow_gov_"+op,body);toast(r.ok?`${id}: ${esc(op)} done`:esc(r.error),!r.ok);pvShadow(el,v)});
-  $("#shg-rb")&&($("#shg-rb").onclick=async()=>{const by=(prompt("Roll back NOX - your name:",arWho())||"").trim();if(!by)return;const why=(prompt("Reason:")||"").trim();if(!why)return;
-    const c=prompt("Type exactly: APPROVE COMPONENT CHANGE");if(c===null)return;const r=await api("/api/percival/shadow_gov_rollback",{component:"NOX",by,reason:why,confirm:c.trim()});toast(r.ok?"rolled back":esc(r.error),!r.ok);pvShadow(el,v)});
+  $("#shg-rb")&&($("#shg-rb").onclick=async()=>{const by=(await uiPrompt("Roll back NOX - your name:",arWho())||"").trim();if(!by)return;const why=(await uiPrompt("Reason:")||"").trim();if(!why)return;
+    const c=await uiPrompt("Type exactly: APPROVE COMPONENT CHANGE");if(c===null)return;const r=await api("/api/percival/shadow_gov_rollback",{component:"NOX",by,reason:why,confirm:c.trim()});toast(r.ok?"rolled back":esc(r.error),!r.ok);pvShadow(el,v)});
 }

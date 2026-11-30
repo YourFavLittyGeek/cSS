@@ -4,7 +4,7 @@ const IDV={st:null};
 async function idRefresh(){try{IDV.st=await api("/api/id/state")}catch(e){IDV.st=null}idSwitch()}
 function idSwitch(){const el=$("#idmode");if(!el||!IDV.st)return;const s=IDV.st,std=s.mode==="standard";
   el.innerHTML=`<span class="seg" data-id="mode" title="Standard: accession number + MRN / name. Incognito: de-identified study codes only.">
-    <button data-m="standard" class="${std?"on":""}">${std&&s.app_lock_enabled&&!s.unlocked?"🔒 ":""}Standard</button><button data-m="incognito" class="${std?"":"on"}">Incognito</button></span>
+    <button data-m="standard" class="${std?"on":""}">${std&&s.app_lock_enabled&&!s.unlocked?"<i class=ei-lock></i> ":""}Standard</button><button data-m="incognito" class="${std?"":"on"}">Incognito</button></span>
    ${std&&s.app_lock_enabled&&!s.unlocked?'<button class="b sm" id="idunlock" title="identities hidden until the vault is unlocked">Unlock</button>':""}`;
   el.querySelectorAll("[data-m]").forEach(b=>b.onclick=()=>idSetMode(b.dataset.m));$("#idunlock")&&($("#idunlock").onclick=()=>idSetMode("standard"))}
 function idModal(html){const o=document.createElement("div");o.id="id-ov";o.style.cssText="position:fixed;inset:0;background:#0009;z-index:70;display:flex;align-items:flex-start;justify-content:center;overflow:auto;padding:50px 16px";
@@ -53,7 +53,7 @@ async function openIdEdit(code){const v=await api(`/api/id/study?code=${encodeUR
   $("#id-save").onclick=async()=>{const d={code,reason:$("#id-why").value};o.querySelectorAll("[data-f]").forEach(el=>{const k=el.dataset.f,old=v[k]||"";if(el.value.trim()!==old)d[k]=el.value.trim()});
     if(Object.keys(d).length<=2){o.remove();return}
     const sens=["mrn","patient_name","accession"].filter(k=>k in d);
-    if(sens.length&&!confirm(`Change ${sens.join(", ")} of this ${sens.some(k=>k!=="accession")?"patient (all examinations)":"examination"}? The previous value is kept in the encrypted audit history.`))return;
+    if(sens.length&&!await uiConfirm(`Change ${sens.join(", ")} of this ${sens.some(k=>k!=="accession")?"patient (all examinations)":"examination"}? The previous value is kept in the encrypted audit history.`))return;
     if(sens.length)d.confirm=true;const r=await api("/api/id/edit",d);if(!r.ok){$("#id-err").textContent=r.error;return}o.remove();toast("identifiers saved");render()}}
 async function openVault(){const s=IDV.st||await api("/api/id/state");
   const o=idModal(`<h2>Identity vault</h2><p class="note">Encrypted file on this computer: MRN, names, accession numbers and their change history. Never exported, uploaded or logged.</p>
@@ -65,9 +65,9 @@ async function openVault(){const s=IDV.st||await api("/api/id/state");
   const E=m=>$("#iv-err").textContent=m;$("#iv-x").onclick=()=>o.remove();$("#iv-tpl").onclick=()=>typeof saveTemplate==="function"&&saveTemplate();$("#iv-new")&&($("#iv-new").onclick=()=>{o.remove();idCreateVault()});
   $("#iv-lock")&&($("#iv-lock").onclick=async()=>{await api("/api/id/vault/lock",{});o.remove();await idRefresh();render()});
   $("#iv-bk")&&($("#iv-bk").onclick=async()=>{const d=await pick("folder","Choose a LOCAL folder for the encrypted vault backup");if(!d)return;const r=await api("/api/id/vault/backup",{dest:d});r.ok?toast("backup written: "+esc(r.path)):E(r.error)});
-  $("#iv-pw")&&($("#iv-pw").onclick=async()=>{const a=prompt("Current passphrase");if(a===null)return;const b=prompt("New passphrase (10+ characters)");if(!b)return;const r=await api("/api/id/vault/change",{old:a,new:b});r.ok?toast("passphrase changed"):E(r.error)});
-  $("#iv-rs").onclick=async()=>{const f=await pick("file","Choose an encrypted vault backup (.enc)");if(!f)return;const pw=prompt("Passphrase of that backup");if(pw===null)return;
+  $("#iv-pw")&&($("#iv-pw").onclick=async()=>{const a=await uiPrompt("Current passphrase");if(a===null)return;const b=await uiPrompt("New passphrase (10+ characters)");if(!b)return;const r=await api("/api/id/vault/change",{old:a,new:b});r.ok?toast("passphrase changed"):E(r.error)});
+  $("#iv-rs").onclick=async()=>{const f=await pick("file","Choose an encrypted vault backup (.enc)");if(!f)return;const pw=await uiPrompt("Passphrase of that backup");if(pw===null)return;
     const v=await api("/api/id/vault/validate",{path:f,passphrase:pw});if(v.error||v.ok===false)return E(v.error||"invalid backup");
-    if(!confirm(`Backup is valid: ${v.patients} patients, ${v.studies} studies. Replace the current vault with it? (the current vault is kept as a backup first)`))return;
+    if(!await uiConfirm(`Backup is valid: ${v.patients} patients, ${v.studies} studies. Replace the current vault with it? (the current vault is kept as a backup first)`))return;
     const r=await api("/api/id/vault/restore",{path:f,passphrase:pw});r.ok?(toast("vault restored"),o.remove(),idRefresh().then(render)):E(r.error)}}
 idRefresh();

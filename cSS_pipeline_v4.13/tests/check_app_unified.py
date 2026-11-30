@@ -130,7 +130,7 @@ try:
         rr = json.load(urllib.request.urlopen(rv["url"] + "api/uscore?study=SYN01&cand=1&reviewer=Second%20Look", timeout=60))
         check("reviewer serves the unified report read-only (second look)", rr.get("category") in ("css_compatible", "uncertain", "alternative_high_confidence"))
         html = urllib.request.urlopen(rv["url"], timeout=60).read().decode()
-        check("reviewer: unified card is hidden in a validation read (code path present)", "hidden in a validation read 🔒 (shown after your final save)" in html)
+        check("reviewer: unified card is hidden in a validation read (code path present)", "hidden in a validation read <i class=ei-lock></i> (shown after your final save)" in html)
     else: check("reviewer started by the app", False, str(rv))
     # ---- background failure modes, each with the real app restarted under a test-only setting
     before2 = hashes()       # fresh baseline: opening the reviewer above records the reviewer name in review/reviewers.json (by design)

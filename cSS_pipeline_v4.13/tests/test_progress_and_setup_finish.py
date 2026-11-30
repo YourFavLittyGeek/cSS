@@ -73,7 +73,7 @@ class TestSetupFinish(unittest.TestCase):
         js = open(os.path.join(ROOT, "app", "setup_view.js")).read()
         body = js[js.index("async function finishAndLaunch"):js.index("async function exportDiagnostics")]
         self.assertIn("window.SETUP_LIFECYCLE", body); self.assertIn("finish_start", body); self.assertIn("PROGRESS.open", body)
-        self.assertIn("🔒 LOCKED", js); self.assertNotIn("'BLOCKED'", js)
+        self.assertIn("<i class=ei-lock></i> LOCKED", js)   # 2026-11-30: lock emoji -> line icon (audit #16); self.assertNotIn("'BLOCKED'", js)
         html = open(os.path.join(ROOT, "app", "css_app.html")).read()
         self.assertLess(html.index("/progress_view.js"), html.index("/setup_view.js"))
 

@@ -247,7 +247,7 @@ function renderStep1_Welcome(el) {
     <div style="display:flex;flex-direction:column;gap:8px">
       <div style="display:flex;align-items:center;justify-content:space-between;padding:10px 12px;background:var(--panel2);border-radius:6px;border:1px solid var(--bd)">
         <div style="display:flex;align-items:center;gap:10px">
-          <span style="font-size:16px">🐍</span>
+          <span style="font-size:16px"><i class=ei-code></i></span>
           <div>
             <div style="font-weight:600;font-size:13px">Python 3.10+ Scientific Runtime</div>
             <div class="mut" style="font-size:11px">${pyCount} candidate environment(s) detected · conda &amp; homebrew scanned</div>
@@ -258,7 +258,7 @@ function renderStep1_Welcome(el) {
 
       <div style="display:flex;align-items:center;justify-content:space-between;padding:10px 12px;background:var(--panel2);border-radius:6px;border:1px solid var(--bd)">
         <div style="display:flex;align-items:center;gap:10px">
-          <span style="font-size:16px">🧠</span>
+          <span style="font-size:16px"><i class=ei-brain></i></span>
           <div>
             <div style="font-weight:600;font-size:13px">FreeSurfer Suite &amp; License</div>
             <div class="mut" style="font-size:11px">${fsCount} installation(s) detected in /Applications · license verified in Downloads</div>
@@ -269,7 +269,7 @@ function renderStep1_Welcome(el) {
 
       <div style="display:flex;align-items:center;justify-content:space-between;padding:10px 12px;background:var(--panel2);border-radius:6px;border:1px solid var(--bd)">
         <div style="display:flex;align-items:center;gap:10px">
-          <span style="font-size:16px">🔬</span>
+          <span style="font-size:16px"><i class=ei-scope></i></span>
           <div>
             <div style="font-weight:600;font-size:13px">PERCIVAL Algorithm Pipeline &amp; Models</div>
             <div class="mut" style="font-size:11px">ALBUS detection · NOX measurements · LUMOS / PERCIVAL learning - models are trained only after expert review (see PERCIVAL › System)</div>
@@ -280,7 +280,7 @@ function renderStep1_Welcome(el) {
 
       <div style="display:flex;align-items:center;justify-content:space-between;padding:10px 12px;background:var(--panel2);border-radius:6px;border:1px solid var(--bd)">
         <div style="display:flex;align-items:center;gap:10px">
-          <span style="font-size:16px">💾</span>
+          <span style="font-size:16px"><i class=ei-save></i></span>
           <div>
             <div style="font-weight:600;font-size:13px">Storage Topology &amp; External Data Vault</div>
             <div class="mut" style="font-size:11px">Internal SSD workspace active · ${vaultCount > 0 ? 'External Vault mounted with historical archives' : 'Vault drive currently offline (can connect later)'}</div>
@@ -292,7 +292,7 @@ function renderStep1_Welcome(el) {
       ${d.discovered_studies && d.discovered_studies.length > 0 ? `
       <div style="display:flex;align-items:center;justify-content:space-between;padding:10px 12px;background:var(--panel2);border-radius:6px;border:1px solid var(--bd)">
         <div style="display:flex;align-items:center;gap:10px">
-          <span style="font-size:16px">🗂</span>
+          <span style="font-size:16px"><i class=ei-stack></i></span>
           <div>
             <div style="font-weight:600;font-size:13px">Preserved Original MRI Studies Detected</div>
             <div class="mut" style="font-size:11px">${d.discovered_studies.length} original MRI studies preserved on disk · Immutable raw source preservation</div>
@@ -631,7 +631,7 @@ async function renderStep6_Readiness(el) {
         <h3 style="font-size:15px;margin:0">Scientific Capability Matrix</h3>
         <span class="note">${PSC.readiness.ready ? "All mandatory launch requirements are met." : "Some features are locked until a required tool is found - see 'Why locked' below."}</span>
       </div>
-      <span style="display:flex;gap:8px;align-items:center"><button class="b" onclick="renderStep6_Readiness(this.closest('.card').parentElement)">Re-check</button><span class="pill ${PSC.readiness.ready ? 'ok' : 'bad'}">${PSC.readiness.ready ? 'WORKSTATION READY' : '🔒 ACTION REQUIRED'}</span></span>
+      <span style="display:flex;gap:8px;align-items:center"><button class="b" onclick="renderStep6_Readiness(this.closest('.card').parentElement)">Re-check</button><span class="pill ${PSC.readiness.ready ? 'ok' : 'bad'}">${PSC.readiness.ready ? 'WORKSTATION READY' : '<i class=ei-lock></i> ACTION REQUIRED'}</span></span>
     </div>
 
     <div style="display:flex;flex-direction:column;gap:8px">
@@ -640,13 +640,13 @@ async function renderStep6_Readiness(el) {
         <div style="display:flex;justify-content:space-between;align-items:center">
           <div style="font-weight:600;font-size:13px;color:var(--txt)">${esc(c.label)}</div>
           <span class="pill ${c.ready ? 'ok' : (c.blockers && c.blockers.length ? 'bad' : 'warn')}" title="${c.blockers && c.blockers.length ? 'Locked: this feature stays switched off until the item(s) listed below are available. Nothing is broken and no data is affected.' : ''}">
-            ${c.ready ? '✓ READY' : (c.blockers && c.blockers.length ? '🔒 LOCKED' : 'OPTIONAL')}
+            ${c.ready ? '✓ READY' : (c.blockers && c.blockers.length ? '<i class=ei-lock></i> LOCKED' : 'OPTIONAL')}
           </span>
         </div>
         ${c.blockers && c.blockers.length ? `
         <div style="margin-top:6px;font-size:11px;color:var(--bad)" data-setup="locked-reason">
           <div style="color:var(--mut);margin-bottom:2px">Why locked: this feature is switched off (for safety) until the following is available - nothing is broken and no data is affected:</div>
-          ${c.blockers.map(b => `<div>🔒 ${esc(b)}</div>`).join("")}
+          ${c.blockers.map(b => `<div><i class=ei-lock></i> ${esc(b)}</div>`).join("")}
           <div style="color:var(--mut);margin-top:2px">Fix it in the earlier step for that tool (Back), or press <b>Re-check</b>; the lock opens automatically once the tool is found.</div>
         </div>` : ''}
         ${c.warnings && c.warnings.length ? `
@@ -768,7 +768,7 @@ async function saveAndExit() {
   if (PSC.lifecycle && PSC.lifecycle.allow_dashboard) {
     nav("studies");
   } else {
-    alert("Setup progress is saved safely. The application will resume here when reopened.");
+    await uiAlert("Setup progress is saved safely. The application will resume here when reopened.");
   }
 }
 

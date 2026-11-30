@@ -513,7 +513,7 @@ async function renderSectionVault(el) {
   };
   $("#sv-verify").onclick = async () => {
     const res = await api("/api/vault/verify", {});
-    alert(`Vault Integrity Check:\n${res.integrity && res.integrity.ok ? '✓ Manifest and structure valid' : '✗ Issues detected: ' + JSON.stringify(res.integrity)}`);
+    await uiAlert(`Vault Integrity Check:\n${res.integrity && res.integrity.ok ? '✓ Manifest and structure valid' : '✗ Issues detected: ' + JSON.stringify(res.integrity)}`);
   };
   $("#sv-reindex").onclick = async () => {
     const res = await api("/api/vault/reindex", {});
@@ -537,14 +537,14 @@ async function renderSectionVault(el) {
     }
   };
   $("#sv-eject-btn") && ($("#sv-eject-btn").onclick = async () => {
-    if (!confirm("Safely eject and unmount external Data Vault drive?")) return;
+    if (!await uiConfirm("Safely eject and unmount external Data Vault drive?")) return;
     toast("Unmounting external drive…");
     const r = await api("/api/storage/eject", { emergency: false });
     toast(r.ok ? r.message : r.error, !r.ok);
     renderSectionVault(el);
   });
   $("#sv-emergency-eject-btn") && ($("#sv-emergency-eject-btn").onclick = async () => {
-    if (!confirm("EMERGENCY UNMOUNT WARNING:\nThis will safely interrupt active PERCIVAL operations, commit the recovery journal, and request unmount.\n\nProceed?")) return;
+    if (!await uiConfirm("EMERGENCY UNMOUNT WARNING:\nThis will safely interrupt active PERCIVAL operations, commit the recovery journal, and request unmount.\n\nProceed?")) return;
     toast("Interrupting operations and unmounting…");
     const r = await api("/api/storage/eject", { emergency: true });
     toast(r.ok ? r.message : r.error, !r.ok);
@@ -609,11 +609,11 @@ async function renderSectionLocations(el) {
         const p = await pick("folder", "Choose New Working Directory");
         if (!p) return;
         const plan = await api("/api/storage/migrate_plan", { target_dir: p });
-        if (!plan.ok) { alert(`Cannot migrate:\n${plan.error}`); return; }
-        if (confirm(`Migrate ${plan.file_count} files (${plan.total_gb} GB) to:\n${plan.target_dir}?`)) {
+        if (!plan.ok) { await uiAlert(`Cannot migrate:\n${plan.error}`); return; }
+        if (await uiConfirm(`Migrate ${plan.file_count} files (${plan.total_gb} GB) to:\n${plan.target_dir}?`)) {
           toast("Migrating working directory…");
           const res = await api("/api/storage/migrate_execute", { target_dir: p, verify_checksums: true });
-          alert(res.ok ? "Migration complete. Restart Percival to switch." : "Migration failed: " + res.error);
+          await uiAlert(res.ok ? "Migration complete. Restart Percival to switch." : "Migration failed: " + res.error);
         }
       } else {
         const p = await pick("folder", `Select destination for ${k}`);
@@ -653,7 +653,7 @@ async function renderSectionTransfer(el) {
           <p class="note" style="margin:2px 0 0">Reviewed studies move to the Pensieve drive automatically (Settings › Mac storage › "Pensieve · after the review"); the study lists have Move / Bring back / Check buttons and the Transfer Center shows every copy. The older Sync and transfer queue are retired.</p>
         </div>
         <div style="display:none">
-          <button class="b pri" id="st-sync-preview-btn">🔍 Preview Sync with Vault</button>
+          <button class="b pri" id="st-sync-preview-btn"><i class=ei-search></i> Preview Sync with Vault</button>
           <button class="b" id="st-proc-btn">Process Next Transfer</button>
         </div>
       </div>
@@ -759,7 +759,7 @@ async function renderSectionTransfer(el) {
   };
 
   $("#st-free-btn").onclick = async () => {
-    if (!confirm(`Reclaim ${prev.total_reclaimable_gb} GB from local Mac SSD?`)) return;
+    if (!await uiConfirm(`Reclaim ${prev.total_reclaimable_gb} GB from local Mac SSD?`)) return;
     toast("Reclaiming space…");
     const r = await api("/api/storage/free_space_execute", {});
     toast(r.ok ? `Reclaimed ${r.reclaimed_gb} GB` : "Reclamation failed", !r.ok);
@@ -858,7 +858,7 @@ async function renderSectionCleaning(el) {
           <tbody>
             ${qItems.map(it => `
               <tr>
-                <td><b>${esc(it.filename)}</b><div class="mono" style="font-size:10px">${esc(it.original_path)}</div></td>
+                <td><b>${esc(it.filename)}</b><div class="mono" style="font-size:11px">${esc(it.original_path)}</div></td>
                 <td><span class="pill">${esc(it.category)}</span></td>
                 <td>${it.size_str}</td>
                 <td style="font-size:12px">${esc(it.quarantined_at)}</td>
@@ -888,7 +888,7 @@ async function renderSectionCleaning(el) {
 
   // Execute cleaning
   $("#cl-run-btn").onclick = async () => {
-    if (!confirm("Execute safe cleaning on all policy-eligible categories? Files will be safely moved to quarantine.")) return;
+    if (!await uiConfirm("Execute safe cleaning on all policy-eligible categories? Files will be safely moved to quarantine.")) return;
     toast("Cleaning eligible items…");
     const r = await api("/api/clean/execute", { use_quarantine: true });
     toast(r.ok ? `Cleaned ${r.items_cleaned} items (${r.reclaimed_mb} MB reclaimed)` : "Cleaning failed", !r.ok);
@@ -907,7 +907,7 @@ async function renderSectionCleaning(el) {
 
   el.querySelectorAll("[data-q-purge]").forEach(b => {
     b.onclick = async () => {
-      if (!confirm("Permanently delete this quarantined item? This action cannot be undone.")) return;
+      if (!await uiConfirm("Permanently delete this quarantined item? This action cannot be undone.")) return;
       const qid = b.dataset.qPurge;
       const r = await api("/api/clean/quarantine_purge", { quarantine_id: qid });
       toast(r.ok ? "Permanently purged" : esc(r.error), !r.ok);
@@ -917,7 +917,7 @@ async function renderSectionCleaning(el) {
 
   if ($("#cl-purge-all")) {
     $("#cl-purge-all").onclick = async () => {
-      if (!confirm("Permanently purge ALL items in quarantine?")) return;
+      if (!await uiConfirm("Permanently purge ALL items in quarantine?")) return;
       const r = await api("/api/clean/quarantine_purge", { purge_all: true });   // Phase 0: purge-all must be explicit
       toast(r.ok ? `Purged ${r.purged_count} items` : esc(r.error), !r.ok);
       renderSectionCleaning(el);
@@ -1189,9 +1189,9 @@ async function sysConfigTestFreeSurfer(home, lic) {
   toast("Testing FreeSurfer execution (mri_convert --version)…");
   const r = await api("/api/setup/test", { home, license: lic });
   if (r.ok) {
-    alert(`FreeSurfer Execution Succeeded!\n\nVersion banner:\n${r.version_line}`);
+    await uiAlert(`FreeSurfer Execution Succeeded!\n\nVersion banner:\n${r.version_line}`);
   } else {
-    alert(`FreeSurfer Execution Failed:\n${r.error}`);
+    await uiAlert(`FreeSurfer Execution Failed:\n${r.error}`);
   }
 }
 
@@ -1204,7 +1204,7 @@ async function sysConfigRescan() {
 }
 
 async function sysConfigRevert() {
-  if (!confirm("Revert to the previous working configuration?")) return;
+  if (!await uiConfirm("Revert to the previous working configuration?")) return;
   const r = await api("/api/setup/revert", {});
   if (r.ok) {
     toast(r.message || "Reverted to previous working configuration.");
