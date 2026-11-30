@@ -204,6 +204,12 @@ Read this first, then CLAUDE.md (project science + history). Do not trust older 
   score card: "ALBUS rule meter" raw value without a model, "not a probability" line, neutral bands slate/amber/coral. Suite 637/0, isolation
   PASS. Zip Percival_v5.25-dev_b770f67.zip (sha256 288866401be09a1052ea9d80e2a7156972429f8904a018c924b0878c9c0edbfe).
   Open for the user: expert cSS call chips still green (CALLCOL); tracked scripts/BUILD is old (build rewrites it). Next: R3 themed dialogs.
+- 2026-11-30: user preferred the Phase 1 mockups -> "Shell, then Workstation" (two builds). d053964 shell (sidebar groups with direct
+  PERCIVAL-tab entries, crest/build line, project chip, breadcrumb title, Cmd/Ctrl+K palette, balanced density; every nav button keeps data-v;
+  Dashboard nav item waits for the Dashboard step) - zip Percival_v5.25-dev_d053964.zip (sha256 0c5625b2f939428cb74a352c21f207fb2c2707cdcf30d0a05b25f56f6d12f5f0).
+  defaab1 workstation (1+2 layout default for readers without a saved layout, menu in a one-row top bar, tabs Candidate/Candidates/Study calls,
+  thumbnail film strip, compact text in narrow panes) - zip Percival_v5.25-dev_defaab1.zip (sha256 c66633f5160a381562af2ca13e1f38979c68581cb5c69e3392aab10d9c3a4aa1).
+  Suite 637/0 both. Note: in the blind read the page uses blinded candidate ids; the server maps them (events blind_ids) - not a bug.
 - User decisions 2026-11-29: Dashboard = start screen; drive folder labelled "Pensieve store" (labels only).
 - User decision: Emergency eject STAYS visible in the sidebar ("easier quick closing"). Still open: Dashboard as start screen; "Pensieve store"
   label for the drive folder.
