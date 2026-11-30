@@ -202,7 +202,7 @@ function renderStep1_Welcome(el) {
     <div style="display:inline-block;padding:2px 8px;border-radius:12px;background:rgba(57,135,229,0.15);color:var(--pri);font-size:11px;font-weight:700;margin-bottom:8px">STEP 1 OF 7</div>
     <h1 style="font-size:24px;margin:0 0 8px;color:var(--txt)">Welcome to PERCIVAL</h1>
     <p style="font-size:14px;color:var(--mut);line-height:1.5;margin:0">
-      PERCIVAL is a clinical and scientific neuroimaging research workstation for AI-assisted cerebral superficial siderosis (cSS) detection.
+      PERCIVAL is a scientific neuroimaging research workstation (research software, not for clinical use) for AI-assisted cerebral superficial siderosis (cSS) detection.
       This Guided Setup configures your local environment, validates your scientific tools, and establishes your high-speed SSD workspace and cold Data Vault.
     </p>
   </div>
@@ -531,7 +531,7 @@ function renderStep4_Pipeline(el) {
 
   <div class="card" style="margin-bottom:16px">
     <h3 style="font-size:15px;margin:0 0 8px">Pensieve Provenance &amp; Database Health</h3>
-    <p class="note" style="margin-bottom:12px">Pensieve maintains clinical call history, adjudication records, and mathematical reproducibility stamps.</p>
+    <p class="note" style="margin-bottom:12px">Pensieve maintains expert call history, adjudication records, and mathematical reproducibility stamps.</p>
     <div style="display:flex;align-items:center;justify-content:space-between;background:var(--panel2);padding:10px 14px;border-radius:6px;border:1px solid var(--bd)">
       <div>
         <div style="font-weight:600;font-size:13px">${esc(pens.name || "Active Pensieve Ledger")}</div>
@@ -669,7 +669,7 @@ function renderStep7_Completion(el) {
     <div style="display:inline-block;padding:2px 8px;border-radius:12px;background:rgba(25,158,112,0.15);color:var(--ok);font-size:11px;font-weight:700;margin-bottom:8px">STEP 7 OF 7</div>
     <h1 style="font-size:24px;margin:0 0 8px;color:var(--txt)">Configuration Complete</h1>
     <p style="font-size:14px;color:var(--mut);line-height:1.5;margin:0">
-      Your PERCIVAL workstation is fully configured, validated, and ready for clinical neuroimaging research.
+      Your PERCIVAL workstation is fully configured, validated, and ready for neuroimaging research.
     </p>
   </div>
 

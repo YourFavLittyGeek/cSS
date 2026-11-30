@@ -1,9 +1,10 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><title>Percival reviewer</title>
 <style>
-:root{--bg:#14161a;--panel:#1e2127;--line:#30353d;--text:#e6e8eb;--mut:#9aa1ab;--acc:#4c9aff;--vp:#000}
-:root[data-theme=light]{--bg:#f3f4f6;--panel:#fff;--line:#d5d9df;--text:#1c2026;--mut:#5d6672;--acc:#1f6feb;--vp:#000}
+:root{--bg:#0b0c0f;--panel:#14161a;--line:#2a2d33;--text:#ece8e1;--mut:#9a958c;--acc:#4a74ba;--vp:#000;--gold:#c9a55a;--focus:#e0c27e;--f-display:"Iowan Old Style","Palatino Linotype",Palatino,Baskerville,Georgia,serif}
+:root[data-theme=light]{--bg:#f4f2ed;--panel:#fbfaf7;--line:#d5d0c4;--text:#1b1a17;--mut:#6a665e;--acc:#2d5da6;--vp:#000;--gold:#7b5f22;--focus:#7b5f22}
 :root[data-theme=blue]{--bg:#0f2233;--panel:#17324a;--line:#28506f;--text:#d7e6f2;--mut:#8fb0c8;--acc:#7cc4ff;--vp:#03101a}
+:root[data-theme=blue]{--gold:#d9b872;--focus:#d9b872}
 *{box-sizing:border-box}html,body{height:100%;margin:0}
 body{background:var(--bg);color:var(--text);font:14px/1.35 -apple-system,"Segoe UI",Helvetica,Arial,sans-serif;display:flex;flex-direction:column;overflow:hidden;user-select:none}
 button,select,input{font:inherit;color:var(--text)}
@@ -111,6 +112,12 @@ table.cmp tr.r{cursor:pointer}table.cmp tr.r:hover{background:var(--bg)}table.cm
 .pbar{position:relative;display:flex;gap:2px;height:8px;border-radius:4px;overflow:visible;margin-bottom:6px}.pbar span{display:block;height:8px;border-radius:3px}.pbar i{position:absolute;top:-4px;width:3px;height:16px;background:var(--text);border-radius:2px;transform:translateX(-1px)}
 .ubar{display:flex;align-items:center;gap:6px;font-size:11.5px;margin:2px 0}.ubar .ul{width:66px;color:var(--mut)}.ubar .uv{width:40px;text-align:right;font-variant-numeric:tabular-nums}
 .ubar .ut{position:relative;flex:1;height:8px;border-radius:4px;background:#8882}.ubar .ut i{position:absolute;left:50%;top:-2px;bottom:-2px;width:1px;background:#888}.ubar .ut b{position:absolute;top:0;bottom:0;border-radius:4px}.ubar .pos{background:#3987e5}.ubar .neg{background:#d95926}
+
+/* P1 identity layer (Obsidian & Parchment): overrides only */
+.top b{font-family:var(--f-display);font-weight:500;letter-spacing:.06em}
+select,input[type=text],.btn,.seg{border-radius:5px}
+:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 </style></head><body>
 <div class="top"><b>Percival</b><span class="mut" style="margin-left:-4px">reviewer</span>
  <select id="cohort" title="Cohort" class="hide"></select><select id="study" title="Patient"></select><button class="b" id="prevStudy" title="Previous patient">◂</button><button class="b" id="nextStudy" title="Next patient">▸</button>

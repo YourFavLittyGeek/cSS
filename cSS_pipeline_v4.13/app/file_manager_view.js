@@ -64,8 +64,10 @@ async function renderFileManager(v) {
     }
   }
 
-  const mac = (FM.overview && FM.overview.mac_internal) || { free_gb: 0, total_gb: 0, free_pct: 0, mount_path: "Internal SSD" };
-  const vault = (FM.overview && FM.overview.external_vault) || { connected: false, free_gb: 0, total_gb: 0, free_pct: 0, mount_path: "Disconnected" };
+  // the overview API sends available_gb / mount_point (storage_service.py); older callers used free_gb / mount_path
+  const _gb = o => Object.assign({}, o, { free_gb: o.free_gb ?? o.available_gb ?? 0, free_pct: o.free_pct ?? 0, mount_path: o.mount_path || o.mount_point || o.root_path || "" });
+  const mac = _gb((FM.overview && FM.overview.mac_internal) || { free_gb: 0, total_gb: 0, free_pct: 0, mount_path: "Internal SSD" });
+  const vault = _gb((FM.overview && FM.overview.external_vault) || { connected: false, free_gb: 0, total_gb: 0, free_pct: 0, mount_path: "Disconnected" });
   const rec = FM.reconciliation || { unregistered_count: 0, total_discovered: 0, total_registered: 0 };
 
   const curCat = FM.categories[FM.currentCategory] || { name: FM.currentCategory, path: "" };

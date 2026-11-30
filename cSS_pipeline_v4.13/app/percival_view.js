@@ -163,7 +163,8 @@ async function intelView(v){{const hq=location.hash.match(/^#intel\?tab=(\w+)/);
     const st=vt.stats||{};
     const cats=st.categories||{};
     const fmtGb=b=>(b/(1024**3)).toFixed(2)+" GB";
-    const ssd=ov.local_ssd||{};
+    const _mi=ov.mac_internal||{};   // P0 fix: local_ssd is nested in fm_overview; fall back to the service's mac_internal
+    const ssd=ov.local_ssd||(ov.fm_overview||{}).local_ssd||{free_gb:_mi.available_gb,free_pct:_mi.free_pct};
     const cap=adv.capacity||{};
 
     const statusBadge=s=>{
