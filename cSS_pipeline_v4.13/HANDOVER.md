@@ -197,6 +197,14 @@ Read this first, then CLAUDE.md (project science + history). Do not trust older 
 - 4e14e58 P0 + P1: File Manager "undefined GB Free" and PERCIVAL > Data Vault "0 GB" (display field names; storage logic untouched), "clinical"
   wording in setup; Obsidian & Parchment tokens in css_app.html + review_web.html (identity layer at the end of the stylesheet, no rule removed;
   reviewer blue theme unchanged). Suite 637 / 0. Zip Percival_v5.25-dev_4e14e58.zip (sha256 369cdd241fd63eff8c7245a84405a8d3ce34724dd5504e48c37489bcc36a6f98).
+- 2026-11-29 night: UI/UX Pro Max audit (analysis only) ~/PERCIVAL_GUI_REDESIGN_PHASE1/10_UIUX_PRO_MAX_AUDIT/ (24 ranked problems, roadmap R0-R7).
+  b770f67 R0-R2 (user "go ahead"): Settings shows app build from scripts/BUILD (VERSION = pipeline stamp, unchanged); components "in use" +
+  "learned part untrained"; NA() "-"+reason for absent storage measurements; reviewer: "Your call" first, AI outlines dashed / expert solid
+  (legend switch), overlay legend = per-layer toggles, missed-cSS marks magenta, 3-D canvas collapsed in blind read, muted corner text;
+  score card: "ALBUS rule meter" raw value without a model, "not a probability" line, neutral bands slate/amber/coral. Suite 637/0, isolation
+  PASS. Zip Percival_v5.25-dev_b770f67.zip (sha256 288866401be09a1052ea9d80e2a7156972429f8904a018c924b0878c9c0edbfe).
+  Open for the user: expert cSS call chips still green (CALLCOL); tracked scripts/BUILD is old (build rewrites it). Next: R3 themed dialogs.
+- User decisions 2026-11-29: Dashboard = start screen; drive folder labelled "Pensieve store" (labels only).
 - User decision: Emergency eject STAYS visible in the sidebar ("easier quick closing"). Still open: Dashboard as start screen; "Pensieve store"
   label for the drive folder.
 
