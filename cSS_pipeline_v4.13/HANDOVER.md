@@ -228,6 +228,15 @@ Read this first, then CLAUDE.md (project science + history). Do not trust older 
 - User decision: Emergency eject STAYS visible in the sidebar ("easier quick closing"). Still open: Dashboard as start screen; "Pensieve store"
   label for the drive folder.
 
+## 5e. Session 2026-11-30: Stage 2 - LUMOS on the full extent (user: "the newer outline after segmentation is much better, make it the default")
+- 623ded8: LUMOS trains on the core and the extent patches (same folds). The extent is used unless the paired log loss is worse by more than 1
+  bootstrap SE, or fewer than 20 extent patches exist. The choice is stored in the model and used at scoring (no core fallback). Nested CV
+  repeats it. Gather cache v8 (_maps_ext). Lumos card in Percival. docs/percival_app/STAGE2_EXTENT_OUTLINE.md, tests/test_stage2_extent_outline.py.
+  Extent availability counts real maps_ext only: the outline_rows fallback once caused extra LUMOS runs in test_lumos_missed_marks.
+  Suite 645/645, isolation PASS. Zip Percival_v5.25-dev_623ded8.zip (sha256 bf0022def705a1cef051c5991b1cf91ac3f8f341cc195badc7df405355820d22).
+- Still learning on the core: NOX (approved feature set; extent measures only via a SHADOW hypothesis + approval). Not built: Stage 3 grading comparison.
+- Cost: LUMOS trains twice per fold, so training cycles take longer.
+
 ## 6. Open items / next steps (ask the user before starting)
 1. User reported the app WINDOW froze after "Use Percival_project" (server answered, page idle, no JS error in
    Chrome or JavaScriptCore). Not reproduced; ask what the screen shows on the 0cb269d build. Idea: a page
