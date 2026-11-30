@@ -188,7 +188,6 @@ td,th{padding:0 10px;height:38px;font-size:12.5px}th{height:32px;font-size:11.5p
 #side .foot{flex:none;display:flex;flex-direction:column;gap:6px;border-top:1px solid var(--line)}
 #awakebox{margin-top:0!important;font-size:11.5px}
 #side-vault-box{margin-top:0!important;padding:7px 9px!important}
-#side-quit{padding:5px 10px!important;font-size:12px!important}
 #sheet{top:56px}
 .cmdk{width:clamp(150px,22vw,280px);flex-shrink:1;min-width:0}
 
@@ -197,8 +196,6 @@ td,th{padding:0 10px;height:38px;font-size:12.5px}th{height:32px;font-size:11.5p
   #awakebox{font-size:0!important}#awakebox input{margin:0}
   #side-vault-box{padding:5px!important;width:100%}#side-vault-box>div:first-child,#side-vault-sub,#side-transfer-meter,#side-vault-view{display:none!important}
   #side-vault-eject,#side-vault-reconnect{font-size:0!important}#side-vault-eject::before,#side-vault-reconnect::before{content:"⏏";font-size:13px}
-  #side-vault-emergency{font-size:0!important;padding:6px 0!important}#side-vault-emergency::before{content:"⏏";font-size:15px}
-  #side-quit span{display:none}#side-quit{padding:5px 0!important}
 }
 
 /* Settings (Phase 1 mockup): compact grouped section list + serif section title + row layout */
@@ -228,9 +225,67 @@ td,th{padding:0 10px;height:38px;font-size:12.5px}th{height:32px;font-size:11.5p
 .setbody .row:has(> .lab)>.lab+*~*{grid-column:2}
 .setbody .note{font-size:12px}
 @media(max-width:1100px){.setlay{grid-template-columns:200px minmax(0,1fr)}.setbody .row:has(> .lab){grid-template-columns:1fr}}
+
+/* sidebar v2 (user 2026-11-30): original app icon, one Percival entry, compact footer without scrolling, icon-only Emergency eject */
+#side .brand img{width:28px;height:28px;border-radius:7px;flex:none;display:block}
+#side .foot{padding:8px 10px;gap:6px}
+#side-vault-box{padding:7px 8px!important;font-size:11px!important}
+#side-vault-box>div:last-child{display:flex;gap:4px;align-items:center}
+#side-vault-box .b.sm{height:26px;padding:0 8px!important;font-size:11.5px!important;border-radius:5px}
+#side-vault-eject{flex:1}#side-vault-reconnect{flex:1}
+#side-vault-box .fbtn{width:30px;flex:none;padding:0!important;display:inline-flex;align-items:center;justify-content:center}
+#side-vault-box .fbtn svg{width:15px;height:15px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+#side-vault-emergency{background:#c62828!important;border-color:#c62828!important;color:#fff!important}
+#side-vault-emergency svg{fill:#fff!important;stroke:#fff!important}
+#side-vault-emergency:disabled{opacity:.55}
+#side-quit{color:var(--bad)!important}
+@media(max-height:820px){nav button{height:27px}nav .grp{padding:9px 10px 3px}#side .brand{padding:12px 16px 10px}.projchip{margin:8px 12px 0;padding:5px 9px}}
+@media(max-width:1100px){#side-vault-box>div:last-child{flex-direction:column}#side-vault-box .fbtn,#side-vault-eject{width:100%}}
+
+/* Percival area (user 2026-11-30): one entry, a top tab bar between the component screens */
+.pvtabs{display:flex;flex-wrap:wrap;gap:2px;border:1px solid var(--line);border-radius:7px;background:var(--panel);padding:3px;margin:0 0 16px}
+.pvtabs button{border:0!important;border-radius:5px;padding:6px 9px!important;font-size:12.5px!important;color:var(--ink2)}.pvtabs .note{margin:0 2px 0 8px!important}
+.pvtabs button.on{background:var(--panel2);color:var(--ink);font-weight:600;box-shadow:inset 0 -2px 0 var(--gold)}
+.pvtabs button:hover{background:var(--panel2)}
+.pv-comp [data-pv=banner],.pv-comp [data-pv=banner]+.row,.pv-comp [data-pv=tiles],.pv-comp [data-pv-jobslot="0"]{display:none!important}
+.pvhead{display:flex;align-items:center;gap:14px;margin:0 0 16px}.pvhead svg{width:34px;height:34px;fill:none;stroke-width:1.4;flex:none}
+.pvhead h2{font-family:var(--f-display);font-weight:500;font-size:24px;margin:0}.pvhead .mut{font-size:12.5px}
+.pvhead .sg-albus{color:var(--c-albus);stroke:currentColor}.pvhead .sg-nox{color:var(--c-nox);stroke:currentColor}.pvhead .sg-lumos{color:var(--c-lumos);stroke:currentColor}.pvhead .sg-pensieve{color:var(--c-pensieve);stroke:currentColor}.pvhead .sg-shadow{color:var(--c-shadow);stroke:currentColor}
+.pvcomp .arcard{max-width:none}
+
+/* Dashboard (Phase 1 mockup) */
+.dash .dhead{display:flex;align-items:flex-end;gap:10px;margin-bottom:16px}.dash .eyebrow{font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--mut);font-weight:600}
+.dash .dtitle{font-family:var(--f-display);font-weight:500;font-size:26px;margin:4px 0 0}
+.funnel{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));border:1px solid var(--line);border-radius:7px;background:var(--panel);overflow:hidden}
+.funnel .fs{padding:12px 14px;border-right:1px solid var(--line);position:relative;min-width:0}.funnel .fs:last-child{border-right:0}
+.funnel .fs.cur{background:var(--panel2)}.funnel .fs.cur::after{content:"";position:absolute;left:0;right:0;top:0;height:2px;background:var(--gold)}
+.funnel .fk{font-size:10.5px;color:var(--mut);letter-spacing:.06em;text-transform:uppercase;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.funnel .fn{font-size:20px;font-weight:600;margin-top:4px;font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.funnel .fn.txt{font-size:15px;margin-top:8px;margin-bottom:3px}
+.funnel .fsub{font-size:11.5px;color:var(--mut);margin:1px 0 9px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.funnel .bar{min-width:0;height:4px}
+.dgrid{display:grid;grid-template-columns:1.25fr 1fr;gap:16px;margin-top:16px}.dcol{display:flex;flex-direction:column;gap:16px;min-width:0}
+.dash .dp{margin:0;padding:0;overflow:hidden}.dash .dph{display:flex;align-items:center;gap:10px;height:42px;padding:0 14px;border-bottom:1px solid var(--line)}.dash .dph h3{margin:0;font-size:13px;color:var(--ink)}
+.dash .todo{display:flex;align-items:center;gap:12px;padding:10px 14px;border-bottom:1px solid var(--line)}.dash .todo:last-child{border-bottom:0}
+.dash .todo .ti{width:28px;height:28px;border-radius:5px;background:var(--panel2);display:flex;align-items:center;justify-content:center;flex:none}
+.dash .todo svg{width:15px;height:15px;stroke:var(--ink2);fill:none;stroke-width:1.6}.dash .todo b{font-size:12.5px}.dash .todo small{display:block;color:var(--mut);font-size:11.5px}
+.dash table td,.dash table th{padding:0 14px}.dash .drow{cursor:pointer}.dash .drow:hover td{background:var(--panel2)}.dash .code{font-weight:600;font-family:ui-monospace,Menlo,monospace;font-size:12px}
+.dash .comp{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0}.dash .comp>div{padding:10px 14px;border-right:1px solid var(--line);border-bottom:1px solid var(--line)}
+.dash .comp>div:nth-child(3n){border-right:0}.dash .comp b{font-size:12.5px}.dash .comp .cr{font-size:11.5px;color:var(--mut);margin:3px 0 7px;line-height:1.35;min-height:31px}
+.dash .dp>div:last-child:not(.comp):not(.todo){padding:10px 14px}
+.dash .srow{display:flex;justify-content:space-between;font-size:12.5px;padding:10px 14px 4px}.dash .dp>.bar{margin:0 14px 8px;min-width:0}.dash .dp>.note{padding:0 14px 10px}
+@media(max-width:1250px){.funnel{grid-template-columns:repeat(4,minmax(0,1fr))}.funnel .fs:nth-child(4){border-right:0}.funnel .fs:nth-child(-n+4){border-bottom:1px solid var(--line)}.dgrid{grid-template-columns:1fr}}
+
+/* Study Manager status facets (Phase 1 mockup): the same filter tiles as compact chips */
+.tiles.facets{display:flex;flex-wrap:wrap;gap:6px;border:0;background:none;border-radius:0;margin-bottom:12px;overflow:visible}
+.tiles.facets .tile{flex:none;display:inline-flex;align-items:center;gap:8px;height:28px;padding:0 10px;border:1px solid var(--line2);border-radius:4px;background:var(--panel)}
+.tiles.facets .tile .t{order:1;margin:0;font-size:12px;color:var(--ink2)}.tiles.facets .tile .n{order:2;font-size:12.5px;font-weight:600;line-height:1}
+.tiles.facets .tile::before{content:"";width:7px;height:7px;border-radius:50%;background:var(--mut);order:0}
+.tiles.facets .tile[data-fl=all]::before{display:none}.tiles.facets .tile[data-fl=proc]::before{background:var(--acc)}.tiles.facets .tile[data-fl=att]::before{background:var(--bad)}
+.tiles.facets .tile[data-fl=ready]::before{background:var(--mut)}.tiles.facets .tile[data-fl=done]::before{background:var(--ok)}
+.tiles.facets .tile.on{border-color:var(--gold);background:var(--gold-a)}.tiles.facets .tile:hover{background:var(--panel2)}
 </style></head><body>
-<div id="app"><aside id="side"><div class="brand"><img id="logo" src="/icon_dark.png" alt="" style="display:none"><svg class="crest" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M16 2.5l11 4.2v8.6c0 6.6-4.6 11.6-11 14.2C9.6 26.9 5 21.9 5 15.3V6.7z"/><path d="M16 7.5v15" opacity=".8"/><path d="M11 12.5h10" opacity=".8"/><circle cx="16" cy="12.5" r="2.2" fill="currentColor" stroke="none"/></svg><div><b>PERCIVAL</b><div class="bver" id="bver">research software</div></div></div><div class="projchip" title="Project folder"><span class="mut" style="font-size:11px">Project</span><span id="projchip">—</span></div>
-<nav><div class="grp">Studies</div><button data-v="studies"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18M8 4v16"/></svg><span class="l">Study Manager</span><b class="cnt" id="cnt_studies"></b></button><button data-v="add"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg><span class="l">Import MRI</span><b class="cnt" id="cnt_add"></b></button><button data-v="act"><svg viewBox="0 0 24 24"><path d="M3 12h4l3-8 4 16 3-8h4"/></svg><span class="l">Processing</span><b class="cnt" id="cnt_act"></b></button><div class="grp">Review</div><button data-v="read"><svg viewBox="0 0 24 24"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg><span class="l">MRI Workstation</span><b class="cnt" id="cnt_read"></b></button><button data-v="qc"><svg viewBox="0 0 24 24"><path d="M12 3c-4 0-7 3-7 7 0 2.5 1.2 4.2 2.6 5.4.8.7 1.4 1.7 1.4 2.8V20h6v-1.8c0-1.1.6-2.1 1.4-2.8C17.8 14.2 19 12.5 19 10c0-4-3-7-7-7z"/><path d="M9 13l2 2 4-4"/></svg><span class="l">Anatomy QC</span><b class="cnt" id="cnt_qc"></b></button><div class="grp">Intelligence</div><button data-v="intel" data-sub="system"><svg viewBox="0 0 24 24" class="sg-percival"><path d="M12 2.5l7.5 3v6.2c0 4.6-3.2 8.2-7.5 9.8-4.3-1.6-7.5-5.2-7.5-9.8V5.5z"/><path d="M12 7v10M8.5 10.5h7"/></svg><span class="l">Percival</span><b class="cnt" id="cnt_intel"></b></button><button data-v="intel" data-sub="albus"><svg viewBox="0 0 24 24" class="sg-albus"><circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4.5"/><circle cx="12" cy="12" r="1" fill="currentColor"/><path d="M12 1.5v3M12 19.5v3M1.5 12h3M19.5 12h3"/></svg><span class="l">Albus</span></button><button data-v="intel" data-sub="system" data-arc="NOX"><svg viewBox="0 0 24 24" class="sg-nox"><path d="M17.5 15.5A7.5 7.5 0 1 1 9 4.5a6 6 0 0 0 8.5 11z"/><path d="M15 6.5h4M17 4.5v4"/></svg><span class="l">Nox</span></button><button data-v="intel" data-sub="system" data-arc="LUMOS"><svg viewBox="0 0 24 24" class="sg-lumos"><path d="M12 2.5l1.6 6.4 6.4 1.6-6.4 1.6L12 18.5l-1.6-6.4L4 10.5l6.4-1.6z"/><path d="M12 18.5v3"/></svg><span class="l">Lumos</span></button><button data-v="intel" data-sub="center"><svg viewBox="0 0 24 24" class=""><path d="M3 20h18"/><path d="M5 16l4-5 4 3 6-8"/></svg><span class="l">Training Center</span></button><button data-v="intel" data-sub="models"><svg viewBox="0 0 24 24" class=""><path d="M12 3l8 4.5v9L12 21l-8-4.5v-9z"/><path d="M12 12l8-4.5M12 12v9M12 12L4 7.5"/></svg><span class="l">Model Center</span></button><div class="grp">Memory &amp; Research</div><button data-v="intel" data-sub="pensieve"><svg viewBox="0 0 24 24" class="sg-pensieve"><path d="M3 11h18c0 4.5-4 7.5-9 7.5S3 15.5 3 11z"/><path d="M8 21h8"/><path d="M7.5 8c1.5-2 3-2 4.5 0s3 2 4.5 0"/></svg><span class="l">Pensieve</span></button><button data-v="intel" data-sub="shadow"><svg viewBox="0 0 24 24" class="sg-shadow"><circle cx="12" cy="12" r="8.5"/><path d="M12 3.5a8.5 8.5 0 0 1 0 17z" fill="currentColor" opacity=".55"/></svg><span class="l">Shadow Lab</span></button><div class="grp">Data</div><button data-v="files"><svg viewBox="0 0 24 24"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg><span class="l">File Manager</span><b class="cnt" id="cnt_files"></b></button><button data-v="transfer"><svg viewBox="0 0 24 24"><polyline points="17 1 21 5 17 9"></polyline><path d="M3 11V9a4 4 0 0 1 4-4h14"></path><polyline points="7 23 3 19 7 15"></polyline><path d="M21 13v2a4 4 0 0 1-4 4H3"></path></svg><span class="l">Transfer Center</span><b class="cnt" id="cnt_transfer"></b></button><button data-v="sync" style="display:none" title="retired: studies move to Pensieve after their review"><svg viewBox="0 0 24 24"><path d="M21.5 2v6h-6M21.34 15.57a10 10 0 1 1-.57-8.38l5.67-5.67"/></svg><span class="l">Sync Center</span><b class="cnt" id="cnt_sync"></b></button><div class="grp" data-proto style="padding-top:6px" title="Separate research prototypes; they do not feed PERCIVAL">Older prototypes</div><button data-v="train" data-proto><svg viewBox="0 0 24 24"><path d="M3 20h18M6 16l4-5 4 3 5-7"/><circle cx="19" cy="7" r="1.5"/></svg><span class="l">Labels &amp; image eval</span><b class="cnt" id="cnt_train"></b></button><button data-v="uni" data-proto><svg viewBox="0 0 24 24"><path d="M4 19V9M10 19V5M16 19v-7M22 19H2"/></svg><span class="l">uScore scorer</span><b class="cnt" id="cnt_uni"></b></button><button data-v="shadow" data-proto><svg viewBox="0 0 24 24"><path d="M3 12h18M12 3v18"/><circle cx="12" cy="12" r="8"/></svg><span class="l">Stage-1 prototype</span><b class="cnt" id="cnt_shadow"></b></button><button data-v="imageml" data-proto><svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 15l5-5 4 4 3-3 6 6"/><circle cx="16" cy="8" r="1.5"/></svg><span class="l">Synthetic image model</span><b class="cnt" id="cnt_imageml"></b></button><div class="grp">&nbsp;</div><button data-v="setup"><svg viewBox="0 0 24 24"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></svg><span class="l">Setup Wizard</span><b class="cnt" id="cnt_setup"></b></button><button data-v="set"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg><span class="l">Settings</span><b class="cnt" id="cnt_set"></b></button></nav>
+<div id="app"><aside id="side"><div class="brand"><img id="logo" src="/icon_dark.png" alt=""><div><b>PERCIVAL</b><div class="bver" id="bver">research software</div></div></div><div class="projchip" title="Project folder"><span class="mut" style="font-size:11px">Project</span><span id="projchip">—</span></div>
+<nav><div class="grp">Overview</div><button data-v="dash"><svg viewBox="0 0 24 24"><path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/></svg><span class="l">Dashboard</span><b class="cnt" id="cnt_dash"></b></button><div class="grp">Studies</div><button data-v="studies"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18M8 4v16"/></svg><span class="l">Study Manager</span><b class="cnt" id="cnt_studies"></b></button><button data-v="add"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg><span class="l">Import MRI</span><b class="cnt" id="cnt_add"></b></button><button data-v="act"><svg viewBox="0 0 24 24"><path d="M3 12h4l3-8 4 16 3-8h4"/></svg><span class="l">Processing</span><b class="cnt" id="cnt_act"></b></button><div class="grp">Review</div><button data-v="read"><svg viewBox="0 0 24 24"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg><span class="l">MRI Workstation</span><b class="cnt" id="cnt_read"></b></button><button data-v="qc"><svg viewBox="0 0 24 24"><path d="M12 3c-4 0-7 3-7 7 0 2.5 1.2 4.2 2.6 5.4.8.7 1.4 1.7 1.4 2.8V20h6v-1.8c0-1.1.6-2.1 1.4-2.8C17.8 14.2 19 12.5 19 10c0-4-3-7-7-7z"/><path d="M9 13l2 2 4-4"/></svg><span class="l">Anatomy QC</span><b class="cnt" id="cnt_qc"></b></button><div class="grp">Intelligence</div><button data-v="intel" data-sub="system"><svg viewBox="0 0 24 24" class="sg-percival"><path d="M12 2.5l7.5 3v6.2c0 4.6-3.2 8.2-7.5 9.8-4.3-1.6-7.5-5.2-7.5-9.8V5.5z"/><path d="M12 7v10M8.5 10.5h7"/></svg><span class="l">Percival</span><b class="cnt" id="cnt_intel"></b></button><div class="grp">Data</div><button data-v="files"><svg viewBox="0 0 24 24"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg><span class="l">File Manager</span><b class="cnt" id="cnt_files"></b></button><button data-v="transfer"><svg viewBox="0 0 24 24"><polyline points="17 1 21 5 17 9"></polyline><path d="M3 11V9a4 4 0 0 1 4-4h14"></path><polyline points="7 23 3 19 7 15"></polyline><path d="M21 13v2a4 4 0 0 1-4 4H3"></path></svg><span class="l">Transfer Center</span><b class="cnt" id="cnt_transfer"></b></button><button data-v="sync" style="display:none" title="retired: studies move to Pensieve after their review"><svg viewBox="0 0 24 24"><path d="M21.5 2v6h-6M21.34 15.57a10 10 0 1 1-.57-8.38l5.67-5.67"/></svg><span class="l">Sync Center</span><b class="cnt" id="cnt_sync"></b></button><div class="grp" data-proto style="padding-top:6px" title="Separate research prototypes; they do not feed PERCIVAL">Older prototypes</div><button data-v="train" data-proto><svg viewBox="0 0 24 24"><path d="M3 20h18M6 16l4-5 4 3 5-7"/><circle cx="19" cy="7" r="1.5"/></svg><span class="l">Labels &amp; image eval</span><b class="cnt" id="cnt_train"></b></button><button data-v="uni" data-proto><svg viewBox="0 0 24 24"><path d="M4 19V9M10 19V5M16 19v-7M22 19H2"/></svg><span class="l">uScore scorer</span><b class="cnt" id="cnt_uni"></b></button><button data-v="shadow" data-proto><svg viewBox="0 0 24 24"><path d="M3 12h18M12 3v18"/><circle cx="12" cy="12" r="8"/></svg><span class="l">Stage-1 prototype</span><b class="cnt" id="cnt_shadow"></b></button><button data-v="imageml" data-proto><svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 15l5-5 4 4 3-3 6 6"/><circle cx="16" cy="8" r="1.5"/></svg><span class="l">Synthetic image model</span><b class="cnt" id="cnt_imageml"></b></button><div class="grp">&nbsp;</div><button data-v="setup"><svg viewBox="0 0 24 24"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></svg><span class="l">Setup Wizard</span><b class="cnt" id="cnt_setup"></b></button><button data-v="set"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg><span class="l">Settings</span><b class="cnt" id="cnt_set"></b></button></nav>
 <div class="foot"><div>Project</div><div class="proj" id="projname">—</div><div id="awakebox" style="margin-top:8px"></div>
 <div id="side-vault-box" style="margin-top:10px;padding:8px 10px;background:var(--panel2);border:1px solid var(--bd);border-radius:6px;font-size:11px">
   <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px">
@@ -249,18 +304,12 @@ td,th{padding:0 10px;height:38px;font-size:12.5px}th{height:32px;font-size:11.5p
     <button id="side-vault-eject" class="b sm" style="flex:1;padding:2px 4px;font-size:10px" title="Safely unmount external drive">Eject ⏏</button>
     <button id="side-vault-reconnect" class="b sm pri" style="flex:1;padding:2px 4px;font-size:10px;display:none" title="The drive is plugged in but not mounted: mount it again">Mount ⏏</button>
     <button id="side-vault-view" class="b sm" style="padding:2px 6px;font-size:10px" title="Open File Manager &amp; Storage">⚙</button>
+    <button id="side-vault-emergency" class="b sm fbtn emer" data-emergency-eject="1" aria-label="Emergency eject" title="Emergency eject - stops every transfer at a safe point, then unmounts the Pensieve drive"><svg viewBox="0 0 24 24"><path d="M12 4l8 10H4z"/><path d="M4 19h16"/></svg></button>
+    <button id="side-quit" class="b sm fbtn quit" aria-label="Quit Percival" title="Quit Percival safely (Cmd+Q)"><svg viewBox="0 0 24 24"><path d="M18.36 6.64a9 9 0 1 1-12.73 0"></path><line x1="12" y1="2" x2="12" y2="12"></line></svg></button>
   </div>
-  <button id="side-vault-emergency" class="b danger" data-emergency-eject="1" style="width:100%;margin-top:6px;padding:6px 8px;font-size:12px;font-weight:700;border-radius:6px;background:#c62828;color:#fff;border-color:#c62828" title="Stops every transfer at a safe point, then unmounts the Pensieve drive">⏏ Emergency eject</button>
+  
 </div>
-<div style="margin-top:8px;padding-top:8px;border-top:1px solid var(--bd)">
-  <button id="side-quit" class="b danger" style="width:100%;display:flex;align-items:center;justify-content:center;gap:7px;padding:7px 10px;font-size:12px;font-weight:600;border-radius:6px;cursor:pointer" title="Safely shutdown Percival (Cmd+Q)">
-    <svg viewBox="0 0 24 24" width="14" height="14" stroke="currentColor" fill="none" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-      <path d="M18.36 6.64a9 9 0 1 1-12.73 0"></path>
-      <line x1="12" y1="2" x2="12" y2="12"></line>
-    </svg>
-    <span>Quit Application</span>
-  </button>
-</div>
+
 </div></aside>
 <main><header id="hdr"><div class="tt"><span class="crumb" id="crumb"></span><h1 id="ttl">Studies</h1><div class="sub" id="ttls"></div></div><span class="sp"></span><button class="cmdk" id="cmdk" title="Go to a screen or a study (⌘K)"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><span>Go to screen or study…</span><kbd>⌘K</kbd></button><span id="idmode" style="display:flex;gap:6px;align-items:center;margin-right:8px"></span><span id="ver" class="hide"></span>
 <span class="ibtn" id="bell" title="Notifications (hover = preview, click = keep open)"><svg viewBox="0 0 24 24"><path d="M6 8a6 6 0 1 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.9 1.9 0 0 0 3.4 0"/></svg><b id="bb"></b></span>
@@ -308,6 +357,7 @@ const seg=(id,opts,cur,cb)=>`<span class="seg" data-seg="${id}">${opts.map(([v,l
 function bindSeg(id,cb){document.querySelectorAll(`[data-seg="${id}"] button`).forEach(b=>b.onclick=()=>cb(b.dataset.v))}
 async function pick(kind,prompt){const r=await api("/api/pick",{kind,prompt});if(!r.path){if(r.error&&r.error!=="cancelled")toast(esc(r.error),1);return null}return r.path}
 const TITLES={
+  dash: ["Dashboard", "Where the project stands: studies, review, ground truth, training and storage"],
   files: ["File Manager & Workspaces", "Three-part research-data workspace: inspect studies, active SSD workspace, and permanent Vault"],
   transfer: ["Transfer Center", "Authoritative file transfer tracking, queues, timelines, and recovery"],
   sync: ["Sync Center", "Policy-driven archival, category synchronization, and safe retention"],
@@ -384,14 +434,15 @@ async function updateSidebarVaultStatus(){
     if(b)b.disabled=true;
   }
 }
-const NAV_GROUP={studies:"Studies",add:"Studies",act:"Studies",read:"Review",qc:"Review",intel:"Intelligence",files:"Data",transfer:"Data",sync:"Data",set:"",setup:""};
-const PVT_TITLES={albus:["Albus","ALBUS · adaptive mathematical cSS detector: versions, sensitivity, false positives, outline quality"],center:["Training Center","Eligible expert labels, readiness gate, dataset and training cycles"],
+const NAV_GROUP={dash:"Overview",studies:"Studies",add:"Studies",act:"Studies",read:"Review",qc:"Review",intel:"Intelligence",files:"Data",transfer:"Data",sync:"Data",set:"",setup:""};
+const PVT_TITLES={system:["Overview","PERCIVAL · the integrated system: ALBUS → NOX + LUMOS → PERCIVAL, every component and its state"],nox:["Nox","NOX · quantitative candidate characteristics"],lumos:["Lumos","LUMOS · image appearance and visual pattern"],overview:["Evaluation","Learning curve and the locked-test evaluation"],vault:["Data Vault","Storage dashboard"],integrity:["Integrity","Data integrity"],components:["Components","Components & agreement"],evidence:["Evidence","Evidence & reliability"],meta:["Meta-model","PERCIVAL Decision Engine: meta-model and calibration"],explore:["Candidates","Candidate explorer"],albus:["Albus","ALBUS · adaptive mathematical cSS detector: versions, sensitivity, false positives, outline quality"],center:["Training Center","Eligible expert labels, readiness gate, dataset and training cycles"],
   models:["Model Center","Trained versions, acceptance on the locked test, explicit approval and rollback"],pensieve:["Pensieve","Shared research memory: expert decisions, AI predictions and provenance, kept apart"],
   shadow:["Shadow Lab","Experimental sandbox: register, discover, confirm - never changes a model by itself"]};
 let NAV_ARC="";
-function navHL(){const sub=(typeof PV!=="undefined"&&PV.tab)||"system",fam={albus:"albus",center:"center",models:"models",pensieve:"pensieve",shadow:"shadow"}[sub]||"system";let done=false,onB=null;
-  document.querySelectorAll("nav button").forEach(x=>{let on=x.dataset.v===V;if(on&&V==="intel"&&x.dataset.sub){on=!done&&x.dataset.sub===fam&&((fam==="system"&&NAV_ARC)?x.dataset.arc===NAV_ARC:!x.dataset.arc);if(on)done=true}x.classList.toggle("on",on);if(on&&!onB)onB=x});
-  const t=(V==="intel"&&PVT_TITLES[sub])||TITLES[V]||[V,""],lab=onB&&onB.querySelector(".l");
+function navHL(){const sub=(typeof PV!=="undefined"&&PV.tab)||"system";let onB=null;
+  document.querySelectorAll("nav button").forEach(x=>{const on=x.dataset.v===V;x.classList.toggle("on",on);if(on&&!onB)onB=x});
+  if(V==="intel"){const t=PVT_TITLES[sub]||[sub,""];$("#ttl").textContent=t[0];$("#ttls").textContent=t[1];$("#ttl").title=t[1]||"";$("#crumb").textContent="Percival  ›";return}
+  const t=TITLES[V]||[V,""],lab=onB&&onB.querySelector(".l");
   $("#ttl").textContent=(lab&&lab.textContent)||t[0];$("#ttls").textContent=t[1];$("#ttl").title=t[1]||""}
 // ⌘K command palette: every screen in the navigation + every study code (Incognito shows codes only)
 function cmdkOpen(){let el=$("#cmdkp");if(!el){el=document.createElement("div");el.id="cmdkp";el.innerHTML='<div class="cpw"><input id="cpq" placeholder="Go to a screen or a study…" autocomplete="off"><div id="cpl"></div><div class="cpf"><span><kbd>↑</kbd><kbd>↓</kbd> choose</span><span><kbd>↩</kbd> open</span><span><kbd>Esc</kbd> close</span></div></div>';document.body.appendChild(el);
@@ -470,6 +521,7 @@ async function render(){await refresh();const v=$("#view");
   if(V==="files")return typeof filesView==="function"?filesView(v):(v.innerHTML='<div class="card">File Manager screen not loaded.</div>');
   if(V==="transfer")return typeof transferView==="function"?transferView(v):(v.innerHTML='<div class="card">Transfer Center screen not loaded.</div>');
   if(V==="sync")return typeof syncView==="function"?syncView(v):(v.innerHTML='<div class="card">Sync Center screen not loaded.</div>');
+  if(V==="dash")return typeof dashView==="function"?dashView(v):studiesView(v);
   if(V==="studies")return studiesView(v);if(V==="add")return addHost(v);if(V==="act")return activityView(v);if(V==="read")return readView(v);
   if(V==="set")return typeof settingsControlCentre==="function"?settingsControlCentre(v):(typeof setHost==="function"?setHost(v):(v.innerHTML='<div class="card">Settings screen not loaded.</div>'));
   if(V==="uni")return uniView(v);if(V==="shadow")return typeof shadowView==="function"?shadowView(v):(v.innerHTML='<div class="card">Stage-1 prototype screen not loaded - the existing pipeline is unaffected.</div>');if(V==="setup")return typeof setupView==="function"?setupView(v):(v.innerHTML='<div class="card">Setup wizard not loaded.</div>');if(V==="train")return typeof trainingView==="function"?trainingView(v):(v.innerHTML='<div class="card">Training screen not loaded.</div>');if(V==="import"){W.addTab="folders";location.hash="#add";return}if(V==="archive")return typeof archiveView==="function"?archiveView(v):null;if(V==="intel")return typeof intelView==="function"?intelView(v):null;if(V==="qc")return typeof qcView==="function"?qcView(v):(v.innerHTML='<div class="card"><b class="bad">Anatomy QC screen not loaded</b> (qc_view.js missing) - the QC data on disk is unaffected.</div>');if(V==="imageml")return typeof imageMlView==="function"?imageMlView(v):(v.innerHTML='<div class="card">Image ML screen not loaded - the existing pipeline is unaffected.</div>')}
@@ -875,7 +927,7 @@ async function studiesView(v){const D=await loadStudies();if(V!=="studies")retur
   else body=vis.map(row).join("");
   v.innerHTML=`${bad.length?`<div class="banner w"><b>Setup needs attention</b><span class="mut">${bad.map(x=>esc(x.item)).join(" · ")}</span><span class="sp"></span><button class="b sm" onclick="W.setTab='system';go('set')">Open setup</button></div>`:""}
    ${S.queue.hold?`<div class="banner e"><b>Processing is paused</b><span>${esc(S.queue.hold)}</span><span class="sp"></span><button class="b sm" onclick="go('act')">Open Activity</button></div>`:""}
-   <div class="tiles">${FIL.map(([k,t,f])=>`<div class="tile ${W.f===k?"on":""}" data-fl="${k}"><div class="n ${k==="att"&&D.rows.filter(f).length?"bad":""}">${D.rows.filter(f).length}</div><div class="t">${t}</div></div>`).join("")}</div>
+   <div class="tiles facets">${FIL.map(([k,t,f])=>`<div class="tile ${W.f===k?"on":""}" data-fl="${k}"><div class="n ${k==="att"&&D.rows.filter(f).length?"bad":""}">${D.rows.filter(f).length}</div><div class="t">${t}</div></div>`).join("")}</div>
    <div class="tbar"><input type="search" id="sq" placeholder="Search everything" value="${esc(W.q)}">
     <span class="sp"></span>
     <button class="b" id="sedit" data-id="bulk-edit" title="edit the cohort / display name of the ticked studies">Edit</button>
@@ -1295,10 +1347,10 @@ window.SETUP_LIFECYCLE = null;
   }
 
   if(sub && window.SV) window.SV.currentSection = sub;
-  nav(initial||"studies", sub);
+  nav(initial||"dash", sub);   // user decision 2026-11-29: the Dashboard is the start screen
 })();
 setInterval(async()=>{const busy=document.activeElement&&document.activeElement.matches("input,select,textarea")||$("#shade").style.display==="flex"||($("#sexpm")&&!$("#sexpm").classList.contains("hide"));
   if(busy)return;if(V==="studies"||V==="act"){const y=window.scrollY;await render();window.scrollTo(0,y);if(V==="studies"&&W.cur&&W.tab!=="log"&&W.tab!=="technical"){const sb=$("#shb"),sy=sb?sb.scrollTop:0;await openSheet(W.cur);if($("#shb"))$("#shb").scrollTop=sy}}
   if($("#log").style.display==="block")loadLog()},4000);
-</script><script src="/unified_view.js"></script><script src="/shadow_view.js"></script><script src="/image_ml_view.js"></script><script src="/calls_view.js"></script><script src="/qc_view.js"></script><script src="/identity_view.js"></script><script src="/import_wizard_view.js"></script><script src="/export_view.js"></script><script src="/study_admin_view.js"></script><script src="/percival_view.js"></script><script src="/lineage_view.js"></script><script src="/training_view.js"></script><script src="/transfer_view.js"></script><script src="/sync_view.js"></script><script src="/file_manager_view.js"></script><script src="/settings_view.js"></script><script src="/progress_view.js"></script><script src="/setup_view.js"></script>
+</script><script src="/unified_view.js"></script><script src="/shadow_view.js"></script><script src="/image_ml_view.js"></script><script src="/calls_view.js"></script><script src="/qc_view.js"></script><script src="/identity_view.js"></script><script src="/import_wizard_view.js"></script><script src="/export_view.js"></script><script src="/study_admin_view.js"></script><script src="/dashboard_view.js"></script><script src="/percival_view.js"></script><script src="/lineage_view.js"></script><script src="/training_view.js"></script><script src="/transfer_view.js"></script><script src="/sync_view.js"></script><script src="/file_manager_view.js"></script><script src="/settings_view.js"></script><script src="/progress_view.js"></script><script src="/setup_view.js"></script>
 </body></html>

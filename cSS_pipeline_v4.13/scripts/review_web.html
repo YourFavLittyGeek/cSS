@@ -320,7 +320,7 @@ const MAC=/Mac|iPhone|iPad/.test(navigator.platform||navigator.userAgent), MOD=M
 $$(".modk").forEach(e=>e.textContent=MOD);
 const CALLKEYS={y:"cSS",v:"Vessel",n:"Normal",a:"Artifact",b:"Microbleed",u:"Unsure",h:"Near ICH"};
 const CALLLBL={cSS:"cSS",Vessel:"Vessel",Normal:"Normal cortex",Artifact:"Artifact",Microbleed:"Microbleed",Unsure:"Unsure","Near ICH":"Near ICH"};
-const CALLCOL={cSS:"#2e9d4a",Vessel:"#3b82e0",Normal:"#8a8f98",Artifact:"#e07a1f",Microbleed:"#b0306a",Unsure:"#c9a400","Near ICH":"#9b4fc0"};
+const CALLCOL={cSS:"#cf6f60",Vessel:"#3b82e0",Normal:"#8a8f98",Artifact:"#e07a1f",Microbleed:"#b0306a",Unsure:"#c9a400","Near ICH":"#9b4fc0"};
 const did=c=>c.disp||c.id;      // number shown to the reader (shuffled 1..N in a validation read)
 let vmode=false;
 const WSM=new URLSearchParams(location.search).get("wholestudy")==="1";   // Phase 3A.3: independent whole-study search (no detector output)
