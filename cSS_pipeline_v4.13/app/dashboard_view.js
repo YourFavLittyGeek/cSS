@@ -32,7 +32,7 @@ async function dashView(v) {
   if (R && !gateOk) todo.push(["lock", "Training gate blocked", `${gateOpen} gate${gateOpen === 1 ? "" : "s"} open - see what is missing`, "Training Center", () => { if (typeof PV !== "undefined") PV.tab = "center"; nav("intel") }]);
   const vault = ST && ST.external_vault;
   if (vault && !vault.connected) todo.push(["drive", "Data Vault drive not connected", "Pensieve moves and backups wait until it is mounted", "File Manager", () => nav("files")]);
-  const recent = rows.slice().sort((a, b) => ((b.p && (b.p.finished || b.p.added)) || 0) - ((a.p && (a.p.finished || a.p.added)) || 0)).slice(0, 6);
+  const recent = rows.slice().sort((a, b) => ((b.p && b.p.started) || 0) - ((a.p && a.p.started) || 0) || a.code.localeCompare(b.code, undefined, { numeric: true })).slice(0, 6);   // state() carries started (not added / finished)
   const mac = ST && ST.mac_internal;
   const comps = (A && A.components) || [];
   const ROLE = { ALBUS: "Adaptive mathematical cSS detector", NOX: "Quantitative candidate characteristics", LUMOS: "Image appearance & visual pattern",

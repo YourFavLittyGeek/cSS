@@ -240,7 +240,7 @@ async function transferView(v) {
   await tcRefresh(v);
   if (TC.timer) clearInterval(TC.timer);
   TC.timer = setInterval(async () => {
-    if (typeof V === "undefined" || V !== "transfer") { clearInterval(TC.timer); TC.timer = null; return; }
+    if (typeof V === "undefined" || !(V === "transfer" || (V === "vault" && typeof DV !== "undefined" && DV.tab === "transfers"))) { clearInterval(TC.timer); TC.timer = null; return; }   // also inside Data Vault > Transfers
     await tcRefresh(v);
   }, 2000);
 }

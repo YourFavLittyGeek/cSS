@@ -113,7 +113,7 @@ function renderSetupLayout(v) {
   <aside style="width:260px;flex-shrink:0;border-right:1px solid var(--bd);padding-right:16px">
     <div style="margin-bottom:20px">
       <div style="font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:1px;color:var(--mut)">Onboarding &amp; Setup</div>
-      <h2 style="font-size:18px;margin:4px 0 2px;color:var(--txt)">PERCIVAL Setup</h2>
+      <h2 class="psc-title" style="font-size:18px;margin:4px 0 2px;color:var(--txt)">Percival Setup</h2>
       <div style="font-size:12px;color:var(--mut)">${isFirstLaunch ? "Initial Guided Configuration" : "System Configuration Review"}</div>
     </div>
 
@@ -688,8 +688,8 @@ function renderStep7_Completion(el) {
   </div>
 
   <div style="display:flex;gap:12px;margin-top:24px">
-    <button class="b pri" onclick="finishAndLaunch()" style="background:var(--ok);font-size:14px;padding:12px 24px">
-      🚀 Launch PERCIVAL Workstation ▸
+    <button class="b pri" onclick="finishAndLaunch()" style="font-size:13.5px;padding:0 20px;height:36px">
+      Launch Percival ▸
     </button>
     <button class="b" onclick="exportDiagnostics()" style="font-size:13px;padding:12px 20px">
       Export Diagnostic Report
