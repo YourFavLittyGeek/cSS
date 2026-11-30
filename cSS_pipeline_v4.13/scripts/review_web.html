@@ -127,6 +127,16 @@ select,input[type=text],.btn,.seg{border-radius:5px}
 .ovl i{display:inline-block;width:20px;height:0;border-top:2px solid;flex:none}.ovl kbd{margin-left:auto;font-size:10px}
 .ovl.min .or{display:none}
 body.vlock #s3cv,body.vlock #s3body>.mut.sm{display:none}
+
+/* Workstation (Phase 1 mockup): one compact top row, menu in the bar, thumbnail film strip */
+.top{flex-wrap:nowrap;padding:6px 12px;gap:8px;min-height:44px}.top b{font-size:16px}.top>b+span.mut{display:none}
+.top .rgrp{flex-wrap:nowrap;gap:8px}.top .rv>.mut{display:none}#reviewer{width:110px}
+.mbar.inbar{border:0;background:none;padding:0;margin:0 4px;display:flex;gap:2px;flex:none}.mbar.inbar span{padding:4px 8px;font-size:12.5px}
+#candinfo{flex:1 1 0!important;max-width:none!important;min-width:140px}.top .sp{flex:0 0 0!important}
+@media(max-width:1350px){.top{flex-wrap:wrap}}
+body.thumbs .strip{gap:8px;padding:6px 12px;align-items:stretch}
+body.thumbs .strip .chip{display:flex;align-items:center;gap:6px;padding:3px 8px 3px 3px;min-width:84px;height:auto;border-radius:5px}
+body.thumbs .strip .chip img{width:48px;height:48px;border-radius:3px;background:#000;flex:none}
 </style></head><body>
 <div class="top"><b>Percival</b><span class="mut" style="margin-left:-4px">reviewer</span>
  <select id="cohort" title="Cohort" class="hide"></select><select id="study" title="Patient"></select><button class="b" id="prevStudy" title="Previous patient">◂</button><button class="b" id="nextStudy" title="Next patient">▸</button>
@@ -151,7 +161,7 @@ body.vlock #s3cv,body.vlock #s3body>.mut.sm{display:none}
  <div class="panel" id="panel">
   <div class="grip" id="grip" title="drag to resize the panel"></div>
   <div class="phdr"><label><input type="checkbox" id="ahchk"> Auto-hide panel</label><span class="sp"></span><span class="hb" id="hideb" title="hide the panel (Space)">Hide &#9656;</span></div>
-  <div class="tabs" id="tabs"><button data-tab="viewer" title="F1">Viewer</button><button data-tab="cands" title="F2">Candidates</button><button data-tab="calls" title="F3">Calls summary</button></div>
+  <div class="tabs" id="tabs"><button data-tab="viewer" title="F1 - your call, AI, image">Candidate</button><button data-tab="cands" title="F2 - every candidate and missed-cSS marks">Candidates</button><button data-tab="calls" title="F3 - calls, cSS score and summary">Study calls</button></div>
   <div class="tab" id="tab-viewer">
    <div class="card" id="deccard"><div class="h"><span title="Your call as the human reviewer. AI values are shown separately and never become your call.">Your call (human reviewer)</span><span class="mut sm" id="curcall"></span></div>
     <div class="dec" id="dec"></div>
@@ -329,7 +339,7 @@ const ORI=[["R","L","A","P"],["R","L","S","I"],["A","P","S","I"]];
 const DEFPL=[0,1,2,0];
 let M=null, LAB=null, EXT=null, OUT={}, REFS={}, REFM={}, FIX=null, fixR=LS("fixr",1.0), vols={}, seqmeta={}, WLs={}, luts={};
 let nx,ny,nz,vox, cur=[0,0,0], ctr=[0,0,0], zoom=1;
-let layout=LS("layout","1"), panes=[], act=0;
+let layout=LS("layout","3"), panes=[], act=0;   // "3" = 1 + 2 (main view + two stacked planes)
 let ci=0, calls={}, undo=[], tool=LS("tool","pan"), ruler=null, probe=null, missed=[], draft=null, shape="rect", onlyDiffer=false;
 let autoPt=LS("autopt",true),autoSec=LS("autosec",10),nxTimer=null;   // after the final save: next patient of the cohort
 const clampSec=v=>Math.max(0,Math.min(600,Math.round(Number(v)||0)));   // seconds before the next patient; 0 = immediately
@@ -438,13 +448,15 @@ function drawPane(p,x,W,H,o){
   if(o.text){
     x.font="12px Menlo,Consolas,monospace";x.fillStyle=TXTC;x.shadowColor="#000";x.shadowBlur=3;x.textBaseline="alphabetic";
     const T=(t,xx,yy,al)=>{x.textAlign=al||"left";x.fillText(t,xx,yy)},sm=seqmeta[p.seq]||{},lab=(sm.label||p.seq)+(p.mip&&p.plane===0?" · minIP":"");
+    // Workstation: a narrow supporting view (1+2 / 2x2) gets one compact line - the full corner text stays on the main view and in snapshots
+    if(o.live&&panes.length>1&&W<420){T(`${PLN[p.plane]} · ${cur[V.s]+1} / ${[nx,ny,nz][V.s]}`,o.lm,o.tm)}else{
     T(`${o.live?studyLabel(M.study):M.study} · ${PLN[p.plane]}`,o.lm,o.tm);T(lab,o.lm,o.tm+16);if(c)T(`Cand #${did(c)} of ${M.cands.length}`,o.lm,o.tm+32);
     T(`Slice ${cur[V.s]+1} / ${[nx,ny,nz][V.s]}`,W-o.rm,o.tm,"right");T(`Zoom ${zoom.toFixed(1)}×${Math.abs(zoom-1)<0.001?" (fit)":""}`,W-o.rm,o.tm+16,"right");
     const w=getWL(p.seq);T(`C ${Math.round(101-w[0])}  B ${Math.round(w[1])}`,o.lm,H-24);T(`${vox.map(v=>v.toFixed(1)).join("×")} mm`,o.lm,H-8);
     // 2026-11-25 identity under the reviewer name (bottom right, yellow): Standard = name · MRN, accession; Incognito / locked = study code.
     // Live screen only: saved snapshots get the study code (identifiers never written into an image file).
     const idl=identLines(o.live),acqT=M.acq&&(M.acq.TE_ms||M.acq.field_T)?`${M.acq.TE_ms?"TE "+M.acq.TE_ms+" ms":""}${M.acq.TE_ms&&M.acq.field_T?" · ":""}${M.acq.field_T?M.acq.field_T+" T":""}`:"";
-    {let yy=H-8;for(let i=idl.length-1;i>=0;i--){T(idl[i],W-o.rm,yy,"right");yy-=16}T(`Reviewer ${(o.rev||"")}`,W-o.rm,yy,"right");yy-=16;if(acqT)T(acqT,W-o.rm,yy,"right")}
+    {let yy=H-8;for(let i=idl.length-1;i>=0;i--){T(idl[i],W-o.rm,yy,"right");yy-=16}T(`Reviewer ${(o.rev||"")}`,W-o.rm,yy,"right");yy-=16;if(acqT)T(acqT,W-o.rm,yy,"right")}}
         if(o.scale){x.shadowBlur=0;const pm=g.sx/vox[V.h],mm=niceBar(pm,H*0.3),px=mm*pm,bx=W-o.rm-6,by=H*0.62;x.strokeStyle=TXTC;x.lineWidth=2;x.beginPath();x.moveTo(bx,by);x.lineTo(bx,by+px);x.moveTo(bx-4,by);x.lineTo(bx+4,by);x.moveTo(bx-4,by+px);x.lineTo(bx+4,by+px);x.stroke();
       x.shadowBlur=3;x.fillStyle=TXTC;T(mm>=10?(mm/10)+" cm":mm+" mm",bx-8,by+px/2+4,"right")}
     x.shadowBlur=0;x.textAlign="left"}
@@ -470,17 +482,18 @@ function syncSliders(){const p=panes[act];if(!p)return;$("#zoom").value=100*Math
 
 // ---------- panes / layout ----------
 function setAct(i){if(act===i&&panes[i]&&panes[i].el.classList.contains("act2")===(panes.length>1))return;act=i;panes.forEach((q,j)=>q.el.classList.toggle("act2",panes.length>1&&j===i));paintToolbar();if(M)$("#seq").value=panes[act].seq}
-function buildPanes(){const g=$("#vgrid"),old=panes,n=layout==="1"?1:layout==="2"?2:4;g.innerHTML="";panes=[];
-  g.style.gridTemplateColumns=n===1?"1fr":"1fr 1fr";g.style.gridTemplateRows=n===4?"1fr 1fr":"1fr";
+function buildPanes(){const g=$("#vgrid"),old=panes,n=layout==="1"?1:layout==="2"?2:layout==="3"?3:4;g.innerHTML="";panes=[];
+  g.style.gridTemplateColumns=n===1?"1fr":n===3?"minmax(0,1fr) minmax(220px,31%)":"1fr 1fr";g.style.gridTemplateRows=(n===4||n===3)?"1fr 1fr":"1fr";
   for(let i=0;i<n;i++){const keep=old[i],el=document.createElement("div");el.className="vp";el.innerHTML='<canvas class="img"></canvas><div class="sb"><b></b></div>';g.appendChild(el);
     const p={i,el,cv:el.querySelector("canvas"),plane:keep?keep.plane:DEFPL[i],seq:keep?keep.seq:(old[0]?old[0].seq:"swi"),mip:keep?keep.mip:false,off:document.createElement("canvas"),E:[[],[]],box:null,ready:false};
+    if(n===3&&i===0)el.style.gridRow="1 / span 2";
     panes.push(p);attachPane(p)}
   act=Math.min(act,n-1);setAct(act);draw()}
 function setLayout(l){layout=l;LSS("layout",l);buildPanes()}
-function cycleLayout(){setLayout(layout==="1"?"2":layout==="2"?"4":"1")}
+function cycleLayout(){setLayout(layout==="1"?"3":layout==="3"?"2":layout==="2"?"4":"1")}
 function setPlane(i){panes[act].plane=((i%3)+3)%3;draw()}
 function paintToolbar(){document.body.classList.toggle("vlock",!!vmode);const p=panes[act];if(!p)return;
-  $("#pt").innerHTML=PLN.map((n,i)=>`<span data-pl="${i}" class="${p.plane===i?"on":""}">${n}</span>`).join("")+'<i></i>'+[["1","1×1"],["2","1×2"],["4","2×2"]].map(([k,t])=>`<span data-lay="${k}" class="${layout===k?"on":""}">${t}</span>`).join("")+'<i></i><span data-a="fit">Fit</span><span data-a="actual">1:1</span><span data-a="cand">Candidate</span>';
+  $("#pt").innerHTML=PLN.map((n,i)=>`<span data-pl="${i}" class="${p.plane===i?"on":""}">${n}</span>`).join("")+'<i></i>'+[["1","1×1"],["3","1+2"],["2","1×2"],["4","2×2"]].map(([k,t])=>`<span data-lay="${k}" class="${layout===k?"on":""}">${t}</span>`).join("")+'<i></i><span data-a="fit">Fit</span><span data-a="actual">1:1</span><span data-a="cand">Candidate</span>';
   $$("#lt div[data-tool]").forEach(e=>e.classList.toggle("on",e.dataset.tool===tool));$("#lt div[data-a=lens]").classList.toggle("on",mag);
   $("#tMark").classList.toggle("on",showMark);$("#tOther").classList.toggle("on",showOther);$("#tMip").classList.toggle("on",!!p.mip);$("#tAuto").classList.toggle("on",autoNext)}
 function applyPalette(){const l=$("#lt");l.classList.toggle("fold",ltah&&!ltopen);const c=$("#ltah");if(c)c.checked=ltah}
@@ -544,7 +557,18 @@ const isDone=c=>!!callOf(c)&&!isInh(c);
 function verdict(c){const call=callOf(c),b=c.ai.band;if(!call)return "not read";if(call==="Unsure")return "you unsure";if(b==="yellow")return "AI unsure";
   const css=call==="cSS";return (css&&b==="green")||(!css&&b==="red")?"agree":"differ"}
 const pill=(t,c)=>`<span class="pill" style="background:${c}">${esc(t)}</span>`;
-function buildStrip(){$("#strip").innerHTML=M.cands.map((c,i)=>`<div class="chip" data-i="${i}" title="${c.hemi} ${esc(c.region)}${c.audit&&c.rule?" - EXCLUDED by: "+esc(c.rule):""}" ${c.audit&&c.rule?'style="outline:2px dotted #e0a030;outline-offset:1px"':""}>${did(c)}</div>`).join("")||'<span class="mut">No candidates in this study.</span>';paintLists()}
+let thumbs=LS("thumbs",true);const THUMB={};
+function thumbFor(i){const c=M.cands[i];if(!c||!hasVol()||!panes[0])return null;const key=M.study+"|"+c.id+"|"+(panes[0].seq||"swi");if(THUMB[key])return THUMB[key];
+  const sv=[cur.slice(),ci],tp={plane:0,seq:panes[0].seq||"swi",mip:false,off:document.createElement("canvas"),E:[[],[]],box:null};
+  try{ci=i;cur=c.centre.slice();buildSlice(tp)}finally{cur=sv[0];ci=sv[1]}
+  if(!tp.ready)return null;const S=56,o=tp.off,b=tp.box,cx=b?(b.x0+b.x1)/2:o.width/2,cy=b?(b.y0+b.y1)/2:o.height/2,half=Math.max(10,b?Math.max(b.x1-b.x0,b.y1-b.y0)*0.9:16);
+  const cv=document.createElement("canvas");cv.width=S*2;cv.height=S*2;const x=cv.getContext("2d");x.imageSmoothingEnabled=true;x.fillStyle="#000";x.fillRect(0,0,S*2,S*2);
+  const sc=S*2/(2*half),ox=-(cx-half)*sc,oy=-(cy-half)*sc;x.drawImage(o,ox,oy,o.width*sc,o.height*sc);
+  const L=tp.E[0]||[];x.strokeStyle="#ff4646";x.lineWidth=2;if(aiDash)x.setLineDash([5,3]);x.beginPath();for(let n=0;n<L.length;n+=4){x.moveTo(ox+L[n]*sc,oy+L[n+1]*sc);x.lineTo(ox+L[n+2]*sc,oy+L[n+3]*sc)}x.stroke();
+  THUMB[key]=cv.toDataURL("image/png");return THUMB[key]}
+function paintThumbs(){document.body.classList.toggle("thumbs",!!thumbs);if(!thumbs||!M)return;let n=0;
+  const step=()=>{const e=$$("#strip .chip")[n];if(!e)return;if(!e.querySelector("img")){const u=thumbFor(n);if(u){const im=new Image();im.src=u;im.alt="";e.prepend(im)}}n++;requestAnimationFrame(step)};requestAnimationFrame(step)}
+function buildStrip(){$("#strip").innerHTML=M.cands.map((c,i)=>`<div class="chip" data-i="${i}" title="${c.hemi} ${esc(c.region)}${c.audit&&c.rule?" - EXCLUDED by: "+esc(c.rule):""}" ${c.audit&&c.rule?'style="outline:2px dotted #e0a030;outline-offset:1px"':""}>${did(c)}</div>`).join("")||'<span class="mut">No candidates in this study.</span>';paintLists();setTimeout(paintThumbs,60)}
 const CATLBL={absent:"No cSS",focal:"Focal (1–3 sulci)",disseminated:"Disseminated / diffuse (> 3 sulci)"};
 function scoreCard(title,sc,note){if(!sc||sc.multifocality_0_4===undefined)return `<div class="card"><div class="h">${title}</div><div class="mut">not scored yet</div></div>`;
   return `<div class="card"><div class="h">${title}</div><div class="big">${sc.multifocality_0_4}<span class="mut" style="font-size:16px"> / 4</span></div><div>Right <b>${sc.R_score}</b> · Left <b>${sc.L_score}</b></div><div><b>${esc(CATLBL[sc.category]||sc.category)}</b></div>
@@ -948,6 +972,8 @@ function openSnapFolder(){const f=snap.folder||(M&&M.snapdir)||"";api("/api/open
 
 // ---------- actions, menu bar, right-click menu ----------
 // ---------- P2a overlay legend: always visible, each row switches one layer (same actions as the menu / keys) ----------
+// Workstation: the File / Candidate / View / Tools / Help menu sits in the top bar (same element and handlers) -> one row of chrome
+setTimeout(()=>{try{const t=document.querySelector(".top"),m=$("#mbar");if(t&&m&&m.parentNode!==t){t.insertBefore(m,t.children[2]||null);m.classList.add("inbar")}}catch(e){}},0);
 function paintOvl(){const el=$("#ovl");if(!el)return;const D=aiDash?"dashed":"solid";
   const R=[["mark","This candidate · ALBUS (AI)","#ff4646",D,()=>showMark,"M"],["other","Other candidates · ALBUS (AI)","rgba(255,200,60,.9)",D,()=>showOther,"O"],
    ["ext","Outline = full extent","#ff4646",D,()=>showExt,""],["core","Ridge core (inside)","rgba(255,150,150,.9)","dotted",()=>showCore,""],
@@ -972,12 +998,13 @@ const A={m3d:{l:"3-D analysis of the candidate…",ic:"cube",f:()=>m3Open()},sav
  mark:{l:"Show this marking",k:"M",ic:"eye",f:()=>{showMark=!showMark;tog()},on:()=>showMark},other:{l:"Show other markings",k:"O",ic:"layers",f:()=>{showOther=!showOther;tog()},on:()=>showOther},
  mag:{l:"Magnifier",k:"W",ic:"lens",f:()=>{mag=!mag;tog()},on:()=>mag},mip:{l:"minIP slab",k:"I",ic:"slab",f:()=>{const p=panes[act];p.mip=!p.mip;tog()},on:()=>panes[act]&&panes[act].mip},
  ai:{l:"Show the AI meter",k:"K",ic:"gauge",f:()=>{if(vmode){status("The AI meter is locked during a validation read (Settings > Validation read).",true);return}showAI=!showAI;tog()},on:()=>showAI&&!vmode,dis:()=>vmode},mirror:{l:"Mirror left–right",k:"⇧H",ic:"mirror",f:()=>setMirror(!mir),on:()=>mir},rl:{l:"Show R badge",ic:"flag",f:()=>{showRL=!showRL;LSS("rl",showRL);draw()},on:()=>showRL},side:{l:"Side check…",ic:"flag",f:()=>toast(esc(sideMsg()),sideChk&&sideChk.bad,12000)},
+ thumbs:{l:"Thumbnails in the candidate strip",ic:"layers",f:()=>{thumbs=!thumbs;LSS("thumbs",thumbs);buildStrip()},on:()=>thumbs},
  text:{l:"Corner text and scale bar",k:"P",ic:"text",f:()=>{showText=!showText;tog()},on:()=>showText},
  cross:{l:"Crosshair",ic:"target",f:()=>{showCross=!showCross;tog()},on:()=>showCross},
  zin:{l:"Zoom in",k:"+",ic:"zoomin",f:()=>zoomBy(1.2)},zout:{l:"Zoom out",k:"-",ic:"lens",f:()=>zoomBy(1/1.2)},fit:{l:"Fit to window",k:"0",ic:"fit",f:fitView},actual:{l:"Actual size 1:1",k:"9",ic:"actual",f:actualSize},
  reset:{l:"Reset view",k:"R",ic:"reset",f:resetView},centre:{l:"Go to the candidate",k:"F",ic:"target",f:gotoCandidate},
  nextplane:{l:"Next plane",k:"Tab",ic:"cube",f:()=>setPlane(panes[act].plane+1)},
- lay1:{l:"One image (1×1)",ic:"l1",f:()=>setLayout("1"),on:()=>layout==="1"},lay2:{l:"Two images (1×2)",ic:"l2",f:()=>setLayout("2"),on:()=>layout==="2"},lay4:{l:"Four images (2×2)",ic:"l4",f:()=>setLayout("4"),on:()=>layout==="4"},
+ lay1:{l:"One image (1×1)",ic:"l1",f:()=>setLayout("1"),on:()=>layout==="1"},lay3:{l:"Main + two planes (1+2)",ic:"l4",f:()=>setLayout("3"),on:()=>layout==="3"},lay2:{l:"Two images (1×2)",ic:"l2",f:()=>setLayout("2"),on:()=>layout==="2"},lay4:{l:"Four images (2×2)",ic:"l4",f:()=>setLayout("4"),on:()=>layout==="4"},
  laycyc:{l:"Next layout",k:"\\",ic:"l4",f:cycleLayout},
  tviewer:{l:"Panel: viewer",k:"F1",ic:"side",f:()=>openTab("viewer")},tcands:{l:"Panel: candidates",k:"F2",ic:"side",f:()=>openTab("cands")},tcalls:{l:"Panel: calls summary",k:"F3",ic:"side",f:()=>openTab("calls")},
  hidepanel:{l:"Hide right panel",k:"Space",ic:"side",f:hidePanel},autohide:{l:"Auto-hide right panel",ic:"pin",f:()=>setAutoHide(!ah),on:()=>ah},
@@ -1001,11 +1028,11 @@ const studyItems=()=>M.studies.map(s=>({l:s,ic:"folder",f:()=>loadStudy(s),on:()
 const planeItems=()=>PLN.map((n,i)=>({l:n,ic:"cube",f:()=>setPlane(i),on:()=>panes[act]&&panes[act].plane===i}));
 const MENUS={file:()=>[{sub:"Open patient",ic:"folder",items:studyItems},"savefinal","summary","blind","ws","-","import","exportcsv","-","screencap","snap","snapfolder"],
  cand:()=>["prev","next","unread","-","call_y","call_v","call_n","call_a","call_u","call_h","-","undo","clear","comment","miss","fixol","audit"],
- view:()=>[{sub:"Plane",ic:"cube",k:"Tab",items:planeItems},{sub:"Sequence",ic:"seq",items:seqItems},{sub:"Layout",ic:"l4",k:"\\",items:()=>["lay1","lay2","lay4"]},"-","zin","zout","fit","actual","reset","centre","-","mark","mip","mag","s3","m3d","hidepanel"],
+ view:()=>[{sub:"Plane",ic:"cube",k:"Tab",items:planeItems},{sub:"Sequence",ic:"seq",items:seqItems},{sub:"Layout",ic:"l4",k:"\\",items:()=>["lay1","lay3","lay2","lay4"]},"-","zin","zout","fit","actual","reset","centre","-","mark","mip","mag","s3","m3d","hidepanel"],
  tools:()=>["pan","zoomtool","wl","scroll","-","ruler","dark","side","-","screencap","snap","snapas","-","help"],
  settings:()=>["openset"],help:()=>["help"]};
 const MENUS_OLD={file:()=>[],edit:()=>["undo","clear","comment"],
- view:()=>[{sub:"Layout",ic:"l4",k:"\\",items:()=>["lay1","lay2","lay4"]},{sub:"Plane",ic:"cube",k:"Tab",items:planeItems},{sub:"Sequence",ic:"seq",items:seqItems},"-","mark","ext","core","other","mag","mip","text","cross","ai","-","mirror","rl","side","-","zin","zout","fit","actual","reset","centre","-","tviewer","tcands","tcalls","hidepanel","autohide","-",{sub:"Theme",ic:"moon",items:themeItems}],
+ view:()=>[{sub:"Layout",ic:"l4",k:"\\",items:()=>["lay1","lay3","lay2","lay4"]},{sub:"Plane",ic:"cube",k:"Tab",items:planeItems},{sub:"Sequence",ic:"seq",items:seqItems},"-","mark","ext","core","other","mag","mip","text","thumbs","cross","ai","-","mirror","rl","side","-","zin","zout","fit","actual","reset","centre","-","tviewer","tcands","tcalls","hidepanel","autohide","-",{sub:"Theme",ic:"moon",items:themeItems}],
  cand:()=>["prev","next","unread","audit","-","call_y","call_v","call_n","call_a","call_u","call_h","-","auto"],
  tools:()=>["pan","zoomtool","wl","scroll","-","mag","dark","ruler","miss","-","snap","snapas","snapfolder"],
  settings:()=>["vmode","primary","-","autohide","text","rl","mirror","compare","ai","auto","-",{sub:"Next patient after the final save",ic:"next",items:()=>[{l:"Immediately",ic:"next",f:()=>setAfter("now"),on:()=>afMode()==="now"},
