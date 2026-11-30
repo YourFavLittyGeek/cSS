@@ -188,6 +188,18 @@ Read this first, then CLAUDE.md (project science + history). Do not trust older 
   user's app on 8830 was stuck in it). Drive-bound test files were NOT verified (list in IMPLEMENTATION_REPORT §5) - re-run the isolated
   suite after the drive is reconnected / the Mac restarted.
 
+## 5d. Session 2026-11-29: GUI redesign (Phase 1 approved, Phase 2 started)
+- Phase 1 (read-only): ~/PERCIVAL_GUI_REDESIGN_PHASE1/ (outside the repo) - current-state screenshots (sandbox copy of the synthetic demo,
+  ports 8857/8858), "Obsidian & Parchment" design system, 16 mockups x 2 themes, navigation, recommendations. User approved the
+  "Premium Scientific Workstation Design Standard" (density BALANCED, identity PREMIUM). Phase 2 order: P0 bugs, P1 tokens, P2 MRI workstation
+  (Primary Review / Four-Candidate Comparison / Detailed Analysis modes, resizable viewports, independent overlay controls), P3 navigation +
+  command palette, P4 Data Vault merge, P5 dashboard, P6-P9 (see 08_FINAL_RECOMMENDATIONS/FINAL_RECOMMENDATIONS.md).
+- 4e14e58 P0 + P1: File Manager "undefined GB Free" and PERCIVAL > Data Vault "0 GB" (display field names; storage logic untouched), "clinical"
+  wording in setup; Obsidian & Parchment tokens in css_app.html + review_web.html (identity layer at the end of the stylesheet, no rule removed;
+  reviewer blue theme unchanged). Suite 637 / 0. Zip Percival_v5.25-dev_4e14e58.zip (sha256 369cdd241fd63eff8c7245a84405a8d3ce34724dd5504e48c37489bcc36a6f98).
+- User decision: Emergency eject STAYS visible in the sidebar ("easier quick closing"). Still open: Dashboard as start screen; "Pensieve store"
+  label for the drive folder.
+
 ## 6. Open items / next steps (ask the user before starting)
 1. User reported the app WINDOW froze after "Use Percival_project" (server answered, page idle, no JS error in
    Chrome or JavaScriptCore). Not reproduced; ask what the screen shows on the 0cb269d build. Idea: a page
