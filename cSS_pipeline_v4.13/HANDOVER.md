@@ -215,6 +215,11 @@ Read this first, then CLAUDE.md (project science + history). Do not trust older 
   icon-only red Emergency eject + Quit icon), reviewer cSS calls coral (CALLCOL), Study Manager facets. Zip Percival_v5.25-dev_280aede.zip
   (sha256 fe9554a5c6f05579ab0b7105369200e3d2fe768f25125ed76fd3b30cc9b7d120). Not yet to mockup: Import stepper, Data Vault merge (File Manager +
   Transfer Center), Setup wizard, Anatomy QC / Processing pages, Study sheet tabs (Activity / Provenance).
+- 999844f (user "go ahead with all"): Data Vault screen (app/vault_view.js: Overview / Files = File Manager / Transfers = Transfer Center; old
+  files/transfer links redirect; their nav buttons hidden, not removed), Import stepper (from the wizard's step cards), study sheet Activity +
+  Provenance (= former Technical), Setup + Processing styling. Zip Percival_v5.25-dev_999844f.zip (sha256 92387192dddc7521c9a707aa5dc62147b77da6ad3d0a80e3abd497069922cb15).
+  Every Phase 1 mockup screen is now in the app. Still open from the audit: R3 themed dialogs (107 native confirm/prompt/alert), emoji -> SVG,
+  inline-style / font-size clean-up, ARIA labels; candidate-label overlap in narrow reviewer panes.
 - User decisions 2026-11-29: Dashboard = start screen; drive folder labelled "Pensieve store" (labels only).
 - User decision: Emergency eject STAYS visible in the sidebar ("easier quick closing"). Still open: Dashboard as start screen; "Pensieve store"
   label for the drive folder.
