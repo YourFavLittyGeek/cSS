@@ -44,8 +44,8 @@ select,input[type=text]{background:var(--bg);border:1px solid var(--line);border
 .pt{position:absolute;left:50%;top:8px;transform:translateX(-50%);display:flex;gap:2px;z-index:8;background:var(--panel);border:1px solid var(--line);border-radius:9px;padding:3px;font-size:12.5px;white-space:nowrap}
 .pt span{padding:5px 11px;border-radius:6px;color:var(--mut);cursor:pointer}.pt span:hover{color:var(--text)}.pt span.on{background:var(--acc);color:#fff}.pt i{font-style:normal;width:1px;background:var(--line);margin:3px 4px}
 #lens{position:fixed;width:200px;height:200px;border-radius:50%;border:2px solid #ffd866;box-shadow:0 4px 18px rgba(0,0,0,.7);pointer-events:none;display:none;z-index:30}
-.drawbar{position:absolute;left:84px;top:54px;display:none;gap:6px;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:6px 8px;font-size:13px;align-items:center;z-index:9;box-shadow:0 6px 20px rgba(0,0,0,.4)}
-.drawbar.show{display:flex}.drawbar .btn{padding:4px 9px}.drawbar .btn.on{background:#35d0ff;color:#002;border-color:#35d0ff;font-weight:700}.drawbar .save{background:#2e9d4a;color:#fff;border-color:#2e9d4a}
+.drawbar{position:absolute;left:50%;transform:translateX(-50%);top:54px;width:max-content;max-width:calc(100% - 120px);white-space:nowrap;display:none;gap:6px;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:6px 8px;font-size:13px;align-items:center;z-index:9;box-shadow:0 6px 20px rgba(0,0,0,.4)}
+.drawbar.show{display:flex}.drawbar .btn{padding:4px 9px}.drawbar .btn.on{background:#e37bd0;color:#1a0716;border-color:#e37bd0;font-weight:700}.drawbar .save{background:#2e9d4a;color:#fff;border-color:#2e9d4a}
 .drawbar input{width:170px;font-size:12.5px;border-radius:13px;padding:4px 10px}
 .panel{width:372px;display:flex;flex-direction:column;gap:8px;min-height:0;position:relative;flex:none}
 .panel.ovl{position:absolute;right:56px;top:10px;bottom:10px;z-index:30;box-shadow:-12px 0 30px rgba(0,0,0,.55);background:var(--bg);padding:8px;border-radius:12px;border:1px solid var(--line)}
@@ -118,6 +118,15 @@ table.cmp tr.r{cursor:pointer}table.cmp tr.r:hover{background:var(--bg)}table.cm
 select,input[type=text],.btn,.seg{border-radius:5px}
 :focus-visible{outline:2px solid var(--focus);outline-offset:2px}
 @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+
+/* P2a overlay legend + independent overlay controls */
+.ovl{position:absolute;left:58px;bottom:58px;z-index:6;background:rgba(11,12,15,.78);border:1px solid rgba(255,255,255,.10);border-radius:6px;padding:6px 8px;font:11.5px -apple-system,"Segoe UI",sans-serif;color:#d8d3ca;backdrop-filter:blur(4px);user-select:none}
+.ovl .oh{display:flex;align-items:center;gap:8px;cursor:pointer;color:#a9a39a;font-size:10.5px;letter-spacing:.08em;text-transform:uppercase;font-weight:600}
+.ovl .or{display:flex;align-items:center;gap:8px;padding:2px 2px;cursor:pointer;border-radius:3px;white-space:nowrap}.ovl .or:hover{background:rgba(255,255,255,.06)}
+.ovl .or.off{opacity:.42}.ovl .or.st{cursor:default}.ovl .or.st:hover{background:none}
+.ovl i{display:inline-block;width:20px;height:0;border-top:2px solid;flex:none}.ovl kbd{margin-left:auto;font-size:10px}
+.ovl.min .or{display:none}
+body.vlock #s3cv,body.vlock #s3body>.mut.sm{display:none}
 </style></head><body>
 <div class="top"><b>Percival</b><span class="mut" style="margin-left:-4px">reviewer</span>
  <select id="cohort" title="Cohort" class="hide"></select><select id="study" title="Patient"></select><button class="b" id="prevStudy" title="Previous patient">◂</button><button class="b" id="nextStudy" title="Next patient">▸</button>
@@ -135,7 +144,8 @@ select,input[type=text],.btn,.seg{border-radius:5px}
   <div class="vgrid" id="vgrid"></div>
   <div class="lt" id="lt"></div>
   <div class="pt" id="pt"></div>
-  <div class="drawbar" id="drawbar"><b style="color:#35d0ff">Mark missed cSS</b><button class="btn" id="dRect" title="rectangle (W switches)">&#9645; Rectangle</button><button class="btn" id="dPen" title="free-hand pen (W switches)">&#9998; Pen</button>
+  <div class="ovl" id="ovl"></div>
+  <div class="drawbar" id="drawbar"><b style="color:#e37bd0">Mark missed cSS</b><button class="btn" id="dRect" title="rectangle (W switches)">&#9645; Rectangle</button><button class="btn" id="dPen" title="free-hand pen (W switches)">&#9998; Pen</button>
    <button class="btn" id="dUndo" title="remove the last stroke (Backspace)">Undo stroke</button><input type="text" id="dNote" placeholder="note (optional)" maxlength="300"><button class="btn save" id="dSave">Save <kbd>&crarr;</kbd></button><button class="btn" id="dCancel">Cancel <kbd>Esc</kbd></button></div>
  </div>
  <div class="panel" id="panel">
@@ -143,14 +153,6 @@ select,input[type=text],.btn,.seg{border-radius:5px}
   <div class="phdr"><label><input type="checkbox" id="ahchk"> Auto-hide panel</label><span class="sp"></span><span class="hb" id="hideb" title="hide the panel (Space)">Hide &#9656;</span></div>
   <div class="tabs" id="tabs"><button data-tab="viewer" title="F1">Viewer</button><button data-tab="cands" title="F2">Candidates</button><button data-tab="calls" title="F3">Calls summary</button></div>
   <div class="tab" id="tab-viewer">
-   <div class="card" id="aicard"><div class="h"><span title="AI prediction of Percival (learned on this computer) - NOT a human review and never saved as one">PERCIVAL score <span class="mut sm" id="aiwho">· AI prediction, not a reviewer</span></span><span class="mut sm">hide <kbd>K</kbd></span></div>
-    <div id="aibody"><div id="pscore" data-id="percival-score"></div><svg id="gauge" viewBox="0 0 220 122" style="display:none"></svg>
-    <div class="say" id="aisay" style="display:none"></div><div class="mut sm" id="aisrc"></div><div class="mut sm" id="aiconf" style="display:none"></div></div></div>
-   <div class="card" id="s3card"><div class="h"><span>3-D shape of the dark structure</span><span class="mut sm"><a href="#" id="s3hide" style="color:inherit">hide <kbd>3</kbd></a></span></div>
-    <div id="s3body"><button class="btn" id="bM3" style="width:100%;margin-bottom:6px" title="Isolated 3-D analysis of this candidate: surface, voxels, local tube / sheet / blob, thickness, cross-sections, Hessian, vessels, pial surface">Open 3-D analysis ▸</button><canvas id="s3cv" width="300" height="200" style="width:100%;border-radius:8px;background:#0e1116;cursor:grab;touch-action:none"></canvas>
-    <div class="mut sm">drag = rotate · wheel = zoom · double-click = reset · <span style="color:#50d7eb">cyan</span> full extent (the outline), <span style="color:#ffd25a">yellow</span> ridge core inside, <span style="color:#e04b4b">red</span> dark structure beyond, <span style="color:#7d8590">grey</span> cortex</div>
-    <div class="say" id="s3say"></div><div class="mut sm" id="s3meas"></div></div></div>
-   <!-- 2026-11-25: the experimental Unified-score card was removed (not part of ALBUS -> NOX + LUMOS -> PERCIVAL); its 3 useful measurements are NOX inputs -->
    <div class="card" id="deccard"><div class="h"><span title="Your call as the human reviewer. AI values are shown separately and never become your call.">Your call (human reviewer)</span><span class="mut sm" id="curcall"></span></div>
     <div class="dec" id="dec"></div>
     <div id="orate" class="mut sm" style="display:none;margin:6px 0 2px" title="How well does the outline (the full extent) follow the lesion border? This rates the OUTLINE only - it never changes your call.">Outline:
@@ -158,6 +160,14 @@ select,input[type=text],.btn,.seg{border-radius:5px}
     <div id="refbox" class="mut sm" style="display:none;margin:4px 0 2px" title="Stage 1b: draw the lesion border as you see it (a reference outline). It measures how well the full extent and the ridge core follow the border (Dice, HD95). It never changes your call or the detector's outline."></div>
     <input type="text" id="comment" placeholder="Add a comment…  (C)" maxlength="500" autocomplete="off">
     <div class="saved" id="saved"></div></div>
+   <div class="card" id="aicard"><div class="h"><span title="AI prediction of Percival (learned on this computer) - NOT a human review and never saved as one"><span id="aititle">PERCIVAL score</span> <span class="mut sm" id="aiwho">· AI prediction, not a reviewer</span></span><span class="mut sm">hide <kbd>K</kbd></span></div>
+    <div id="aibody"><div id="pscore" data-id="percival-score"></div><svg id="gauge" viewBox="0 0 220 122" style="display:none"></svg>
+    <div class="say" id="aisay" style="display:none"></div><div class="mut sm" id="aisrc"></div><div class="mut sm" id="aiconf" style="display:none"></div></div></div>
+   <div class="card" id="s3card"><div class="h"><span>3-D shape of the dark structure</span><span class="mut sm"><a href="#" id="s3hide" style="color:inherit">hide <kbd>3</kbd></a></span></div>
+    <div id="s3body"><button class="btn" id="bM3" style="width:100%;margin-bottom:6px" title="Isolated 3-D analysis of this candidate: surface, voxels, local tube / sheet / blob, thickness, cross-sections, Hessian, vessels, pial surface">Open 3-D analysis ▸</button><canvas id="s3cv" width="300" height="200" style="width:100%;border-radius:8px;background:#0e1116;cursor:grab;touch-action:none"></canvas>
+    <div class="mut sm">drag = rotate · wheel = zoom · double-click = reset · <span style="color:#50d7eb">cyan</span> full extent (the outline), <span style="color:#ffd25a">yellow</span> ridge core inside, <span style="color:#e04b4b">red</span> dark structure beyond, <span style="color:#7d8590">grey</span> cortex</div>
+    <div class="say" id="s3say"></div><div class="mut sm" id="s3meas"></div></div></div>
+   <!-- 2026-11-25: the experimental Unified-score card was removed (not part of ALBUS -> NOX + LUMOS -> PERCIVAL); its 3 useful measurements are NOX inputs -->
    <div class="card"><div class="h">Image</div>
     <div class="row"><span>Sequence <kbd>S</kbd></span><select id="seq" style="flex:1"></select></div>
     <div class="row"><span>Zoom <kbd>+</kbd> <kbd>-</kbd></span><input type="range" id="zoom" min="0" max="100" value="0"><span class="mut" id="zoomv" style="width:44px"></span></div>
@@ -197,7 +207,7 @@ select,input[type=text],.btn,.seg{border-radius:5px}
  <tr><td><kbd>U</kbd> Unsure</td><td>cannot decide; counted as <i>not</i> cSS in the score and listed for re-reading</td></tr>
  <tr><td><kbd>H</kbd> Near ICH</td><td>siderosis connected to a lobar haemorrhage; reported but not scored</td></tr></table>
  <h3>The AI meter</h3>
- <p>The needle shows a number from 0 to 1: <span style="color:#d64545"><b>red</b> below 0.33</span> (the detector suspects a vessel, artifact or normal cortex), <span style="color:#c99a1c"><b>yellow</b> 0.33&ndash;0.66</span> (uncertain), <span style="color:#3aa655"><b>green</b> 0.66 and above</span> (suspects cSS). The line under it says what it suspects and why.<br>
+ <p>The needle shows a number from 0 to 1: <span style="color:#6f8fae"><b>slate</b> below 0.33</span> (the detector suspects a vessel, artifact or normal cortex), <span style="color:#c49a3a"><b>amber</b> 0.33&ndash;0.66</span> (uncertain), <span style="color:#cf6f60"><b>coral</b> 0.66 and above</span> (suspects cSS; a rule value, not a probability). The line under it says what it suspects and why.<br>
  <b>It is not a probability and has not been validated.</b> It is the detector's rule-based evidence (shape, position on the cortex, both banks, vessel continuation), lowered when its vessel / artifact rules fire. Use it as a second opinion only: the decision is yours. Seeing it before you decide can bias you &mdash; hide it with <kbd>K</kbd> for any reading that is used to test the detector. The <b>Calls summary</b> tab (<kbd>F3</kbd>) lists the meter next to your calls: "agree" = you called cSS and it is green, or you called something else and it is red; yellow counts as neither.</p>
  <h3>Viewing</h3>
  <table>
@@ -304,7 +314,7 @@ const CALLCOL={cSS:"#2e9d4a",Vessel:"#3b82e0",Normal:"#8a8f98",Artifact:"#e07a1f
 const did=c=>c.disp||c.id;      // number shown to the reader (shuffled 1..N in a validation read)
 let vmode=false;
 const WSM=new URLSearchParams(location.search).get("wholestudy")==="1";   // Phase 3A.3: independent whole-study search (no detector output)
-const BANDCOL={green:"#3aa655",yellow:"#c99a1c",red:"#d64545"};
+const BANDCOL={green:"#cf6f60",yellow:"#c49a3a",red:"#6f8fae"};   // R2: same neutral band hues as the score card (coral = suspects cSS)
 (function(){try{const x=new XMLHttpRequest();x.open("GET","/api/vset",false);x.send();if(x.status===200){const o=JSON.parse(x.responseText||"{}");for(const k in o)localStorage.setItem("css_"+k,JSON.stringify(o[k]))}}catch(e){}})();
 let vsetT=null;function vsetPush(k,v){if(String(k).startsWith("vmode_"))return;(vsetPush.q=vsetPush.q||{})[k]=v;clearTimeout(vsetT);vsetT=setTimeout(()=>{const q=vsetPush.q;vsetPush.q={};fetch("/api/vset",{method:"POST",headers:{"Content-Type":"application/json","X-CSS":"1"},body:JSON.stringify(q)}).catch(()=>{})},400)}
 const LS=(k,d)=>{try{const v=localStorage.getItem("css_"+k);return v===null?d:JSON.parse(v)}catch(e){return d}};
@@ -326,6 +336,7 @@ const clampSec=v=>Math.max(0,Math.min(600,Math.round(Number(v)||0)));   // secon
 const afMode=()=>!autoPt?"manual":clampSec(autoSec)===0?"now":"after";
 let compareOn=LS("compare",true), revoteMode=false, readerScore=null, finalRec=null;
 let showMark=LS("mark",true), showExt=LS("ext",true), showCore=LS("core",true), showOther=LS("other",true), autoNext=LS("auto",true), showAI=LS("ai",true), showText=LS("text",true), showCross=LS("cross2",false), mag=false, mouse=null;
+let aiDash=LS("aidash",true), showLeg=LS("legend",true);   // P2a: AI (ALBUS) outlines dashed, expert outlines solid; overlay legend
 let mir=false, showRL=LS("rl",true), ltah=LS("ltah",false), ltopen=false, sideChk=null;
 let ph=LS("ph",false), ah=LS("ah",false), pw=LS("pw",372), peek=false, leaveT=0, resizing=false, lastTab=LS("tab","viewer");
 let snap=Object.assign({mode:"view",text:true,scale:true,outline:true,cross:false,arrow:false,fmt:"png",res:2,folder:"",ask:false,parts:{study:1,cand:1,xyz:1,plane:1,slice:0,time:0},side:true,clip:false},LS("snap",{}));
@@ -371,13 +382,14 @@ function resetView(){const p=panes[act];delete WLs[p.seq];delete luts[p.seq];fit
 // E[2] = this candidate's ridge CORE (the detector's own object: its number, fingerprint and measurements), a thin dotted line inside.
 // Without an extent (or switched off) the core is the outline, as before. The core files are never changed.
 const extMain=()=>!!(EXT&&showExt);
-function strokeEdges(x,g,E,scale){for(const [q,L] of E.entries()){if(!L.length)continue;x.strokeStyle=q===3?"#3ee07a":q===2?"rgba(255,150,150,.9)":q?"rgba(255,200,60,.85)":"#ff4646";x.lineWidth=(q===3?2.0:q===2?1.0:q?1.2:1.8)/scale;x.setLineDash(q===2?[2/scale,2/scale]:[]);x.lineJoin="round";x.beginPath();
+const TXTC="rgba(236,232,225,.84)";   // P2a: corner text and scale bar in warm white, so the image stays the priority
+function strokeEdges(x,g,E,scale){for(const [q,L] of E.entries()){if(!L.length)continue;x.strokeStyle=q===3?"#3ee07a":q===2?"rgba(255,150,150,.9)":q?"rgba(255,200,60,.85)":"#ff4646";x.lineWidth=(q===3?2.0:q===2?1.0:q?1.2:1.8)/scale;x.setLineDash(q===2?[2/scale,2/scale]:(aiDash&&q<2)?[4/scale,2.5/scale]:[]);x.lineJoin="round";x.beginPath();
     for(let n=0;n<L.length;n+=4){x.moveTo(g.ox+L[n]*g.sx,g.oy+L[n+1]*g.sy);x.lineTo(g.ox+L[n+2]*g.sx,g.oy+L[n+3]*g.sy)}x.stroke()}x.setLineDash([])}
-function drawShape(x,g,type,strokes,label,dash){x.strokeStyle="#35d0ff";x.fillStyle="rgba(53,208,255,.12)";x.lineWidth=2.2;x.setLineDash(dash?[7,4]:[]);
+function drawShape(x,g,type,strokes,label,dash){x.strokeStyle="#e37bd0";x.fillStyle="rgba(227,123,208,.12)";x.lineWidth=2.2;x.setLineDash(dash?[7,4]:[]);
   let lx=null,ly=0;
   if(type==="rect"&&strokes[0]&&strokes[0].length===2){const [a,b]=toScrG(g,strokes[0][0]),[c,d]=toScrG(g,strokes[0][1]);x.fillRect(a,b,c-a,d-b);x.strokeRect(a,b,c-a,d-b);lx=Math.min(a,c);ly=Math.min(b,d)-6}
   else for(const st of strokes){if(!st.length)continue;x.beginPath();st.forEach((q,i)=>{const [a,b]=toScrG(g,q);if(i)x.lineTo(a,b);else{x.moveTo(a,b);if(lx===null){lx=a+8;ly=b-8}}});if(st.length===1){const [a,b]=toScrG(g,st[0]);x.arc(a,b,8,0,6.3)}x.stroke()}
-  x.setLineDash([]);if(label&&lx!==null){x.fillStyle="#35d0ff";x.font="12px Menlo,monospace";x.fillText(label,lx,ly)}}
+  x.setLineDash([]);if(label&&lx!==null){x.fillStyle="#e37bd0";x.font="12px Menlo,monospace";x.fillText(label,lx,ly)}}
 function buildSlice(p){ // the slice image + outlines of the pane (offscreen), recomputed on every render
   const VOL=vols[p.seq]; if(!VOL){p.ready=false;return} p.ready=true;
   const V=VIEWS[p.plane],d=[nx,ny,nz],nh=d[V.h],nv=d[V.v],off=p.off; if(off.width!==nh||off.height!==nv){off.width=nh;off.height=nv}
@@ -409,7 +421,7 @@ function drawPane(p,x,W,H,o){
   if(o.cross){const [cx,cy]=toScrG(g,cur);x.strokeStyle="rgba(120,200,255,.16)";x.lineWidth=1;x.beginPath();x.moveTo(0,cy);x.lineTo(W,cy);x.moveTo(cx,0);x.lineTo(cx,H);x.stroke()}
   if(o.outline)for(const m of missed){const pt=[m.can_i,m.can_j,m.can_k];
     if(m.pts&&m.pi===p.plane){if(+m.slice===cur[V.s])drawShape(x,g,m.shape,m.pts,"missed "+m.missed_id,false)}
-    else if(Math.abs(pt[V.s]-cur[V.s])*vox[V.s]<=2.5){const [a,b]=toScrG(g,pt);x.strokeStyle="#35d0ff";x.lineWidth=2;x.beginPath();x.arc(a,b,9,0,6.3);x.stroke();x.fillStyle="#35d0ff";x.font="12px Menlo,monospace";x.fillText("missed "+m.missed_id,a+12,b+4)}}
+    else if(Math.abs(pt[V.s]-cur[V.s])*vox[V.s]<=2.5){const [a,b]=toScrG(g,pt);x.strokeStyle="#e37bd0";x.lineWidth=2;x.beginPath();x.arc(a,b,9,0,6.3);x.stroke();x.fillStyle="#e37bd0";x.font="12px Menlo,monospace";x.fillText("missed "+m.missed_id,a+12,b+4)}}
   if(o.live&&amShow())for(const k in AM.marks){const a=AM.marks[k];if(!a||a.status!=="measured"||!a.outline)continue;x.fillStyle="rgba(255,159,67,.45)";
     for(const q of a.outline){if(q[V.s]!==cur[V.s])continue;const [qa,qb]=toScrG(g,q);x.fillRect(qa-g.sx/2,qb-g.sy/2,g.sx,g.sy)}}
   if(o.live&&slShow())for(const sg of SL.items){if(SL.done[sg.key])continue;const pt=sg.can;if(Math.abs(pt[V.s]-cur[V.s])*vox[V.s]>2.5)continue;
@@ -424,7 +436,7 @@ function drawPane(p,x,W,H,o){
     x.beginPath();x.moveTo(ax+2,ay-2);x.lineTo(ax+14,ay-5);x.lineTo(ax+5,ay-14);x.closePath();x.fill();
     x.font="12px Menlo,monospace";const t="candidate #"+did(c),tw=x.measureText(t).width;x.fillStyle="rgba(0,0,0,.55)";x.fillRect(sx0-2,sy0-16,tw+8,18);x.fillStyle="#ffd866";x.fillText(t,sx0+2,sy0-3)}
   if(o.text){
-    x.font="12px Menlo,Consolas,monospace";x.fillStyle="#ffd866";x.shadowColor="#000";x.shadowBlur=3;x.textBaseline="alphabetic";
+    x.font="12px Menlo,Consolas,monospace";x.fillStyle=TXTC;x.shadowColor="#000";x.shadowBlur=3;x.textBaseline="alphabetic";
     const T=(t,xx,yy,al)=>{x.textAlign=al||"left";x.fillText(t,xx,yy)},sm=seqmeta[p.seq]||{},lab=(sm.label||p.seq)+(p.mip&&p.plane===0?" · minIP":"");
     T(`${o.live?studyLabel(M.study):M.study} · ${PLN[p.plane]}`,o.lm,o.tm);T(lab,o.lm,o.tm+16);if(c)T(`Cand #${did(c)} of ${M.cands.length}`,o.lm,o.tm+32);
     T(`Slice ${cur[V.s]+1} / ${[nx,ny,nz][V.s]}`,W-o.rm,o.tm,"right");T(`Zoom ${zoom.toFixed(1)}×${Math.abs(zoom-1)<0.001?" (fit)":""}`,W-o.rm,o.tm+16,"right");
@@ -433,8 +445,8 @@ function drawPane(p,x,W,H,o){
     // Live screen only: saved snapshots get the study code (identifiers never written into an image file).
     const idl=identLines(o.live),acqT=M.acq&&(M.acq.TE_ms||M.acq.field_T)?`${M.acq.TE_ms?"TE "+M.acq.TE_ms+" ms":""}${M.acq.TE_ms&&M.acq.field_T?" · ":""}${M.acq.field_T?M.acq.field_T+" T":""}`:"";
     {let yy=H-8;for(let i=idl.length-1;i>=0;i--){T(idl[i],W-o.rm,yy,"right");yy-=16}T(`Reviewer ${(o.rev||"")}`,W-o.rm,yy,"right");yy-=16;if(acqT)T(acqT,W-o.rm,yy,"right")}
-        if(o.scale){x.shadowBlur=0;const pm=g.sx/vox[V.h],mm=niceBar(pm,H*0.3),px=mm*pm,bx=W-o.rm-6,by=H*0.62;x.strokeStyle="#ffd866";x.lineWidth=2;x.beginPath();x.moveTo(bx,by);x.lineTo(bx,by+px);x.moveTo(bx-4,by);x.lineTo(bx+4,by);x.moveTo(bx-4,by+px);x.lineTo(bx+4,by+px);x.stroke();
-      x.shadowBlur=3;x.fillStyle="#ffd866";T(mm>=10?(mm/10)+" cm":mm+" mm",bx-8,by+px/2+4,"right")}
+        if(o.scale){x.shadowBlur=0;const pm=g.sx/vox[V.h],mm=niceBar(pm,H*0.3),px=mm*pm,bx=W-o.rm-6,by=H*0.62;x.strokeStyle=TXTC;x.lineWidth=2;x.beginPath();x.moveTo(bx,by);x.lineTo(bx,by+px);x.moveTo(bx-4,by);x.lineTo(bx+4,by);x.moveTo(bx-4,by+px);x.lineTo(bx+4,by+px);x.stroke();
+      x.shadowBlur=3;x.fillStyle=TXTC;T(mm>=10?(mm/10)+" cm":mm+" mm",bx-8,by+px/2+4,"right")}
     x.shadowBlur=0;x.textAlign="left"}
   if(o.rl&&p.plane!==2){const left=!(mir),bx=left?o.bl:W-o.br,by=H/2;x.save();x.shadowBlur=0;x.fillStyle="rgba(0,0,0,.55)";x.strokeStyle="#ffd866";x.lineWidth=2;x.beginPath();x.arc(bx,by,15,0,6.3);x.fill();x.stroke();x.fillStyle="#ffd866";x.font="800 16px Georgia,serif";x.textAlign="center";x.textBaseline="middle";x.fillText("R",bx,by+1);x.font="600 9px sans-serif";x.textBaseline="alphabetic";x.fillText("RIGHT",bx,by+29);x.restore()}
   if(o.rl&&mir&&p.plane!==2){x.save();x.font="600 11px sans-serif";const tw=x.measureText("Mirrored").width+16;x.fillStyle="#7a5b00";x.beginPath();x.roundRect(W/2-tw/2,o.tm-6,tw,18,9);x.fill();x.fillStyle="#fff";x.textAlign="center";x.fillText("Mirrored",W/2,o.tm+7);x.restore()}}
@@ -467,7 +479,7 @@ function buildPanes(){const g=$("#vgrid"),old=panes,n=layout==="1"?1:layout==="2
 function setLayout(l){layout=l;LSS("layout",l);buildPanes()}
 function cycleLayout(){setLayout(layout==="1"?"2":layout==="2"?"4":"1")}
 function setPlane(i){panes[act].plane=((i%3)+3)%3;draw()}
-function paintToolbar(){const p=panes[act];if(!p)return;
+function paintToolbar(){document.body.classList.toggle("vlock",!!vmode);const p=panes[act];if(!p)return;
   $("#pt").innerHTML=PLN.map((n,i)=>`<span data-pl="${i}" class="${p.plane===i?"on":""}">${n}</span>`).join("")+'<i></i>'+[["1","1×1"],["2","1×2"],["4","2×2"]].map(([k,t])=>`<span data-lay="${k}" class="${layout===k?"on":""}">${t}</span>`).join("")+'<i></i><span data-a="fit">Fit</span><span data-a="actual">1:1</span><span data-a="cand">Candidate</span>';
   $$("#lt div[data-tool]").forEach(e=>e.classList.toggle("on",e.dataset.tool===tool));$("#lt div[data-a=lens]").classList.toggle("on",mag);
   $("#tMark").classList.toggle("on",showMark);$("#tOther").classList.toggle("on",showOther);$("#tMip").classList.toggle("on",!!p.mip);$("#tAuto").classList.toggle("on",autoNext)}
@@ -538,16 +550,21 @@ function scoreCard(title,sc,note){if(!sc||sc.multifocality_0_4===undefined)retur
   return `<div class="card"><div class="h">${title}</div><div class="big">${sc.multifocality_0_4}<span class="mut" style="font-size:16px"> / 4</span></div><div>Right <b>${sc.R_score}</b> · Left <b>${sc.L_score}</b></div><div><b>${esc(CATLBL[sc.category]||sc.category)}</b></div>
    <div class="mut sm">${sc.n_sulci_total!==undefined?sc.n_sulci_total+" sulci · ":""}${sc.n_lines_total!==undefined?sc.n_lines_total+" continuous cSS line(s)":""}${note?"<br>"+note:""}</div></div>`}
 function pOf(c){const P=M.percival;if(!P)return null;return (P.candidates||[]).find(r=>r.cand_id===c.id)||null}
+const BANDC={red:"#6f8fae",yellow:"#c49a3a",green:"#cf6f60"};   // R2 bands: unlikely = slate, uncertain = amber, likely = coral
 function pCard(c){const el=$("#pscore");if(!el)return;
   if(M.percival&&$("#ucard"))$("#ucard").remove();   // v5.23 one primary score: with a Percival assessment the Unified Score is shown as a component under "Why this score"if(vmode){el.innerHTML='<div class="mut">hidden in a validation read</div>';$("#aisrc").textContent="";return}
   const P=M.percival,x=pOf(c);let sc,band,note,st="";
   if(x&&x.status!=="insufficient"){sc=x.percival_score;band=x.band;note=`model ${P.model}${P.ready?"":" · still learning"}${x.status==="uncertain"?" · uncertain":""}`}
   else if(x){sc=null;note="insufficient evidence - no learned source for this candidate"}
   else{sc=Math.round(100*c.ai.score);band=c.ai.band==="green"?"green":c.ai.band==="yellow"?"yellow":"red";note="MATH only - Percival has not learned yet"}
-  const col={red:"#d64545",yellow:"#e0b030",green:"#3aa655"}[band]||"#8b939e",lab={red:"unlikely cSS",yellow:"uncertain",green:"likely cSS"}[band]||"insufficient evidence";
+  // R2: without a Percival assessment this is the ALBUS rule meter, not a Percival Score - say so in the title and show the raw rule value
+  const isMeter=!x;{const t=$("#aititle");if(t)t.textContent=isMeter?"ALBUS rule meter":"PERCIVAL score"}
+  const col=BANDC[band]||"var(--mut)",lab={red:"unlikely cSS",yellow:"uncertain",green:"likely cSS"}[band]||"insufficient evidence";   // R2: neutral band hues (coral = cSS, as the expert cSS outline), never status green
   const th=P&&P.thresholds?P.thresholds:{red_below:.33,green_from:.66};
-  el.innerHTML=`<div class="pbig"><b style="color:${col}">${sc==null?"—":Math.round(sc)}</b><span class="pmax">/ 100</span><span class="pchip" style="background:${col}">${lab}</span></div>
-    <div class="pbar"><span style="width:${100*th.red_below}%;background:#d64545"></span><span style="width:${100*(th.green_from-th.red_below)}%;background:#e0b030"></span><span style="flex:1;background:#3aa655"></span>${sc==null?"":`<i style="left:${sc}%"></i>`}</div>`;
+  el.innerHTML=(isMeter?`<div class="pbig"><b style="color:${col};font-size:26px">${c.ai.score==null?"—":(+c.ai.score).toFixed(2)}</b><span class="pmax">rule meter 0–1</span><span class="pchip" style="background:${col}">${lab}</span></div>`
+      :`<div class="pbig"><b style="color:${col}">${sc==null?"—":Math.round(sc)}</b><span class="pmax">/ 100</span><span class="pchip" style="background:${col}">${lab}</span></div>`)+
+    `<div class="pbar"><span style="width:${100*th.red_below}%;background:${BANDC.red}"></span><span style="width:${100*(th.green_from-th.red_below)}%;background:${BANDC.yellow}"></span><span style="flex:1;background:${BANDC.green}"></span>${sc==null?"":`<i style="left:${sc}%"></i>`}</div>
+    <div class="mut sm" data-id="score-honesty" style="margin-top:4px">${isMeter?"Rule-based ALBUS value (score_v4 meter) - not a Percival Score, not a probability.":"Research score - not a probability and not clinically validated."}${P&&P.thresholds?"":" Band limits: default 0.33 / 0.66 (not calibrated)."}</div>`;
   $("#aisrc").textContent=note+(P&&P.in_training&&x?" · in-sample: this study trained the model (optimistic)":"")+" · experimental, not validated";
   if(x)el.insertAdjacentHTML("beforeend",pWhy(x,P))}
 // v5.23 "Why this score": the evidence behind the single PERCIVAL score (components, contributions, disagreement learned from expert reviews, reliability)
@@ -587,7 +604,7 @@ function paintLists(){let n=0;$$("#strip .chip").forEach((e,i)=>{const c=M.cands
   $("#bDiffer").classList.toggle("on",onlyDiffer);paintScores();renderRail()}
 function gauge(a){const P=t=>[110-90*Math.cos(Math.PI*t),105-90*Math.sin(Math.PI*t)],arc=(a0,a1,c)=>{const [x0,y0]=P(a0),[x1,y1]=P(a1);return `<path d="M${x0},${y0} A90,90 0 0 1 ${x1},${y1}" stroke="${c}" stroke-width="16" fill="none"/>`};
   const nxp=110-72*Math.cos(Math.PI*a.score),nyp=105-72*Math.sin(Math.PI*a.score);
-  $("#gauge").innerHTML=arc(0,.33,"#d64545")+arc(.335,.66,"#e0b030")+arc(.665,1,"#3aa655")+`<line x1="110" y1="105" x2="${nxp}" y2="${nyp}" stroke="var(--text)" stroke-width="4" stroke-linecap="round"/><circle cx="110" cy="105" r="7" fill="var(--text)"/>
+  $("#gauge").innerHTML=arc(0,.33,"#6f8fae")+arc(.335,.66,"#c49a3a")+arc(.665,1,"#cf6f60")+`<line x1="110" y1="105" x2="${nxp}" y2="${nyp}" stroke="var(--text)" stroke-width="4" stroke-linecap="round"/><circle cx="110" cy="105" r="7" fill="var(--text)"/>
    <text x="14" y="120" font-size="10" fill="var(--mut)">0</text><text x="194" y="120" font-size="10" fill="var(--mut)">1.0</text><text x="110" y="78" text-anchor="middle" font-size="26" font-weight="700" fill="var(--text)">${a.score.toFixed(2)}</text>`;
   const s=$("#aisay");s.style.borderLeftColor=BANDCOL[a.band];s.innerHTML=`<b>${esc(a.suspect)}</b>`+(a.reason?`: ${esc(a.reason)}.`:".");$("#aisrc").textContent=a.source+" · not validated"}
 // ---------- v5.9 3-D view of the dark structure (canvas, no libraries) ----------
@@ -632,7 +649,7 @@ function go(i,keepView){if(!M.cands.length){paintLists();draw();return}if(FIX&&M
   gauge(c.ai);pCard(c);$("#aiconf").innerHTML=(c.conf===null||c.conf===undefined)?"":`<b>Confidence model: ${Math.round(c.conf)} %</b>${c.conf_why?" · "+esc(c.conf_why):""} · fitted on 10 patients, not a validated probability`;
   paintDecision();paintLists();draw();s3Bind();s3Load()}
 function paintOutline(){const c=cand(),el=$("#orate");if(!el)return;const on=!!(c&&!c.audit&&EXT&&extMain()&&c.ext_volume!=null);el.style.display=on?"":"none";if(!on)return;
-  $$("#orate [data-orate]").forEach(b=>{const sel=OUT[c.id]===b.dataset.orate;b.classList.toggle("on",sel);b.style.borderColor=sel?"#35d0ff":"";b.style.background=sel?"#35d0ff33":""})}
+  $$("#orate [data-orate]").forEach(b=>{const sel=OUT[c.id]===b.dataset.orate;b.classList.toggle("on",sel);b.style.borderColor=sel?"var(--acc)":"";b.style.background=sel?"color-mix(in srgb,var(--acc) 22%,transparent)":""})}
 // ---------- 2026-11-28 Stage 1b: the reviewer corrects the outline -> reference mask (Dice / HD95 of the extent and of the core against it) ----------
 // Brush on the shown slice: drag = add, Alt-drag (or E) = erase, , / . = smaller / larger brush, Enter = save, Esc = discard. Starts from the
 // reviewer's saved reference, else from the shown outline (full extent, or the core). Never a call; the detector's files are never changed.
@@ -930,7 +947,19 @@ function saveSnapSettings(){snap=Object.assign({},snap,{mode:$('input[name=smode
 function openSnapFolder(){const f=snap.folder||(M&&M.snapdir)||"";api("/api/openfolder",{study:M.study,path:f}).catch(e=>toast("Could not open the folder: "+esc(e.message),true))}
 
 // ---------- actions, menu bar, right-click menu ----------
-function tog(){$("#aibody").style.display=showAI&&!vmode?"":"none";LSS("mark",showMark);LSS("ext",showExt);LSS("core",showCore);LSS("other",showOther);LSS("auto",autoNext);LSS("ai",showAI);LSS("text",showText);LSS("cross2",showCross);draw()}
+// ---------- P2a overlay legend: always visible, each row switches one layer (same actions as the menu / keys) ----------
+function paintOvl(){const el=$("#ovl");if(!el)return;const D=aiDash?"dashed":"solid";
+  const R=[["mark","This candidate · ALBUS (AI)","#ff4646",D,()=>showMark,"M"],["other","Other candidates · ALBUS (AI)","rgba(255,200,60,.9)",D,()=>showOther,"O"],
+   ["ext","Outline = full extent","#ff4646",D,()=>showExt,""],["core","Ridge core (inside)","rgba(255,150,150,.9)","dotted",()=>showCore,""],
+   [null,"Your reference outline · expert","#3ee07a","solid",null,""],[null,"Missed-cSS mark · expert","#e37bd0","solid",null,""],[null,"ALBUS re-detection of a mark · AI","rgba(255,159,67,.9)","dashed",null,""],["cross","Crosshair","rgba(120,200,255,.7)","solid",()=>showCross,""]];
+  const short=($("#views")||document.body).clientHeight<760;el.classList.toggle("min",!showLeg||(short&&!el._open));
+  el.innerHTML=`<div class="oh" data-ovh="1">Overlays <span style="margin-left:auto">${el.classList.contains("min")?"▸":"▾"}</span></div>`+R.map(r=>`<div class="or ${r[0]?"":"st"} ${r[4]&&!r[4]()?"off":""}" ${r[0]?`data-ov="${r[0]}" title="show / hide"`:'title="shown with this candidate"'}><i style="border-top-style:${r[3]};border-color:${r[2]}"></i>${r[1]}${r[5]?`<kbd>${r[5]}</kbd>`:""}</div>`).join("")+
+   `<div class="or" data-ov="aidash" title="line style of AI (ALBUS) outlines"><i style="border-top-style:${D};border-color:#8f8a82"></i>AI outlines ${aiDash?"dashed":"solid"} (click to switch)</div>`}
+document.addEventListener("click",e=>{const t=e.target.closest&&e.target.closest("#ovl [data-ov],#ovl [data-ovh]");if(!t)return;e.stopPropagation();
+  if(t.dataset.ovh){const el=$("#ovl"),short=($("#views")||document.body).clientHeight<760;if(short){el._open=!el._open}else{showLeg=!showLeg;LSS("legend",showLeg)}}else if(t.dataset.ov==="aidash"){aiDash=!aiDash;LSS("aidash",aiDash);draw()}else if(A[t.dataset.ov])A[t.dataset.ov].f();
+  paintOvl()},true);
+setTimeout(()=>{try{paintOvl()}catch(e){}},0);window.addEventListener("resize",()=>{try{paintOvl()}catch(e){}});
+function tog(){$("#aibody").style.display=showAI&&!vmode?"":"none";LSS("mark",showMark);LSS("ext",showExt);LSS("core",showCore);LSS("other",showOther);LSS("auto",autoNext);LSS("ai",showAI);LSS("text",showText);LSS("cross2",showCross);draw();if(typeof paintOvl==="function")paintOvl()}
 const A={m3d:{l:"3-D analysis of the candidate…",ic:"cube",f:()=>m3Open()},savefinal:{l:"Save final",k:MOD+(MAC?"":"+")+"↩",ic:"disk",f:()=>saveFinal()},
  ws:{l:"Whole-study search for missed cSS (no candidates shown)",ic:"eye",f:()=>{location.search="?wholestudy=1"}},
  blind:{l:"Blind read (no AI, audit objects)",ic:"eye",f:()=>{const v=!LS("blind",false);LSS("blind",v);setVmode(v)},on:()=>vmode},

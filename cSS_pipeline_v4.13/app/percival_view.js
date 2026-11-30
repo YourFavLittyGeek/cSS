@@ -186,8 +186,8 @@ async function intelView(v){{const hq=location.hash.match(/^#intel\?tab=(\w+)/);
       </div>
 
       <div class="row" style="margin:12px 0 16px;gap:12px;flex-wrap:wrap">
-        <div class="tile"><div class="n">${ssd.free_gb||0} GB</div><div class="t">Mac SSD free (${ssd.free_pct||0}%)</div></div>
-        <div class="tile"><div class="n">${fmtGb(st.free_bytes||0)}</div><div class="t">Data Vault free</div></div>
+        <div class="tile"><div class="n">${NA(ssd.free_gb,v=>v+" GB","free space not measured")}</div><div class="t">Mac SSD free (${NA(ssd.free_pct,v=>v+" %","not measured")})</div></div>
+        <div class="tile"><div class="n">${NA(st.connected?st.free_bytes:null,fmtGb,"Data Vault drive not connected")}</div><div class="t">Data Vault free${st.connected?"":" · drive not connected"}</div></div>
         <div class="tile"><div class="n">${stList.length}</div><div class="t">total studies tracked</div></div>
         <div class="tile"><div class="n"><span class="pill ${cap.tier==='HEALTHY'?'ok':cap.tier==='WARNING'?'warn':'bad'}">${cap.tier||'OK'}</span></div><div class="t">storage advisor tier</div></div>
       </div>
@@ -209,7 +209,7 @@ async function intelView(v){{const hq=location.hash.match(/^#intel\?tab=(\w+)/);
         ${stList.slice(0,30).map(s=>`<tr>
           <td class="mono"><b>${esc(s.study_code)}</b></td>
           <td>${statusBadge(s.status)}</td>
-          <td class="mono">${s.local_size_mb||0} MB</td>
+          <td class="mono">${NA(s.local_size_mb,v=>v+" MB","size not measured yet")}</td>
           <td>
             <button class="b" data-fm-tree="${esc(s.study_code)}">Files</button>
             ${typeof pvCell==="function"?pvCell(s.study_code):""}
@@ -231,11 +231,11 @@ async function intelView(v){{const hq=location.hash.match(/^#intel\?tab=(\w+)/);
 
       <h4 style="margin:20px 0 6px">Vault Scientific Distribution</h4>
       <table><tr><th>Category</th><th>Artifacts</th><th>Size</th></tr>
-      <tr><td><b>original_mri</b></td><td>Raw DICOM and NIfTI acquisitions</td><td class="mono">${fmtGb(cats.original_mri||0)}</td></tr>
-      <tr><td><b>processed_mri</b></td><td>Resampled volumes &amp; masks</td><td class="mono">${fmtGb(cats.processed_mri||0)}</td></tr>
-      <tr><td><b>PENSIEVE</b></td><td>Persistent memory database &amp; snapshots</td><td class="mono">${fmtGb(cats.PENSIEVE||0)}</td></tr>
-      <tr><td><b>models</b></td><td>LUMOS image-network weights</td><td class="mono">${fmtGb(cats.models||0)}</td></tr>
-      <tr><td><b>backups</b></td><td>Independent recovery archives</td><td class="mono">${fmtGb(cats.backups||0)}</td></tr></table>
+      <tr><td><b>original_mri</b></td><td>Raw DICOM and NIfTI acquisitions</td><td class="mono">${NA(cats.original_mri,fmtGb,"not measured (Data Vault not connected or not scanned)")}</td></tr>
+      <tr><td><b>processed_mri</b></td><td>Resampled volumes &amp; masks</td><td class="mono">${NA(cats.processed_mri,fmtGb,"not measured (Data Vault not connected or not scanned)")}</td></tr>
+      <tr><td><b>PENSIEVE</b></td><td>Persistent memory database &amp; snapshots</td><td class="mono">${NA(cats.PENSIEVE,fmtGb,"not measured (Data Vault not connected or not scanned)")}</td></tr>
+      <tr><td><b>models</b></td><td>LUMOS image-network weights</td><td class="mono">${NA(cats.models,fmtGb,"not measured (Data Vault not connected or not scanned)")}</td></tr>
+      <tr><td><b>backups</b></td><td>Independent recovery archives</td><td class="mono">${NA(cats.backups,fmtGb,"not measured (Data Vault not connected or not scanned)")}</td></tr></table>
 
       <div class="row" style="gap:10px;margin-top:16px">
         <button class="b pri" id="vt-backup">Create Vault Backup</button>
@@ -886,7 +886,11 @@ async function pvReadiness(el){let R;try{R=await api("/api/percival/readiness")}
 // its code exists. Experimental / synthetic results are labelled as such; nothing here trains, promotes or changes a label.
 const ARS={experimental:["warn","experimental"],unavailable:["","unavailable"],active:["ok","active"],awaiting_data:["warn","awaiting data"],untrained:["warn","untrained"],trained_not_active:["warn","trained · not active"],
   valid:["ok","trained weights"],off:["","off"],enabled_comparison:["warn","on · comparison only"],built:["ok","built"],not_built:["warn","not built"],available:["ok","available"]};
+// R0 missing vs zero: a measurement that is absent is shown as "—" with the reason, never as 0 (0 = a measured zero)
+const NA=(v,f,why)=>(v==null||v===""||(typeof v==="number"&&!isFinite(v)))?`<span class="mut" title="${esc(why||"not available")}">—</span>`:(f?f(v):esc(String(v)));
 const arPill=s=>{const[c,l]=ARS[s]||["",s||"—"];return `<span class="pill ${c}">${esc(l)}</span>`};
+// R0: "active" means the component (rules / measurement set) is in use; when its registry version says untrained, its learned part is not - show both
+const arPillV=(s,v)=>(s==="active"&&/untrained/i.test(String(v||"")))?`<span class="pill ok">in use</span> <span class="pill warn">learned part untrained</span>`:arPill(s);
 const arWho=()=>localStorage.getItem("cssapp_reviewer")||"";
 async function pvSystem(el){const A=await api("/api/percival/architecture");if(A.error){el.innerHTML=`<div class="card"><p class="bad">${esc(A.error)}</p></div>`;return}
   const R=await api("/api/percival/components_report");
@@ -895,10 +899,10 @@ async function pvSystem(el){const A=await api("/api/percival/architecture");if(A
    learned decision, remembers every expert decision and prediction in PENSIEVE, and tests proposed improvements in SHADOW before you approve them.
    States below are read from this project; research software, not for clinical use.</p>
    <div class="arflow">${A.flow.map((s,i)=>`<span class="arstep">${i+1}. ${esc(s)}</span>`).join('<span class="mut">→</span>')}</div></div>
-   <div class="argrid">${A.components.map(c=>`<div class="card arcard" data-arc="${c.key}"><div class="row" style="justify-content:space-between;align-items:center"><h4 style="margin:0">${esc(c.name)}</h4>${arPill(c.state)}</div>
+   <div class="argrid">${A.components.map(c=>`<div class="card arcard" data-arc="${c.key}"><div class="row" style="justify-content:space-between;align-items:center"><h4 style="margin:0">${esc(c.name)}</h4>${arPillV(c.state,((A.described||{})[c.key]||{}).version)}</div>
      ${(()=>{const d=(A.described||{})[c.key]||{};return `<p class="note" style="margin:6px 0 2px"><b>Purpose:</b> ${esc(d.purpose||"")}</p>
      <p class="note" style="margin:0 0 2px"><b>Inputs:</b> ${esc(d.inputs||"")} · <b>Outputs:</b> ${esc(d.outputs||"")}</p>
-     <p class="note" style="margin:0 0 2px"><b>Status:</b> ${arPill(c.status)}${d.version?` · <b>Version:</b> <span class="mono">${esc(d.version)}</span>`:""}${d.signature_ok===false?' · <span class="bad">approval signature invalid</span>':""}</p>`})()}
+     <p class="note" style="margin:0 0 2px"><b>Status:</b> ${arPillV(c.status,d.version)}${d.version?` · <b>Version:</b> <span class="mono">${esc(d.version)}</span>`:""}${d.signature_ok===false?' · <span class="bad">approval signature invalid</span>':""}</p>`})()}
      <p class="note" style="margin:6px 0 4px"><b>Implementation:</b> ${esc(c.implementation)}</p>
      <p class="note" style="margin:0 0 4px">${esc(c.detail||"")}</p>
      ${c.registry?`<p class="note" style="margin:0 0 4px">Approved configuration: <span class="mono">${esc(c.registry)}</span>${c.registry==="v000"?" (built-in)":""}</p>`:""}

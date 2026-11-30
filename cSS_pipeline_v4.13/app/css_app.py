@@ -636,6 +636,16 @@ def set_name(code, name, old_code=None):
 def version():
     try: return open(f"{SC}/VERSION").read().strip()
     except Exception: return "not installed"
+def build_info():
+    """R0 (display only): the app build that installed these scripts - scripts/BUILD is written by tools/build_percival_dev_app.sh
+    ("<commit> [tree <t>] <date> <branch> (Percival development build vX)"). VERSION stays the pipeline / detector stamp of runs."""
+    try:
+        t = open(f"{SC}/BUILD").read().strip()
+    except Exception:
+        return dict(label="", commit="", date="")
+    m = re.match(r"([0-9a-f]{7,40})\b.*?(\d{4}-\d{2}-\d{2}).*?\((?:Percival development build )?([^)]*)\)", t)
+    if not m: return dict(label=t[:120], commit="", date="")
+    return dict(label=f"{m.group(3)} · {m.group(1)[:7]}", commit=m.group(1), date=m.group(2))
 def pget(code): return next((p for p in PAT if p["code"] == code), None)
 
 # ------------------------------------------------------------------ helpers
@@ -3299,7 +3309,7 @@ def state():
     rem = sum(x["remaining"] for x in q) / min(par, max(1, len([x for x in q if not x["solo"]]) or 1))
     return dict(patients=out, queue=dict(n=len(q), remaining=rem, running=",".join(RUNNING), hold=CUR["hold"], mem_wait=CUR["mem_wait"], disk_wait=CUR.get("disk_wait", "")),
                 sys=si, rec=rec, rec_why=rec_why, pw_time=PW_TIME, pw_mem=PW_MEM, pathways=PATHWAYS, mem_zones=[MEM_YELLOW, MEM_RED],
-                settings=SET, version=version(), state_problems=SJ.PROBLEMS, project=dict(name=os.path.basename(os.path.normpath(B)), path=B), cohorts=sorted(set(jload("cohorts.json", [])) | {p.get("cohort", "") for p in PAT} - {""}), steps=STEPS)
+                settings=SET, version=version(), build=build_info(), state_problems=SJ.PROBLEMS, project=dict(name=os.path.basename(os.path.normpath(B)), path=B), cohorts=sorted(set(jload("cohorts.json", [])) | {p.get("cohort", "") for p in PAT} - {""}), steps=STEPS)
 
 class H(BaseHTTPRequestHandler):
     def log_message(self, *a): pass

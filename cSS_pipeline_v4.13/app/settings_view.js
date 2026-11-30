@@ -964,7 +964,8 @@ async function renderSectionGeneral(el) {
   const s = S.settings || {};
   el.innerHTML = `
     <div class="card" style="padding:18px">
-      <div class="row"><span class="lab">Application Version</span><span class="mono">${esc(S.version)}</span></div>
+      <div class="row"><span class="lab">Application build</span><span class="mono">${S.build&&S.build.label?esc(S.build.label)+(S.build.date?" · "+esc(S.build.date):""):'<span class="mut">not recorded (scripts/BUILD missing)</span>'}</span></div>
+      <div class="row"><span class="lab">Pipeline version stamp</span><span class="mono">${esc(S.version)}</span><span class="note" style="margin-left:8px">written into every processing run (scripts/VERSION) - unchanged</span></div>
       <div class="row"><span class="lab">Working Project</span><b>${esc(S.project.name || "Default")}</b></div>
       <div class="row">
         <span class="lab">Appearance Theme</span>
