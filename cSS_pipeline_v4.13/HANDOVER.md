@@ -210,6 +210,11 @@ Read this first, then CLAUDE.md (project science + history). Do not trust older 
   defaab1 workstation (1+2 layout default for readers without a saved layout, menu in a one-row top bar, tabs Candidate/Candidates/Study calls,
   thumbnail film strip, compact text in narrow panes) - zip Percival_v5.25-dev_defaab1.zip (sha256 c66633f5160a381562af2ca13e1f38979c68581cb5c69e3392aab10d9c3a4aa1).
   Suite 637/0 both. Note: in the blind read the page uses blinded candidate ids; the server maps them (events blind_ids) - not a bug.
+- 2026-11-30 later: e1ffb1a Settings to mockup; 280aede Dashboard start screen (app/dashboard_view.js, read-only), ONE Percival nav entry with a
+  tab bar between separate screens (new Nox / Lumos screens = their architecture card), sidebar v2 (original app icon, no scrolling, footer row with
+  icon-only red Emergency eject + Quit icon), reviewer cSS calls coral (CALLCOL), Study Manager facets. Zip Percival_v5.25-dev_280aede.zip
+  (sha256 fe9554a5c6f05579ab0b7105369200e3d2fe768f25125ed76fd3b30cc9b7d120). Not yet to mockup: Import stepper, Data Vault merge (File Manager +
+  Transfer Center), Setup wizard, Anatomy QC / Processing pages, Study sheet tabs (Activity / Provenance).
 - User decisions 2026-11-29: Dashboard = start screen; drive folder labelled "Pensieve store" (labels only).
 - User decision: Emergency eject STAYS visible in the sidebar ("easier quick closing"). Still open: Dashboard as start screen; "Pensieve store"
   label for the drive folder.
