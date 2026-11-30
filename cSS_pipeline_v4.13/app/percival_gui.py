@@ -514,6 +514,28 @@ def _predictors(sid):
     return out
 
 
+def _maps_ext(sid):
+    """Stage 2 (2026-11-30): LUMOS patches on every candidate's FULL EXTENT (uengine/imaging/refine.py: the core grown <= 5 mm through the
+    detector's dark map) with the same extractor, frame and size as the core patches -> {cand_id: maps}. The extent is made when it is
+    missing or stale (deterministic, derived output; review/ID_candidates.nii.gz - the core list, ids and calls - is never changed)."""
+    from uengine.imaging import refine as RF, patches as PT
+    from uengine.percival.cnn import patch_maps
+    import nibabel as nib
+    try:
+        if RF.current(B(), sid) is None: RF.run(B(), sid)
+        X = np.asarray(nib.load(os.path.join(B(), "review", f"{sid}_candidates_extent.nii.gz")).dataobj)
+    except Exception as e: log(f"{CTX['label'](sid)}: extent patches not made ({type(e).__name__}: {str(e)[:80]})"); return {}
+    ids = [int(i) for i in np.unique(X) if i > 0]
+    try: E = PT.extract_objects(B(), sid, {i: X == i for i in ids})
+    except Exception as e: log(f"{CTX['label'](sid)}: extent patches not made ({type(e).__name__}: {str(e)[:80]})"); return {}
+    if E.get("blocked"): log(f"{CTX['label'](sid)}: extent patches not made ({E['blocked'][:80]})"); return {}
+    out = {}
+    for i, a in (E.get("patches") or {}).items():
+        m = patch_maps(a)
+        if m is not None: out[int(i)] = m
+    return out
+
+
 def _maps(sid):
     from uengine.imaging import patches as PT
     from uengine.percival.cnn import patch_maps
@@ -598,11 +620,13 @@ def _gather(sid, labelled=True):
     import review_calls_gui as RCG
     NX, _nv = nox_feature_set(); EXTRA = [c for c in NX if c not in CHAR]   # Stage 2: approved extra NOX measurements are gathered too
     deps.append(os.path.join(B(), "review", f"{sid}_qc.json"))                 # Stage 3: calibration subgroups
+    deps.append(os.path.join(B(), "review", f"{sid}_extent.json"))             # Stage 2: LUMOS extent patches follow the current extent
     from uengine.imaging import geometry as _G
-    key = RCG.file_key(deps, B()) + [int(may_read(sid))] + ([["nox_extra"] + EXTRA] if EXTRA else []) \
+    key_tail = [int(may_read(sid))] + ([["nox_extra"] + EXTRA] if EXTRA else []) \
           + [["envelope", _G.MAX_INPLANE_MM, _G.MAX_SLICE_MM, _G.VOXEL_TOL_MM]]                  # a new voxel-size limit re-extracts the patches
+    key = RCG.file_key(deps, B()) + key_tail
     cj, cz = P("cache", f"{sid}.json"), P("cache", f"{sid}.npz"); C = _jl(cj, {})
-    if C.get("key") != key or C.get("v") != 7 or not os.path.exists(cz):        # v5: NOX set with x1 / x2 / x5; v6: missed-mark patches (LUMOS); v7 (2026-11-28): marks grown to their 3-D extent + current fate
+    if C.get("key") != key or C.get("v") != 8 or not os.path.exists(cz):        # v8 (2026-11-30, Stage 2): full-extent patches (maps_ext) next to the core patches        # v5: NOX set with x1 / x2 / x5; v6: missed-mark patches (LUMOS); v7 (2026-11-28): marks grown to their 3-D extent + current fate
         if CTX.get("ensure_local"):                                         # images moved to Pensieve after the review: bring them back first
             try:
                 el = CTX["ensure_local"](sid)
@@ -613,6 +637,7 @@ def _gather(sid, labelled=True):
         sub = dict(field_strength=(None if fs in (None, "") else ("1.5T" if float(fs) < 2 else "3T")), sequence=AQ.get("sequence") or None,
                    anatomy=("T1" if str(QC.get("anatomy", "")).startswith("T1") else QC.get("anatomy") or None), qc=QC.get("status") or None)
         cand = pd.read_csv(cp); pred = _predictors(sid); maps = _maps(sid) if may_read(sid) else {}
+        maps_ext = _maps_ext(sid) if may_read(sid) else {}
         rows = []
         for _, r in cand.iterrows():
             cid = int(r["cand_id"]); ch = {}
@@ -626,19 +651,20 @@ def _gather(sid, labelled=True):
                 a_, b_ = c.split("*", 1); ch[c] = None if ch.get(a_) is None or ch.get(b_) is None else float(ch[a_]) * float(ch[b_])
             tier = r.get("review_tier") if "review_tier" in cand.columns else None
             rows.append(dict(study=sid, cand_id=cid, math=float(r["score_v4"]) if "score_v4" in cand.columns and not pd.isna(r["score_v4"]) else 0.0,
-                             hemi=str(r["hemi"]) if "hemi" in cand.columns else "", pred=pred.get(cid, {}), char=ch, has_maps=cid in maps,
+                             hemi=str(r["hemi"]) if "hemi" in cand.columns else "", pred=pred.get(cid, {}), char=ch, has_maps=cid in maps, has_maps_ext=cid in maps_ext,
                              albus=dict(review_tier=None if tier is None or (isinstance(tier, float) and np.isnan(tier)) else str(int(float(tier)))),
                              subgroups=sub))
         marks, mk_maps = _mark_maps(sid) if may_read(sid) else ([], {})          # 2026-11-25: LUMOS learns from expert-marked missed cSS
         os.makedirs(os.path.dirname(cz), exist_ok=True)
-        with open(cz + ".tmp", "wb") as f_: np.savez_compressed(f_, **{str(k): v for k, v in maps.items()}, **mk_maps)
+        with open(cz + ".tmp", "wb") as f_: np.savez_compressed(f_, **{str(k): v for k, v in maps.items()}, **{f"ext_{k}": v for k, v in maps_ext.items()}, **mk_maps)
         os.replace(cz + ".tmp", cz)                                               # atomic: a reader never sees a half-written cache
-        C = dict(key=key, v=7, rows=rows, marks=marks); _js(cj, C)
+        key = RCG.file_key(deps, B()) + key_tail                                  # the extent may have been made just now: key = the inputs as cached
+        C = dict(key=key, v=8, rows=rows, marks=marks); _js(cj, C)
     with np.load(cz) as Zf: Z = {k: Zf[k] for k in Zf.files}
     rows = []; pat = IDS().patient(sid)
     test = bool(pat) and _partition(pat) == "test"                           # no patient: never trained on (eligibility); 3D split authority
     for r in C["rows"]:
-        rows.append(dict(r, patient=pat, test=test, maps=Z.get(str(r["cand_id"]))))
+        rows.append(dict(r, patient=pat, test=test, maps=Z.get(str(r["cand_id"])), maps_ext=Z.get(f"ext_{r['cand_id']}")))
     if labelled:
         L, _ = _labels(sid); rows = [dict(r, y=L[r["cand_id"]]) for r in rows if r["cand_id"] in L]
     return rows
@@ -1413,7 +1439,7 @@ def _train(reason):
             for e in E:
                 if e["components"]["meta"] and e["cand_id"] in g:
                     r = dict(g[e["cand_id"]], y=e["y"])
-                    if not e["components"]["image"]: r["maps"] = None
+                    if not e["components"]["image"]: r["maps"] = None; r["maps_ext"] = None   # Stage 2: an ineligible image is ineligible on either outline
                     rows.append(r)
             log(f"{CTX['label'](c)}: {sum(1 for e in E if e['components']['meta'])} eligible of {len(E)} called candidates", 0.01 + 0.06 * (k + 1) / len(sel))
         if n_seal: log(f"{n_seal} studies of the sealed fresh test cohort left out (never trained on; evaluated only after the final test is opened)", 0.07)

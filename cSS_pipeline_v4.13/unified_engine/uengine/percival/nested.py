@@ -119,7 +119,7 @@ def nested_crossfit(dev, k_outer=K_OUTER, k_inner=K_INNER, seed=0, cnn_epochs=30
         Zin, fam = MT.component_oof(R, k=k_inner, seed=seed + 1000 * (i + 1), cnn_epochs=cnn_epochs, progress=lambda m, p: sub(m, 0.7 * p), char_cols=char_cols, image_extra=image_extra, compare_marks=False,
                                     char_extra=char_extra, **(kinds or {})); fam.pop("_mark_oof", None); fid_in = fam.pop("_fid", None)
         ytr, gtr, wtr = y[tr], g[tr], w[tr]
-        C = MT.Components(fam["char"]["chosen"], fam["image"]["chosen"], char_cols=char_cols).fit(R, seed, cnn_epochs=cnn_epochs, image_extra=image_extra, char_extra=char_extra)   # marks of outer-training patients only
+        C = MT.Components(fam["char"]["chosen"], fam["image"]["chosen"], char_cols=char_cols, image_outline=((fam["image"].get("outline") or {}).get("chosen", "core"))).fit(R, seed, cnn_epochs=cnn_epochs, image_extra=image_extra, char_extra=char_extra)   # marks of outer-training patients only
         D, oofs_in, mfid = MT.discover(Zin, ytr, gtr, wtr, k=k_inner, seed=seed + 1000 * (i + 1), fid=fid_in)
         chosen = D["chosen"]; Mm = MT.Meta(chosen).fit(Zin, ytr, gtr, wtr)
         cv_ = MT.V.calibrate(oofs_in[chosen], ytr, mfid, None, MT.CAL_LAMBDA); cal = dict(a=cv_["a"], b=cv_["b"], clamped=cv_["clamped"])   # within-fold slope, never reversed

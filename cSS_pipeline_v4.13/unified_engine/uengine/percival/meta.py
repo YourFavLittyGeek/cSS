@@ -161,6 +161,12 @@ def patch_stats(M):
     return np.concatenate(f, axis=1)
 
 
+def outline_rows(rows, outline):
+    """Stage 2: rows as LUMOS sees them for an outline ('core' = the detector's candidate object, 'extent' = its full extent, refine.py)"""
+    if outline != "extent": return rows
+    return [dict(r, maps=r.get("maps_ext")) if "maps_ext" in r else r for r in rows]
+
+
 def maps_of(rows):
     have = np.array([r.get("maps") is not None for r in rows])
     from .cnn import IN_SHAPE
@@ -266,9 +272,15 @@ class Components:
     """fit on rows -> predict log-odds of each component (NaN when the component has no input for a row): ALBUS (math), NOX (char), LUMOS
     (image). The model family of NOX (logistic / gbt / forest) and LUMOS (pixel_logistic / cnn / cnn_ensemble) is chosen by component_oof()
     on patient-grouped CV and passed in. fusion_kind is accepted and ignored (models before 2026-11-25)."""
-    def __init__(self, char_kind="logistic", image_kind="cnn", fusion_kind=None, char_cols=None):
+    def __init__(self, char_kind="logistic", image_kind="cnn", fusion_kind=None, char_cols=None, image_outline="core"):
         self.char_kind, self.image_kind = char_kind, image_kind; self.ood = None; self.image_ood = None
+        self.image_outline = image_outline if image_outline in ("core", "extent") else "core"   # Stage 2 (2026-11-30): which candidate outline LUMOS sees
         self.char_cols = list(char_cols or CHAR)              # Stage 2: the NOX feature list is part of the model
+
+    def _ov(self, rows):
+        """LUMOS input rows: with the extent outline every candidate uses its full-extent patch (maps_ext; none when the extent is missing);
+        rows without a maps_ext key (expert-marked missed cSS, second-look objects) keep their own patch"""
+        return outline_rows(rows, self.image_outline)
 
     def fit(self, rows, seed=0, image_logit_oof=None, char_logit_oof=None, cnn_epochs=30, image_extra=None, char_extra=None):
         y = np.array([r["y"] for r in rows], float); g = [r["patient"] for r in rows]; w = patient_weights(rows)
@@ -276,7 +288,7 @@ class Components:
         self.math = MathRecalibration().fit(CI.ALBUS.features(rows)["math"], y, w)
         Xc = NF["char"]; Xf, yf, gf, wf, self.n_char_marks = _with_char_marks(Xc, y, np.asarray(g), w, char_extra, set(map(str, g)), self.char_cols)
         self.char = LR.fit_tabular(self.char_kind, Xf, yf, gf, wf, self.char_cols, seed)
-        LF = CI.LUMOS.features(rows); M, have = LF["image"], LF["have"]; self.image = None; self.n_marks = 0
+        LF = CI.LUMOS.features(self._ov(rows)); M, have = LF["image"], LF["have"]; self.image = None; self.n_marks = 0
         if cnn_epochs and have.sum() >= 20 and len(np.unique(y[have])) == 2:
             Mi, yi, gi, self.n_marks = _with_marks(M[have], y[have], np.asarray(g)[have], image_extra, set(map(str, g)))
             try: self.image = _fit_image(self.image_kind, Mi, yi, gi, seed, cnn_epochs)
@@ -295,7 +307,7 @@ class Components:
     def _img(self, rows):
         out = np.full(len(rows), np.nan); sp = np.full(len(rows), np.nan)
         if self.image is None: return out, sp
-        M, have = maps_of(rows)
+        M, have = maps_of(self._ov(rows))
         if have.any(): out[have], sp[have] = self.image.logit_tta(M[have])
         return out, sp
 
@@ -309,13 +321,13 @@ class Components:
         ood = self.ood.distance(Xc) if self.ood is not None else np.full(len(rows), np.nan)
         iood = np.full(len(rows), np.nan)
         if self.image_ood is not None:
-            Mm, have = maps_of(rows)
+            Mm, have = maps_of(self._ov(rows))
             if have.any(): iood[have] = self.image_ood.distance(patch_stats(Mm[have]))
         return Z, dict(image_spread=spread, ood=ood, ood_limit=self.ood.limit if self.ood is not None else None, image_ood=iood,
                        image_ood_limit=self.image_ood.limit if self.image_ood is not None else None)
 
     def to_json(self):
-        return dict(kinds=dict(char=self.char_kind, image=self.image_kind), char_cols=list(self.char_cols),
+        return dict(kinds=dict(char=self.char_kind, image=self.image_kind), char_cols=list(self.char_cols), image_outline=self.image_outline,
                     math=dict(a=self.math.a, b=self.math.b, eps=self.math.eps, clamped=bool(getattr(self.math, "clamped", False))), char=LR.tab_json(self.char),
                     image=None if self.image is None else self.image.to_json(),
                     ood=None if self.ood is None else self.ood.to_json(), image_ood=None if self.image_ood is None else self.image_ood.to_json())
@@ -325,7 +337,7 @@ class Components:
         """models written before 2026-11-25 (with 'unified' / 'fusion' parts) load: those parts are ignored; their OOD descriptor (NOX + x1-x5)
         no longer matches the NOX columns and is dropped (no out-of-distribution flag for such a model)"""
         k = d.get("kinds") or dict(char="logistic", image="cnn")
-        c = cls(k.get("char", "logistic"), k.get("image", "cnn"), char_cols=d.get("char_cols") or NOX_V000)
+        c = cls(k.get("char", "logistic"), k.get("image", "cnn"), char_cols=d.get("char_cols") or NOX_V000, image_outline=d.get("image_outline", "core"))
         c.math = MathRecalibration(**d["math"]); c.char = LR.tab_from(d["char"]); c.image = LR.image_model_from(d.get("image"))
         c.ood = IN.OOD.from_json(d["ood"]) if d.get("ood") else None
         if c.ood is not None and (d.get("unified") is not None or "fusion" in (d.get("kinds") or {})): c.ood = None
@@ -351,7 +363,8 @@ def _common(oofs):
     return m
 
 
-def component_oof(rows, k=5, seed=0, cnn_epochs=30, progress=None, char_kinds=None, image_kinds=None, fusion_kinds=None, char_cols=None, image_extra=None, compare_marks=True, char_extra=None):
+def component_oof(rows, k=5, seed=0, cnn_epochs=30, progress=None, char_kinds=None, image_kinds=None, fusion_kinds=None, char_cols=None, image_extra=None, compare_marks=True, char_extra=None,
+                  compare_outline=True):
     """patient-grouped out-of-fold log-odds of every component (ALBUS, NOX, LUMOS) for the given (development) rows, and the model-family
     comparisons of NOX and LUMOS on the SAME folds. -> Z, report. fusion_kinds: accepted and ignored (Fusion removed 2026-11-25).
     image_extra: image patches of expert-marked missed cSS (rows dict(patient, maps, y=1)); added to LUMOS's training folds for the
@@ -364,17 +377,18 @@ def component_oof(rows, k=5, seed=0, cnn_epochs=30, progress=None, char_kinds=No
     # 1. LUMOS families (with the expert-marked missed cSS: compared on the SAME folds with and without them, used only when they do not
     #    make LUMOS worse on the candidates - a drawn mark gives a patch that only partly resembles a detector candidate's)
     pos_marks = [r for r in (image_extra or []) if r.get("maps") is not None and float(r.get("y", 1)) == 1.0]
-    def lumos(extra):
+    def lumos(extra, MM=None, HV=None):
+        MM = M if MM is None else MM; HV = have if HV is None else HV
         img = {kd: np.full(len(rows), np.nan) for kd in image_kinds}; spr = {kd: np.full(len(rows), np.nan) for kd in image_kinds}; n_mk = []
         hm = {kd: [] for kd in image_kinds}                     # LUMOS checks the marks: P(cSS) of the marks of the held-out patients
         hk = {kd: {} for kd in image_kinds}
         for i, (tr, te) in enumerate(F):
-            htr, hte = tr[have[tr]], te[have[te]]
+            htr, hte = tr[HV[tr]], te[HV[te]]
             if len(htr) >= 20 and len(np.unique(y[htr])) == 2 and len(hte):
-                Mi, yi, gi, nm = _with_marks(M[htr], y[htr], g[htr], extra, set(map(str, g[tr]))); n_mk.append(nm)
+                Mi, yi, gi, nm = _with_marks(MM[htr], y[htr], g[htr], extra, set(map(str, g[tr]))); n_mk.append(nm)
                 for kd in image_kinds:
                     try:
-                        net = _fit_image(kd, Mi, yi, gi, seed + i, cnn_epochs); lg, sp = net.logit_tta(M[hte]); img[kd][hte] = lg
+                        net = _fit_image(kd, Mi, yi, gi, seed + i, cnn_epochs); lg, sp = net.logit_tta(MM[hte]); img[kd][hte] = lg
                         spr[kd][hte] = sp
                         ho = {str(p) for p in g[te]}; Rh = [r for r in pos_marks if str(r["patient"]) in ho]
                         if Rh:
@@ -409,8 +423,28 @@ def component_oof(rows, k=5, seed=0, cnn_epochs=30, progress=None, char_kinds=No
     mk["n_negative_examples"] = sum(1 for r in avail if float(r.get("y", 1)) == 0.0)
     mk["positives"] = sum(1 for r in avail if float(r.get("y", 1)) == 1.0)
     mk["note"] = "expert-marked missed cSS: extra cSS image examples in LUMOS training folds (training patients only); evaluation on candidates only"
+    # 1b. Stage 2 (user decision 2026-11-30: the full extent is the DEFAULT outline): LUMOS on the extent patches vs on the core patches,
+    #     SAME folds, SAME missed-mark decision, paired on the candidates that have both. The extent is used unless it predicts the
+    #     candidates measurably worse (paired log-loss increase > one bootstrap SE) or cannot be trained; then the core is kept.
+    Me, he = maps_of([dict(r, maps=r.get("maps_ext")) if r.get("maps_ext") is not None else dict(r, maps=None) for r in rows]); oc = dict(chosen="core", available=int(he.sum()))   # real extent patches only (no core fallback)
+    if not compare_outline: oc["decision"] = "core (outline comparison switched off)"
+    elif he.sum() < 20: oc["decision"] = f"core: only {int(he.sum())} candidates have an extent patch (>= 20 needed to train LUMOS on the extent)"
+    else:
+        ext = lumos(avail if mk.get("used") else None, Me, he)
+        both = have & he; a = np.where(both, img[ik], np.nan); b = np.where(both, ext[0][ext[4]], np.nan)
+        nh, dlt, dse = no_harm(y, a, b, g); le = (ext[5].get(ext[4]) or {}).get("logloss")
+        use_e = bool(nh) and le is not None
+        oc.update(chosen="extent" if use_e else "core", compared_on=int((both & np.isfinite(a) & np.isfinite(b)).sum()),
+                  logloss_core=(ires.get(ik) or {}).get("logloss"), logloss_extent=le, auc_core=(ires.get(ik) or {}).get("auc"),
+                  auc_extent=(ext[5].get(ext[4]) or {}).get("auc"), image_kind_extent=ext[4], paired_delta=dlt, paired_se=dse,
+                  decision=("extent (default): LUMOS predicts the candidates no worse on the full extent (paired, within one standard error)" if use_e and dlt is not None else
+                            "extent (default): too few paired candidates for a comparison - the default outline is used" if use_e else
+                            "core: LUMOS on the full extent could not be trained" if le is None else
+                            "core: LUMOS predicted the candidates measurably worse on the full extent (kept for the next cycle)"))
+        if use_e: img, spr, n_mk, m, ik, ires, hprob, hkey = ext; have = he
+    oc["rule"] = "extent unless measurably worse (paired log-loss > 1 bootstrap SE) - same folds, same candidates; locked test never used"
     img_oof = img[ik]; spread = spr[ik]
-    rep["image"] = dict(chosen=ik, results=ires, n_with_image=int(have.sum()), tta_spread_median=float(np.nanmedian(spread)) if np.isfinite(spread).any() else None,
+    rep["image"] = dict(chosen=ik, results=ires, n_with_image=int(have.sum()), outline=oc, tta_spread_median=float(np.nanmedian(spread)) if np.isfinite(spread).any() else None,
                         rule="simplest image model within one PAIRED bootstrap SE of the best fold-stratified AUC (pixel_logistic < cnn)", compared_on=int(m.sum()),
                         missed_marks=mk)
     # 2. NOX families (+ the CONFIRMED ALBUS re-detections of expert-marked missed cSS: used only when their measurements do not reveal
@@ -704,7 +738,7 @@ def train_cycle(rows, version, seed=0, cnn_epochs=30, progress=None, mins=None, 
                  disagreement=IN.disagreement(Z, y, COMPONENTS), reliability=IN.reliability(y, p_dev), families=fam,
                  note="all analyses on the development cohort's patient-grouped out-of-fold predictions; the locked test cohort is not used")
     say("final fit on the development cohort", 0.7)
-    C = Components(fam["char"]["chosen"], fam["image"]["chosen"], char_cols=CC).fit(dev, seed, cnn_epochs=cnn_epochs, image_extra=XI, char_extra=XC)
+    C = Components(fam["char"]["chosen"], fam["image"]["chosen"], char_cols=CC, image_outline=((fam["image"].get("outline") or {}).get("chosen", "core"))).fit(dev, seed, cnn_epochs=cnn_epochs, image_extra=XI, char_extra=XC)
     M = Meta(chosen).fit(Z, y, g, w)
     # 2026-11-25 PERCIVAL scores the re-detected missed cSS with NOX + LUMOS only (ALBUS did not score them; never an input here)
     NA = None
@@ -753,7 +787,7 @@ def train_cycle(rows, version, seed=0, cnn_epochs=30, progress=None, mins=None, 
         ALBUS=dict(input="score_v4 (Platt recalibration, monotone)", registry_version=(features or {}).get("albus_version", "v000")),
         NOX=dict(char_kind=fam["char"]["chosen"], feature_set=CC, frozen="char" in FZ,
                  registry_version=(features or {}).get("nox_version", NOX_BUILTIN_VERSION)),
-        LUMOS=dict(image_kind=fam["image"]["chosen"], epochs=cnn_epochs, frozen="image" in FZ, registry_version=(features or {}).get("lumos_version", "v000")),
+        LUMOS=dict(image_kind=fam["image"]["chosen"], outline=((fam["image"].get("outline") or {}).get("chosen", "core")), epochs=cnn_epochs, frozen="image" in FZ, registry_version=(features or {}).get("lumos_version", "v000")),
         PERCIVAL=dict(meta=chosen))
     model["component_interface"] = CI.describe(model)
     model["modules"] = module_report(comp_metrics, fam, previous)
