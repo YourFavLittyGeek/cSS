@@ -220,6 +220,10 @@ Read this first, then CLAUDE.md (project science + history). Do not trust older 
   Provenance (= former Technical), Setup + Processing styling. Zip Percival_v5.25-dev_999844f.zip (sha256 92387192dddc7521c9a707aa5dc62147b77da6ad3d0a80e3abd497069922cb15).
   Every Phase 1 mockup screen is now in the app. Still open from the audit: R3 themed dialogs (107 native confirm/prompt/alert), emoji -> SVG,
   inline-style / font-size clean-up, ARIA labels; candidate-label overlap in narrow reviewer panes.
+- ee1bd97 FINAL GUI build (user "finish all"): themed uiConfirm/uiPrompt/uiAlert (101/104 native dialogs converted, parser-guided; 3 sync ones
+  native; transfer_view falls back to native confirm for its Node harness), colour emoji -> CSS line icons (<i class=ei-NAME>), 11 px text floor,
+  aria-labels on icon-only buttons, short candidate labels in narrow reviewer panes. Suite 637/637 isolation PASS. Zip Percival_v5.25-dev_ee1bd97.zip
+  (sha256 62753bd46570f646f86fc82490f15bf91ebc960752d2005defbdccc21fa5d637). Redesign roadmap complete (Phase 1 mockups + UI/UX Pro Max audit items).
 - User decisions 2026-11-29: Dashboard = start screen; drive folder labelled "Pensieve store" (labels only).
 - User decision: Emergency eject STAYS visible in the sidebar ("easier quick closing"). Still open: Dashboard as start screen; "Pensieve store"
   label for the drive folder.
