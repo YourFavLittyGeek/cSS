@@ -82,60 +82,32 @@ function renderSettingsLayout(v) {
   const macClass = mac.tier === "EMERGENCY" ? "bad" : mac.tier === "CRITICAL" ? "warn" : "ok";
   const vaultClass = vault.connected ? (vault.tier === "EMERGENCY" ? "bad" : vault.tier === "CRITICAL" ? "warn" : "ok") : "bad";
 
+  // Phase 1 mockup layout: compact grouped section list (search, gold active marker) + section with serif title and row layout
+  const gname = g => String(g).replace(/^\s*\d+\.\s*/, "");
   v.innerHTML = `
-    <div style="display:flex;gap:20px;min-height:750px;align-items:flex-start">
-      <!-- Left Persistent Settings Navigation Sidebar -->
-      <div style="width:280px;flex-shrink:0;background:var(--panel);border:1px solid var(--line);border-radius:var(--r);padding:14px;display:flex;flex-direction:column;gap:12px">
-        
-        <!-- Search Settings Toolbar -->
-        <div>
-          <input id="set-search-input" value="${esc(SV.searchQuery)}" placeholder="🔍 Search System Control Centre…" style="width:100%;font-size:13px;padding:8px 10px">
-        </div>
-
-        <!-- Section Navigation Links -->
-        <div style="display:flex;flex-direction:column;gap:14px;max-height:560px;overflow-y:auto;padding-right:4px">
+    <div class="setlay">
+      <nav class="setnav" aria-label="Settings sections">
+        <div class="setsearch"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><input id="set-search-input" value="${esc(SV.searchQuery)}" placeholder="Search settings"></div>
+        <div class="setgroups">
           ${Object.keys(groups).length === 0 ? `<div class="note" style="padding:10px">No matching settings found.</div>` : ''}
           ${Object.entries(groups).map(([grpName, items]) => `
-            <div>
-              <div style="font-size:11px;font-weight:700;color:var(--mut);text-transform:uppercase;letter-spacing:0.6px;margin-bottom:6px;padding-left:6px">${esc(grpName)}</div>
-              <div style="display:flex;flex-direction:column;gap:2px">
-                ${items.map(it => `
-                  <button class="b sm ${SV.currentSection === it.id ? "pri" : ""}" data-set-sec="${it.id}" style="justify-content:flex-start;text-align:left;padding:7px 10px;border-radius:6px;width:100%;display:flex;align-items:center;gap:8px">
-                    <span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:13px;flex:1">${esc(it.title)}</span>
-                  </button>
-                `).join("")}
-              </div>
-            </div>
+            <div class="sg">${esc(gname(grpName))}</div>
+            ${items.map(it => `<button class="sl ${SV.currentSection === it.id ? "pri" : ""}" data-set-sec="${it.id}" title="${esc(it.desc || "")}">${esc(it.title)}</button>`).join("")}
           `).join("")}
         </div>
-
-        <!-- Compact Storage Summary Mini-Pill -->
-        <div style="border-top:1px solid var(--line);padding-top:12px;margin-top:auto">
-          <div style="font-size:11px;font-weight:700;color:var(--mut);text-transform:uppercase;letter-spacing:0.5px;margin-bottom:6px">Live Storage Monitor</div>
-          <div style="display:flex;flex-direction:column;gap:6px">
-            <div style="cursor:pointer;background:var(--panel2);padding:6px 8px;border-radius:6px;font-size:12px" data-set-sec="c_overview">
-              <div style="display:flex;justify-content:space-between">
-                <span>Mac NVMe SSD</span>
-                <span class="pill ${macClass}" style="font-size:10px;padding:0 5px">${mac.available_gb} GB free</span>
-              </div>
-              <div class="bar" style="height:4px;margin-top:4px"><i style="width:${Math.min(100, 100 - mac.free_pct)}%;background:var(--${macClass})"></i></div>
-            </div>
-            <div style="cursor:pointer;background:var(--panel2);padding:6px 8px;border-radius:6px;font-size:12px" data-set-sec="c_overview">
-              <div style="display:flex;justify-content:space-between">
-                <span>External Vault</span>
-                <span class="pill ${vaultClass}" style="font-size:10px;padding:0 5px">${vault.connected ? `${vault.available_gb} GB free` : 'DISCONNECTED'}</span>
-              </div>
-              <div class="bar" style="height:4px;margin-top:4px"><i style="width:${vault.connected ? Math.min(100, 100 - vault.free_pct) : 0}%;background:var(--${vaultClass})"></i></div>
-            </div>
+        <div class="setmon">
+          <div class="sg" style="padding-top:0">Storage</div>
+          <div class="sm" data-set-sec="c_overview" title="Open Storage Overview">
+            <div class="smr"><span>Mac workspace</span><span class="pill ${macClass}">${mac.available_gb} GB free</span></div>
+            <div class="bar"><i style="width:${Math.min(100, 100 - mac.free_pct)}%;background:var(--${macClass})"></i></div>
+          </div>
+          <div class="sm" data-set-sec="c_overview" title="Open Storage Overview">
+            <div class="smr"><span>Data Vault</span><span class="pill ${vaultClass}">${vault.connected ? `${vault.available_gb} GB free` : 'not connected'}</span></div>
+            <div class="bar"><i style="width:${vault.connected ? Math.min(100, 100 - vault.free_pct) : 0}%;background:var(--${vaultClass})"></i></div>
           </div>
         </div>
-
-      </div>
-
-      <!-- Right Main Full-Page Configuration Content Pane -->
-      <div id="settings-content-pane" style="flex:1;min-width:0">
-        <!-- Rendered dynamically below -->
-      </div>
+      </nav>
+      <div id="settings-content-pane" class="setbody"></div>
     </div>
   `;
 
@@ -178,18 +150,14 @@ async function renderSettingsSection(v) {
   });
 
   const secMeta = SETTINGS_SECTIONS.find(s => s.id === SV.currentSection) || SETTINGS_SECTIONS[0];
+  { const t = $("#ttl"), c = $("#crumb"); if (t) t.textContent = secMeta.title; if (c) c.textContent = "Settings  ›"; }   // top bar: Settings › <section> (mockup)
 
   // Header banner for current section
   const headerHtml = `
-    <div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:16px;border-bottom:1px solid var(--line);padding-bottom:12px">
-      <div>
-        <div class="note" style="font-size:12px;margin-bottom:2px">Settings › ${esc(secMeta.group)} › ${esc(secMeta.title)}</div>
-        <h2 style="margin:0;font-size:20px;font-weight:700">${esc(secMeta.title)}</h2>
-        <div class="mut" style="font-size:13px;margin-top:4px">${esc(secMeta.desc)}</div>
-      </div>
-      <div>
-        <span class="pill ok">Active</span>
-      </div>
+    <div class="sethead">
+      <div class="eyebrow">${esc(String(secMeta.group).replace(/^\s*\d+\.\s*/, ""))}</div>
+      <h2>${esc(secMeta.title)}</h2>
+      <div class="mut">${esc(secMeta.desc)}</div>
     </div>
   `;
 
