@@ -247,6 +247,11 @@ Read this first, then CLAUDE.md (project science + history). Do not trust older 
   immutable runs in percival/experiments + Pensieve experiments table, adoption only after a pass on real data + a named approval. A Shadow
   Lab NOX hypothesis needs a framework pass before approval. Gather cache v9. Suite 667/667. Zip Percival_v5.25-dev_b8afcd2.zip
   (sha256 aac26eb6d79ba5940f7bb4412ba5df7a3409e2e350b72389a3abd68c9175069a). No benefit claimed: needs a run on enough real expert-labelled studies.
+- 2026-12-01: NOX 37 framework frozen as tag nox37-experimental-baseline (b8afcd2). b2cd6c2: read-only segmentation geometry audit
+  (tools/segmentation_geometry_audit.py, docs/percival_app/SEGMENTATION_GEOMETRY_AUDIT.md, raw results ~/PERCIVAL_SEGMENTATION_AUDIT).
+  Findings: no documented basis for 5 mm; the cap stops growth in ~half of all candidates; the expert outlines are anchored (15/20 edited
+  from the extent); measures: mm3 / thickness reliable, growth_ratio not, cap_frac = QC, slices resolution-dependent. WAITING for the
+  user's approval of the decisions listed at the end of the audit; nothing in the pipeline was changed.
 
 ## 6. Open items / next steps (ask the user before starting)
 1. User reported the app WINDOW froze after "Use Percival_project" (server answered, page idle, no JS error in
