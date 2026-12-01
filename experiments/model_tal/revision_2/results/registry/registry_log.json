@@ -13,6 +13,30 @@
    "time": 1796093980.5593505,
    "approved_by": "human:research_lead(simulated)",
    "previous": null
+  },
+  {
+   "id": "af4819221d750888",
+   "name": "r2_A_gam_validated",
+   "path": "r2_A_gam_validated_af4819221d750888.pkl",
+   "dataset_version": "v1_dev+v1_batch2",
+   "label_provenance": [
+    "expert_verified"
+   ],
+   "status": "proposed",
+   "note": "revision-2 candidate",
+   "time": 1796093995.5925164
+  },
+  {
+   "id": "58bd802445cfbae0",
+   "name": "unvalidated_boost",
+   "path": "unvalidated_boost_58bd802445cfbae0.pkl",
+   "dataset_version": "v1_dev+v1_batch2",
+   "label_provenance": [
+    "expert_verified"
+   ],
+   "status": "proposed",
+   "note": "negative control: unvalidated features",
+   "time": 1796093999.034465
   }
  ],
  "champion": "7705563fa87aff20"

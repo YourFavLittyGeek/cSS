@@ -29,3 +29,14 @@ python3 -m model_tal.benchmarks.run_benchmarks       # TAL-02..09 (~25 min)
 ## Revision 1 (autonomous mathematical research)
 Everything is in `revision_1/`; rev-0 files are untouched and still reproduce bit-exactly.
 Start with `revision_1/reports/REVISION_1_FINAL_ASSESSMENT.md` (decision: **B. Revise**).
+
+## Revision 2: acquisition-aware discovery
+
+The code and reports are in `revision_2/`; start with `revision_2/reports/REVISION_2_FINAL_ASSESSMENT.md`.
+
+- **Plan:** pre-registered in `REVISION_2_RESEARCH_PLAN.md`.
+- **Selection:** no pre-registered winner, and no fallback was applied.
+- **Decision:** B (Revise).
+- **Reproduce:**
+  1. `cd experiments && python3 -m model_tal.revision_2.build_r2`
+  2. `python3 -m model_tal.revision_2.run_r2 measure models neutrality exam gate reverse adaptive`

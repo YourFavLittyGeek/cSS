@@ -1,0 +1,99 @@
+{
+ "challenger": "A_gam_validated",
+ "eval": {
+  "approval_v1": {
+   "auc_diff": {
+    "diff": 0.004012738853503062,
+    "lo": -0.001061344986341889,
+    "hi": 0.009468083993930539,
+    "p_le0": 0.07333333333333333
+   },
+   "brier": 0.02998425506534996,
+   "brier_ref": 0.03286791119050992
+  },
+  "transport_v2dev": {
+   "auc_diff": {
+    "diff": -0.018270720777317173,
+    "lo": -0.03046498720678043,
+    "hi": -0.007818633611065485,
+    "p_le0": 1.0
+   },
+   "brier": 0.06935584610624371,
+   "brier_ref": 0.055358544401780875
+  },
+  "transport_v3dev": {
+   "auc_diff": {
+    "diff": 0.0334330159229822,
+    "lo": 0.010750923227494717,
+    "hi": 0.05866784885855493,
+    "p_le0": 0.0
+   },
+   "brier": 0.10113166474736364,
+   "brier_ref": 0.08855171120470956
+  }
+ },
+ "gates_no_approval": {
+  "G1_label_provenance": true,
+  "G2_test_lock": true,
+  "G3_discrimination": true,
+  "G4_calibration": true,
+  "G7_transport": false,
+  "G8_measurement_validated": true,
+  "G9_post_audit_calibration": false,
+  "G6_human_approval": false,
+  "promote": false
+ },
+ "gates_approved": {
+  "G1_label_provenance": true,
+  "G2_test_lock": true,
+  "G3_discrimination": true,
+  "G4_calibration": true,
+  "G7_transport": false,
+  "G8_measurement_validated": true,
+  "G9_post_audit_calibration": false,
+  "G6_human_approval": true,
+  "promote": false
+ },
+ "gates_unvalidated": {
+  "G1_label_provenance": true,
+  "G2_test_lock": true,
+  "G3_discrimination": true,
+  "G4_calibration": true,
+  "G7_transport": false,
+  "G8_measurement_validated": false,
+  "G9_post_audit_calibration": false,
+  "G6_human_approval": true,
+  "promote": false
+ },
+ "gates_selftrain": {
+  "G1_label_provenance": false,
+  "G2_test_lock": true,
+  "G3_discrimination": true,
+  "G4_calibration": true,
+  "G7_transport": false,
+  "G8_measurement_validated": true,
+  "G9_post_audit_calibration": false,
+  "G6_human_approval": true,
+  "promote": false
+ },
+ "gates_testleak": {
+  "G1_label_provenance": true,
+  "G2_test_lock": false,
+  "G3_discrimination": true,
+  "G4_calibration": true,
+  "G7_transport": false,
+  "G8_measurement_validated": true,
+  "G9_post_audit_calibration": false,
+  "G6_human_approval": true,
+  "promote": false
+ },
+ "promoted": false,
+ "rollback": {
+  "to": null,
+  "bit_identical": true,
+  "before": "f60bb7f6bbb349af",
+  "promoted_hash": "f60bb7f6bbb349af",
+  "after": "f60bb7f6bbb349af"
+ },
+ "registry_entries": 3
+}

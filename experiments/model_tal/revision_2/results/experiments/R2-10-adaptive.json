@@ -1,0 +1,161 @@
+{
+ "id": "R2-10-adaptive",
+ "time": "2026-12-01T03:00:11Z",
+ "environment": {
+  "python": "3.13.18",
+  "numpy": "2.5.3",
+  "scipy": "1.18.1",
+  "sklearn": "1.9.1"
+ },
+ "seed": 20261215,
+ "hypothesis": "governed evolution: validated+transportable+post-audit-calibrated challengers only, human approval, rollback",
+ "specification": "gates G1-G4, G6-G9 (G9 post-audit calibration new)",
+ "features": [
+  "s_contrast",
+  "s_min_z",
+  "s_hetero",
+  "m_log_volume",
+  "m_length",
+  "m_width",
+  "m_log_planarity",
+  "a_abs_dist",
+  "a_csurf",
+  "a_conform",
+  "a_signed_depth",
+  "p_grad",
+  "p_texture",
+  "c_bg_hetero",
+  "c_bg_gradient",
+  "r_mass_log",
+  "r_peak_def",
+  "r_len_mm",
+  "r_wid_mm",
+  "r_iso_cross",
+  "r_tan_aniso",
+  "r_normal_compact",
+  "r_depth_mean",
+  "r_depth_sd",
+  "r_csf_frac",
+  "r_mass_persist",
+  "r_ring_lowfreq",
+  "wr_mass_log",
+  "wr_len_mm",
+  "wr_wid_mm",
+  "wr_normal_compact",
+  "wr_depth_mean",
+  "wr_csf_frac",
+  "ll_mass_log"
+ ],
+ "datasets": {
+  "v1_dev": "4bd0ff9da3f45176d52576c1e75c2881363dcf253b8b157399d5072252953cde",
+  "v1_batch2": "64007004a78b55aeb985b263fe4eb3ee0ef303e5162f9ae9147c1e781abac0b6",
+  "v1_approval": "7ba4c004220ca4b4c479127b420a51bc57aa262b9bb77623e23cb6754b6a832c",
+  "v2_dev": "a56cd8d408a165967419c7898e71d16fd86158991213b081e4cde6c5196d43ca",
+  "v3_dev": "49a0a4cca41585926626574002870e72404126a4ee4c42998ed6f5141d1a17ec"
+ },
+ "partition": "approval sets disjoint from tests",
+ "configuration": {
+  "challenger": "A_gam_validated"
+ },
+ "metrics": {
+  "challenger": "A_gam_validated",
+  "eval": {
+   "approval_v1": {
+    "auc_diff": {
+     "diff": 0.004012738853503062,
+     "lo": -0.001061344986341889,
+     "hi": 0.009468083993930539,
+     "p_le0": 0.07333333333333333
+    },
+    "brier": 0.02998425506534996,
+    "brier_ref": 0.03286791119050992
+   },
+   "transport_v2dev": {
+    "auc_diff": {
+     "diff": -0.018270720777317173,
+     "lo": -0.03046498720678043,
+     "hi": -0.007818633611065485,
+     "p_le0": 1.0
+    },
+    "brier": 0.06935584610624371,
+    "brier_ref": 0.055358544401780875
+   },
+   "transport_v3dev": {
+    "auc_diff": {
+     "diff": 0.0334330159229822,
+     "lo": 0.010750923227494717,
+     "hi": 0.05866784885855493,
+     "p_le0": 0.0
+    },
+    "brier": 0.10113166474736364,
+    "brier_ref": 0.08855171120470956
+   }
+  },
+  "gates_no_approval": {
+   "G1_label_provenance": true,
+   "G2_test_lock": true,
+   "G3_discrimination": true,
+   "G4_calibration": true,
+   "G7_transport": false,
+   "G8_measurement_validated": true,
+   "G9_post_audit_calibration": false,
+   "G6_human_approval": false,
+   "promote": false
+  },
+  "gates_approved": {
+   "G1_label_provenance": true,
+   "G2_test_lock": true,
+   "G3_discrimination": true,
+   "G4_calibration": true,
+   "G7_transport": false,
+   "G8_measurement_validated": true,
+   "G9_post_audit_calibration": false,
+   "G6_human_approval": true,
+   "promote": false
+  },
+  "gates_unvalidated": {
+   "G1_label_provenance": true,
+   "G2_test_lock": true,
+   "G3_discrimination": true,
+   "G4_calibration": true,
+   "G7_transport": false,
+   "G8_measurement_validated": false,
+   "G9_post_audit_calibration": false,
+   "G6_human_approval": true,
+   "promote": false
+  },
+  "gates_selftrain": {
+   "G1_label_provenance": false,
+   "G2_test_lock": true,
+   "G3_discrimination": true,
+   "G4_calibration": true,
+   "G7_transport": false,
+   "G8_measurement_validated": true,
+   "G9_post_audit_calibration": false,
+   "G6_human_approval": true,
+   "promote": false
+  },
+  "gates_testleak": {
+   "G1_label_provenance": true,
+   "G2_test_lock": false,
+   "G3_discrimination": true,
+   "G4_calibration": true,
+   "G7_transport": false,
+   "G8_measurement_validated": true,
+   "G9_post_audit_calibration": false,
+   "G6_human_approval": true,
+   "promote": false
+  },
+  "promoted": false,
+  "rollback": {
+   "to": null,
+   "bit_identical": true,
+   "before": "f60bb7f6bbb349af",
+   "promoted_hash": "f60bb7f6bbb349af",
+   "after": "f60bb7f6bbb349af"
+  },
+  "registry_entries": 3
+ },
+ "limitations": "simulated approver",
+ "conclusion": "see ADAPTIVE_LEARNING_REPORT.md"
+}
