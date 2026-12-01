@@ -259,6 +259,12 @@ Read this first, then CLAUDE.md (project science + history). Do not trust older 
   ~114 lesions/class (~38 patients) under the audit assumptions, so 60 + 60 is a feasibility target. WAITING for approval:
   docs/percival_app/DESIGN_3D_LESION_TRACKING.md (3 equal planes, synchronized 4-view reviewer). Zip Percival_v5.25-dev_f0081f2.zip
   (sha256 78fc06bcf0e27eeead8b84e72119e254fe1b63c17adff5c66176162ed9df1307). Pitfall: macOS find has no -newermt "-N minutes"; use -mmin.
+- 15e4635 FINAL BUILD (2026-12-01, user "go ahead automatically till the final build"): research 3-D tracker albus-track3d/0.1 (three equal
+  planes, docs/percival_app/DESIGN_3D_LESION_TRACKING.md section 9) + synchronized four-view reviewer /review4 (button "Synchronized 3-D
+  review"). Synthetic: Dice 0.86 vs core 0.65, equivariance 1.00. Real (anchored outlines only): 0.34 vs core 0.23. OPEN calibration (on
+  the independent outlines, not the anchored ones): flags fire on 19/20 real candidates, orientation weighting, oblique resampling cost.
+  Suite 687 / 0 failures / 4 skipped; isolation flag from other apps (Obsidian socket, .claude.json). Zip Percival_v5.25-dev_15e4635.zip
+  (sha256 e5aee49d18a3f4aec6d4895c46a5a546b52c20acc45f27023fec87a50c457e73). Validation outputs: ~/PERCIVAL_TRACK3D_VALIDATION.
 
 ## 6. Open items / next steps (ask the user before starting)
 1. User reported the app WINDOW froze after "Use Percival_project" (server answered, page idle, no JS error in
