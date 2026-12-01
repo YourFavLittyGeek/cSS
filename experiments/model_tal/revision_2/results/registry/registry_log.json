@@ -1,0 +1,19 @@
+{
+ "entries": [
+  {
+   "id": "7705563fa87aff20",
+   "name": "rev1_GAM_champion",
+   "path": "rev1_GAM_champion_7705563fa87aff20.pkl",
+   "dataset_version": "v1_dev",
+   "label_provenance": [
+    "expert_verified"
+   ],
+   "status": "champion",
+   "note": "revision-1 GAM (R0v) as champion",
+   "time": 1796093980.5593505,
+   "approved_by": "human:research_lead(simulated)",
+   "previous": null
+  }
+ ],
+ "champion": "7705563fa87aff20"
+}
