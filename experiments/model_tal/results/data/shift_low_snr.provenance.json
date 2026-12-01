@@ -1,0 +1,13 @@
+{
+ "name": "shift_low_snr",
+ "n_patients": 60,
+ "seed": 506,
+ "shift": "low_snr",
+ "n_candidates": 658,
+ "n_detected": 355,
+ "seconds": 15.6,
+ "sha256": "6dba83757c52b8e6e7ff4a4a5a13aa142bf8d6b0a2ce9f3c9d8822a49ee1330c",
+ "generator": "model_tal.synthetic_data.generator",
+ "ground_truth": "by construction (synthetic)",
+ "numpy": "2.5.3"
+}

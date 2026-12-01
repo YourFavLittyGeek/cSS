@@ -1,0 +1,13 @@
+{
+ "name": "approval_eval",
+ "n_patients": 100,
+ "seed": 404,
+ "shift": null,
+ "n_candidates": 1115,
+ "n_detected": 883,
+ "seconds": 27.3,
+ "sha256": "52f99b870408463e11f268e764c92b8186057e8d011e586308a72d92dbd439e0",
+ "generator": "model_tal.synthetic_data.generator",
+ "ground_truth": "by construction (synthetic)",
+ "numpy": "2.5.3"
+}

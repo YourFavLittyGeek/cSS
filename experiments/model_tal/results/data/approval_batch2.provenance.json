@@ -1,0 +1,13 @@
+{
+ "name": "approval_batch2",
+ "n_patients": 150,
+ "seed": 303,
+ "shift": null,
+ "n_candidates": 1633,
+ "n_detected": 1323,
+ "seconds": 39.1,
+ "sha256": "1a025fb839fe0d662436d2694d80c99c3d23693e3773d6f1a5456d111e53832f",
+ "generator": "model_tal.synthetic_data.generator",
+ "ground_truth": "by construction (synthetic)",
+ "numpy": "2.5.3"
+}

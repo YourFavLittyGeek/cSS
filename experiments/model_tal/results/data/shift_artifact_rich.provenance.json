@@ -1,0 +1,13 @@
+{
+ "name": "shift_artifact_rich",
+ "n_patients": 60,
+ "seed": 508,
+ "shift": "artifact_rich",
+ "n_candidates": 655,
+ "n_detected": 542,
+ "seconds": 19.5,
+ "sha256": "55efede19117df46b098f8b326fca5ed0e5220b2ac2110509534c7b42be8a4ff",
+ "generator": "model_tal.synthetic_data.generator",
+ "ground_truth": "by construction (synthetic)",
+ "numpy": "2.5.3"
+}

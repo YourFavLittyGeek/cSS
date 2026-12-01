@@ -1,0 +1,13 @@
+{
+ "name": "dev",
+ "n_patients": 300,
+ "seed": 101,
+ "shift": null,
+ "n_candidates": 3299,
+ "n_detected": 2710,
+ "seconds": 82.0,
+ "sha256": "8c1c0bf88e1139c3b6bae7861e4c25949ae2da7cab65f49709d8b971a4eea064",
+ "generator": "model_tal.synthetic_data.generator",
+ "ground_truth": "by construction (synthetic)",
+ "numpy": "2.5.3"
+}

@@ -1,0 +1,13 @@
+{
+ "name": "shift_blurred",
+ "n_patients": 60,
+ "seed": 507,
+ "shift": "blurred",
+ "n_candidates": 678,
+ "n_detected": 432,
+ "seconds": 17.5,
+ "sha256": "cf9f48bc94654b040b45199ee12f638ca63e7455977531625765afa5e9cbce7d",
+ "generator": "model_tal.synthetic_data.generator",
+ "ground_truth": "by construction (synthetic)",
+ "numpy": "2.5.3"
+}

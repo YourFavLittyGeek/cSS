@@ -1,0 +1,13 @@
+{
+ "name": "shift_low_prevalence",
+ "n_patients": 60,
+ "seed": 509,
+ "shift": null,
+ "n_candidates": 663,
+ "n_detected": 526,
+ "seconds": 17.9,
+ "sha256": "3c53d872b779d7a830ec575537a12c3d3e68513f8ba746df4fb6688322dec74c",
+ "generator": "model_tal.synthetic_data.generator",
+ "ground_truth": "by construction (synthetic)",
+ "numpy": "2.5.3"
+}

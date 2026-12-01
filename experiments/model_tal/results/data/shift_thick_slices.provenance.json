@@ -1,0 +1,13 @@
+{
+ "name": "shift_thick_slices",
+ "n_patients": 60,
+ "seed": 505,
+ "shift": "thick_slices",
+ "n_candidates": 674,
+ "n_detected": 519,
+ "seconds": 9.2,
+ "sha256": "5a44b205e7e99a3035027c4e84b5c5efe0e601035151e6ae62fe7da89b8dda6d",
+ "generator": "model_tal.synthetic_data.generator",
+ "ground_truth": "by construction (synthetic)",
+ "numpy": "2.5.3"
+}
