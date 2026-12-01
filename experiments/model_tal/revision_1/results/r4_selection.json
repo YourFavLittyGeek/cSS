@@ -2,5 +2,26 @@
  "best_transport": 0.9770030426598576,
  "best_shift": 0.968573929168552,
  "eligible": [],
- "winner": null
+ "winner": null,
+ "fallback_studied": {
+  "model": "R0v:boost_d3",
+  "feature_set": "R0v",
+  "family": "boost_d3",
+  "validated": true,
+  "complexity": 5,
+  "dev_auc": 0.9909124635089118,
+  "v1_test_auc": 0.9909050712042204,
+  "transport_auc": 0.9664029192671948,
+  "shift_auc": 0.9418866589385089,
+  "slope": 1.137479147141143,
+  "citl": -0.03784204077902813,
+  "brier": 0.028688571854437753,
+  "fp_exam": 0.12371134020618557,
+  "v2_fp_exam": 0.020833333333333332,
+  "v2_slope": 1.1964950411248063,
+  "v2_citl": 1.0064618802837313,
+  "secs": 20.9,
+  "C_final": 3.0
+ },
+ "rule": "pre-registered; fallback declared post hoc"
 }

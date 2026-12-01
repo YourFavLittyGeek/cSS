@@ -144,8 +144,16 @@ def select(out):
     bt, bs = V.transport_auc.max(), V.shift_auc.max()
     elig = V[(V.transport_auc >= bt - 0.01) & (V.shift_auc >= bs - 0.01) & ((V.slope - 1).abs() < 0.15) & (V.citl.abs() < 0.2)]
     winner = elig.sort_values(["complexity", "transport_auc"], ascending=[True, False]).iloc[0].to_dict() if len(elig) else None
-    jdump("r4_selection", dict(best_transport=bt, best_shift=bs, eligible=elig.model.tolist(), winner=winner))
-    print("WINNER", winner)
+    # DECLARED FALLBACK (added after the pre-registered rule produced no winner): among validated models meeting the
+    # calibration criteria, the highest transport AUC (ties -> simpler).  Used only to choose the model studied in
+    # R5/R7/R8/R9; it is NOT reported as a pre-registered winner.
+    calok = V[((V.slope - 1).abs() < 0.15) & (V.citl.abs() < 0.2)]
+    fallback = calok.sort_values(["transport_auc", "complexity"], ascending=[False, True]).iloc[0].to_dict() if len(calok) else None
+    if fallback is not None:
+        fallback["C_final"] = out[fallback["model"]]["C_final"]
+    jdump("r4_selection", dict(best_transport=bt, best_shift=bs, eligible=elig.model.tolist(), winner=winner,
+                               fallback_studied=fallback, rule="pre-registered; fallback declared post hoc"))
+    print("WINNER", winner, "FALLBACK", fallback and fallback["model"])
 
 
 # ---------------------------------------------------------------- R5 interactions
@@ -167,12 +175,16 @@ def _stable_pairs(df, y, feats, n_boot=12, C=0.3, thr=0.8, seed=SEED):
     return [p for p, c in cnt.items() if c / n_boot >= thr], {f"{a}*{b}": c / n_boot for (a, b), c in sorted(cnt.items(), key=lambda t: -t[1])[:20]}
 
 
+def chosen():
+    sel = json.load(open(os.path.join(RES, "r4_selection.json")))
+    return sel["winner"] or sel["fallback_studied"]
+
+
 def step_interactions():
     global TEST
     dev = load("v1_dev"); y, pid = dev.y.to_numpy(), dev.pid.to_numpy()
     TEST = {t: clean(load(t)) for t in ["v1_test", "v2_test", "v1_lowsnr", "v1_thick", "v2_thick"]}
-    sel = json.load(open(os.path.join(RES, "r4_selection.json")))
-    fs = sel["winner"]["feature_set"] if sel["winner"] else "R1v"
+    fs = chosen()["feature_set"]
     feats = feature_sets()[fs]
     # pair selection inside each outer fold (no leakage), then OOF evaluation
     oof_g = np.full(len(y), np.nan); oof_p = np.full(len(y), np.nan); fold_pairs = []
@@ -211,8 +223,7 @@ def step_interactions():
 
 # ---------------------------------------------------------------- R8 reverse transport
 def step_reverse():
-    sel = json.load(open(os.path.join(RES, "r4_selection.json")))
-    w = sel["winner"]; FS = feature_sets()
+    w = chosen(); FS = feature_sets()
     out = {}
     dev2 = clean(load("v2_dev")); y, pid = dev2.y.to_numpy(), dev2.pid.to_numpy()
     tests = {t: clean(load(t)) for t in ["v2_test", "v1_test", "v1_lowsnr", "v1_thick"]}
@@ -236,7 +247,7 @@ def step_reverse():
 
 # ---------------------------------------------------------------- R7 calibration, uncertainty, gate
 def step_calibration():
-    sel = json.load(open(os.path.join(RES, "r4_selection.json"))); w = sel["winner"]
+    w = chosen()
     fs, mname = w["model"].split(":"); FS = feature_sets(); feats = FS[fs]; make, grid = makers(feats)[mname]
     dev = load("v1_dev"); y, pid = dev.y.to_numpy(), dev.pid.to_numpy()
     C = w.get("C_final") or tune_C(make, dev, y, pid, grid)
@@ -312,7 +323,7 @@ def step_adaptive():
     import shutil
     root = os.path.join(RES, "registry"); os.makedirs(root, exist_ok=True)
     reg = Registry(root)                                   # append-only: never cleared in revision 1
-    FS = feature_sets(); sel = json.load(open(os.path.join(RES, "r4_selection.json"))); w = sel["winner"]
+    FS = feature_sets(); w = chosen()
     dev = load("v1_dev"); b2 = load("v1_batch2"); ev = clean(load("v1_approval")); tr2 = clean(load("v2_dev"))
     y = dev.y.to_numpy()
     test_ids = set(load("v1_test").cid) | set(load("v2_test").cid)

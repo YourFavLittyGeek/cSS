@@ -1,0 +1,31 @@
+{"pairs_selected_full": ["s_min_z*s_hetero", "s_hetero*m_length", "s_multiscale*m_log_volume", "s_multiscale*m_width", "s_multiscale*m_log_E", "s_multiscale*a_conform", "s_multiscale*a_signed_depth", "s_multiscale*p_texture", "s_multiscale*c_bg_gradient", "m_log_volume*m_log_elong", "m_log_volume*m_log_planarity", "m_log_volume*a_conform", "m_log_volume*a_signed_depth", "m_log_volume*p_texture", "m_log_volume*c_bg_hetero", "m_length*m_width", "m_width*m_log_planarity", "m_width*a_abs_dist", "m_thickness*m_log_planarity", "m_log_elong*m_log_E", "m_log_planarity*a_conform", "m_log_planarity*p_grad", "a_abs_dist*a_csurf", "a_conform*c_bg_gradient", "s_min_z*m_length", "s_hetero*m_width"], "fold_pair_jaccard": 0.7379742793438446, "dev_oof": {"diff": -0.00022518362996015728, "lo": -0.003194816061652597, "hi": 0.0026058012707998496, "p_le0": 0.4925}, "v2_test": {"diff": -0.24019047619047607, "lo": -0.3040164889953446, "hi": -0.1853554576096802, "p_le0": 1.0, "brier_pairs": 0.15963854528067103, "brier_gam": 0.05452536758078191}}
+[interactions] 13s
+R0:linear {'v2_test': 0.9955, 'v1_test': 0.9016, 'v1_lowsnr': 0.8382, 'v1_thick': 0.8986}
+R0v:linear {'v2_test': 0.9946, 'v1_test': 0.885, 'v1_lowsnr': 0.7928, 'v1_thick': 0.8894}
+R0v:boost_d3 {'v2_test': 0.9965, 'v1_test': 0.8995, 'v1_lowsnr': 0.8873, 'v1_thick': 0.9145}
+R0v:boost_d3 {'v2_test': 0.9965, 'v1_test': 0.8995, 'v1_lowsnr': 0.8873, 'v1_thick': 0.9145}
+COMBv:gam {'v2_test': 0.997, 'v1_test': 0.9177, 'v1_lowsnr': 0.8883, 'v1_thick': 0.9175}
+[reverse] 6s
+v1_test {1: 0.9043683589138135, 2: 0.09563164108618655, 3: 0.0} platt {'brier': 0.029, 'slope': 0.989, 'citl': -0.204, 'ece': 0.013, 'auc': 0.991}
+v1_thick {1: 0.0, 2: 0.0, 3: 1.0} platt {'brier': 0.061, 'slope': 0.721, 'citl': -0.852, 'ece': 0.051, 'auc': 0.971}
+v1_lowsnr {1: 0.5953757225433526, 2: 0.4046242774566474, 3: 0.0} platt {'brier': 0.108, 'slope': 0.64, 'citl': 2.226, 'ece': 0.105, 'auc': 0.914}
+v1_blurred {1: 0.8474178403755869, 2: 0.15258215962441316, 3: 0.0} platt {'brier': 0.079, 'slope': 0.624, 'citl': 1.381, 'ece': 0.054, 'auc': 0.952}
+v1_artifact {1: 0.88, 2: 0.12, 3: 0.0} platt {'brier': 0.036, 'slope': 1.053, 'citl': 0.467, 'ece': 0.017, 'auc': 0.988}
+v1_lowprev {1: 0.8954635108481263, 2: 0.10453648915187377, 3: 0.0} platt {'brier': 0.018, 'slope': 1.032, 'citl': -1.023, 'ece': 0.021, 'auc': 0.991}
+v1_highsnr {1: 0.22413793103448276, 2: 0.7758620689655172, 3: 0.0} platt {'brier': 0.099, 'slope': 0.479, 'citl': 2.542, 'ece': 0.079, 'auc': 0.836}
+v2_test {1: 0.5272727272727272, 2: 0.4727272727272727, 3: 0.0} platt {'brier': 0.044, 'slope': 1.04, 'citl': 1.047, 'ece': 0.042, 'auc': 0.973}
+v2_thick {1: 0.0, 2: 0.0, 3: 1.0} platt {'brier': 0.054, 'slope': 1.178, 'citl': 0.979, 'ece': 0.053, 'auc': 0.98}
+v2_lowsnr {1: 0.4511627906976744, 2: 0.5488372093023256, 3: 0.0} platt {'brier': 0.116, 'slope': 1.091, 'citl': 2.068, 'ece': 0.135, 'auc': 0.946}
+[calibration] 6s
+Traceback (most recent call last):
+  File "<frozen runpy>", line 203, in _run_module_as_main
+  File "<frozen runpy>", line 88, in _run_code
+  File "/home/user/cSS/experiments/model_tal/revision_1/run_r1.py", line 405, in <module>
+    t = time.time(); STEPS[s](); print(f"[{s}] {time.time() - t:.0f}s", flush=True)
+                     ~~~~~~~~^^
+  File "/home/user/cSS/experiments/model_tal/revision_1/run_r1.py", line 365, in step_adaptive
+    e0 = reg.register(champ, "v1_dev(rev0 seeds)", ["expert_verified"], note="rev-0 TAL additive baseline re-fitted")
+  File "/home/user/cSS/experiments/model_tal/models/registry.py", line 38, in register
+    pickle.dump(model, open(path, "wb"))
+    ~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^
+AttributeError: Can't get local object 'step_adaptive.<locals>.Wrap'

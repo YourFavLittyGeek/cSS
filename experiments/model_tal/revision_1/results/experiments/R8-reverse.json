@@ -1,0 +1,267 @@
+{
+ "id": "R8-reverse",
+ "time": "2026-12-01T01:25:01Z",
+ "environment": {
+  "python": "3.13.18",
+  "numpy": "2.5.3",
+  "scipy": "1.18.1",
+  "sklearn": "1.9.1",
+  "pandas": "3.0.5",
+  "platform": "Linux-6.18.44-fc-v880-x86_64-with-glibc2.39"
+ },
+ "seed": 20261201,
+ "hypothesis": "Conclusions hold when the roles of the generators are swapped (train v2, test v1).",
+ "specification": "models trained on v2_dev, evaluated on v2_test (in-generator) and v1 sets (cross-generator)",
+ "features": {
+  "R0:linear": [
+   "s_contrast",
+   "s_min_z",
+   "s_hetero",
+   "s_multiscale",
+   "m_log_volume",
+   "m_length",
+   "m_width",
+   "m_thickness",
+   "m_log_elong",
+   "m_log_planarity",
+   "m_log_E",
+   "a_abs_dist",
+   "a_csurf",
+   "a_conform",
+   "a_align",
+   "a_signed_depth",
+   "p_grad",
+   "p_texture",
+   "p_hess_sheet",
+   "p_hess_tube",
+   "c_bg_hetero",
+   "c_neighbor_dark",
+   "c_noise",
+   "c_bg_gradient"
+  ],
+  "R0v:linear": [
+   "s_contrast",
+   "s_min_z",
+   "s_hetero",
+   "s_multiscale",
+   "m_log_volume",
+   "m_length",
+   "m_width",
+   "m_thickness",
+   "m_log_elong",
+   "m_log_planarity",
+   "m_log_E",
+   "a_abs_dist",
+   "a_csurf",
+   "a_conform",
+   "a_signed_depth",
+   "p_grad",
+   "p_texture",
+   "c_bg_hetero",
+   "c_bg_gradient"
+  ],
+  "R0v:boost_d3": [
+   "s_contrast",
+   "s_min_z",
+   "s_hetero",
+   "s_multiscale",
+   "m_log_volume",
+   "m_length",
+   "m_width",
+   "m_thickness",
+   "m_log_elong",
+   "m_log_planarity",
+   "m_log_E",
+   "a_abs_dist",
+   "a_csurf",
+   "a_conform",
+   "a_signed_depth",
+   "p_grad",
+   "p_texture",
+   "c_bg_hetero",
+   "c_bg_gradient"
+  ],
+  "COMBv:gam": [
+   "s_contrast",
+   "s_min_z",
+   "s_hetero",
+   "s_multiscale",
+   "m_log_volume",
+   "m_length",
+   "m_width",
+   "m_thickness",
+   "m_log_elong",
+   "m_log_planarity",
+   "m_log_E",
+   "a_abs_dist",
+   "a_csurf",
+   "a_conform",
+   "a_signed_depth",
+   "p_grad",
+   "p_texture",
+   "c_bg_hetero",
+   "c_bg_gradient",
+   "r_mass_log",
+   "r_peak_def",
+   "r_len_mm",
+   "r_wid_mm",
+   "r_thick_n_mm",
+   "r_tan_aniso",
+   "r_normal_compact",
+   "r_depth_mean",
+   "r_depth_sd",
+   "r_csf_frac",
+   "r_mass_persist",
+   "r_ring_lowfreq"
+  ]
+ },
+ "datasets": {
+  "v2_dev": "1cf7bb53d9f6ae7aed6a8e40127a096546380d0058bfa20228566900514374b7",
+  "v2_test": "cbe7573356f19a045c634559021793237263d8b49918ab0067825db206db255c",
+  "v1_test": "7c9d8a94df1e14874e15a99d3d3d816ff84ca6914d6f4b42c3b10bd84c436408",
+  "v1_lowsnr": "829295a7f3b5d983a7dcfc633bb9c7e13fe36d255569811c21d29232f369efc0",
+  "v1_thick": "4754a53a4eb07d257e1784c22538debe2dce7ae152b2dca27e4db15882c99ad5"
+ },
+ "partition": "inner GroupKFold(3) by patient for C",
+ "configuration": {},
+ "metrics": {
+  "R0:linear": {
+   "v2_test": {
+    "auc": 0.9955047619047619,
+    "brier": 0.020759471221245305,
+    "slope_citl": [
+     1.0565606989074399,
+     -0.34831489745507616
+    ]
+   },
+   "v1_test": {
+    "auc": 0.9016177232946055,
+    "brier": 0.1959690967387218,
+    "slope_citl": [
+     0.6652175191613713,
+     -2.6699860049398323
+    ]
+   },
+   "v1_lowsnr": {
+    "auc": 0.8381996684941986,
+    "brier": 0.536473338507871,
+    "slope_citl": [
+     0.45358132188738176,
+     -6.92951239374062
+    ]
+   },
+   "v1_thick": {
+    "auc": 0.8985668167705055,
+    "brier": 0.15274482479542748,
+    "slope_citl": [
+     0.6676887062618552,
+     -1.7194883604541904
+    ]
+   }
+  },
+  "R0v:linear": {
+   "v2_test": {
+    "auc": 0.994552380952381,
+    "brier": 0.022413561313862806,
+    "slope_citl": [
+     1.0004254692826973,
+     -0.33871893742801124
+    ]
+   },
+   "v1_test": {
+    "auc": 0.8849678284999848,
+    "brier": 0.19473343642125113,
+    "slope_citl": [
+     0.6082270684763628,
+     -2.454973476882251
+    ]
+   },
+   "v1_lowsnr": {
+    "auc": 0.7928088741552977,
+    "brier": 0.5416336710152514,
+    "slope_citl": [
+     0.346917562658222,
+     -7.070893298134957
+    ]
+   },
+   "v1_thick": {
+    "auc": 0.8894372134147596,
+    "brier": 0.15178717299453445,
+    "slope_citl": [
+     0.6444356213585261,
+     -1.5535311462733874
+    ]
+   }
+  },
+  "R0v:boost_d3": {
+   "v2_test": {
+    "auc": 0.9965333333333334,
+    "brier": 0.015094390620416367,
+    "slope_citl": [
+     1.0269191648620735,
+     0.5299351578381111
+    ]
+   },
+   "v1_test": {
+    "auc": 0.8994907449760619,
+    "brier": 0.12466811394363525,
+    "slope_citl": [
+     0.5903480569243214,
+     -1.0433344144162058
+    ]
+   },
+   "v1_lowsnr": {
+    "auc": 0.887330528284245,
+    "brier": 0.12756522024010314,
+    "slope_citl": [
+     0.7002561085792973,
+     -0.2187242866434767
+    ]
+   },
+   "v1_thick": {
+    "auc": 0.9145436226430613,
+    "brier": 0.09840750475632096,
+    "slope_citl": [
+     0.6215892091158806,
+     -0.2652036994899681
+    ]
+   }
+  },
+  "COMBv:gam": {
+   "v2_test": {
+    "auc": 0.9969523809523809,
+    "brier": 0.016812145806676438,
+    "slope_citl": [
+     1.0495105881311355,
+     0.11319228684921108
+    ]
+   },
+   "v1_test": {
+    "auc": 0.9177339676150398,
+    "brier": 0.13375515425213585,
+    "slope_citl": [
+     0.6312090037608151,
+     -1.7486813007225
+    ]
+   },
+   "v1_lowsnr": {
+    "auc": 0.8883080453907944,
+    "brier": 0.1488256572372424,
+    "slope_citl": [
+     0.5978354365537674,
+     -1.3523796395729926
+    ]
+   },
+   "v1_thick": {
+    "auc": 0.9174840129130426,
+    "brier": 0.11771494512985836,
+    "slope_citl": [
+     0.6328833375958464,
+     -1.1853681024433642
+    ]
+   }
+  }
+ },
+ "limitations": "v2 has different mimic classes; v1 negatives partly unseen by v2-trained models",
+ "conclusion": "see MIMIC_AND_ROBUSTNESS_REPORT.md"
+}
