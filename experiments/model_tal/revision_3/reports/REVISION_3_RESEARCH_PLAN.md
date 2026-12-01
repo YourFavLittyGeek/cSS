@@ -182,3 +182,115 @@ Both are fitted by nonlinear least squares on the real and imaginary residuals.
 **Exploratory only:**
 - discrimination by m̂ between cSS, vein-only and lesion-free cases;
 - the relation of estimator bias to θ and to the cortical-thickness range.
+
+---
+
+## Addendum B: WP3b–WP6 (PRE-REGISTERED, written before any WP3b–WP6 data; WP3 results known)
+
+### WP3b: lower the lesion-free floor
+
+**Estimator E_anat2:** E_anat plus six quadratic background terms.
+
+| ID | criterion |
+|---|---|
+| **R1** | On the Q4 seeds (40000–40023), the median m̂ for E_anat2 is ≤ 0.049 (≥ 30% below E_anat's 0.0705). Also report the fraction below 0.075. |
+
+### Dataset v4b
+
+**Classes** (label y = 1 for cSS only):
+- **cSS:** as in v4.
+- **Pial vein only.**
+- **Microbleed:** a subpial sphere with r ~ U(0.5, 1.5) mm and Δχ ~ U(0.5, 1.0).
+- **Lesion-free cortex.**
+
+All cases have a residual background field. A vein is present in half of the non-vein cases.
+
+**Acquisitions:**
+
+| code | voxel | SNR |
+|---|---|---|
+| A_ref | 1 mm isotropic | 20 |
+| A_aniso | 0.6 × 0.6 × 1.8 mm | 20 |
+| A_2mm | 2 mm isotropic | 20 |
+| A_lowsnr | 1 mm isotropic | 10 |
+
+All use 4 echoes. Noise draws use a separate random stream, so the **same anatomy** is rendered under each acquisition.
+
+**Splits** (patient = seed):
+
+| split | composition | acquisition |
+|---|---|---|
+| dev | 40 per class = 160 | A_ref |
+| cal | 20 per class = 80 (conformal calibration) | A_ref |
+| test | 30 cSS + 10 per mimic class = 60 | A_ref |
+| challenge | the *same 60 test seeds*, 30 positives each | A_aniso, A_2mm, A_lowsnr |
+
+### Features
+
+- **Physics** (from E_anat2): log m̂, t̂, L̂, Ŵ, and the normalised improvement in fit over the null model (m = 0).
+- **Magnitude:** the Revision 2 validated features (the 34-feature admission list), computed on the TE = 20 ms magnitude
+  image.
+
+### Models (WP5), in order of complexity
+
+1. **P_phys:** L1-penalised logistic on the physics features.
+2. **P_phys_gam:** GAM on the physics features.
+3. **M_mag:** Revision 2-style GAM on the magnitude features. This is the comparator.
+4. **H_hybrid:** GAM on the physics and magnitude features together.
+
+The penalty C is chosen by grouped CV on dev only.
+
+### Selection (no fallback)
+
+| statistic | definition |
+|---|---|
+| T | mean AUC over the 3 challenge sets |
+| W | minimum AUC over the 3 challenge sets |
+| K | on test (A_ref): \|slope − 1\| < 0.15 and \|CITL\| < 0.2 |
+
+- **Eligible:** within 0.01 of the best on both T and W, and K is met.
+- **Winner:** the simplest eligible model.
+
+### Primary success (from the plan)
+
+P_phys or P_phys_gam must satisfy both:
+- **(a)** T ≥ T(M_mag) − 0.01;
+- **(b)** every physics feature it uses has ICC ≥ 0.75 between A_ref and each challenge acquisition, on the matched
+  test seeds, **without harmonisation**.
+
+### WP4 confounding check (from the causal graph)
+
+| ID | criterion |
+|---|---|
+| **C2** | \|Spearman(m̂, cortical-thickness range)\| < 0.3 on lesion-free dev cases |
+
+### WP5 interactions
+
+| ID | criterion |
+|---|---|
+| **S1** | Fit a depth-2 gradient boosting model on the physics features (dev). Sobol pick-freeze on the logit over the dev marginals gives the interaction share = 1 − Σ first-order / Σ total. **Additivity is supported if the share is < 0.10.** |
+
+### WP6 conformal gate
+
+**Method:**
+- Label-conditional (Mondrian) split-conformal at α = 0.1 on the cal set, using P_phys scores.
+- The gate maps the prediction set to a state:
+
+| prediction set | state |
+|---|---|
+| {1} or {0} | State 1 |
+| {0, 1} | State 2 (ambiguous) |
+| ∅ | State 3 (atypical) |
+
+| ID | criterion |
+|---|---|
+| **G1** | Per-class coverage within 0.90 ± 0.03 on test **and on every challenge set**. If not met, the gate fails. |
+
+The binomial SE at n = 30 is about 0.055, so this criterion is deliberately strict.
+
+### Deviations recorded now
+
+- **D2:** the plan's comparator C1_harmonise is replaced by M_mag retrained on v4b. The harmonisation maps of C1 were
+  fitted on Revision 2 v1 primitives and are not defined for this renderer.
+- **D3:** criterion P (a 200-candidate post-audit) is dropped. The challenge sets have 60 cases, so the conformal gate
+  G1 replaces it.
