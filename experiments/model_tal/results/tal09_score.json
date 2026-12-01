@@ -1,0 +1,66 @@
+{
+ "calibration_validated_on_test": true,
+ "labels": {
+  "Percival Score (calibrated probability, research)": 847,
+  "Score withheld: critical QC failure": 33
+ },
+ "bands": [
+  {
+   "band": "0-20",
+   "n": 607,
+   "mean_score": 1.9209225700164745,
+   "obs_pct": 1.6474464579901154
+  },
+  {
+   "band": "20-40",
+   "n": 29,
+   "mean_score": 27.93103448275862,
+   "obs_pct": 17.24137931034483
+  },
+  {
+   "band": "40-60",
+   "n": 23,
+   "mean_score": 48.82608695652174,
+   "obs_pct": 52.17391304347826
+  },
+  {
+   "band": "60-80",
+   "n": 29,
+   "mean_score": 70.27586206896552,
+   "obs_pct": 68.96551724137932
+  },
+  {
+   "band": "80-100",
+   "n": 159,
+   "mean_score": 95.55345911949685,
+   "obs_pct": 98.74213836477988
+  }
+ ],
+ "auc_displayed_score": 0.980689476412649,
+ "auc_eta": 0.9815966822187662,
+ "rank_preserved": true,
+ "platt_valid_by_dataset": {
+  "test": true,
+  "shift_thick_slices": false,
+  "shift_low_snr": false,
+  "shift_blurred": false,
+  "shift_artifact_rich": true,
+  "shift_low_prevalence": true
+ },
+ "example": {
+  "display": 0,
+  "label": "Percival Score (calibrated probability, research)"
+ },
+ "example_audit_keys": [
+  "eta",
+  "p_calibrated",
+  "model_version",
+  "calibration_version",
+  "qc_ok",
+  "calibration_validated",
+  "in_domain",
+  "contributions",
+  "provenance",
+  "limitations"
+ ]
+}

@@ -1,0 +1,434 @@
+{
+ "per_model": {
+  "signal_only": {
+   "vessel_surface": {
+    "n": 209,
+    "auc_vs_css": 0.6352612815461113,
+    "fpr_at_dev90sens": 0.7990430622009569
+   },
+   "vessel_deep": {
+    "n": 143,
+    "auc_vs_css": 0.9597216508981216,
+    "fpr_at_dev90sens": 0.08391608391608392
+   },
+   "microbleed": {
+    "n": 144,
+    "auc_vs_css": 0.90025871459695,
+    "fpr_at_dev90sens": 0.2569444444444444
+   },
+   "artifact": {
+    "n": 102,
+    "auc_vs_css": 0.985678585159554,
+    "fpr_at_dev90sens": 0.049019607843137254
+   },
+   "partial_volume": {
+    "n": 40,
+    "auc_vs_css": 0.5835784313725491,
+    "fpr_at_dev90sens": 0.675
+   },
+   "noise": {
+    "n": 5,
+    "auc_vs_css": 0.7774509803921569,
+    "fpr_at_dev90sens": 0.2
+   },
+   "css_sensitivity_at_thr": 0.8774509803921569
+  },
+  "morphology_only": {
+   "vessel_surface": {
+    "n": 209,
+    "auc_vs_css": 0.9462308846983769,
+    "fpr_at_dev90sens": 0.12440191387559808
+   },
+   "vessel_deep": {
+    "n": 143,
+    "auc_vs_css": 0.9403709036061977,
+    "fpr_at_dev90sens": 0.11888111888111888
+   },
+   "microbleed": {
+    "n": 144,
+    "auc_vs_css": 0.9573120915032679,
+    "fpr_at_dev90sens": 0.013888888888888888
+   },
+   "artifact": {
+    "n": 102,
+    "auc_vs_css": 0.957564398308343,
+    "fpr_at_dev90sens": 0.09803921568627451
+   },
+   "partial_volume": {
+    "n": 40,
+    "auc_vs_css": 0.8634803921568628,
+    "fpr_at_dev90sens": 0.25
+   },
+   "noise": {
+    "n": 5,
+    "auc_vs_css": 0.9911764705882352,
+    "fpr_at_dev90sens": 0.0
+   },
+   "css_sensitivity_at_thr": 0.8970588235294118
+  },
+  "anatomy_only": {
+   "vessel_surface": {
+    "n": 209,
+    "auc_vs_css": 0.8257106670419363,
+    "fpr_at_dev90sens": 0.37799043062200954
+   },
+   "vessel_deep": {
+    "n": 143,
+    "auc_vs_css": 0.9833401892225421,
+    "fpr_at_dev90sens": 0.02097902097902098
+   },
+   "microbleed": {
+    "n": 144,
+    "auc_vs_css": 0.9731753812636166,
+    "fpr_at_dev90sens": 0.05555555555555555
+   },
+   "artifact": {
+    "n": 102,
+    "auc_vs_css": 0.9859188773548636,
+    "fpr_at_dev90sens": 0.0196078431372549
+   },
+   "partial_volume": {
+    "n": 40,
+    "auc_vs_css": 0.7846813725490196,
+    "fpr_at_dev90sens": 0.4
+   },
+   "noise": {
+    "n": 5,
+    "auc_vs_css": 0.9852941176470588,
+    "fpr_at_dev90sens": 0.0
+   },
+   "css_sensitivity_at_thr": 0.9117647058823529
+  },
+  "appearance_only": {
+   "vessel_surface": {
+    "n": 209,
+    "auc_vs_css": 0.8204099821746882,
+    "fpr_at_dev90sens": 0.3923444976076555
+   },
+   "vessel_deep": {
+    "n": 143,
+    "auc_vs_css": 0.899801179212944,
+    "fpr_at_dev90sens": 0.2727272727272727
+   },
+   "microbleed": {
+    "n": 144,
+    "auc_vs_css": 0.9350830610021786,
+    "fpr_at_dev90sens": 0.19444444444444445
+   },
+   "artifact": {
+    "n": 102,
+    "auc_vs_css": 0.9364186851211072,
+    "fpr_at_dev90sens": 0.17647058823529413
+   },
+   "partial_volume": {
+    "n": 40,
+    "auc_vs_css": 0.8392156862745099,
+    "fpr_at_dev90sens": 0.65
+   },
+   "noise": {
+    "n": 5,
+    "auc_vs_css": 0.896078431372549,
+    "fpr_at_dev90sens": 0.4
+   },
+   "css_sensitivity_at_thr": 0.8823529411764706
+  },
+  "context_only": {
+   "vessel_surface": {
+    "n": 209,
+    "auc_vs_css": 0.6477389999061826,
+    "fpr_at_dev90sens": 0.7177033492822966
+   },
+   "vessel_deep": {
+    "n": 143,
+    "auc_vs_css": 0.6381804470039765,
+    "fpr_at_dev90sens": 0.6783216783216783
+   },
+   "microbleed": {
+    "n": 144,
+    "auc_vs_css": 0.8591026688453159,
+    "fpr_at_dev90sens": 0.4236111111111111
+   },
+   "artifact": {
+    "n": 102,
+    "auc_vs_css": 0.8314590542099193,
+    "fpr_at_dev90sens": 0.3137254901960784
+   },
+   "partial_volume": {
+    "n": 40,
+    "auc_vs_css": 0.8859068627450981,
+    "fpr_at_dev90sens": 0.275
+   },
+   "noise": {
+    "n": 5,
+    "auc_vs_css": 0.8245098039215686,
+    "fpr_at_dev90sens": 0.2
+   },
+   "css_sensitivity_at_thr": 0.8921568627450981
+  },
+  "additive_unpenalised": {
+   "vessel_surface": {
+    "n": 209,
+    "auc_vs_css": 0.9739656628201521,
+    "fpr_at_dev90sens": 0.04784688995215311
+   },
+   "vessel_deep": {
+    "n": 143,
+    "auc_vs_css": 0.9914986973810503,
+    "fpr_at_dev90sens": 0.0
+   },
+   "microbleed": {
+    "n": 144,
+    "auc_vs_css": 0.9883238017429193,
+    "fpr_at_dev90sens": 0.0
+   },
+   "artifact": {
+    "n": 102,
+    "auc_vs_css": 0.9906766628219915,
+    "fpr_at_dev90sens": 0.0
+   },
+   "partial_volume": {
+    "n": 40,
+    "auc_vs_css": 0.9279411764705883,
+    "fpr_at_dev90sens": 0.125
+   },
+   "noise": {
+    "n": 5,
+    "auc_vs_css": 0.9990196078431373,
+    "fpr_at_dev90sens": 0.0
+   },
+   "css_sensitivity_at_thr": 0.9019607843137255
+  },
+  "additive_l2": {
+   "vessel_surface": {
+    "n": 209,
+    "auc_vs_css": 0.9745051130500046,
+    "fpr_at_dev90sens": 0.04784688995215311
+   },
+   "vessel_deep": {
+    "n": 143,
+    "auc_vs_css": 0.9914644179350062,
+    "fpr_at_dev90sens": 0.0
+   },
+   "microbleed": {
+    "n": 144,
+    "auc_vs_css": 0.9883918845315904,
+    "fpr_at_dev90sens": 0.0
+   },
+   "artifact": {
+    "n": 102,
+    "auc_vs_css": 0.9904844290657439,
+    "fpr_at_dev90sens": 0.0
+   },
+   "partial_volume": {
+    "n": 40,
+    "auc_vs_css": 0.9292892156862744,
+    "fpr_at_dev90sens": 0.15
+   },
+   "noise": {
+    "n": 5,
+    "auc_vs_css": 0.9990196078431373,
+    "fpr_at_dev90sens": 0.0
+   },
+   "css_sensitivity_at_thr": 0.9068627450980392
+  },
+  "tal_prespec_l2": {
+   "vessel_surface": {
+    "n": 209,
+    "auc_vs_css": 0.9723707664884134,
+    "fpr_at_dev90sens": 0.0430622009569378
+   },
+   "vessel_deep": {
+    "n": 143,
+    "auc_vs_css": 0.9917729329494035,
+    "fpr_at_dev90sens": 0.0
+   },
+   "microbleed": {
+    "n": 144,
+    "auc_vs_css": 0.9878812636165577,
+    "fpr_at_dev90sens": 0.0
+   },
+   "artifact": {
+    "n": 102,
+    "auc_vs_css": 0.9917339484813533,
+    "fpr_at_dev90sens": 0.0
+   },
+   "partial_volume": {
+    "n": 40,
+    "auc_vs_css": 0.9430147058823529,
+    "fpr_at_dev90sens": 0.125
+   },
+   "noise": {
+    "n": 5,
+    "auc_vs_css": 0.9970588235294118,
+    "fpr_at_dev90sens": 0.0
+   },
+   "css_sensitivity_at_thr": 0.8872549019607843
+  },
+  "tal_allpairs_l1": {
+   "vessel_surface": {
+    "n": 209,
+    "auc_vs_css": 0.9913922506801763,
+    "fpr_at_dev90sens": 0.014354066985645933
+   },
+   "vessel_deep": {
+    "n": 143,
+    "auc_vs_css": 0.9971548059783354,
+    "fpr_at_dev90sens": 0.0
+   },
+   "microbleed": {
+    "n": 144,
+    "auc_vs_css": 0.9991149237472766,
+    "fpr_at_dev90sens": 0.0
+   },
+   "artifact": {
+    "n": 102,
+    "auc_vs_css": 0.9938485198000768,
+    "fpr_at_dev90sens": 0.00980392156862745
+   },
+   "partial_volume": {
+    "n": 40,
+    "auc_vs_css": 0.9789215686274509,
+    "fpr_at_dev90sens": 0.075
+   },
+   "noise": {
+    "n": 5,
+    "auc_vs_css": 0.9843137254901961,
+    "fpr_at_dev90sens": 0.0
+   },
+   "css_sensitivity_at_thr": 0.8872549019607843
+  },
+  "hgb_nonlinear": {
+   "vessel_surface": {
+    "n": 209,
+    "auc_vs_css": 0.98595083966601,
+    "fpr_at_dev90sens": 0.009569377990430622
+   },
+   "vessel_deep": {
+    "n": 143,
+    "auc_vs_css": 0.9976004387769093,
+    "fpr_at_dev90sens": 0.0
+   },
+   "microbleed": {
+    "n": 144,
+    "auc_vs_css": 0.998876633986928,
+    "fpr_at_dev90sens": 0.0
+   },
+   "artifact": {
+    "n": 102,
+    "auc_vs_css": 0.9962514417531719,
+    "fpr_at_dev90sens": 0.00980392156862745
+   },
+   "partial_volume": {
+    "n": 40,
+    "auc_vs_css": 0.9741421568627451,
+    "fpr_at_dev90sens": 0.075
+   },
+   "noise": {
+    "n": 5,
+    "auc_vs_css": 1.0,
+    "fpr_at_dev90sens": 0.0
+   },
+   "css_sensitivity_at_thr": 0.8970588235294118
+  },
+  "hand_rule_fixed": {
+   "vessel_surface": {
+    "n": 209,
+    "auc_vs_css": 0.8576320480345249,
+    "fpr_at_dev90sens": 0.4449760765550239
+   },
+   "vessel_deep": {
+    "n": 143,
+    "auc_vs_css": 0.9697312491430139,
+    "fpr_at_dev90sens": 0.06993006993006994
+   },
+   "microbleed": {
+    "n": 144,
+    "auc_vs_css": 0.9177559912854031,
+    "fpr_at_dev90sens": 0.2361111111111111
+   },
+   "artifact": {
+    "n": 102,
+    "auc_vs_css": 0.9558342945021145,
+    "fpr_at_dev90sens": 0.08823529411764706
+   },
+   "partial_volume": {
+    "n": 40,
+    "auc_vs_css": 0.8952205882352943,
+    "fpr_at_dev90sens": 0.325
+   },
+   "noise": {
+    "n": 5,
+    "auc_vs_css": 0.9931372549019608,
+    "fpr_at_dev90sens": 0.0
+   },
+   "css_sensitivity_at_thr": 0.8725490196078431
+  }
+ },
+ "best_group_per_mimic": {
+  "vessel_surface": "morphology",
+  "vessel_deep": "anatomy",
+  "microbleed": "anatomy",
+  "artifact": "anatomy",
+  "partial_volume": "context",
+  "noise": "morphology"
+ },
+ "failures": {
+  "fp_by_class": {
+   "vessel_surface": 9,
+   "partial_volume": 5
+  },
+  "fp_mean_features": {
+   "partial_volume": {
+    "s_contrast": 0.207,
+    "m_width": 7.606,
+    "m_log_planarity": 2.174,
+    "a_conform": 0.9,
+    "a_align": 0.972,
+    "p_hess_sheet": 0.647,
+    "p_hess_tube": 0.353,
+    "sp_z": 1.4
+   },
+   "vessel_surface": {
+    "s_contrast": 0.269,
+    "m_width": 5.164,
+    "m_log_planarity": 0.907,
+    "a_conform": 0.872,
+    "a_align": 0.82,
+    "p_hess_sheet": 0.637,
+    "p_hess_tube": 0.363,
+    "sp_z": 1.889
+   }
+  },
+  "fn_n": 23,
+  "fn_mean_features": {
+   "s_contrast": 0.304,
+   "m_width": 6.429,
+   "m_log_planarity": 0.804,
+   "a_conform": 0.777,
+   "a_align": 0.805,
+   "p_hess_sheet": 0.495,
+   "p_hess_tube": 0.505,
+   "sp_z": 1.543
+  },
+  "tp_mean_features": {
+   "s_contrast": 0.324,
+   "m_width": 7.64,
+   "m_log_planarity": 1.732,
+   "a_conform": 0.873,
+   "a_align": 0.982,
+   "p_hess_sheet": 0.641,
+   "p_hess_tube": 0.359,
+   "sp_z": 1.555
+  },
+  "fn_by_slice": {
+   "2.0": 10,
+   "1.0": 8,
+   "1.5": 5
+  },
+  "css_by_slice": {
+   "2.0": 88,
+   "1.0": 66,
+   "1.5": 50
+  }
+ }
+}

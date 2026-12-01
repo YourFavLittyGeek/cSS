@@ -1,0 +1,46 @@
+{
+ "entries": [
+  {
+   "id": "2d5e628e76e7004a",
+   "name": "champion_additive_v1",
+   "path": "champion_additive_v1_2d5e628e76e7004a.pkl",
+   "dataset_version": "dataset_v1(dev)",
+   "label_provenance": [
+    "expert_verified"
+   ],
+   "status": "champion",
+   "note": "",
+   "time": 1796083953.7896225,
+   "approved_by": "human:research_lead(simulated)",
+   "previous": null
+  },
+  {
+   "id": "e077a2a919b8aa54",
+   "name": "challenger_tal_v2",
+   "path": "challenger_tal_v2_e077a2a919b8aa54.pkl",
+   "dataset_version": "dataset_v2(dev+batch2)",
+   "label_provenance": [
+    "expert_verified"
+   ],
+   "status": "rolled_back",
+   "note": "",
+   "time": 1796083955.0767212,
+   "approved_by": "human:research_lead(simulated)",
+   "previous": "2d5e628e76e7004a"
+  },
+  {
+   "id": "51100341cc936f16",
+   "name": "challenger_selftrain",
+   "path": "challenger_selftrain_51100341cc936f16.pkl",
+   "dataset_version": "dataset_v2b(dev+pseudo)",
+   "label_provenance": [
+    "ai_prediction",
+    "expert_verified"
+   ],
+   "status": "proposed",
+   "note": "negative control",
+   "time": 1796083958.7053406
+  }
+ ],
+ "champion": "2d5e628e76e7004a"
+}
