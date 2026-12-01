@@ -92,6 +92,16 @@ def run(n=36):
             r1_width_r=float(np.corrcoef(g.r_wid_mm.fillna(g.r_wid_mm.median()), g.tr_W)[0, 1]),
             r1_width_bias=float((g.r_wid_mm - g.tr_W).mean()))
     out["css_accuracy"] = acc
+    # DECLARED DEVIATION (added after the first R3 run, before any modelling): ICC measures reliability, not validity.
+    # Features with a physical ground truth must also be valid: |mean bias| < 1 mm on cSS phantoms at the reference
+    # acquisition, else EXCLUDE(validity).  Applies equally to rev-0 and rev-1 thickness.
+    ref = acc["ref_a"]
+    validity = {"m_thickness": abs(ref["r0_thickness_bias"]),
+                "r_thick_n_mm": abs(ref["r1_thickness_bias_when_resolved"] if ref["r1_thickness_bias_when_resolved"] is not None else 99)}
+    for f, b in validity.items():
+        if b >= 1.0:
+            out["verdict"][f] = f"EXCLUDE(validity: bias {b:.1f} mm)"
+    out["validity_check"] = validity
     # leakage test (F-02-3): deep vessels at high SNR -- old planarity vs new normal compactness / mass
     vd = df[df.cls == "vessel_deep"]
     out["leakage_deep_vessel"] = {cond: dict(r0_planarity=float(g.m_log_planarity.median()), r0_log_volume=float(g.m_log_volume.median()),

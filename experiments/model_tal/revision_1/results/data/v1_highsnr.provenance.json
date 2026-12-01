@@ -1,0 +1,17 @@
+{
+ "name": "v1_highsnr",
+ "generator": "v1",
+ "seed": 510,
+ "shift": null,
+ "n_patients": 60,
+ "noise_override": [
+  0.012,
+  0.022
+ ],
+ "n_candidates": 681,
+ "n_detected": 674,
+ "n_r1_found": 615,
+ "seconds": 30.0,
+ "sha256": "609fc07662cd88ae29c67dcf2402570eeb95621dc0f1f9345693dcff8b414561",
+ "numpy": "2.5.3"
+}

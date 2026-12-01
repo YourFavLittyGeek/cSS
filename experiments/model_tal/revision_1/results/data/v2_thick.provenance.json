@@ -1,0 +1,17 @@
+{
+ "name": "v2_thick",
+ "generator": "v2",
+ "seed": 603,
+ "grids": "[(0.8, 0.8, 2.4)]",
+ "n_patients": 60,
+ "noise": [
+  0.03,
+  0.09
+ ],
+ "n_candidates": 561,
+ "n_detected": 357,
+ "n_r1_found": 296,
+ "seconds": 22.9,
+ "sha256": "d94a7ceb8c3fc48c063a5db2e11322d4207c9093cf6fd44ca2c7c2e3fa514e09",
+ "numpy": "2.5.3"
+}

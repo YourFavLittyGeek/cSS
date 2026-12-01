@@ -1,0 +1,14 @@
+{
+ "name": "v1_artifact",
+ "generator": "v1",
+ "seed": 508,
+ "shift": "artifact_rich",
+ "n_patients": 60,
+ "noise_override": null,
+ "n_candidates": 655,
+ "n_detected": 542,
+ "n_r1_found": 536,
+ "seconds": 32.2,
+ "sha256": "ff9990d6e9054a00cb1ed418c68fc4725b25235b81bd1b10334469b3fa754e71",
+ "numpy": "2.5.3"
+}

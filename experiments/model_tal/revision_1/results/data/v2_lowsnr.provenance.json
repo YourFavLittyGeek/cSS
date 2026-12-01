@@ -1,0 +1,17 @@
+{
+ "name": "v2_lowsnr",
+ "generator": "v2",
+ "seed": 604,
+ "grids": "[(0.4, 0.4, 1.2), (0.8, 0.8, 0.8), (0.4, 0.4, 2.0), (0.8, 0.8, 1.6)]",
+ "n_patients": 60,
+ "noise": [
+  0.1,
+  0.16
+ ],
+ "n_candidates": 565,
+ "n_detected": 232,
+ "n_r1_found": 214,
+ "seconds": 35.5,
+ "sha256": "b410ee8c7ff7ae771a791baeb7f41395d70c8a580f9e42b836737ef34ba4b539",
+ "numpy": "2.5.3"
+}
