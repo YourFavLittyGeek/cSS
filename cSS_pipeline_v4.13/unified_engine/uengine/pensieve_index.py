@@ -45,9 +45,10 @@ CREATE TABLE IF NOT EXISTS missed_lesions (study_id TEXT NOT NULL REFERENCES stu
 CREATE TABLE IF NOT EXISTS predictions (study_id TEXT NOT NULL REFERENCES studies(study_id) ON DELETE CASCADE, model_version TEXT, run TEXT,
   cand_id INTEGER, candidate_uid TEXT, score REAL, band TEXT, status TEXT, components TEXT, created TEXT, source TEXT,
   source_kind TEXT CHECK (source_kind = 'model_prediction'), PRIMARY KEY (study_id, model_version, run, cand_id));
-CREATE TABLE IF NOT EXISTS experiments (run_id TEXT NOT NULL, configuration TEXT NOT NULL, purpose TEXT, created TEXT, synthetic INTEGER,
+CREATE TABLE IF NOT EXISTS experiments (run_id TEXT NOT NULL, configuration TEXT NOT NULL, kind TEXT, purpose TEXT, created TEXT, synthetic INTEGER,
   data_hash TEXT, patients INTEGER, css INTEGER, non_css INTEGER, reference TEXT, status TEXT, reasons TEXT, delta_logloss REAL,
-  delta_sens_at_fp REAL, source TEXT, source_kind TEXT CHECK (source_kind = 'validation_experiment'), PRIMARY KEY (run_id, configuration));
+  delta_sens_at_fp REAL, metric_name TEXT, metric_value REAL, source TEXT, source_kind TEXT CHECK (source_kind = 'validation_experiment'),
+  PRIMARY KEY (run_id, configuration));
 CREATE TABLE IF NOT EXISTS corrections (correction_key TEXT PRIMARY KEY, study_id TEXT NOT NULL REFERENCES studies(study_id) ON DELETE CASCADE,
   candidate_uid TEXT, event_type TEXT, responsible_component TEXT, responsible_version TEXT, expert_basis TEXT, eligible INTEGER, source TEXT);
 """
@@ -155,7 +156,13 @@ def _study_rows(base, sid, patient_ref=None):
 
 def _connect(p):
     os.makedirs(os.path.dirname(p), exist_ok=True)
-    con = sqlite3.connect(p, timeout=30.0); con.execute("PRAGMA foreign_keys = ON;"); con.executescript(DDL); return con
+    con = sqlite3.connect(p, timeout=30.0); con.execute("PRAGMA foreign_keys = ON;")
+    try:                                                              # the experiments table is derived: an older layout is rebuilt from the records
+        cols = {r[1] for r in con.execute("PRAGMA table_info(experiments)")}
+        if cols and not {"kind", "metric_name"} <= cols:
+            with con: con.execute("DROP TABLE experiments")
+    except sqlite3.DatabaseError: pass
+    con.executescript(DDL); return con
 
 
 def _insert(con, R):
@@ -167,18 +174,36 @@ def _insert(con, R):
 GLOBAL_TABLES = ("experiments",)     # 2026-12-01: project-level records (not per study): NOX 37 validation runs, percival/experiments/*.json
 
 
+EXPERIMENT_FILES = ("nox37_run*.json", "outline_ref_run*.json", "audit_*.json")
+
+
 def _experiment_rows(base):
-    """one row per (validation run, configuration) from the immutable run records - accepted AND rejected configurations"""
-    out = []
-    for p in sorted(glob.glob(os.path.join(base, "percival", "experiments", "nox37_run*.json"))):
+    """one row per (record, configuration) from the immutable experiment records - accepted AND rejected configurations, every audit finding.
+    Kinds: NOX 37 validation runs, independent-reference outline experiments, audits (2026-12-01)."""
+    out = []; E = os.path.join(base, "percival", "experiments")
+    for p in sorted(x for pat in EXPERIMENT_FILES for x in glob.glob(os.path.join(E, pat))):
         with open(p) as f: R = json.load(f)
-        d = R.get("data") or {}
-        for n, v in (R.get("verdicts") or {}).items():
-            c = (R.get("comparisons") or {}).get(n) or {}
-            out.append(dict(run_id=R["id"], configuration=n, purpose=R.get("purpose"), created=R.get("created"), synthetic=int(bool(R.get("synthetic"))),
-                            data_hash=R.get("data_hash"), patients=d.get("patients"), css=d.get("css"), non_css=d.get("non_css"), reference=c.get("reference"),
-                            status=v.get("status"), reasons="; ".join(v.get("reasons") or []), delta_logloss=(c.get("logloss") or {}).get("delta"),
-                            delta_sens_at_fp=(c.get("sens_at_fp") or {}).get("delta"), source=_rel(base, p), source_kind="validation_experiment"))
+        base_row = dict(run_id=R["id"], created=R.get("created"), synthetic=int(bool(R.get("synthetic"))), data_hash=R.get("data_hash"), source=_rel(base, p),
+                        source_kind="validation_experiment")
+        if R.get("kind") == "outline_reference":
+            for cls, C in ((R.get("results") or {}).get("classes") or {}).items():
+                for n, v in (C.get("strategies") or {}).items():
+                    g = v.get("gap_to_reader_agreement") or {}
+                    out.append(dict(base_row, configuration=f"{cls}:{n}", kind="outline_reference", purpose=f"protocol {R.get('protocol')}", patients=C.get("patients"),
+                                    reference="readers A + B", status="non-inferior" if v.get("noninferior") else "not shown non-inferior",
+                                    reasons=f"gap {g.get('estimate')} CI {g.get('ci95')}", metric_name="dice_gap_to_readers", metric_value=g.get("estimate")))
+        elif R.get("kind") == "audit":
+            for fnd in R.get("findings") or []:
+                out.append(dict(base_row, configuration=fnd["id"], kind="audit", purpose=R.get("title"), status=fnd.get("status", "recorded"),
+                                reasons=fnd.get("summary"), reference=R.get("commit")))
+        else:
+            d = R.get("data") or {}
+            for n, v in (R.get("verdicts") or {}).items():
+                c = (R.get("comparisons") or {}).get(n) or {}
+                out.append(dict(base_row, configuration=n, kind="nox37", purpose=R.get("purpose"), patients=d.get("patients"), css=d.get("css"), non_css=d.get("non_css"),
+                                reference=c.get("reference"), status=v.get("status"), reasons="; ".join(v.get("reasons") or []),
+                                delta_logloss=(c.get("logloss") or {}).get("delta"), delta_sens_at_fp=(c.get("sens_at_fp") or {}).get("delta"),
+                                metric_name="delta_logloss", metric_value=(c.get("logloss") or {}).get("delta")))
     return out
 
 

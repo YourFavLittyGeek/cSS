@@ -46,12 +46,26 @@ from . import learners as LR
 from . import meta as MT
 from . import validation as V
 
-SCHEMA = "nox37-validation/1.0"
+SCHEMA = "nox37-validation/1.1"   # 1.1: experimental specification versions (spec 2.0 default) + segmentation-QC stratum
 CORE = list(MT.CHAR)
-EXTENT = ["extent_extent_mm3", "extent_growth_ratio", "extent_thickness_mm", "extent_contrast_in_out", "extent_extent_slices", "extent_extent_mm",
-          "extent_cap_frac"]
-GROUPS = dict(size=["extent_extent_mm3", "extent_extent_slices", "extent_extent_mm"], shape=["extent_growth_ratio", "extent_thickness_mm"],
-              contrast=["extent_contrast_in_out"], leak=["extent_cap_frac"])
+EXTENT_V1 = ["extent_extent_mm3", "extent_growth_ratio", "extent_thickness_mm", "extent_contrast_in_out", "extent_extent_slices", "extent_extent_mm",
+             "extent_cap_frac"]
+# 2026-12-01 revised experimental specification (user decision after the segmentation geometry audit, docs/percival_app/SEGMENTATION_GEOMETRY_AUDIT.md):
+# keep volume + thickness; contrast + length provisionally; extent_slices -> craniocaudal length in mm (slices x slice thickness: protocol
+# independent); growth_ratio removed (ratio to the core volume, core-erosion ICC 0.01); cap_frac = segmentation-quality indicator (stratum,
+# never a predictor). Version 1.0 = the frozen baseline (tag nox37-experimental-baseline), still runnable.
+SPECS = {
+    "1.0": dict(predictors=EXTENT_V1, provisional=[], qc=None, removed=[], replaced={},
+                groups=dict(size=["extent_extent_mm3", "extent_extent_slices", "extent_extent_mm"], shape=["extent_growth_ratio", "extent_thickness_mm"],
+                            contrast=["extent_contrast_in_out"], leak=["extent_cap_frac"])),
+    "2.0": dict(predictors=["extent_extent_mm3", "extent_thickness_mm", "extent_contrast_in_out", "extent_extent_mm", "extent_cc_mm"],
+                provisional=["extent_contrast_in_out", "extent_extent_mm"], qc="extent_cap_frac", qc_threshold=0.2,
+                removed=["extent_growth_ratio"], replaced={"extent_extent_slices": "extent_cc_mm"},
+                groups=dict(size=["extent_extent_mm3", "extent_extent_mm", "extent_cc_mm"], shape=["extent_thickness_mm"], contrast=["extent_contrast_in_out"])),
+}
+SPEC_DEFAULT = "2.0"
+EXTENT = SPECS[SPEC_DEFAULT]["predictors"]          # the current experimental set (v2); the frozen v1 set is EXTENT_V1
+GROUPS = SPECS[SPEC_DEFAULT]["groups"]
 FP_TARGET = 1.0
 FP_POINTS = (0.5, 1.0, 2.0)
 MIN_DATA = dict(patients=20, css_patients=10, css=50, non_css=50)
@@ -117,13 +131,14 @@ def _fit_predict(kind, Xtr, ytr, gtr, Xte, cols, seed):
     except ValueError: return None, None
 
 
-def configurations():
+def configurations(spec=SPEC_DEFAULT):
     """-> {name: (kind, columns, reference)}; the reference is the model each one is compared with"""
-    C = dict(A=("logistic", CORE, None), B=("logistic", CORE + EXTENT, "A"), A_nl=("gbt", CORE, None), C=("gbt", CORE + EXTENT, "A_nl"))
-    for e in EXTENT: C[f"D_add_{e}"] = ("logistic", CORE + [e], "A")
-    for k, cols in GROUPS.items():
+    EX, GR = SPECS[spec]["predictors"], SPECS[spec]["groups"]
+    C = dict(A=("logistic", CORE, None), B=("logistic", CORE + EX, "A"), A_nl=("gbt", CORE, None), C=("gbt", CORE + EX, "A_nl"))
+    for e in EX: C[f"D_add_{e}"] = ("logistic", CORE + [e], "A")
+    for k, cols in GR.items():
         if len(cols) > 1: C[f"D_group_{k}"] = ("logistic", CORE + cols, "A")
-    for e in EXTENT: C[f"D_drop_{e}"] = ("logistic", CORE + [x for x in EXTENT if x != e], "B")
+    for e in EX: C[f"D_drop_{e}"] = ("logistic", CORE + [x for x in EX if x != e], "B")
     return C
 
 
@@ -268,7 +283,8 @@ def spearman(a, b):
     return float(np.corrcoef(_rank(a[m]), _rank(b[m]))[0, 1])
 
 
-def feature_analysis(rows, extras, seed=0):
+def feature_analysis(rows, extras, seed=0, extent=None):
+    EXTENT = list(extent or SPECS[SPEC_DEFAULT]["predictors"])
     X = matrix(rows, CORE + EXTENT); nC = len(CORE)
     red = {}
     for j, e in enumerate(EXTENT):
@@ -323,12 +339,23 @@ def verdict(name, comp, M, ref, suff, synthetic, adj):
 def _dir(store): return os.path.join(store, "experiments")
 
 
-def run(store, rows, k=5, seed=0, n_boot=1000, synthetic=False, robustness=None, progress=None, actor="PERCIVAL", extra=None, purpose="extent"):
-    """evaluate every configuration (+ extra {name: (kind, columns, reference)}, e.g. a Shadow Lab hypothesis), record the run (immutable)
-    and return it. rows: development patients only."""
+def qc_stratum(r, spec):
+    """segmentation-quality stratum from the QC indicator (cap_frac): 'image-bounded' growth ended inside the image, 'cap-bounded' growth was
+    stopped by the expansion limit (the extent is then a lower bound); 'unknown' without a current extent"""
+    S = SPECS[spec]
+    if not S.get("qc"): return None
+    v = (r.get("extent") or {}).get(S["qc"])
+    return "unknown" if v is None else ("cap-bounded" if float(v) > S["qc_threshold"] else "image-bounded")
+
+
+def run(store, rows, k=5, seed=0, n_boot=1000, synthetic=False, robustness=None, progress=None, actor="PERCIVAL", extra=None, purpose="extent", spec=SPEC_DEFAULT):
+    """evaluate every configuration of the experimental specification `spec` (+ extra {name: (kind, columns, reference)}, e.g. a Shadow Lab
+    hypothesis), record the run (immutable) and return it. rows: development patients only. Never changes NOX."""
+    if spec not in SPECS: raise ValidationError(f"unknown experimental specification {spec}")
     check_rows(rows)
+    rows = [dict(r, subgroups=dict(r.get("subgroups") or {}, **({"segmentation_qc": qc_stratum(r, spec)} if SPECS[spec].get("qc") else {}))) for r in rows]
     suff = sufficiency(rows); y = np.array([r["y"] for r in rows], float); g = np.array([str(r["patient"]) for r in rows])
-    st = np.array([str(r["study"]) for r in rows]); SGm = _subgroup_masks(rows); C = dict(configurations(), **(extra or {}))
+    st = np.array([str(r["study"]) for r in rows]); SGm = _subgroup_masks(rows); C = dict(configurations(spec), **(extra or {}))
     P, F, extras = oof(rows, k, seed, C, progress)
     M = {n: model_metrics(y, P[n], g, st, SGm) for n in C}
     comps = {}
@@ -338,11 +365,18 @@ def run(store, rows, k=5, seed=0, n_boot=1000, synthetic=False, robustness=None,
     raw = {f"{n}:{m}": c[m]["p"] for n, c in comps.items() for m in ("logloss", "sens_at_fp")}
     adj = holm(raw)
     V_ = {n: verdict(n, c, M[n if n != "C_vs_B" else "C"], M[c["reference"]], suff, synthetic, adj) for n, c in comps.items()}
-    FA = feature_analysis(rows, extras, seed)
+    FA = feature_analysis(rows, extras, seed, SPECS[spec]["predictors"])
+    QC = None
+    if SPECS[spec].get("qc"):
+        qs = np.array([r["subgroups"]["segmentation_qc"] for r in rows])
+        QC = dict(indicator=SPECS[spec]["qc"], threshold=SPECS[spec]["qc_threshold"], share={v: float((qs == v).mean()) for v in sorted(set(qs))},
+                  auc_by_stratum={n: {v: MT.auc(y[qs == v], P[n][qs == v]) for v in sorted(set(qs)) if len(set(y[qs == v])) == 2} for n in ("A", "B")},
+                  role="segmentation-quality indicator: a stratum for robustness (no subgroup deterioration) - never a predictor")
     data_hash = hashlib.sha256(json.dumps(sorted((r["study"], str(r["cand_id"]), int(r["y"])) for r in rows)).encode()).hexdigest()[:16]
     os.makedirs(_dir(store), exist_ok=True)
     rid = f"nox37_run{len(glob.glob(os.path.join(_dir(store), 'nox37_run*.json'))) + 1:03d}"
     R = dict(schema=SCHEMA, id=rid, created=time.strftime("%Y-%m-%d %H:%M:%S"), actor=actor, purpose=purpose, synthetic=bool(synthetic), data_hash=data_hash,
+             spec=dict(version=spec, **{k: v for k, v in SPECS[spec].items()}), segmentation_qc=QC,
              data=dict(suff, rows=len(rows), studies=len(set(st)), partition="development only (locked test untouched)"),
              settings=dict(k_outer=k, k_inner="fit_nested (logistic) / 3 (trees)", seed=seed, n_boot=n_boot, fp_target=FP_TARGET, fp_points=list(FP_POINTS),
                            alpha=ALPHA, fold_share=FOLD_SHARE, fp_tol=FP_TOL, cal_range=list(CAL_RANGE), min_data=MIN_DATA),
@@ -396,9 +430,14 @@ def adopt(store, rid, configuration, by, reason, confirm):
 
 
 # ------------------------------------------------------------------ measurement validation (images, read only)
+def with_cc(M, vox):
+    """+ cc_mm = craniocaudal length in mm (slices x slice thickness), the protocol-independent replacement of extent_slices"""
+    return {i: dict(m, cc_mm=round(float(m["extent_slices"]) * float(vox[2]), 2)) for i, m in M.items()}
+
+
 def _measures(lab, dark, swi, vox):
     from uengine.imaging import refine as RF
-    return RF.refine(lab, dark, swi, vox)[1]
+    return with_cc(RF.refine(lab, dark, swi, vox)[1], vox)
 
 
 def _shift(a, axis, d):
@@ -412,7 +451,7 @@ def robustness(base, sids, char_of=None):
     """per extent measure: invariants, exact repeat, translation, dark map shifted 1 voxel (6 directions), every second slice;
     leak share and correlation with vessel measurements. Read only (nothing is written)."""
     import nibabel as nib
-    KEYS = [e[len("extent_"):] for e in EXTENT]; per = {k: dict(translation=[], registration=[], resolution=[]) for k in KEYS}
+    KEYS = [e[len("extent_"):] for e in dict.fromkeys(EXTENT_V1 + SPECS[SPEC_DEFAULT]["predictors"])]; per = {k: dict(translation=[], registration=[], resolution=[]) for k in KEYS}
     inv_fail, repeat_ok, n_cand, leak, vess = [], True, 0, [], {v: ([], []) for v in VESSEL}; done = []
     rel = lambda a, b: None if a is None or b is None else abs(float(b) - float(a)) / max(abs(float(a)), 1e-6)
     for sid in sids:

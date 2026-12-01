@@ -27,7 +27,7 @@ def rows(sig=1.5, n_pat=24, per=10, seed=1, signal="extent_growth_ratio"):
             y = int(r.random() < 0.4)
             out.append(dict(study=f"S{q:02d}", cand_id=c + 1, patient=f"P{q:02d}", y=y,
                             char={k: float(r.normal(0.3 * y if k == "darkness_z" else 0)) for k in NV.CORE},
-                            extent={e: float(r.normal(sig * y if e == signal else 0)) for e in NV.EXTENT},
+                            extent={e: float(r.normal(sig * y if e == signal else 0)) for e in dict.fromkeys(NV.EXTENT_V1 + NV.EXTENT)},
                             subgroups=dict(field_strength="3T" if q % 2 else "1.5T")))
     return out
 
@@ -56,7 +56,7 @@ class TestHelpers(unittest.TestCase):
         with self.assertRaises(NV.ValidationError): NV.check_rows(R + [dict(R[0], y=None)])
 
     def test_configurations_keep_the_30_and_cover_the_framework(self):
-        C = NV.configurations()
+        C = NV.configurations("1.0")
         for n in ("A", "B", "A_nl", "C"): self.assertIn(n, C)
         for n, (_, cols, _) in C.items(): self.assertTrue(set(NV.CORE) <= set(cols), n)       # the 30 core measurements are always kept
         self.assertEqual(sum(n.startswith("D_add_") for n in C), 7); self.assertEqual(sum(n.startswith("D_drop_") for n in C), 7)
@@ -67,7 +67,7 @@ class TestRealPassRun(unittest.TestCase):
     """a NON-synthetic run on rows with a real signal in one extent measure (as a real project would give)"""
     @classmethod
     def setUpClass(cls):
-        cls.st = tempfile.mkdtemp(prefix="nx37_"); cls.R = NV.run(cls.st, rows(), n_boot=100)
+        cls.st = tempfile.mkdtemp(prefix="nx37_"); cls.R = NV.run(cls.st, rows(), n_boot=100, spec="1.0")   # the frozen baseline stays reproducible
 
     @classmethod
     def tearDownClass(cls): shutil.rmtree(cls.st, ignore_errors=True)
@@ -90,7 +90,7 @@ class TestRealPassRun(unittest.TestCase):
         for k in ("auc", "pr_auc", "logloss", "brier", "calib_slope", "ece", "sens_at_fp", "operating_point", "patient", "subgroups"): self.assertIn(k, m)
         self.assertIn("field_strength", m["subgroups"]); self.assertIn("field_strength=3T", self.R["comparisons"]["B"]["subgroups"])
         FA = self.R["feature_analysis"]
-        self.assertEqual(set(FA["redundancy"]), set(NV.EXTENT)); self.assertIn("extent_growth_ratio", FA["vif"])
+        self.assertEqual(set(FA["redundancy"]), set(NV.EXTENT_V1)); self.assertIn("extent_growth_ratio", FA["vif"])
         self.assertEqual(FA["coefficient_stability"]["extent_growth_ratio"]["sign_consistency"], 1.0)
         self.assertIn("descriptive only", FA["note"]); self.assertIn("C", FA["interaction_depth_chosen"])
 
@@ -113,7 +113,7 @@ class TestRealPassRun(unittest.TestCase):
     def test_adopt_only_a_passing_configuration(self):
         with self.assertRaises(NV.ValidationError): NV.adopt(self.st, self.R["id"], "D_add_extent_cap_frac", "Dr Test", "noise", CR.CONFIRM)
         Vn = NV.adopt(self.st, self.R["id"], "B", "Dr Test", "validated incremental value", CR.CONFIRM)
-        self.assertEqual(Vn["config"]["feature_set"], NV.CORE + NV.EXTENT); self.assertEqual(Vn["config"]["validation_run"], self.R["id"])
+        self.assertEqual(Vn["config"]["feature_set"], NV.CORE + NV.EXTENT_V1); self.assertEqual(Vn["config"]["validation_run"], self.R["id"])
         self.assertEqual(CR.active(self.st, "NOX")["version"], Vn["version"])
         CR.rollback(self.st, "NOX", "Dr Test", "undo", CR.CONFIRM); self.assertEqual(CR.active(self.st, "NOX")["version"], "v000")
 
@@ -122,7 +122,7 @@ class TestNotEvidence(unittest.TestCase):
     def test_synthetic_run_is_an_implementation_check_and_cannot_be_adopted(self):
         st = tempfile.mkdtemp(prefix="nx37_syn_")
         try:
-            R = NV.run(st, rows(), n_boot=60, synthetic=True)
+            R = NV.run(st, rows(), n_boot=60, synthetic=True, spec="1.0")
             self.assertTrue(all(v["status"] == "implementation_check_only" for v in R["verdicts"].values())); self.assertEqual(R["accepted"], [])
             with self.assertRaises(NV.ValidationError): NV.adopt(st, R["id"], "B", "Dr Test", "x", CR.CONFIRM)
         finally: shutil.rmtree(st, ignore_errors=True)
@@ -130,7 +130,7 @@ class TestNotEvidence(unittest.TestCase):
     def test_too_few_patients_is_insufficient_data(self):
         st = tempfile.mkdtemp(prefix="nx37_few_")
         try:
-            R = NV.run(st, rows(n_pat=8), n_boot=60)
+            R = NV.run(st, rows(n_pat=8), n_boot=60, spec="1.0")
             self.assertFalse(R["data"]["sufficient"]); self.assertIn("patients", R["data"]["short"])
             self.assertTrue(all(v["status"] == "insufficient_data" for v in R["verdicts"].values()))
         finally: shutil.rmtree(st, ignore_errors=True)
@@ -140,7 +140,7 @@ class TestNotEvidence(unittest.TestCase):
         try:
             R0 = rows(n_pat=8, per=6)
             for r in R0: r["more"] = dict(new_width_mm=float(r["y"]))
-            R = NV.run(st, R0, n_boot=60, extra={"H_H001": ("logistic", NV.CORE + ["new_width_mm"], "A")}, purpose="shadow H001")
+            R = NV.run(st, R0, n_boot=60, extra={"H_H001": ("logistic", NV.CORE + ["new_width_mm"], "A")}, purpose="shadow H001", spec="1.0")
             self.assertIn("H_H001", R["verdicts"]); self.assertEqual(R["purpose"], "shadow H001")
         finally: shutil.rmtree(st, ignore_errors=True)
 
@@ -164,6 +164,37 @@ class TestMeasurementValidation(unittest.TestCase):
         finally: shutil.rmtree(B, ignore_errors=True)
 
 
+class TestSpec2(unittest.TestCase):
+    """2026-12-01 revised experimental specification (after the segmentation geometry audit)"""
+    def test_spec2_measures(self):
+        S = NV.SPECS["2.0"]; self.assertEqual(NV.SPEC_DEFAULT, "2.0")
+        self.assertEqual(set(S["predictors"]), {"extent_extent_mm3", "extent_thickness_mm", "extent_contrast_in_out", "extent_extent_mm", "extent_cc_mm"})
+        self.assertEqual(set(S["provisional"]), {"extent_contrast_in_out", "extent_extent_mm"})
+        self.assertNotIn("extent_growth_ratio", S["predictors"]); self.assertNotIn("extent_extent_slices", S["predictors"])
+        self.assertNotIn("extent_cap_frac", S["predictors"]); self.assertEqual(S["qc"], "extent_cap_frac")
+        for n, (_, cols, _) in NV.configurations("2.0").items():
+            self.assertNotIn("extent_cap_frac", cols, n); self.assertNotIn("extent_growth_ratio", cols, n)       # never a predictor
+        self.assertEqual(NV.SPECS["1.0"]["predictors"], NV.EXTENT_V1)                                          # the frozen set is unchanged
+
+    def test_cap_frac_is_a_qc_stratum_and_cc_mm_is_resolution_independent(self):
+        self.assertEqual(NV.qc_stratum(dict(extent=dict(extent_cap_frac=0.5)), "2.0"), "cap-bounded")
+        self.assertEqual(NV.qc_stratum(dict(extent=dict(extent_cap_frac=0.1)), "2.0"), "image-bounded")
+        self.assertEqual(NV.qc_stratum(dict(extent={}), "2.0"), "unknown"); self.assertIsNone(NV.qc_stratum(dict(extent={}), "1.0"))
+        M = {1: dict(extent_slices=10)}
+        self.assertEqual(NV.with_cc(M, (0.5, 0.5, 1.0))[1]["cc_mm"], 10.0); self.assertEqual(NV.with_cc({1: dict(extent_slices=5)}, (0.5, 0.5, 2.0))[1]["cc_mm"], 10.0)
+
+    def test_spec2_run_records_spec_and_qc(self):
+        st = tempfile.mkdtemp(prefix="nx37_v2_")
+        try:
+            R0 = rows(n_pat=8, per=6, signal="extent_thickness_mm")
+            for i, r in enumerate(R0): r["extent"]["extent_cap_frac"] = 0.5 if i % 3 == 0 else 0.05
+            R = NV.run(st, R0, n_boot=60)
+            self.assertEqual(R["spec"]["version"], "2.0"); self.assertEqual(R["segmentation_qc"]["indicator"], "extent_cap_frac")
+            self.assertIn("cap-bounded", R["segmentation_qc"]["share"]); self.assertIn("segmentation_qc", R["metrics"]["B"]["subgroups"])
+            self.assertIn("D_add_extent_cc_mm", R["verdicts"]); self.assertNotIn("D_add_extent_growth_ratio", R["verdicts"])
+        finally: shutil.rmtree(st, ignore_errors=True)
+
+
 class TestAppIntegration(unittest.TestCase):
     def test_shadow_lab_nox_approval_needs_a_framework_pass(self):
         import percival_gui as PG
@@ -182,7 +213,7 @@ class TestAppIntegration(unittest.TestCase):
 
     def test_gather_rows_carry_the_extent_measures_and_routes_exist(self):
         src = open(os.path.join(ROOT, "app", "percival_gui.py")).read(); app = open(os.path.join(ROOT, "app", "css_app.py")).read()
-        self.assertIn("extent={e: _extent_value(EXM.get(cid), e) for e in EXTENT_SHADOW}", src); self.assertIn("v=9", src)
+        self.assertIn("extent={e: _extent_value(EXM.get(cid), e) for e in EXTENT_ROW}", src); self.assertIn("v=10", src)
         for r in ('op == "nox37"', 'op == "nox37_run"', 'op == "nox37_adopt"'): self.assertIn(r, app)
         js = open(os.path.join(ROOT, "app", "percival_view.js")).read()
         self.assertIn('data-pv="nox37"', js); self.assertIn('data-shg="validate"', js)

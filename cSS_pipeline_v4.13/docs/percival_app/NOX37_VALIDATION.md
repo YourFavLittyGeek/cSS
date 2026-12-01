@@ -98,3 +98,21 @@ independent test stays untouched until every feature-selection and model decisio
 - Implementation verified on synthetic data: a real signal in one extent measure is found, while noise and leaving the informative
   measure out are not accepted. Synthetic runs are marked and cannot be adopted.
 - **No claim of benefit is made.** That needs a run on enough real, independently expert-labelled studies.
+
+## Experimental specification 2.0 (2026-12-01, after the segmentation geometry audit)
+New runs use spec **2.0**. The frozen 1.0 set (tag `nox37-experimental-baseline`) stays reproducible with `spec="1.0"`.
+
+| Measure | 2.0 role |
+|---|---|
+| extent_mm3 (volume), thickness_mm | retained |
+| contrast_in_out, extent_mm (length) | retained **provisionally** (marked in the record) |
+| extent_slices | **replaced** by `extent_cc_mm` = slices × slice thickness (craniocaudal length in mm, protocol-independent; it does not change when the slice thickness doubles) |
+| growth_ratio | **removed** (a ratio to the core volume: core-erosion ICC 0.01, validity 0.29) |
+| cap_frac | **segmentation-quality indicator**, never a predictor. It defines the stratum image-bounded (≤ 0.2) / cap-bounded / unknown, used in the subgroup-deterioration rule and in `segmentation_qc` (share per stratum, AUC of A and B per stratum) |
+
+- Groups: size (mm³, length, craniocaudal mm), shape (thickness), contrast.
+- Records carry `spec` (version, predictors, provisional, removed, replaced, QC) and schema nox37-validation/1.1.
+- The seven-measurement experiment stays separate from the accepted NOX configuration: runs never change NOX, and adoption is a separate
+  named step after a pass.
+- Shadow Lab proposals follow 2.0: growth_ratio and cap_frac are never proposed as predictors. Rows carry every measure (gather cache v10)
+  so 1.0 stays reproducible.

@@ -1204,6 +1204,74 @@ def viewer_ident(sid):
 # Phase 3A.2: every route and what the blind initial read does with it. A route missing here is not served (tests compare this table with
 # the handler code). static / image / settings: no candidate or AI content. redacted: served with AI content removed and blinded ids.
 # refused: not served during the blind read. write: translated (blinded id -> candidate) and journaled with the server's read phase.
+# 2026-12-01 independent expert-outline study (uengine/imaging/outline_study.py). Started with --outline-study PROTOCOL, this server is an
+# outline-study server ONLY: every other route is refused, so the AI full extent, AI scores, calls and the other reader's outlines cannot be
+# fetched from it. In the normal reviewer, a reader enrolled in a study does not get the AI extent / corrected-outline tools for studies
+# with outline-study items they have not delineated yet (defence in depth; the protocol still relies on the reader using the study window).
+OSTUDY = [""]
+OS_LOCK = threading.Lock()
+OS_ROUTES = {("GET", "/ostudy"), ("GET", "/api/os/state"), ("GET", "/api/os/item"), ("GET", "/api/os/vol"), ("POST", "/api/os/save")}
+
+
+def _os():
+    ue = os.path.join(os.path.dirname(HERE), "unified_engine")
+    if ue not in sys.path: sys.path.insert(0, ue)
+    from uengine.imaging import outline_study as OSM
+    return OSM
+
+
+def _os_store(): return os.path.join(B, "percival")
+
+
+def _os_pending(reviewer, sid):
+    if not reviewer: return False
+    try: return sid in _os().pending_studies(_os_store(), B, reviewer)
+    except Exception: return False
+
+
+def os_item(reader, item, session):
+    """one item for the study window: the image, the start outline (core or blank) and where the candidate is - nothing else"""
+    OSM = _os(); pid = OSTUDY[0]; P = OSM.load(_os_store(), pid); slot = OSM.slot_of(P, reader); it = OSM.item_of(P, item)
+    wl = OSM.worklist(_os_store(), pid, reader); open_ = {(w["item"], w["session"]) for w in wl["todo"]}
+    done = OSM.versions(_os_store(), pid, slot, item, session)
+    if (item, session) not in open_ and not done: raise RB.BlindError("this item is not open for you yet", 403)
+    if it["study"] not in IDS: raise RB.BlindError("this study is not loaded in the outline-study window", 409)
+    s = study(it["study"]); cid = int(it["cand_id"])
+    if done: start_flat = _os_to_canonical(s, OSM.load_voxels(_os_store(), pid, done[-1])); start = "own latest version (this session)"
+    elif P["start"] == "core": start_flat = np.flatnonzero((s.lab == cid).ravel(order="F")).tolist(); start = "core"
+    else: start_flat = []; start = "blank"
+    c = s.centre.get(cid) if isinstance(s.centre, dict) else None
+    if c is None:
+        P_ = np.argwhere(s.lab == cid); c = P_.mean(0).round().astype(int).tolist() if len(P_) else [x // 2 for x in s.shape]
+    s.volume("swi")
+    return dict(protocol=pid, item=item, session=session, slot=slot, study=it["study"], shape=list(s.shape), vox=s.vox, centre=[int(x) for x in c],
+                start=start, start_mode=P["start"], start_vox=start_flat, versions_this_session=len(done), win=s.meta_seq["swi"]["win"],
+                hidden=P["hidden_from_readers"])
+
+
+def _os_to_canonical(s, nat_flat):
+    if not len(nat_flat): return []
+    ns = s.native.shape[:3]; nat = np.array(np.unravel_index(np.asarray(nat_flat, np.int64), ns, order="F")).T
+    n2c = np.linalg.inv(s.c2n); can = np.rint((n2c @ np.c_[nat, np.ones(len(nat))].T).T[:, :3]).astype(int)
+    ok = ((can >= 0) & (can < np.array(s.shape))).all(1)
+    return np.unique(np.ravel_multi_index(can[ok].T, s.shape, order="F")).tolist()
+
+
+def os_save(reader, item, session, flat, seconds=None, note=""):
+    OSM = _os(); pid = OSTUDY[0]; P = OSM.load(_os_store(), pid); it = OSM.item_of(P, item); s = study(it["study"])
+    if not isinstance(flat, list) or len(flat) > s.REF_MAX_VOX: raise RB.BlindError("invalid or too large outline", 400)
+    fl = np.unique(np.asarray(flat, dtype=np.int64))
+    if len(fl) and (fl.min() < 0 or fl.max() >= int(np.prod(s.shape))): raise RB.BlindError("outline outside the image", 400)
+    ijk = np.array(np.unravel_index(fl, s.shape, order="F")).T
+    nat = np.rint((s.c2n @ np.c_[ijk, np.ones(len(ijk))].T).T[:, :3]).astype(int) if len(ijk) else np.zeros((0, 3), int)
+    ns = s.native.shape[:3]
+    if len(nat) and ((nat < 0).any() or (nat >= np.array(ns)).any()): raise RB.BlindError("outline outside the image", 400)
+    lab_n = np.asarray(nib.load(f"{B}/review/{it['study']}_candidates.nii.gz").dataobj)
+    m = OSM.save_version(_os_store(), B, pid, reader, item, session, np.ravel_multi_index(nat.T, ns, order="F") if len(nat) else [], ns, lab_n,
+                         s.native.header.get_zooms()[:3], P["start"], read_seconds=seconds, note=note)
+    return dict(ok=True, item=item, session=session, version=m["version"], n_vox=m["n_vox"], mm3=m["mm3"], saved=m["time"])
+
+
 ROUTES = {("GET", "/"): "static", ("GET", "/morph3d.js"): "static", ("GET", "/api/vset"): "settings", ("POST", "/api/vset"): "settings",
           ("POST", "/api/reviewer"): "settings", ("GET", "/api/vol"): "image", ("GET", "/api/seqmeta"): "image",
           ("GET", "/api/meta"): "redacted", ("GET", "/api/labels"): "redacted", ("GET", "/api/struct3d"): "refused", ("GET", "/api/uscore"): "refused",
@@ -1213,7 +1281,11 @@ ROUTES = {("GET", "/"): "static", ("GET", "/morph3d.js"): "static", ("GET", "/ap
           ("POST", "/api/wholestudy"): "write", ("GET", "/api/pensieve"): "settings", ("POST", "/api/pensieve_restore"): "settings",
           ("GET", "/api/ident"): "settings", ("GET", "/api/second_look"): "refused", ("POST", "/api/lumos_reject"): "refused",
           ("GET", "/api/albus_marks"): "refused", ("POST", "/api/albus_confirm"): "refused", ("POST", "/api/outline"): "write",
-          ("GET", "/api/refmask"): "redacted", ("POST", "/api/refmask"): "write"}
+          ("GET", "/api/refmask"): "redacted", ("POST", "/api/refmask"): "write",
+          # 2026-12-01 independent outline study: served ONLY by a server started with --outline-study (404 in the normal reviewer); they never
+          # carry AI output (no extent, scores, calls or other readers' outlines)
+          ("GET", "/ostudy"): "static", ("GET", "/api/os/vol"): "image", ("GET", "/api/os/state"): "redacted", ("GET", "/api/os/item"): "redacted",
+          ("POST", "/api/os/save"): "write"}
 SAFE_ERRORS = (RIO.RecoveryError, RIO.LockTimeout)
 
 
@@ -1223,6 +1295,7 @@ class H(BaseHTTPRequestHandler):
         """an error reply that cannot leak: refusals of the blind read and storage problems keep their (identifier-free) message; anything
         else during a blind read becomes a generic message with a reference, the detail goes to the server log with digits masked"""
         if isinstance(e, RB.BlindError): return self._send(dict(error=str(e)), code=e.code)
+        if path.startswith("/api/os/") and type(e).__name__ == "StudyError": return self._send(dict(error=str(e)), code=403)   # outline-study refusal
         if isinstance(e, SAFE_ERRORS): return self._send(dict(error=f"{type(e).__name__}: {e}"), code=500)
         if blind:
             ref = secrets.token_hex(4); sys.stderr.write(f"[reviewer] error {ref} on {path}: {type(e).__name__}: {RB.safe_log_text(e)}\n")
@@ -1239,7 +1312,24 @@ class H(BaseHTTPRequestHandler):
         if not self._host_ok(): return self._send(dict(error="forbidden host"), code=403)
         u = urlparse(self.path); q = {k: v[0] for k, v in parse_qs(u.query).items()}; blind = ROUTES.get(("GET", u.path)) in ("redacted", "refused")
         try:
+            if OSTUDY[0] or ("GET", u.path) in OS_ROUTES:                    # 2026-12-01 independent outline study: its own server, its own routes
+                blind = True
+                if not OSTUDY[0]: return self._send(dict(error="not found"), code=404)
+                if ("GET", u.path) not in OS_ROUTES: return self._send(dict(error="not available in the outline-study window"), code=403)
+                if u.path == "/ostudy": return self._send(open(os.path.join(HERE, "outline_study.html"), "rb").read(), "text/html; charset=utf-8")
+                rd = q.get("reader", "")
+                if u.path == "/api/os/state":
+                    OSM = _os(); wl = OSM.worklist(_os_store(), OSTUDY[0], rd); P = OSM.load(_os_store(), OSTUDY[0])
+                    return self._send(dict(wl, start=P["start"], washout_days=P["washout_days"], hidden=P["hidden_from_readers"],
+                                           studies={it["item"]: it["study"] for it in P["items"]}))
+                if u.path == "/api/os/item": return self._send(os_item(rd, q.get("item", ""), q.get("session", "first")))
+                if u.path == "/api/os/vol":
+                    it = os_item(rd, q.get("item", ""), q.get("session", "first"))
+                    return self._send(study(it["study"]).volume("swi").tobytes(order="F"), "application/octet-stream")
             if ("GET", u.path) not in ROUTES: return self._send(dict(error="not found"), code=404)
+            if u.path in ("/api/labels", "/api/refmask") and (u.path == "/api/refmask" or q.get("kind") == "extent") \
+                    and _os_pending(q.get("reviewer", ""), q.get("study") or START[0]):
+                raise RB.BlindError("hidden: you have independent outline-study items in this study that are not delineated yet", 403)
             if u.path == "/api/ident":                                         # 2026-11-25 identity on the image (asked from the app, live)
                 sid = q.get("study") or START[0]
                 return self._send(viewer_ident(sid if sid in IDS else START[0]))
@@ -1289,7 +1379,16 @@ class H(BaseHTTPRequestHandler):
         u = urlparse(self.path); blind = True
         try:
             d = json.loads(self.rfile.read(int(self.headers.get("Content-Length", 0))) or b"{}")
+            if OSTUDY[0] or ("POST", u.path) in OS_ROUTES:
+                if not OSTUDY[0]: return self._send(dict(error="not found"), code=404)
+                if ("POST", u.path) not in OS_ROUTES: return self._send(dict(error="not available in the outline-study window"), code=403)
+                if u.path == "/api/os/save":
+                    with OS_LOCK:                                                # its own lock: study() takes LOCK (not re-entrant)
+                        return self._send(os_save(str(d.get("reader", "")), str(d.get("item", "")), str(d.get("session", "first")), d.get("vox") or [],
+                                                  d.get("seconds"), d.get("note", "")))
             if ("POST", u.path) not in ROUTES: return self._send(dict(error="not found"), code=404)
+            if u.path in ("/api/refmask", "/api/outline") and _os_pending(str(d.get("reviewer", "")), str(d.get("study", ""))):
+                raise RB.BlindError("hidden: you have independent outline-study items in this study that are not delineated yet", 403)
             if u.path == "/api/reviewer": return self._send(reviewers(d.get("name", "")))
             if u.path == "/api/pensieve_restore":                              # bring a moved study back to the Mac (verified copy)
                 pm = _pm(); sid = str(d.get("study", ""))
@@ -1489,6 +1588,7 @@ if __name__ == "__main__":
         except Exception as e: print(f"groups file not read: {e}")
     START[0] = a[a.index("--start") + 1] if "--start" in a and a[a.index("--start") + 1] in IDS else IDS[0]
     AUDIT_ON = "--audit" in a; OPEN_READ = "--open" in a; SHOW_EXCL = "--show-excluded" in a
+    if "--outline-study" in a: OSTUDY[0] = a[a.index("--outline-study") + 1]; _os().load(_os_store(), OSTUDY[0])   # refuses an unknown / altered protocol
     for sid in IDS:
         for f in (f"{B}/data/{sid}_swi.nii", f"{B}/review/{sid}_candidates.csv", f"{B}/review/{sid}_candidates.nii.gz"):
             if not os.path.exists(f) and not (f.endswith("_swi.nii") and away(sid)):   # moved to Pensieve: restored on open

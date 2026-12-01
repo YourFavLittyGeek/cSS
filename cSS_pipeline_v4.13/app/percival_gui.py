@@ -626,7 +626,7 @@ def _gather(sid, labelled=True):
           + [["envelope", _G.MAX_INPLANE_MM, _G.MAX_SLICE_MM, _G.VOXEL_TOL_MM]]                  # a new voxel-size limit re-extracts the patches
     key = RCG.file_key(deps, B()) + key_tail
     cj, cz = P("cache", f"{sid}.json"), P("cache", f"{sid}.npz"); C = _jl(cj, {})
-    if C.get("key") != key or C.get("v") != 9 or not os.path.exists(cz):        # v9 (2026-12-01): the 7 full-extent measures on every row (NOX 37 validation); v8 (2026-11-30, Stage 2): full-extent patches (maps_ext) next to the core patches        # v5: NOX set with x1 / x2 / x5; v6: missed-mark patches (LUMOS); v7 (2026-11-28): marks grown to their 3-D extent + current fate
+    if C.get("key") != key or C.get("v") != 10 or not os.path.exists(cz):       # v10 (2026-12-01): + extent_cc_mm (spec 2.0); v9: the 7 full-extent measures on every row (NOX 37 validation); v8 (2026-11-30, Stage 2): full-extent patches (maps_ext) next to the core patches        # v5: NOX set with x1 / x2 / x5; v6: missed-mark patches (LUMOS); v7 (2026-11-28): marks grown to their 3-D extent + current fate
         if CTX.get("ensure_local"):                                         # images moved to Pensieve after the review: bring them back first
             try:
                 el = CTX["ensure_local"](sid)
@@ -654,7 +654,7 @@ def _gather(sid, labelled=True):
             tier = r.get("review_tier") if "review_tier" in cand.columns else None
             rows.append(dict(study=sid, cand_id=cid, math=float(r["score_v4"]) if "score_v4" in cand.columns and not pd.isna(r["score_v4"]) else 0.0,
                              hemi=str(r["hemi"]) if "hemi" in cand.columns else "", pred=pred.get(cid, {}), char=ch, has_maps=cid in maps, has_maps_ext=cid in maps_ext,
-                             extent={e: _extent_value(EXM.get(cid), e) for e in EXTENT_SHADOW},
+                             extent={e: _extent_value(EXM.get(cid), e) for e in EXTENT_ROW},
                              albus=dict(review_tier=None if tier is None or (isinstance(tier, float) and np.isnan(tier)) else str(int(float(tier)))),
                              subgroups=sub))
         marks, mk_maps = _mark_maps(sid) if may_read(sid) else ([], {})          # 2026-11-25: LUMOS learns from expert-marked missed cSS
@@ -662,7 +662,7 @@ def _gather(sid, labelled=True):
         with open(cz + ".tmp", "wb") as f_: np.savez_compressed(f_, **{str(k): v for k, v in maps.items()}, **{f"ext_{k}": v for k, v in maps_ext.items()}, **mk_maps)
         os.replace(cz + ".tmp", cz)                                               # atomic: a reader never sees a half-written cache
         key = RCG.file_key(deps, B()) + key_tail                                  # the extent may have been made just now: key = the inputs as cached
-        C = dict(key=key, v=9, rows=rows, marks=marks); _js(cj, C)
+        C = dict(key=key, v=10, rows=rows, marks=marks); _js(cj, C)
     with np.load(cz) as Zf: Z = {k: Zf[k] for k in Zf.files}
     rows = []; pat = IDS().patient(sid)
     test = bool(pat) and _partition(pat) == "test"                           # no patient: never trained on (eligibility); 3D split authority
@@ -2169,12 +2169,22 @@ def _extent_measures(sid):
     except Exception: rec = None
     if not rec: return {}
     k = (sid, json.dumps(rec.get("inputs"), sort_keys=True))
-    if k not in _EXT_CACHE: _EXT_CACHE[k] = {int(c): v for c, v in (rec.get("measures") or {}).items()}
+    if k not in _EXT_CACHE:
+        try:                                                                # 2026-12-01 spec 2.0: craniocaudal length in mm = slices x slice thickness
+            import nibabel as nib
+            vz = float(nib.load(os.path.join(B(), "data", f"{sid}_swi.nii")).header.get_zooms()[2])
+        except Exception: vz = None
+        _EXT_CACHE[k] = {int(c): dict(v, **({"cc_mm": round(float(v["extent_slices"]) * vz, 2)} if vz and v.get("extent_slices") is not None else {}))
+                         for c, v in (rec.get("measures") or {}).items()}
     return _EXT_CACHE[k]
 
 
-EXTENT_SHADOW = ("extent_extent_mm3", "extent_growth_ratio", "extent_thickness_mm", "extent_contrast_in_out", "extent_extent_slices", "extent_extent_mm",
-                 "extent_cap_frac")   # Stage 2 follow-up: full-extent measures SHADOW may test for NOX (core_* duplicate NOX's own volume)
+EXTENT_SHADOW = ("extent_extent_mm3", "extent_thickness_mm", "extent_contrast_in_out", "extent_extent_mm", "extent_cc_mm")
+# ^ 2026-12-01 experimental specification 2.0: the extent measures SHADOW may propose for NOX (growth_ratio removed; extent_slices replaced by
+#   extent_cc_mm; cap_frac is a segmentation-quality indicator, never proposed as a predictor). Rows carry every measure (EXTENT_ROW) so the
+#   frozen 1.0 experiment stays reproducible and cap_frac is available as the QC stratum.
+EXTENT_ROW = ("extent_extent_mm3", "extent_growth_ratio", "extent_thickness_mm", "extent_contrast_in_out", "extent_extent_slices", "extent_extent_mm",
+              "extent_cap_frac", "extent_cc_mm")
 
 
 def _extent_value(meas, name):
@@ -2371,6 +2381,83 @@ def nox37_adopt(d):
     from uengine.percival import nox_extent_validation as NV, component_registry as CR
     try: return dict(ok=True, version=NV.adopt(P(), d.get("run", ""), d.get("configuration", ""), d.get("by", ""), d.get("reason", ""), d.get("confirm", "")))
     except (NV.ValidationError, CR.RegistryError) as e: return dict(ok=False, error=str(e))
+
+# ------------------------------------------------------------------ 2026-12-01 independent expert-outline study (research capability)
+OS_MIMICS = ("Vessel", "Normal")
+
+
+def _outline_pool():
+    """sampling pool: development examples of the latest dataset manifest with a definite expert call - cSS, or a mimic (Vessel / Normal) -
+    with their stratum (anatomy route x field strength). Locked-test patients are never in it."""
+    from uengine.percival import datasets as DS
+    L = DS.listing(P())
+    if not L: return [], "no dataset yet - train PERCIVAL once (the dataset records the eligible expert labels and partitions)"
+    man = DS.load(P(), L[-1]["id"]); pool = []; meta = {}
+    for e in man["examples"]:
+        if e.get("partition") != "development" or e.get("y") not in (0, 1) or str(e["cand_id"]).startswith("missed"): continue
+        cls = "cSS" if e.get("call") == "cSS" else ("mimic" if e.get("call") in OS_MIMICS else None)
+        if not cls: continue
+        sid = e["study"]
+        if sid not in meta:
+            m = (_jl(os.path.join(B(), "review", f"{sid}_manifest.json"), {}) or {}).get("detect") or {}
+            a = ((_jl(os.path.join(B(), "review", f"{sid}_qc.json"), {}) or {}).get("acquisition") or {})
+            fs = a.get("field_T"); meta[sid] = f"{m.get('anatomy') or '?'}|{'?' if fs in (None, '') else ('1.5T' if float(fs) < 2 else '3T')}"
+        if not all(os.path.exists(os.path.join(B(), f)) for f in (f"data/{sid}_swi.nii", f"review/{sid}_candidates.nii.gz")): continue
+        pool.append(dict(study=sid, cand_id=int(e["cand_id"]), patient=e.get("patient"), partition="development", call=e.get("call"), cls=cls, stratum=meta[sid]))
+    pool = [c for c in pool if c["patient"] and IDS().partition(c["patient"]) == "development"]
+    return pool, f"dataset {man['id']}"
+
+
+def outline_study_state():
+    from uengine.imaging import outline_study as OSM
+    pool, src = _outline_pool()
+    try: L = OSM.listing(P())
+    except OSM.StudyError as e: return dict(ok=False, error=str(e))
+    return dict(ok=True, protocols=[dict(OSM.progress(P(), x["id"]), created=x["created"], approved_by=x["approved_by"], targets=x["targets"],
+                                         readers=x["readers"], exposed=sum(1 for it in x["items"] if any(it["exposure"].values()))) for x in L],
+                pool=dict(source=src, cSS=sum(1 for c in pool if c["cls"] == "cSS"), mimic=sum(1 for c in pool if c["cls"] == "mimic"),
+                          cSS_patients=len({c["patient"] for c in pool if c["cls"] == "cSS"}), strata=sorted({c["stratum"] for c in pool})),
+                sample_size=OSM.sample_size(), confirm=OSM.CONFIRM, mimics=list(OS_MIMICS), job={k: ORJOB.get(k) for k in ("state", "error", "run", "protocol")},
+                runs=outline_reference_runs())
+
+
+def outline_study_create(d):
+    from uengine.imaging import outline_study as OSM
+    pool, src = _outline_pool()
+    if not pool: return dict(ok=False, error=f"no eligible development candidates ({src})")
+    try:
+        t = d.get("targets") or {}
+        P_ = OSM.create(P(), B(), pool, [d.get("reader_a", ""), d.get("reader_b", "")], d.get("by", ""), d.get("reason", ""), d.get("confirm", ""),
+                        start=d.get("start", "core"), repeat_fraction=float(d.get("repeat_fraction", 0.2)), washout_days=int(d.get("washout_days", 14)),
+                        per_patient_cap=int(d.get("per_patient_cap", 4)), targets={"cSS": int(t.get("cSS", 60)), "mimic": int(t.get("mimic", 60))})
+        return dict(ok=True, protocol=P_["id"], achieved=P_["achieved"], patients=P_["patients"], sample_size=P_["sample_size"])
+    except (OSM.StudyError, ValueError) as e: return dict(ok=False, error=str(e))
+
+ORJOB = dict(state="idle", error="", run=None)
+
+
+def outline_reference_async(pid, by="user"):
+    """the independent-reference experiment (read-only analysis) in the background -> percival/experiments/outline_ref_runNNN.json + Pensieve"""
+    with LOCK:
+        if ORJOB["state"] == "running": return dict(ok=False, error="the reference experiment is already running")
+        ORJOB.update(state="running", error="", run=None, protocol=pid, by=str(by))
+    def go():
+        from uengine.imaging import outline_reference_experiment as ORX
+        try:
+            R = ORX.run(P(), B(), pid, actor=f"PERCIVAL (started by {by})"); _pensieve_experiments()
+            with LOCK: ORJOB.update(state="done", run=R["id"])
+        except Exception as e:
+            with LOCK: ORJOB.update(state="failed", error=f"{type(e).__name__}: {str(e)[:300]}")
+    threading.Thread(target=go, daemon=True).start(); return dict(ok=True, started=True)
+
+
+def outline_reference_runs():
+    out = []
+    for p_ in sorted(glob.glob(P("experiments", "outline_ref_run*.json"))):
+        R = _jl(p_, {}) or {}
+        out.append(dict(id=R.get("id"), created=R.get("created"), protocol=R.get("protocol"), lesions=len(R.get("lesions") or []),
+                        results=R.get("results")))
+    return out
 
 def albus_state():
     from uengine import albus_detection as AD

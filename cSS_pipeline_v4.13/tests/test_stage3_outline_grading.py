@@ -105,13 +105,14 @@ class TestShadowExtent(unittest.TestCase):
         from uengine import shadow_governed as SG
         st = tempfile.mkdtemp(prefix="s3_store_")
         try:
-            rows = [dict(study="S1", cand_id=i, patient=f"P{i}", y=i % 2, features=dict(extent_growth_ratio=1.0 + i, extent_cap_frac=None)) for i in range(6)]
+            rows = [dict(study="S1", cand_id=i, patient=f"P{i}", y=i % 2, features=dict(extent_thickness_mm=1.0 + i, extent_cc_mm=None, extent_growth_ratio=2.0)) for i in range(6)]
             with mock.patch.object(PG, "_shadow_rows", return_value=(rows, "test")), mock.patch.object(PG, "P", side_effect=lambda *a: os.path.join(st, *a)):
                 R = PG.shadow_gov_post("propose_extent", dict(by="Dr Test"))
                 self.assertTrue(R["ok"]); self.assertEqual(len(R["registered"]), 1)
-                H = SG.listing(st); self.assertEqual(H[0]["variables"], ["extent_growth_ratio"]); self.assertEqual(H[0]["status"], "registered")
+                H = SG.listing(st); self.assertEqual(H[0]["variables"], ["extent_thickness_mm"]); self.assertEqual(H[0]["status"], "registered")
+                self.assertFalse(any(h["variables"] == ["extent_growth_ratio"] for h in H))        # spec 2.0: growth_ratio is never proposed
                 self.assertEqual(H[0]["target_component"], "NOX"); self.assertIn("6 of 6", H[0]["rationale"])
-                why = {d["measurement"]: d["reason"] for d in R["skipped"]}; self.assertIn("no current extent", why["extent_cap_frac"])
+                why = {d["measurement"]: d["reason"] for d in R["skipped"]}; self.assertIn("no current extent", why["extent_cc_mm"])
                 self.assertEqual(PG.shadow_gov_post("propose_extent", {})["registered"], [])          # never registered twice
             with mock.patch.object(PG, "_shadow_rows", return_value=([], "no dataset yet")), mock.patch.object(PG, "P", side_effect=lambda *a: os.path.join(st, *a)):
                 self.assertFalse(PG.shadow_gov_post("propose_extent", {})["ok"])

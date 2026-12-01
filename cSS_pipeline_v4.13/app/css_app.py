@@ -1430,6 +1430,7 @@ def pg_get(op, q):
     if op == "pensieve_history": return PG.pensieve_history(q.get("code", ""), q.get("cand", "0"))
     if op == "shadow_gov": return PG.shadow_gov_state()                                         # SHADOW governed discovery
     if op == "nox37": return PG.nox37_state()                                                    # 2026-12-01 NOX 37-measurement validation
+    if op == "outline_study": return PG.outline_study_state()                                    # 2026-12-01 independent outline study
     if op == "outline_quality": return PG.outline_quality()                                     # 2026-11-28 Stage 1a outline ratings
     if op == "albus": return PG.albus_state()                                                   # ALBUS detector evaluation + registry
     if op == "pensieve": return PG.pensieve_state()                                          # v5.25 PENSIEVE Core Memory
@@ -1510,6 +1511,9 @@ def pg_post(op, d):
         if op.startswith("shadow_gov_"): return PG.shadow_gov_post(op[len("shadow_gov_"):], d)
         if op == "nox37_run": return PG.nox37_async(d.get("by", "user"))
         if op == "nox37_adopt": return PG.nox37_adopt(d)
+        if op == "outline_study_create": return PG.outline_study_create(d)
+        if op == "outline_study_open": return outline_study_open(str(d.get("protocol", "")))
+        if op == "outline_reference_run": return PG.outline_reference_async(str(d.get("protocol", "")), str(d.get("by", "user")))
         if op == "test_group_balance": return PG.test_group_balance(d.get("by", ""), d.get("reason", ""), d.get("confirm", ""))
         if op == "test_group_policy": return PG.test_group_policy(str(d.get("policy", "")), d.get("by", ""), d.get("reason", ""), d.get("confirm", ""), d.get("target"))
         if op == "test_group_open": return PG.test_group_open(d.get("by", ""), d.get("reason", ""), d.get("confirm", ""))
@@ -3278,6 +3282,9 @@ def launch_child(kind, args, port0):
     if old and old.poll() is None: old.terminate()
     port = free_port(port0); env = fs_env()
     if kind == "review": cmd = [sys.executable, f"{SC}/review_web.py", ",".join(args["codes"]), "--no-browser", "--port", str(port)]   # Phase 3A.2: no --open (the reviewer's server decides the blind phase)
+    elif kind == "ostudy":                                                   # 2026-12-01 outline-study server: only the study routes exist
+        cmd = [sys.executable, f"{SC}/review_web.py", ",".join(args["codes"]), "--no-browser", "--port", str(port), "--outline-study", args["protocol"]]
+        env["CSS_STUDY_LABELS"] = json.dumps({c: study_label(c) for c in args["codes"]})
     else: cmd = [sys.executable, f"{B}/reference_audit/blind_read/blind_read.py", args["packet"], args["reader"], "--port", str(port), "--no-browser"]
     if kind == "review" and args.get("reviewer"): cmd += ["--reviewer", args["reviewer"]]
     if kind == "review": cmd += ["--groups", f"{AD}/review_groups.json", "--start", args.get("start", args["codes"][0])]
@@ -3287,10 +3294,21 @@ def launch_child(kind, args, port0):
     for _ in range(100):
         time.sleep(0.2)
         with socket.socket() as s:
-            if s.connect_ex(("127.0.0.1", port)) == 0: return dict(ok=True, url=f"http://127.0.0.1:{port}/")
+            if s.connect_ex(("127.0.0.1", port)) == 0: return dict(ok=True, url=f"http://127.0.0.1:{port}/" + ("ostudy" if kind == "ostudy" else ""))
         if CHILD[kind].poll() is not None: return dict(ok=False, error=open(f"{AD}/logs/{kind}.log").read()[-600:])
     return dict(ok=False, error="did not start in 20 s")
 
+
+def outline_study_open(pid):
+    """2026-12-01: open the independent outline-study window (its own reviewer process on its own port; the normal reviewer keeps running)"""
+    from uengine.imaging import outline_study as OSM
+    try: Pr = OSM.load(PG.P(), pid)
+    except OSM.StudyError as e: return dict(ok=False, error=str(e))
+    codes = sorted({it["study"] for it in Pr["items"]}, key=lambda x: [int(t) if t.isdigit() else t for t in re.split(r"(\d+)", x)])
+    r = launch_child("ostudy", dict(codes=codes, protocol=pid), 8840)
+    if r.get("ok") and WIN["webview"]:
+        import webview; webview.create_window("Percival · independent outline study", r["url"], width=1500, height=950); r["opened"] = True
+    return r
 # ------------------------------------------------------------------ HTTP
 def state():
     out = []
