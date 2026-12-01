@@ -1,0 +1,14 @@
+{
+ "name": "v1_thick",
+ "generator": "v1",
+ "seed": 505,
+ "shift": "thick_slices",
+ "n_patients": 60,
+ "noise_override": null,
+ "n_candidates": 674,
+ "n_detected": 519,
+ "n_r1_found": 499,
+ "seconds": 9.5,
+ "sha256": "4754a53a4eb07d257e1784c22538debe2dce7ae152b2dca27e4db15882c99ad5",
+ "numpy": "2.5.3"
+}

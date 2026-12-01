@@ -1,0 +1,14 @@
+{
+ "name": "v1_blurred",
+ "generator": "v1",
+ "seed": 507,
+ "shift": "blurred",
+ "n_patients": 60,
+ "noise_override": null,
+ "n_candidates": 678,
+ "n_detected": 432,
+ "n_r1_found": 408,
+ "seconds": 23.1,
+ "sha256": "ee447299f3e4ddc107644c5b19d2ad1f5ecc19e977be861570d614b1b7fa6524",
+ "numpy": "2.5.3"
+}
