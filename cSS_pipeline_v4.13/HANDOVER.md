@@ -252,6 +252,13 @@ Read this first, then CLAUDE.md (project science + history). Do not trust older 
   Findings: no documented basis for 5 mm; the cap stops growth in ~half of all candidates; the expert outlines are anchored (15/20 edited
   from the extent); measures: mm3 / thickness reliable, growth_ratio not, cap_frac = QC, slices resolution-dependent. WAITING for the
   user's approval of the decisions listed at the end of the audit; nothing in the pipeline was changed.
+- f0081f2 (2026-12-01): independent outline study (docs/percival_app/OUTLINE_STUDY.md): two blinded readers, prespecified sample and repeat
+  subset, write-once versions with full provenance, a separate --outline-study reviewer server (only study routes; synchronized 3 planes);
+  reference experiment (fixed / geodesic / thickness / knee vs readers); NOX experimental spec 2.0 (cc_mm, growth_ratio removed, cap_frac =
+  QC stratum; 1.0 frozen); Pensieve experiments index covers audits (audit preserved in ~/Percival_project/percival/experiments). Sample size:
+  ~114 lesions/class (~38 patients) under the audit assumptions, so 60 + 60 is a feasibility target. WAITING for approval:
+  docs/percival_app/DESIGN_3D_LESION_TRACKING.md (3 equal planes, synchronized 4-view reviewer). Zip Percival_v5.25-dev_f0081f2.zip
+  (sha256 78fc06bcf0e27eeead8b84e72119e254fe1b63c17adff5c66176162ed9df1307). Pitfall: macOS find has no -newermt "-N minutes"; use -mmin.
 
 ## 6. Open items / next steps (ask the user before starting)
 1. User reported the app WINDOW froze after "Use Percival_project" (server answered, page idle, no JS error in
