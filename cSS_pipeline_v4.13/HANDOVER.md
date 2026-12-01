@@ -265,6 +265,10 @@ Read this first, then CLAUDE.md (project science + history). Do not trust older 
   the independent outlines, not the anchored ones): flags fire on 19/20 real candidates, orientation weighting, oblique resampling cost.
   Suite 687 / 0 failures / 4 skipped; isolation flag from other apps (Obsidian socket, .claude.json). Zip Percival_v5.25-dev_15e4635.zip
   (sha256 e5aee49d18a3f4aec6d4895c46a5a546b52c20acc45f27023fec87a50c457e73). Validation outputs: ~/PERCIVAL_TRACK3D_VALIDATION.
+- fbe6602 (2026-12-01): memory-aware processing scheduler (measured macOS footprint incl. compressed, learned peaks per pathway in
+  app_data/mem_profile.json, admission by predicted peaks; large studies run alone; the reason is shown). Real case: SynthSeg on the axial SE
+  T1s of Study-092/093/094 needed 13-21.5 GB each; RSS showed ~12 GB. Zip Percival_v5.25-dev_fbe6602.zip
+  (sha256 d52659c26a66758a5b6e3d9bedeea6428f3efdd73a74101de826e06e3eace983). Install only between studies (the app was processing).
 
 ## 6. Open items / next steps (ask the user before starting)
 1. User reported the app WINDOW froze after "Use Percival_project" (server answered, page idle, no JS error in
