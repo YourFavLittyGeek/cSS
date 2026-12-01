@@ -638,13 +638,15 @@ def _gather(sid, labelled=True):
                    anatomy=("T1" if str(QC.get("anatomy", "")).startswith("T1") else QC.get("anatomy") or None), qc=QC.get("status") or None)
         cand = pd.read_csv(cp); pred = _predictors(sid); maps = _maps(sid) if may_read(sid) else {}
         maps_ext = _maps_ext(sid) if may_read(sid) else {}
+        EXM = _extent_measures(sid) if any(c.startswith("extent_") for c in EXTRA) else {}   # approved extent measures (SHADOW) come from the current extent
         rows = []
         for _, r in cand.iterrows():
             cid = int(r["cand_id"]); ch = {}
             _parts = [q for c_ in EXTRA if "*" in c_ for q in c_.split("*", 1)]
             for c in dict.fromkeys(list(CHAR) + [c_ for c_ in EXTRA if "*" not in c_] + _parts):
                 src = "volume_mm3" if c == "log_volume_mm3" else c
-                v = r.get(src) if src in cand.columns else ((pred.get(cid) or {}).get(c) if c in PREDICTORS else None)
+                v = r.get(src) if src in cand.columns else ((pred.get(cid) or {}).get(c) if c in PREDICTORS else
+                                                            _extent_value(EXM.get(cid), c) if c.startswith("extent_") else None)
                 v = None if v is None or (isinstance(v, float) and np.isnan(v)) else float(v)
                 ch[c] = (float(np.log(max(v, 1.0))) if c == "log_volume_mm3" and v is not None else v)
             for c in [c_ for c_ in EXTRA if "*" in c_]:                     # Stage 4: approved interaction = product of two measurements
@@ -2170,6 +2172,32 @@ def _extent_measures(sid):
     return _EXT_CACHE[k]
 
 
+EXTENT_SHADOW = ("extent_extent_mm3", "extent_growth_ratio", "extent_thickness_mm", "extent_contrast_in_out", "extent_extent_slices", "extent_extent_mm",
+                 "extent_cap_frac")   # Stage 2 follow-up: full-extent measures SHADOW may test for NOX (core_* duplicate NOX's own volume)
+
+
+def _extent_value(meas, name):
+    """one SHADOW / NOX extent variable ('extent_<measure>') from a candidate's refine.py measures; None when missing or not numeric"""
+    v = (meas or {}).get(name[len("extent_"):]) if name.startswith("extent_") else None
+    return float(v) if isinstance(v, (int, float)) and not isinstance(v, bool) and np.isfinite(v) else None
+
+
+def shadow_propose_extent(by="user"):
+    """Stage 2 follow-up (user 2026-11-30): register the full-extent measures as NOX hypotheses - one per measure, skipping those already
+    registered or with no value on any eligible development candidate. Registration only: each still needs SHADOW discovery, PERCIVAL
+    confirmation and a named approval before NOX uses it."""
+    from uengine import shadow_governed as SG
+    rows, src = _shadow_rows()
+    if not rows: return dict(ok=False, error=f"no eligible development candidates ({src})")
+    have = {tuple(h.get("variables") or []) for h in SG.listing(P())}; new, skipped = [], []
+    for v in EXTENT_SHADOW:
+        cov = sum(1 for r in rows if r["features"].get(v) is not None)
+        if (v,) in have: skipped.append(dict(measurement=v, reason="already registered")); continue
+        if not cov: skipped.append(dict(measurement=v, reason="no current extent on any eligible candidate")); continue
+        new.append(SG.register(P(), "NOX", "nox_measurement", [v], f"Stage 2 follow-up: the full-extent outline (refine.py) measure {v[len('extent_'):]}; "
+                               f"available on {cov} of {len(rows)} eligible development candidates", created_by=f"SHADOW (proposed by {by})")["id"])
+    return dict(ok=True, registered=new, skipped=skipped, n_examples=len(rows))
+
 def _shadow_rows():
     """SHADOW's data: eligible expert labels of DEVELOPMENT patients from the latest dataset manifest + every recorded numeric measurement
     of the candidate (review/ID_candidates.csv). Locked-test patients are never included."""
@@ -2194,7 +2222,7 @@ def _shadow_rows():
                  if pd.api.types.is_numeric_dtype(t[k])}
         if "volume_mm3" in feats and feats["volume_mm3"]: feats["log_volume_mm3"] = float(np.log(max(feats["volume_mm3"], 1e-3)))
         ex_ = _extent_measures(sid).get(int(e["cand_id"]))                  # 2026-11-28: ALBUS outline refinement measures (when current)
-        if ex_: feats.update({f"extent_{k}": (float(v) if isinstance(v, (int, float)) and not isinstance(v, bool) else None) for k, v in ex_.items() if k != "leak_warning"})
+        if ex_: feats.update({f"extent_{k}": _extent_value(ex_, f"extent_{k}") for k in ex_ if k != "leak_warning"})
         rows.append(dict(study=sid, cand_id=e["cand_id"], patient=e.get("patient"), partition="development", y=int(e["y"]), features=feats))
     bad = {b_["study"] for b_ in IDS().check_rows(rows)}                       # Stage 5: a stale manifest identity is never used by SHADOW
     rows = [r for r in rows if r["study"] not in bad and IDS().partition(r["patient"]) == "development"]
@@ -2232,6 +2260,7 @@ def shadow_gov_post(op, d):
             return dict(ok=True, hypothesis=SG.register(P(), d.get("target") or SG.TARGET.get(kind, "NOX"), kind, d.get("variables") or [],
                                                          d.get("rationale", ""), created_by="SHADOW (proposed by " + str(d.get("by") or "user") + ")",
                                                          params=d.get("params")))
+        if op == "propose_extent": return shadow_propose_extent(str(d.get("by") or "user"))
         rows, _ = _shadow_rows()
         base = (CR.active(P(), "NOX").get("config") or {}).get("feature_set") or CR.BASELINES["NOX"]["feature_set"]
         if op == "suggest":                                                 # Stage 3: stability selection -> registered hypotheses only

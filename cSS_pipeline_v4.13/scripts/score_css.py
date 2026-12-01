@@ -50,6 +50,20 @@ df  = pd.read_csv(csv)
 img = nib.load(f"{base}/review/{subj}_candidates.nii.gz")
 lab = img.get_fdata().astype(int); vox = tuple(float(v) for v in img.header.get_zooms()[:3])
 vmm3 = float(np.prod(vox))
+# Stage 3 (2026-11-30): --outline extent grades the accepted candidates by their FULL EXTENT (uengine/imaging/refine.py, the current extent
+# only - a stale or missing one stops) instead of the ridge core: sulcus / gyrus assignment, lines and the growth seeds use the extent.
+# Comparison only: needs --tag (the reader's ID_score.json, css_scores.csv and ID_css_mask.nii.gz are never written).
+OUTLINE = sys.argv[sys.argv.index("--outline") + 1] if "--outline" in sys.argv else "core"
+if OUTLINE not in ("core", "extent"): sys.exit("--outline must be core or extent")
+if OUTLINE == "extent":
+    if "--tag" not in sys.argv: sys.exit("--outline extent needs --tag NAME (the reader's score files are never overwritten)")
+    sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "unified_engine"))
+    from uengine.imaging import refine as _RF
+    _rec = _RF.current(base, subj)
+    if not _rec: sys.exit(f"{subj}: no current full extent (review/{subj}_extent.json missing or stale) - make it first (refine.run)")
+    _X = nib.load(_rec["path"]).get_fdata().astype(int)
+    if _X.shape != lab.shape: sys.exit(f"{subj}: extent not on the candidate grid")
+    lab = _X
 
 if use_truth:
     truth = nib.load(f"{base}/work/{subj}_truth.nii.gz").get_fdata() > 0
@@ -254,7 +268,7 @@ if seeds.any() and os.path.exists(dark_p):
     grown = ndi.binary_propagation(seeds, structure=ndi.generate_binary_structure(3, 1),
                                    mask=(dark & near) | seeds)
     grown_vol = float(grown.sum() * vmm3)
-    nib.save(nib.Nifti1Image(grown.astype(np.uint8), img.affine), f"{base}/review/{subj}_css_mask.nii.gz")
+    if not TAG: nib.save(nib.Nifti1Image(grown.astype(np.uint8), img.affine), f"{base}/review/{subj}_css_mask.nii.gz")   # tagged scores: no mask (the reader's is kept)
 
 # v4.13 surface-based burden (van Harten et al. 2023, Discussion): blooming widens cSS PERPENDICULAR to the
 # cortex far more than along it, so the cortical surface area covered - and that area as a % of the
@@ -351,6 +365,7 @@ result["near_ich_volume_mm3"] = round(float(ich.volume_mm3.sum()) if len(ich) el
 # cSS lines: accepted candidates lying within LINE_MM of each other count as ONE continuous line (reported; the 0-4
 # score itself counts sulci, so several pieces of one lining never raise it)
 result["n_lines_total"] = int(result.get("L_lines", 0)) + int(result.get("R_lines", 0))
+if OUTLINE != "core": result["outline"] = OUTLINE          # the reader's score files keep their columns
 result["line_gap_mm"] = LINE_MM
 if TAG:
     json.dump(result, open(f"{base}/review/{subj}_score_{TAG}.json", "w"), indent=2)

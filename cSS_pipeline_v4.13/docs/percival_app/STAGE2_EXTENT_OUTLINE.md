@@ -56,6 +56,32 @@ Each training cycle now trains LUMOS twice per fold (core + extent), and nested 
 ## Not changed
 The detector (`detect_css.py`), its rules and score_v4, `ID_candidates.nii.gz`, candidate ids and calls, NOX's approved feature set, PERCIVAL's meta-model rules, and the locked test.
 
-## Next (not built)
-- **NOX on the extent:** register extent measures as SHADOW hypotheses (Shadow Lab). Confirmation + approval creates a new NOX version.
-- **Stage 3:** compare grading by extent vs the expert grades.
+## Follow-up (2026-12-01): NOX on the extent, through SHADOW
+- Percival › Shadow Lab › "Full-extent measures" › **Propose as NOX hypotheses** registers one `nox_measurement` hypothesis per extent
+  measure. The measures are extent_mm3, growth_ratio, thickness_mm, contrast_in_out, extent_slices, extent_mm and cap_frac. Core
+  measures are left out because they duplicate NOX's own volume. A measure is skipped when it is already registered or when no eligible
+  development candidate has a current extent.
+- Registration only: each hypothesis still needs SHADOW discovery, PERCIVAL confirmation and a named approval. The approval creates a new
+  NOX version, and rollback stays available.
+- Fixed before it could matter: an approved `extent_*` measure used to be looked up in the candidate CSV, which does not have it, so NOX
+  would have trained on an all-missing column. `gather()` now reads it from the study's current extent (`_extent_value`).
+
+## Stage 3 (2026-12-01): grading by the extent vs the expert grades
+- `score_css.py ID --outline extent --tag NAME` assigns sulci and gyri, counts lines and seeds the growth from each accepted candidate's
+  **current** full extent. It stops when the extent is missing or stale, or when no tag is given. It writes only `ID_score_NAME.json`.
+- Fix: a tagged (hypothetical) score no longer overwrites the reader's `ID_css_mask.nii.gz`. agreement.py reads that mask for Dice.
+- `compare_outline_grades.py [--expert labels/expert_grades.csv]` scores every expert-graded, fully read study twice on the reader's own
+  accepted candidates. The two runs use the tags `outline_core` and `outline_extent`; the extent is made when missing.
+- It writes `results/outline_grade_comparison_{patients,summary,paired,skipped}.csv`:
+  - agreement and quadratic kappa per outline (the compare_grades.py statistics);
+  - the paired patient-bootstrap difference, extent − core;
+  - the patients changed, and which outline is closer to the expert.
+- Locked-test patients are left out unless `--include-test` is given. A study counts as locked test when labels/study_meta.csv gives
+  split `test` or Percival's latest dataset manifest gives partition `test`. Choosing a grading rule on test patients would spend the
+  test set. Studies with an unknown partition are counted.
+- The 0–4 rule itself is NOT changed. Switching the default grading outline is your decision, after the comparison on your data.
+- Tests: `tests/test_stage3_outline_grading.py` (6).
+
+## Still open
+- Run `compare_outline_grades.py` on the expert-graded cohort, then decide whether grading moves to the extent.
+- Run the proposed extent hypotheses through discovery → confirmation → approval in Shadow Lab once enough labelled studies have an extent.
