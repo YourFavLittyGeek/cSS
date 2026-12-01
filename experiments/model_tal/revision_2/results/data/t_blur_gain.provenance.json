@@ -1,0 +1,13 @@
+{
+ "name": "t_blur_gain",
+ "generator": "v3",
+ "seed": 732,
+ "cond": "t_blur_gain",
+ "p_pos": 0.4,
+ "n_candidates": 200,
+ "n_detected": 97,
+ "seconds": 46.1,
+ "sha256": "df1312344020a4a9228497d8f126e1b2c2713de09db41c95a1e0742d6316c74b",
+ "numpy": "2.5.3",
+ "K_uncertainty": 3
+}

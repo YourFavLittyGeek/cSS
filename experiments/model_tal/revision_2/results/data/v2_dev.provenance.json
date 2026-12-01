@@ -1,0 +1,16 @@
+{
+ "name": "v2_dev",
+ "generator": "v2",
+ "seed": 601,
+ "grids": "None",
+ "noise": [
+  0.03,
+  0.09
+ ],
+ "n_candidates": 2077,
+ "n_detected": 1477,
+ "seconds": 477.1,
+ "sha256": "a56cd8d408a165967419c7898e71d16fd86158991213b081e4cde6c5196d43ca",
+ "numpy": "2.5.3",
+ "K_uncertainty": 3
+}

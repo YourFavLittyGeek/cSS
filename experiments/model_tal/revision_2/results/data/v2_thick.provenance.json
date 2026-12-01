@@ -1,0 +1,16 @@
+{
+ "name": "v2_thick",
+ "generator": "v2",
+ "seed": 603,
+ "grids": "[(0.8, 0.8, 2.4)]",
+ "noise": [
+  0.03,
+  0.09
+ ],
+ "n_candidates": 561,
+ "n_detected": 357,
+ "seconds": 38.5,
+ "sha256": "048130c3fe633e108a007a5bc0ca51d01c62c6172b414f895b299a65683b09a3",
+ "numpy": "2.5.3",
+ "K_uncertainty": 3
+}

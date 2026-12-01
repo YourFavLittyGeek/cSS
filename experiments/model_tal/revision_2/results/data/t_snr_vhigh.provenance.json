@@ -1,0 +1,13 @@
+{
+ "name": "t_snr_vhigh",
+ "generator": "v3",
+ "seed": 734,
+ "cond": "t_snr_vhigh",
+ "p_pos": 0.4,
+ "n_candidates": 196,
+ "n_detected": 184,
+ "seconds": 89.1,
+ "sha256": "98a2f3defe34db44a1fbbb3ba5609e5336a38247bd9568c05e38acdbc4209001",
+ "numpy": "2.5.3",
+ "K_uncertainty": 3
+}

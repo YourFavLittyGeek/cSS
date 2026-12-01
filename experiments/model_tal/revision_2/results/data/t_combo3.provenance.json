@@ -1,0 +1,13 @@
+{
+ "name": "t_combo3",
+ "generator": "v3",
+ "seed": 735,
+ "cond": "t_combo3",
+ "p_pos": 0.4,
+ "n_candidates": 265,
+ "n_detected": 57,
+ "seconds": 23.8,
+ "sha256": "89c6e4f8d18dbd2c321b3ad9585a6b184e3fd971e0fb6cf32f4fb0e8dde1a355",
+ "numpy": "2.5.3",
+ "K_uncertainty": 3
+}

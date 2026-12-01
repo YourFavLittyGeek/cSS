@@ -1,0 +1,346 @@
+{
+ "id": "R2-04-harmonisation",
+ "time": "2026-12-01T02:53:25Z",
+ "environment": {
+  "python": "3.13.18",
+  "numpy": "2.5.3",
+  "scipy": "1.18.1",
+  "sklearn": "1.9.1"
+ },
+ "seed": 20261215,
+ "hypothesis": "H2 label-free physical harmonisation",
+ "specification": "HGB regression x_ref~(x_obs, a_hat)",
+ "features": [
+  "s_contrast",
+  "s_min_z",
+  "s_hetero",
+  "s_multiscale",
+  "m_log_volume",
+  "m_length",
+  "m_width",
+  "m_thickness",
+  "m_log_elong",
+  "m_log_planarity",
+  "m_log_E",
+  "a_abs_dist",
+  "a_csurf",
+  "a_conform",
+  "a_align",
+  "a_signed_depth",
+  "p_grad",
+  "p_texture",
+  "p_hess_sheet",
+  "p_hess_tube",
+  "c_bg_hetero",
+  "c_neighbor_dark",
+  "c_noise",
+  "c_bg_gradient",
+  "r_mass_log",
+  "r_peak_def",
+  "r_mass_frac_core",
+  "r_len_mm",
+  "r_wid_mm",
+  "r_iso_cross",
+  "r_tan_aniso",
+  "r_depth_mean",
+  "r_depth_sd",
+  "r_csf_frac",
+  "r_thick_n_mm",
+  "r_normal_compact",
+  "r_align_n",
+  "r_An_mm",
+  "r_beta0_mean",
+  "r_mass_persist",
+  "r_branch",
+  "r_ring_rough",
+  "r_ring_lowfreq",
+  "r_ring_mass_ratio",
+  "wr_mass_log",
+  "wr_len_mm",
+  "wr_wid_mm",
+  "wr_normal_compact",
+  "wr_depth_mean",
+  "wr_csf_frac",
+  "ll_mass_log",
+  "st_sheet",
+  "st_tube",
+  "st_align"
+ ],
+ "dataset": "r2_prims.csv (unlabelled)",
+ "partition": "25% geometries held out",
+ "configuration": {},
+ "metrics": {
+  "s_contrast": {
+   "n": 655,
+   "r2_raw_identity": -2.9922061944572085,
+   "r2_harmonised": 0.269860130023034
+  },
+  "s_min_z": {
+   "n": 655,
+   "r2_raw_identity": -1.1573341276769216,
+   "r2_harmonised": 0.4594562305719623
+  },
+  "s_hetero": {
+   "n": 655,
+   "r2_raw_identity": -0.4282244008207703,
+   "r2_harmonised": 0.3871752058001946
+  },
+  "s_multiscale": {
+   "n": 655,
+   "r2_raw_identity": -0.10572038861511146,
+   "r2_harmonised": 0.44075747788234576
+  },
+  "m_log_volume": {
+   "n": 655,
+   "r2_raw_identity": -3.3707407245952057,
+   "r2_harmonised": 0.244779798279539
+  },
+  "m_length": {
+   "n": 599,
+   "r2_raw_identity": -0.7233299553979748,
+   "r2_harmonised": 0.24071893875189498
+  },
+  "m_width": {
+   "n": 655,
+   "r2_raw_identity": -1.9589284336861827,
+   "r2_harmonised": 0.1942971692897454
+  },
+  "m_thickness": {
+   "n": 573,
+   "r2_raw_identity": -0.43566526964769614,
+   "r2_harmonised": 0.36795838220296706
+  },
+  "m_log_elong": {
+   "n": 655,
+   "r2_raw_identity": 0.26730767362135077,
+   "r2_harmonised": 0.5335966720496534
+  },
+  "m_log_planarity": {
+   "n": 655,
+   "r2_raw_identity": -0.31435332808140326,
+   "r2_harmonised": 0.272071691819296
+  },
+  "m_log_E": {
+   "n": 655,
+   "r2_raw_identity": 0.14527157447344552,
+   "r2_harmonised": 0.6018919323544394
+  },
+  "a_abs_dist": {
+   "n": 655,
+   "r2_raw_identity": 0.4219251979395705,
+   "r2_harmonised": 0.5750335319478279
+  },
+  "a_csurf": {
+   "n": 655,
+   "r2_raw_identity": 0.5184901350570389,
+   "r2_harmonised": 0.5887881630986036
+  },
+  "a_conform": {
+   "n": 655,
+   "r2_raw_identity": 0.747972227814234,
+   "r2_harmonised": 0.8131694377917384
+  },
+  "a_align": {
+   "n": 655,
+   "r2_raw_identity": -4.396617107516043e-05,
+   "r2_harmonised": 0.21655385799422056
+  },
+  "a_signed_depth": {
+   "n": 655,
+   "r2_raw_identity": 0.2986995267097403,
+   "r2_harmonised": 0.5708982552896452
+  },
+  "p_grad": {
+   "n": 655,
+   "r2_raw_identity": -1.0589948092530403,
+   "r2_harmonised": 0.5073027685128106
+  },
+  "p_texture": {
+   "n": 655,
+   "r2_raw_identity": -4.919009378480092,
+   "r2_harmonised": 0.48437461472805676
+  },
+  "p_hess_sheet": {
+   "n": 655,
+   "r2_raw_identity": -0.3397240661127108,
+   "r2_harmonised": 0.4329693964429553
+  },
+  "p_hess_tube": {
+   "n": 655,
+   "r2_raw_identity": -0.3397007052497645,
+   "r2_harmonised": 0.41818197287032943
+  },
+  "c_bg_hetero": {
+   "n": 655,
+   "r2_raw_identity": -3.9632511191588735,
+   "r2_harmonised": 0.6680648712192125
+  },
+  "c_neighbor_dark": {
+   "n": 655,
+   "r2_raw_identity": -1.7814367105463824,
+   "r2_harmonised": 0.3407197255436998
+  },
+  "c_noise": {
+   "n": 655,
+   "r2_raw_identity": -96.60254538293559,
+   "r2_harmonised": 0.19270076367264122
+  },
+  "c_bg_gradient": {
+   "n": 655,
+   "r2_raw_identity": -2.2104644324096485,
+   "r2_harmonised": 0.2965494148432206
+  },
+  "r_mass_log": {
+   "n": 616,
+   "r2_raw_identity": 0.4007814835216327,
+   "r2_harmonised": 0.9110968255865285
+  },
+  "r_peak_def": {
+   "n": 616,
+   "r2_raw_identity": 0.799653751666145,
+   "r2_harmonised": 0.8792039050859182
+  },
+  "r_mass_frac_core": {
+   "n": 616,
+   "r2_raw_identity": -4.312500758990872,
+   "r2_harmonised": 0.4436566717107854
+  },
+  "r_len_mm": {
+   "n": 587,
+   "r2_raw_identity": 0.6276271709763273,
+   "r2_harmonised": 0.701873845816684
+  },
+  "r_wid_mm": {
+   "n": 616,
+   "r2_raw_identity": 0.11962525144368608,
+   "r2_harmonised": 0.714230505570909
+  },
+  "r_iso_cross": {
+   "n": 285,
+   "r2_raw_identity": 0.0653870735552825,
+   "r2_harmonised": 0.441009169798918
+  },
+  "r_tan_aniso": {
+   "n": 616,
+   "r2_raw_identity": 0.36038817922091826,
+   "r2_harmonised": 0.47161272621519623
+  },
+  "r_depth_mean": {
+   "n": 616,
+   "r2_raw_identity": 0.33306166846751784,
+   "r2_harmonised": 0.5785038974802905
+  },
+  "r_depth_sd": {
+   "n": 616,
+   "r2_raw_identity": 0.5030363626332605,
+   "r2_harmonised": 0.749981038511427
+  },
+  "r_csf_frac": {
+   "n": 616,
+   "r2_raw_identity": 0.859798503009395,
+   "r2_harmonised": 0.8329263331147994
+  },
+  "r_thick_n_mm": {
+   "n": 341,
+   "r2_raw_identity": 0.7816666620430182,
+   "r2_harmonised": 0.7470906643744587
+  },
+  "r_normal_compact": {
+   "n": 616,
+   "r2_raw_identity": 0.5832620270995332,
+   "r2_harmonised": 0.5894105928567231
+  },
+  "r_align_n": {
+   "n": 616,
+   "r2_raw_identity": 0.3189231879789546,
+   "r2_harmonised": 0.34301130651022127
+  },
+  "r_An_mm": {
+   "n": 616,
+   "r2_raw_identity": 0.08673666612463637,
+   "r2_harmonised": 0.094285434353792
+  },
+  "r_beta0_mean": {
+   "n": 616,
+   "r2_raw_identity": -42.46378360577704,
+   "r2_harmonised": 0.293796241961109
+  },
+  "r_mass_persist": {
+   "n": 616,
+   "r2_raw_identity": -1.7111575192687702,
+   "r2_harmonised": 0.3749845309018247
+  },
+  "r_branch": {
+   "n": 616,
+   "r2_raw_identity": -124.16336983373223,
+   "r2_harmonised": -0.320016304789154
+  },
+  "r_ring_rough": {
+   "n": 616,
+   "r2_raw_identity": 0.09096216515714384,
+   "r2_harmonised": 0.8449801044977686
+  },
+  "r_ring_lowfreq": {
+   "n": 616,
+   "r2_raw_identity": 0.7165996190536621,
+   "r2_harmonised": 0.8327732287136977
+  },
+  "r_ring_mass_ratio": {
+   "n": 616,
+   "r2_raw_identity": -3.1730460401335288,
+   "r2_harmonised": 0.4627688682058835
+  },
+  "wr_mass_log": {
+   "n": 655,
+   "r2_raw_identity": 0.9405184474133883,
+   "r2_harmonised": 0.9670905495590989
+  },
+  "wr_len_mm": {
+   "n": 655,
+   "r2_raw_identity": 0.9297285265082458,
+   "r2_harmonised": 0.9266638348215718
+  },
+  "wr_wid_mm": {
+   "n": 655,
+   "r2_raw_identity": 0.9445513291931602,
+   "r2_harmonised": 0.9445650753691117
+  },
+  "wr_normal_compact": {
+   "n": 655,
+   "r2_raw_identity": 0.9424625167527739,
+   "r2_harmonised": 0.9303888015427757
+  },
+  "wr_depth_mean": {
+   "n": 655,
+   "r2_raw_identity": 0.7477608219452271,
+   "r2_harmonised": 0.7734244503180954
+  },
+  "wr_csf_frac": {
+   "n": 655,
+   "r2_raw_identity": 0.9067112991004774,
+   "r2_harmonised": 0.898855959536767
+  },
+  "ll_mass_log": {
+   "n": 655,
+   "r2_raw_identity": 0.9461503575796898,
+   "r2_harmonised": 0.9478369267831515
+  },
+  "st_sheet": {
+   "n": 655,
+   "r2_raw_identity": 0.6367889910761182,
+   "r2_harmonised": 0.6882166077469177
+  },
+  "st_tube": {
+   "n": 655,
+   "r2_raw_identity": 0.3701761868767348,
+   "r2_harmonised": 0.3967585179258626
+  },
+  "st_align": {
+   "n": 655,
+   "r2_raw_identity": 0.703581351786799,
+   "r2_harmonised": 0.6707926141261474
+  }
+ },
+ "limitations": "primitive geometry borrowed from generator v1 shapes (labels not stored)",
+ "conclusion": "see MATHEMATICAL_RELIABILITY_REPORT.md"
+}

@@ -1,0 +1,13 @@
+{
+ "name": "g_blur",
+ "generator": "v3",
+ "seed": 714,
+ "cond": "g_blur",
+ "p_pos": 0.4,
+ "n_candidates": 224,
+ "n_detected": 90,
+ "seconds": 36.9,
+ "sha256": "f7b6702626350045f21cd96201c0c7b3bf7b4b05c389b583c46144e773f00ad3",
+ "numpy": "2.5.3",
+ "K_uncertainty": 3
+}

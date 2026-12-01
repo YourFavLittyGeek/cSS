@@ -1,0 +1,13 @@
+{
+ "name": "g_ghost",
+ "generator": "v3",
+ "seed": 713,
+ "cond": "g_ghost",
+ "p_pos": 0.4,
+ "n_candidates": 206,
+ "n_detected": 122,
+ "seconds": 54.3,
+ "sha256": "b2c6f2be1a35852c55de20dc7a4c2c450ad955b7099e65556ee328d5ab80f2a6",
+ "numpy": "2.5.3",
+ "K_uncertainty": 3
+}

@@ -1,0 +1,12 @@
+{
+ "name": "v1_test",
+ "generator": "v1",
+ "seed": 202,
+ "shift": null,
+ "n_candidates": 1080,
+ "n_detected": 880,
+ "seconds": 169.7,
+ "sha256": "350581dfcf315cc7c1b747992f16752a179738f48f680c841f1d7568afe00f28",
+ "numpy": "2.5.3",
+ "K_uncertainty": 3
+}

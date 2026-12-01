@@ -1,0 +1,13 @@
+{
+ "name": "t_unseen_fine",
+ "generator": "v3",
+ "seed": 733,
+ "cond": "t_unseen_fine",
+ "p_pos": 0.4,
+ "n_candidates": 217,
+ "n_detected": 163,
+ "seconds": 261.6,
+ "sha256": "29bf29d220191380b0f026ba5a7579f70ba3fb6712f81f682d61d84e0d2ef866",
+ "numpy": "2.5.3",
+ "K_uncertainty": 3
+}

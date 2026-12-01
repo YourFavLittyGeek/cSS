@@ -1,0 +1,13 @@
+{
+ "name": "t_noise_slice",
+ "generator": "v3",
+ "seed": 730,
+ "cond": "t_noise_slice",
+ "p_pos": 0.4,
+ "n_candidates": 278,
+ "n_detected": 76,
+ "seconds": 31.5,
+ "sha256": "56a13a28fd4a13f0b921e82fe64cdfe44ad004b708c3e9bb8cb27dedfe922473",
+ "numpy": "2.5.3",
+ "K_uncertainty": 3
+}

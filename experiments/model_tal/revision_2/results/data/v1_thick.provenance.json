@@ -1,0 +1,12 @@
+{
+ "name": "v1_thick",
+ "generator": "v1",
+ "seed": 505,
+ "shift": "thick_slices",
+ "n_candidates": 674,
+ "n_detected": 519,
+ "seconds": 22.8,
+ "sha256": "d3dbd723f3c61c2d6bf0ebfbbee27f576166d2289f4370056ff354a703419f69",
+ "numpy": "2.5.3",
+ "K_uncertainty": 3
+}

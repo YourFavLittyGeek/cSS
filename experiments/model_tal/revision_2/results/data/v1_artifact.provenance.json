@@ -1,0 +1,12 @@
+{
+ "name": "v1_artifact",
+ "generator": "v1",
+ "seed": 508,
+ "shift": "artifact_rich",
+ "n_candidates": 655,
+ "n_detected": 542,
+ "seconds": 150.5,
+ "sha256": "a726afa93e26e61b4dbde5e130b4591a6beb0a616e7b14b37e635498c65d613e",
+ "numpy": "2.5.3",
+ "K_uncertainty": 3
+}

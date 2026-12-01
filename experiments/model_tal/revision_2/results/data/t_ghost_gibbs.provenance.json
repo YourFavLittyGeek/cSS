@@ -1,0 +1,13 @@
+{
+ "name": "t_ghost_gibbs",
+ "generator": "v3",
+ "seed": 731,
+ "cond": "t_ghost_gibbs",
+ "p_pos": 0.4,
+ "n_candidates": 219,
+ "n_detected": 125,
+ "seconds": 58.2,
+ "sha256": "4c8cd2659ec1f21f3956183924384b5ff112bae622d9ca703e52ec375f21e7db",
+ "numpy": "2.5.3",
+ "K_uncertainty": 3
+}

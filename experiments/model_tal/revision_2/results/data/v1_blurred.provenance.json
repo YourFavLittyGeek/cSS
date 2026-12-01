@@ -1,0 +1,12 @@
+{
+ "name": "v1_blurred",
+ "generator": "v1",
+ "seed": 507,
+ "shift": "blurred",
+ "n_candidates": 678,
+ "n_detected": 432,
+ "seconds": 86.6,
+ "sha256": "607448241a4611e921b27589576576156c2143a29a6a1439cc9cb787f1e47165",
+ "numpy": "2.5.3",
+ "K_uncertainty": 3
+}

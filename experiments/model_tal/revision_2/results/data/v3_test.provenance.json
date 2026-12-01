@@ -1,0 +1,13 @@
+{
+ "name": "v3_test",
+ "generator": "v3",
+ "seed": 702,
+ "cond": "standard",
+ "p_pos": 0.4,
+ "n_candidates": 863,
+ "n_detected": 508,
+ "seconds": 206.6,
+ "sha256": "146e851e8dafd4995ca9358b0c794f2ea1af68a017077b68f04bdc8d335f4f8c",
+ "numpy": "2.5.3",
+ "K_uncertainty": 3
+}

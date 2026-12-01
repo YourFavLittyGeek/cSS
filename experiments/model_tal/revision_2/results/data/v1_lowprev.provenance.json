@@ -1,0 +1,12 @@
+{
+ "name": "v1_lowprev",
+ "generator": "v1",
+ "seed": 509,
+ "shift": null,
+ "n_candidates": 663,
+ "n_detected": 526,
+ "seconds": 123.8,
+ "sha256": "342a1821e5833519952387edae3c28a815889b9c776636f17688d7119940a721",
+ "numpy": "2.5.3",
+ "K_uncertainty": 3
+}

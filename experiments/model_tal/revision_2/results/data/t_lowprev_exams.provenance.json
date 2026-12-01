@@ -1,0 +1,13 @@
+{
+ "name": "t_lowprev_exams",
+ "generator": "v3",
+ "seed": 750,
+ "cond": "t_lowprev_exams",
+ "p_pos": 0.1,
+ "n_candidates": 344,
+ "n_detected": 206,
+ "seconds": 91.0,
+ "sha256": "5287f61fc3edfd7e8c4b4ce224ad9b1f4d83c887d83d18e03d0249928ccc3932",
+ "numpy": "2.5.3",
+ "K_uncertainty": 3
+}

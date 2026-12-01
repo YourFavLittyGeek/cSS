@@ -1,0 +1,12 @@
+{
+ "name": "v1_batch2",
+ "generator": "v1",
+ "seed": 303,
+ "shift": null,
+ "n_candidates": 1633,
+ "n_detected": 1323,
+ "seconds": 317.8,
+ "sha256": "64007004a78b55aeb985b263fe4eb3ee0ef303e5162f9ae9147c1e781abac0b6",
+ "numpy": "2.5.3",
+ "K_uncertainty": 3
+}

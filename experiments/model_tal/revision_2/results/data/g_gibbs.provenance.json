@@ -1,0 +1,13 @@
+{
+ "name": "g_gibbs",
+ "generator": "v3",
+ "seed": 712,
+ "cond": "g_gibbs",
+ "p_pos": 0.4,
+ "n_candidates": 222,
+ "n_detected": 144,
+ "seconds": 77.9,
+ "sha256": "bdd1341806e2af15fa9b5ee021e6e17b91b0e8b595de17c36a75e015c3866bc3",
+ "numpy": "2.5.3",
+ "K_uncertainty": 3
+}

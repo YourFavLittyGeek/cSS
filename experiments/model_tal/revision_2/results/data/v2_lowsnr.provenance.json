@@ -1,0 +1,16 @@
+{
+ "name": "v2_lowsnr",
+ "generator": "v2",
+ "seed": 604,
+ "grids": "None",
+ "noise": [
+  0.1,
+  0.16
+ ],
+ "n_candidates": 565,
+ "n_detected": 232,
+ "seconds": 77.0,
+ "sha256": "bcfe88e07731e502949da2fcc287ec4e95967b0e37a02aa40cb4a37fcbf0c9c1",
+ "numpy": "2.5.3",
+ "K_uncertainty": 3
+}
