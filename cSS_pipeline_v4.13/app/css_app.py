@@ -708,6 +708,95 @@ def sysinfo():
     return dict(chip=chip, cores=cores, mem_total=round(total, 1), mem_used=round(used, 1), mem_pct=round(100 * used / total) if total else 0,
                 cpu_pct=round(min(load, 100)), disk_free=round(disk), recommended=rec, per_patient_gb=12)
 MEM_YELLOW, MEM_RED = 70, 85        # % of memory: yellow = no new patient starts; red = warning + "Stop newest patient"
+# 2026-12-01 memory-aware scheduling: two SynthSeg studies started 2 s apart (memory still low at that moment), then needed 13 + 15 GB on a
+# 36 GB Mac -> compressor thrashing at ~12 % CPU for 20+ min. Now every running study's process tree is MEASURED (macOS footprint incl.
+# compressed memory), its peak is LEARNED per pathway (app_data/mem_profile.json), and a new study starts only when the PREDICTED peaks of
+# all running studies + its own fit the budget (total - MEM_RESERVE_GB). A study predicted above half the budget runs alone.
+MEM_RESERVE_GB = 6.0        # GB kept for macOS + the other apps (at least; the measured use of everything else counts when larger)
+MEM_PROFILE = "mem_profile.json"
+MEM_SAMPLE_S = 10
+
+
+def _tree_pids(pid):
+    try:
+        import psutil
+        pr = psutil.Process(pid); return [pid] + [c.pid for c in pr.children(recursive=True)]
+    except Exception: return [pid]
+
+
+def _parse_mem(t):
+    """top's K / M / G (binary units) -> GB of 1e9 bytes, the unit sysinfo() uses"""
+    t = str(t).strip().rstrip("+-"); mult = dict(K=1024 / 1e9, M=1024 ** 2 / 1e9, G=1024 ** 3 / 1e9, T=1024 ** 4 / 1e9)
+    try: return float(t[:-1]) * mult[t[-1].upper()] if t and t[-1].upper() in mult else float(t) / 1e9
+    except Exception: return 0.0
+
+
+def footprint_gb(pids):
+    """memory of these processes in GB: macOS `top` MEM (physical footprint INCLUDING compressed pages - rss alone hid 13 GB as 1 GB);
+    elsewhere psutil rss"""
+    pids = [int(x) for x in pids if x]
+    if not pids: return 0.0
+    if mac():
+        try:
+            cmd = ["top", "-l", "1", "-stats", "pid,mem"] + [a for x in pids for a in ("-pid", str(x))]
+            out = subprocess.run(cmd, capture_output=True, text=True, timeout=20).stdout.splitlines()
+            tot, seen = 0.0, False
+            for ln in out:
+                f = ln.split()
+                if len(f) == 2 and f[0].isdigit() and int(f[0]) in pids: tot += _parse_mem(f[1]); seen = True
+            if seen: return tot
+        except Exception: pass
+    try:
+        import psutil
+        return sum(psutil.Process(x).memory_info().rss for x in pids if psutil.pid_exists(x)) / 1e9
+    except Exception: return 0.0
+
+
+def mem_profile(): return jload(MEM_PROFILE, {})
+
+
+def mem_learn(p):
+    """record a finished / stopped run's measured peak for its pathway (last 20 per pathway)"""
+    pk = float(p.get("mem_peak_gb") or 0)
+    if pk < 0.5: return
+    with LOCK:
+        prof = mem_profile(); k = p.get("pathway") or "synthseg"; L = (prof.get(k) or [])[-19:] + [round(pk, 2)]; prof[k] = L; jsave(MEM_PROFILE, prof)
+
+
+def predicted_gb(p):
+    """the memory this study is expected to need: the larger of the table estimate, the 90th percentile of the peaks measured for its
+    pathway on this Mac (>= 3 runs, else their maximum), and its own earlier peak (a retry); while running, at least what it uses now"""
+    k = p.get("pathway") or "synthseg"; base = float(PW_MEM.get(k, 12)); obs = sorted(mem_profile().get(k) or [])
+    learned = (obs[min(len(obs) - 1, int(round(0.9 * (len(obs) - 1))))] if len(obs) >= 3 else (obs[-1] if obs else 0.0))
+    return round(max(base, learned, float(p.get("mem_peak_gb") or 0), float(p.get("mem_now_gb") or 0)), 1)
+
+
+def mem_sampler():
+    """every MEM_SAMPLE_S seconds: the current memory of each running study's process tree -> p['mem_now_gb'], p['mem_peak_gb']"""
+    while True:
+        time.sleep(MEM_SAMPLE_S)
+        try:
+            for code, pr in list(PROCS.items()):
+                p = pget(code)
+                if not p or pr.poll() is not None: continue
+                gb = footprint_gb(_tree_pids(pr.pid))
+                with LOCK:
+                    p["mem_now_gb"] = round(gb, 2); p["mem_peak_gb"] = round(max(float(p.get("mem_peak_gb") or 0), gb), 2)
+        except Exception: pass
+
+
+def mem_admit(new, run, si):
+    """(ok, why): does `new` fit next to the running studies by PREDICTED peak memory?"""
+    # the budget is what the studies may use: total minus what everything ELSE on the Mac uses now (at least MEM_RESERVE_GB) minus 2 GB headroom
+    other = max(MEM_RESERVE_GB, float(si.get("mem_used") or 0) - sum(float(p.get("mem_now_gb") or 0) for p in run))
+    budget = max(1.0, float(si.get("mem_total") or 0) - other - 2.0)
+    need = predicted_gb(new); used = sum(predicted_gb(p) for p in run)
+    cap = max(1.0, float(si.get("mem_total") or 0) - MEM_RESERVE_GB - 2.0)           # what studies could use on this Mac at best: "large" = > half
+    if run and need > cap / 2: return False, f"{new['code']} is expected to need {need:.0f} GB - it runs alone when the running studies have finished"
+    if run and any(predicted_gb(p) > cap / 2 for p in run): return False, "a large study is running alone"
+    if run and used + need > budget:
+        return False, f"memory: running studies are expected to need {used:.0f} GB, {new['code']} {need:.0f} GB, budget {budget:.0f} GB"
+    return True, ""
 
 def recommend(si):
     """recommended patients at the same time for the pathways actually waiting / running (memory budget = total - 6 GB)"""
@@ -716,7 +805,7 @@ def recommend(si):
     q.sort(key=lambda p: (p["status"] == "waiting", p.get("added", 0)))
     budget, cores, n = si["mem_total"] - 6, si["cores"], 0
     for p in q:
-        m, c = PW_MEM.get(p.get("pathway"), 12), PW_CORES.get(p.get("pathway"), 4)
+        m, c = predicted_gb(p), PW_CORES.get(p.get("pathway"), 4)            # 2026-12-01: measured peaks, not only the table
         if m > budget or (n and c > cores): break
         budget -= m; cores -= c; n += 1
     n = max(1, min(4, n))
@@ -2957,9 +3046,12 @@ def qc_snapshot(code):
     except Exception as e: open(f"{AD}/logs/{code}.log", "a").write(f"\nQC snapshot not made: {e}\n")
 
 def run_one(p):
+    p["mem_peak_gb"] = 0.0; p["mem_now_gb"] = 0.0                       # 2026-12-01: measured afresh for this run
     try: process(p)
     except Exception as e: fail(p, f"app error: {type(e).__name__}: {e}")
     finally:
+        try: mem_learn(p); p["mem_now_gb"] = 0.0
+        except Exception: pass
         if p.get("pm_run"): pm_end_full(p, False, f"stopped ({p.get('status')}) before the pipeline finished")   # stop / pause-stop: recorded, outputs restored
         RUNNING.pop(p["code"], None)
 def solo(p): return p.get("pathway") in SOLO
@@ -3016,11 +3108,14 @@ def next_to_start():
     if len(run) >= max(1, int(SET.get("parallel", 1))): return None
     normal = [p for p in wait if not solo(p)]
     if run and not normal: return None                    # a solo patient waits until everything else has finished
+    cand = normal[0] if normal else wait[0]
     if run and not FAKE:
-        CUR["mem_wait"] = sysinfo()["mem_pct"] >= MEM_YELLOW
-        if CUR["mem_wait"]: return None
-    CUR["mem_wait"] = False
-    return normal[0] if normal else wait[0]
+        si = sysinfo(); ok, why = mem_admit(cand, run, si)
+        if si["mem_pct"] >= MEM_YELLOW: ok, why = False, f"memory at {si['mem_pct']} % (no new start above {MEM_YELLOW} %)"
+        CUR["mem_wait"] = not ok; CUR["mem_wait_why"] = why
+        if not ok: return None
+    CUR["mem_wait"] = False; CUR["mem_wait_why"] = ""
+    return cand
 def worker():
     last_backup = ""
     while True:
@@ -3328,7 +3423,7 @@ def state():
     si = sysinfo(); rec, rec_why, _ = recommend(si)
     par = max(1, int(SET.get("parallel", 1)))
     rem = sum(x["remaining"] for x in q) / min(par, max(1, len([x for x in q if not x["solo"]]) or 1))
-    return dict(patients=out, queue=dict(n=len(q), remaining=rem, running=",".join(RUNNING), hold=CUR["hold"], mem_wait=CUR["mem_wait"], disk_wait=CUR.get("disk_wait", "")),
+    return dict(patients=out, queue=dict(n=len(q), remaining=rem, running=",".join(RUNNING), hold=CUR["hold"], mem_wait=CUR["mem_wait"], mem_wait_why=CUR.get("mem_wait_why", ""), disk_wait=CUR.get("disk_wait", "")),
                 sys=si, rec=rec, rec_why=rec_why, pw_time=PW_TIME, pw_mem=PW_MEM, pathways=PATHWAYS, mem_zones=[MEM_YELLOW, MEM_RED],
                 settings=SET, version=version(), build=build_info(), state_problems=SJ.PROBLEMS, project=dict(name=os.path.basename(os.path.normpath(B)), path=B), cohorts=sorted(set(jload("cohorts.json", [])) | {p.get("cohort", "") for p in PAT} - {""}), steps=STEPS)
 
@@ -3669,6 +3764,7 @@ if __name__ == "__main__":
     except Exception as _e: print(f"transfer workers not started: {_e}", flush=True)
     threading.Thread(target=ai_backfill, daemon=True).start()
     threading.Thread(target=worker, daemon=True).start()
+    threading.Thread(target=mem_sampler, daemon=True).start()               # 2026-12-01 memory-aware scheduling
     threading.Thread(target=calls_refresh_stale, daemon=True, name="calls-refresh").start()   # effective calls older than the last role change
     pg_init()
     threading.Thread(target=watcher, daemon=True).start()          # v5.14.2-rc4: notifications + auto-train
