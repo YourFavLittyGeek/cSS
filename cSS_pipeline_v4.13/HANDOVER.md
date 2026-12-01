@@ -236,6 +236,12 @@ Read this first, then CLAUDE.md (project science + history). Do not trust older 
   Suite 645/645, isolation PASS. Zip Percival_v5.25-dev_623ded8.zip (sha256 bf0022def705a1cef051c5991b1cf91ac3f8f341cc195badc7df405355820d22).
 - Still learning on the core: NOX (approved feature set; extent measures only via a SHADOW hypothesis + approval). Not built: Stage 3 grading comparison.
 - Cost: LUMOS trains twice per fold, so training cycles take longer.
+- 3f88a96 (2026-12-01): Shadow Lab "Propose as NOX hypotheses" for the extent measures (registration only). gather() reads an approved
+  extent_* NOX measure from the current extent; before this it would have been all-missing. score_css --outline extent --tag (tagged only).
+  Tagged scores no longer overwrite the reader's css_mask. compare_outline_grades.py compares core vs extent grading with the expert grades;
+  locked test excluded. Suite 651/651. Zip Percival_v5.25-dev_3f88a96.zip
+  (sha256 097cabfc839158a1fc97d2708fa7f058aa598cca47fe9edd3c9ea3e01240f4f8).
+  Open: run compare_outline_grades on the expert-graded cohort; the user decides whether grading moves to the extent.
 
 ## 6. Open items / next steps (ask the user before starting)
 1. User reported the app WINDOW froze after "Use Percival_project" (server answered, page idle, no JS error in
