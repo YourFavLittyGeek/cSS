@@ -1,0 +1,122 @@
+# Revision 3: physics-first research plan (PRE-REGISTERED, written before any Revision 3 data)
+
+**Status.** Experimental and synthetic only.
+- Isolated in `experiments/model_tal/revision_3/`.
+- No real patient data.
+- No production Percival code touched.
+- No integration or promotion of any model.
+
+## 0. Rationale
+
+Revisions 0–2 searched over image features and then asked statistics to find the formula. Revision 2 ended in **B
+(Revise)** for three reasons:
+
+1. Features drifted with the acquisition.
+2. Cortical thickness confounded the deficit (H4).
+3. The uncertainty estimate û was miscalibrated, and the score gate failed.
+
+Revision 3 changes the direction of reasoning. The forward chain **tissue → χ, R2\* → field → complex multi-echo
+signal → voxel** is known physics. We therefore:
+
+1. simulate it explicitly;
+2. *prove* which parameters can be estimated at all (identifiability and the Cramér–Rao bound) before modelling anything;
+3. only then build features and models from identifiable physical quantities.
+
+## 1. Work packages
+
+| WP | Content | Part of this first step? |
+|---|---|---|
+| WP1 | Susceptibility forward model: χ map → dipole field (k-space kernel 1/3 − k_z²/k²) → intravoxel dephasing on a fine grid → complex multi-echo voxel signal → complex Gaussian noise | **yes** |
+| WP2 | Fisher information and Cramér–Rao identifiability analysis for the cSS sheet parameters | **yes** |
+| WP3 | Physical features (multi-echo R2\* fit, local field / χ estimate, dipole-pattern fit) on generator v4 = v3 anatomy + χ | later |
+| WP4 | Causal graph (acquisition, cortical thickness → features; cSS → χ) with an adjustment set derived *from the graph*, not from data | later |
+| WP5 | Sparse model; interaction weights measured by functional ANOVA (Sobol indices), not guessed | later |
+| WP6 | Split-conformal prediction sets as the score gate (guaranteed marginal coverage), evaluated on independent challenge sets with ≥ 30 positives each | later |
+
+## 2. WP1: forward model (fixed before data)
+
+**Fine grid:** 0.2 mm isotropic, 96³ voxels (19.2 mm FOV). B0 lies along z.
+
+**Tissue:** M0 = 1. Baseline R2\* = 20 s⁻¹ (3 T cortex). χ is relative to tissue.
+
+**Lesion classes:**
+- **cSS sheet:** a planar subpial layer of thickness t and length L, with Δχ, at normal angle θ to B0.
+- **Vessel:** a cylinder of radius r, with Δχ, at angle θ.
+- **Microbleed:** a sphere of radius r, with Δχ.
+
+**Field:** δB/B0 = F⁻¹[(1/3 − k_z²/|k|²)·F[χ]], with the k = 0 term set to 0.
+
+**Signal at the fine voxel:**
+s = M0·exp(−TE·R2\*)·exp(−i·γ·B0·δB·TE), with γ/2π = 42.58 MHz/T and B0 = 3 T.
+
+**Acquisition:**
+- Boxcar average of the complex fine signal into the acquisition voxel. This is the origin of intravoxel dephasing and
+  "blooming".
+- Complex Gaussian noise σ = 1/SNR, with SNR defined on tissue at TE = 0.
+
+**Analytic check.** For a sphere, the exterior field must equal Δχ/3·(R/r)³·(3cos²α − 1) to within 5% at r ≥ 2R
+(discretisation tolerance), and the field must be zero at the far boundary within periodic-wrap error.
+
+## 3. WP2: identifiability (fixed before data)
+
+**Parameters for the cSS sheet:** θ = (Δχ [ppm], t [mm], L [mm], depth offset z0 [mm]).
+- Δχ is relative to tissue.
+- The nominal point is Δχ = 0.5 ppm, t = 0.6 mm, L = 8 mm, z0 = 0.
+
+**Fisher information** for complex Gaussian noise: I = (2/σ²)·Re(Jᴴ J), where J = ∂μ/∂θ over all voxels and echoes.
+J uses central finite differences (h = 2% of the value, or 0.05 mm for positions).
+
+**Magnitude-only Fisher information** uses the high-SNR Gaussian approximation on |μ|: I_mag = (1/σ²)·J_mᵀ J_m.
+
+**CRLB** = diag(I⁻¹). Results are reported as relative CRLB (√CRLB / |θ|) and as the correlation matrix of I⁻¹.
+
+**Design grid:**
+- voxel ∈ {0.5, 1.0, 2.0 mm isotropic} plus (0.6, 0.6, 1.8)
+- SNR ∈ {10, 20, 50}
+- echoes ∈ {single TE = 20 ms; 4 echoes TE = 5, 12, 20, 30 ms}
+- signal ∈ {complex, magnitude}
+- sheet normal angle to B0 ∈ {0°, 45°, 90°}
+
+### Pre-registered hypotheses
+
+| ID | Hypothesis | Pass criterion |
+|---|---|---|
+| **P1** | Below the voxel size, Δχ and t are not separately identifiable. | At voxel ≥ 1 mm, complex, 4 echoes, SNR 20, θ = 45°: **|corr(Δχ, t)| ≥ 0.95** in I⁻¹ |
+| **P2** | The product m = Δχ·t (susceptibility moment per area) *is* identifiable there. | Reparametrise θ' = (m, t, L, z0). **Relative CRLB of m ≤ 0.20** at the same setting. |
+| **P3** | Multi-echo helps. | CRLB of m with 4 echoes ≤ **0.5×** the CRLB with a single echo (same total SNR per echo, 1 mm, SNR 20, θ = 45°) |
+| **P4** | Phase carries most of the information. | CRLB of m from complex data ≤ **0.5×** the CRLB from magnitude only (1 mm, SNR 20, 4 echoes, θ = 45°) |
+| **P5** | The field from a sheet depends on its orientation to B0. | The relative CRLB of m differs by a factor **≥ 2** between the best and worst of θ ∈ {0°, 45°, 90°} (1 mm, SNR 20, 4 echoes). If it passes, every χ feature must be orientation-normalised. |
+| **P6** | L is identifiable when L ≫ voxel size. | Relative CRLB of L ≤ 0.10 at 1 mm, SNR 20, 4 echoes. |
+
+**Rules:**
+- Each hypothesis is reported as pass or fail with the numbers.
+- **No hypothesis, threshold or design point may be changed after the results are seen.** Any additional analysis is
+  labelled *exploratory*.
+- If a numerical problem forces a change to the method (for example the step size h), the change is recorded as a
+  deviation, together with the results before and after.
+
+**Consequence rule:**
+- A parameter whose relative CRLB exceeds 0.5 at the reference acquisition (1 mm, SNR 20, 4 echoes) is declared
+  **non-identifiable** and may not be used as a feature in WP3–WP5.
+- If P1 passes, thickness and Δχ may only enter as their product m.
+
+## 4. Later work packages: pre-registered selection
+
+These rules are fixed now, so that WP3–WP6 cannot shift them.
+
+**Selection.** Selection follows the same structure as Revision 2 (T, W, K, P, simplest eligible model, no fallback),
+with two changes:
+- every challenge set must contain **≥ 30 positive candidates**;
+- the post-audit criterion P uses the Revision 2 audit size of 200.
+
+**Primary comparison.** The physics-feature model is compared with the Revision 2 exploratory best (C1_harmonise) on
+v4. **Success** means T is not worse by more than 0.01, *and* the acquisition-drift ICC of every used feature is
+≥ 0.75 *without* harmonisation.
+
+**Gate.** Split-conformal coverage must lie within ±3% of the nominal level on every independent challenge set. If it
+does not, the gate fails.
+
+## 5. Real-MRI caveat
+
+Physics fixes measurement, not ground truth. The link from tissue to cSS still requires the expert-read real data
+described in `revision_2/reports/REAL_MRI_READINESS_REPORT.md`.
