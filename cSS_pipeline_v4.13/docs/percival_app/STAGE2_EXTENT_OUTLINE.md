@@ -14,7 +14,7 @@
 | Reviewer outline, 3-D view, thumbnails, volume shown | extent (core dotted inside) | Stage 1a, 2026-11-28 |
 | Grading 0–4 (`score_css.py`) | accepted candidates grown 5 mm (the same rule) | before Stage 1 |
 | **LUMOS** (image patch) | **extent by default**, core only when the extent is measurably worse (see below) | **Stage 2, this change** |
-| NOX (30 measurements) | core (detector columns + uScore x1/x2/x5). Extent measures reach NOX only through a confirmed SHADOW hypothesis + your approval (component registry; no silent feature-set change) | unchanged governance |
+| NOX (30 measurements) | core. The 7 extent measures are tested for incremental value by the 37-measurement validation framework (NOX37_VALIDATION.md); they reach NOX only after a pass on real data + your named adoption | 2026-12-01 |
 | SHADOW | core columns + extent measures (now available for every study a training cycle gathers) | Stage 2 makes the data complete |
 | ALBUS | produces the core; its rules are unchanged | — |
 | Expert-marked missed cSS (LUMOS / NOX) | the dark voxels inside the drawing, grown through the drawn area (unchanged) | 2026-11-28 |

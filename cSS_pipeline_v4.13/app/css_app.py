@@ -1429,6 +1429,7 @@ def pg_get(op, q):
     if op == "pensieve_index": return PG.pensieve_index_state()                                 # PENSIEVE (derived per-project index)
     if op == "pensieve_history": return PG.pensieve_history(q.get("code", ""), q.get("cand", "0"))
     if op == "shadow_gov": return PG.shadow_gov_state()                                         # SHADOW governed discovery
+    if op == "nox37": return PG.nox37_state()                                                    # 2026-12-01 NOX 37-measurement validation
     if op == "outline_quality": return PG.outline_quality()                                     # 2026-11-28 Stage 1a outline ratings
     if op == "albus": return PG.albus_state()                                                   # ALBUS detector evaluation + registry
     if op == "pensieve": return PG.pensieve_state()                                          # v5.25 PENSIEVE Core Memory
@@ -1507,6 +1508,8 @@ def pg_post(op, d):
         if op == "milestone": return PG.milestone_declare(d.get("name", ""), d.get("by", ""), d.get("reason", ""), d.get("confirm", ""), bool(d.get("fresh_test_cohort")))
         if op == "pensieve_rebuild": return PG.pensieve_index_rebuild()
         if op.startswith("shadow_gov_"): return PG.shadow_gov_post(op[len("shadow_gov_"):], d)
+        if op == "nox37_run": return PG.nox37_async(d.get("by", "user"))
+        if op == "nox37_adopt": return PG.nox37_adopt(d)
         if op == "test_group_balance": return PG.test_group_balance(d.get("by", ""), d.get("reason", ""), d.get("confirm", ""))
         if op == "test_group_policy": return PG.test_group_policy(str(d.get("policy", "")), d.get("by", ""), d.get("reason", ""), d.get("confirm", ""), d.get("target"))
         if op == "test_group_open": return PG.test_group_open(d.get("by", ""), d.get("reason", ""), d.get("confirm", ""))

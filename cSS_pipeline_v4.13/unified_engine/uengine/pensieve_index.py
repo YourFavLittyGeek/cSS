@@ -45,6 +45,9 @@ CREATE TABLE IF NOT EXISTS missed_lesions (study_id TEXT NOT NULL REFERENCES stu
 CREATE TABLE IF NOT EXISTS predictions (study_id TEXT NOT NULL REFERENCES studies(study_id) ON DELETE CASCADE, model_version TEXT, run TEXT,
   cand_id INTEGER, candidate_uid TEXT, score REAL, band TEXT, status TEXT, components TEXT, created TEXT, source TEXT,
   source_kind TEXT CHECK (source_kind = 'model_prediction'), PRIMARY KEY (study_id, model_version, run, cand_id));
+CREATE TABLE IF NOT EXISTS experiments (run_id TEXT NOT NULL, configuration TEXT NOT NULL, purpose TEXT, created TEXT, synthetic INTEGER,
+  data_hash TEXT, patients INTEGER, css INTEGER, non_css INTEGER, reference TEXT, status TEXT, reasons TEXT, delta_logloss REAL,
+  delta_sens_at_fp REAL, source TEXT, source_kind TEXT CHECK (source_kind = 'validation_experiment'), PRIMARY KEY (run_id, configuration));
 CREATE TABLE IF NOT EXISTS corrections (correction_key TEXT PRIMARY KEY, study_id TEXT NOT NULL REFERENCES studies(study_id) ON DELETE CASCADE,
   candidate_uid TEXT, event_type TEXT, responsible_component TEXT, responsible_version TEXT, expert_basis TEXT, eligible INTEGER, source TEXT);
 """
@@ -161,9 +164,47 @@ def _insert(con, R):
             cols = sorted(r); con.execute(f"INSERT INTO {t} ({','.join(cols)}) VALUES ({','.join('?' * len(cols))})", [r[c] for c in cols])
 
 
+GLOBAL_TABLES = ("experiments",)     # 2026-12-01: project-level records (not per study): NOX 37 validation runs, percival/experiments/*.json
+
+
+def _experiment_rows(base):
+    """one row per (validation run, configuration) from the immutable run records - accepted AND rejected configurations"""
+    out = []
+    for p in sorted(glob.glob(os.path.join(base, "percival", "experiments", "nox37_run*.json"))):
+        with open(p) as f: R = json.load(f)
+        d = R.get("data") or {}
+        for n, v in (R.get("verdicts") or {}).items():
+            c = (R.get("comparisons") or {}).get(n) or {}
+            out.append(dict(run_id=R["id"], configuration=n, purpose=R.get("purpose"), created=R.get("created"), synthetic=int(bool(R.get("synthetic"))),
+                            data_hash=R.get("data_hash"), patients=d.get("patients"), css=d.get("css"), non_css=d.get("non_css"), reference=c.get("reference"),
+                            status=v.get("status"), reasons="; ".join(v.get("reasons") or []), delta_logloss=(c.get("logloss") or {}).get("delta"),
+                            delta_sens_at_fp=(c.get("sens_at_fp") or {}).get("delta"), source=_rel(base, p), source_kind="validation_experiment"))
+    return out
+
+
+def _insert_experiments(con, base):
+    con.execute("DELETE FROM experiments")
+    for r in _experiment_rows(base):
+        cols = sorted(r); con.execute(f"INSERT INTO experiments ({','.join(cols)}) VALUES ({','.join('?' * len(cols))})", [r[c] for c in cols])
+
+
+def update_experiments(base):
+    """re-index the validation experiments (after a run). -> dict(ok, n)"""
+    con = _connect(path(base))
+    try:
+        with con: _insert_experiments(con, base)
+        n = con.execute("SELECT COUNT(*) FROM experiments").fetchone()[0]
+    finally: con.close()
+    return dict(ok=True, n=n)
+
+
 def digest(con):
     """content digest of every memory table (order-independent) - equal digests = identical memory"""
     h = hashlib.sha256()
+    for t in GLOBAL_TABLES:                                           # only when present: an index without experiments keeps its old digest
+        try: rows = sorted(json.dumps(list(r), default=str) for r in con.execute(f"SELECT * FROM {t}"))
+        except sqlite3.OperationalError: rows = []                     # an index built before 2026-12-01 (read-only summary)
+        if rows: h.update(t.encode()); [h.update(x.encode()) for x in rows]
     for t in TABLES:
         rows = sorted(json.dumps(list(r), default=str) for r in con.execute(f"SELECT * FROM {t}"))
         h.update(t.encode()); [h.update(x.encode()) for x in rows]
@@ -199,6 +240,9 @@ def rebuild(base, studies=None, patient_of=None):
                 R = _study_rows(base, sid, patient_of(sid) if patient_of else None)
                 with con: _insert(con, R)
             except Exception as e: errors.append(f"{sid}: {type(e).__name__}: {str(e)[:200]}")
+        try:
+            with con: _insert_experiments(con, base)
+        except Exception as e: errors.append(f"experiments: {type(e).__name__}: {str(e)[:200]}")
         d = digest(con)
         counts = {t: con.execute(f"SELECT COUNT(*) FROM {t}").fetchone()[0] for t in TABLES}
         with con:
@@ -242,6 +286,9 @@ def summary(base):
     con = sqlite3.connect(f"file:{p}?mode=ro", uri=True)
     try:
         counts = {t: con.execute(f"SELECT COUNT(*) FROM {t}").fetchone()[0] for t in TABLES}
+        for t in GLOBAL_TABLES:
+            try: counts[t] = con.execute(f"SELECT COUNT(*) FROM {t}").fetchone()[0]
+            except sqlite3.OperationalError: counts[t] = 0
         sep = con.execute("SELECT COUNT(*) FROM expert_calls WHERE source_kind != 'expert_human'").fetchone()[0] + \
               con.execute("SELECT COUNT(*) FROM predictions WHERE source_kind != 'model_prediction'").fetchone()[0]
         corr = [dict(zip(("study_id", "candidate_uid", "event_type", "responsible_component", "responsible_version", "expert_basis", "eligible"), r))

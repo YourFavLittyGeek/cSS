@@ -626,7 +626,7 @@ def _gather(sid, labelled=True):
           + [["envelope", _G.MAX_INPLANE_MM, _G.MAX_SLICE_MM, _G.VOXEL_TOL_MM]]                  # a new voxel-size limit re-extracts the patches
     key = RCG.file_key(deps, B()) + key_tail
     cj, cz = P("cache", f"{sid}.json"), P("cache", f"{sid}.npz"); C = _jl(cj, {})
-    if C.get("key") != key or C.get("v") != 8 or not os.path.exists(cz):        # v8 (2026-11-30, Stage 2): full-extent patches (maps_ext) next to the core patches        # v5: NOX set with x1 / x2 / x5; v6: missed-mark patches (LUMOS); v7 (2026-11-28): marks grown to their 3-D extent + current fate
+    if C.get("key") != key or C.get("v") != 9 or not os.path.exists(cz):        # v9 (2026-12-01): the 7 full-extent measures on every row (NOX 37 validation); v8 (2026-11-30, Stage 2): full-extent patches (maps_ext) next to the core patches        # v5: NOX set with x1 / x2 / x5; v6: missed-mark patches (LUMOS); v7 (2026-11-28): marks grown to their 3-D extent + current fate
         if CTX.get("ensure_local"):                                         # images moved to Pensieve after the review: bring them back first
             try:
                 el = CTX["ensure_local"](sid)
@@ -638,7 +638,7 @@ def _gather(sid, labelled=True):
                    anatomy=("T1" if str(QC.get("anatomy", "")).startswith("T1") else QC.get("anatomy") or None), qc=QC.get("status") or None)
         cand = pd.read_csv(cp); pred = _predictors(sid); maps = _maps(sid) if may_read(sid) else {}
         maps_ext = _maps_ext(sid) if may_read(sid) else {}
-        EXM = _extent_measures(sid) if any(c.startswith("extent_") for c in EXTRA) else {}   # approved extent measures (SHADOW) come from the current extent
+        EXM = _extent_measures(sid)                                         # the current full extent's measures (NOX 37 validation + approved extent measures)
         rows = []
         for _, r in cand.iterrows():
             cid = int(r["cand_id"]); ch = {}
@@ -654,6 +654,7 @@ def _gather(sid, labelled=True):
             tier = r.get("review_tier") if "review_tier" in cand.columns else None
             rows.append(dict(study=sid, cand_id=cid, math=float(r["score_v4"]) if "score_v4" in cand.columns and not pd.isna(r["score_v4"]) else 0.0,
                              hemi=str(r["hemi"]) if "hemi" in cand.columns else "", pred=pred.get(cid, {}), char=ch, has_maps=cid in maps, has_maps_ext=cid in maps_ext,
+                             extent={e: _extent_value(EXM.get(cid), e) for e in EXTENT_SHADOW},
                              albus=dict(review_tier=None if tier is None or (isinstance(tier, float) and np.isnan(tier)) else str(int(float(tier)))),
                              subgroups=sub))
         marks, mk_maps = _mark_maps(sid) if may_read(sid) else ([], {})          # 2026-11-25: LUMOS learns from expert-marked missed cSS
@@ -661,7 +662,7 @@ def _gather(sid, labelled=True):
         with open(cz + ".tmp", "wb") as f_: np.savez_compressed(f_, **{str(k): v for k, v in maps.items()}, **{f"ext_{k}": v for k, v in maps_ext.items()}, **mk_maps)
         os.replace(cz + ".tmp", cz)                                               # atomic: a reader never sees a half-written cache
         key = RCG.file_key(deps, B()) + key_tail                                  # the extent may have been made just now: key = the inputs as cached
-        C = dict(key=key, v=8, rows=rows, marks=marks); _js(cj, C)
+        C = dict(key=key, v=9, rows=rows, marks=marks); _js(cj, C)
     with np.load(cz) as Zf: Z = {k: Zf[k] for k in Zf.files}
     rows = []; pat = IDS().patient(sid)
     test = bool(pat) and _partition(pat) == "test"                           # no patient: never trained on (eligibility); 3D split authority
@@ -2268,7 +2269,12 @@ def shadow_gov_post(op, d):
             return SG.suggest_nox(P(), rows, base, cols)
         if op == "discovery": return dict(ok=True, hypothesis=SG.run_discovery(P(), d["id"], rows, base))
         if op == "confirm": return dict(ok=True, hypothesis=SG.confirm(P(), d["id"], rows, actor="PERCIVAL"))
+        if op == "validate": return nox37_async(str(d.get("by") or "user"), d["id"])
         if op == "approve":
+            Hh = SG.load(P(), d["id"]); fw = Hh.get("framework") or {}
+            if Hh["target_component"] == "NOX" and not (Hh.get("discovery") or {}).get("synthetic") and fw.get("status") != "pass":
+                return dict(ok=False, error=f"{d['id']}: NOX changes must pass the 37-measurement validation framework first "
+                                            f"(run 'Validate' - {'last result: ' + fw['status'] if fw else 'not validated yet'})")
             H, V = SG.approve(P(), d["id"], d.get("by", ""), d.get("reason", ""), d.get("confirm", ""), override=bool(d.get("override")))
             return dict(ok=True, hypothesis=H, version=V)
         if op == "rollback":
@@ -2276,6 +2282,95 @@ def shadow_gov_post(op, d):
         return dict(ok=False, error=f"unknown op {op}")
     except (SG.ShadowError, CR.RegistryError, KeyError) as e: return dict(ok=False, error=str(e))
 
+
+# ------------------------------------------------------------------ 2026-12-01 NOX 37-measurement incremental value validation (user's framework)
+NXJOB = dict(state="idle", log=[], progress=0.0, error="", run=None)
+
+
+def _nox37_rows(extra_vars=()):
+    """the framework's data: eligible expert labels of DEVELOPMENT patients from the latest dataset manifest (NOX component eligible), each with
+    the 30 core measurements, the 7 full-extent measures and the calibration subgroups (gather); a Shadow Lab hypothesis's other measurements
+    come from SHADOW's rows ('more'). Locked-test patients are never included."""
+    from uengine.percival import datasets as DS
+    L = DS.listing(P())
+    if not L: return [], "no dataset yet - train PERCIVAL once (the dataset records the eligible labels)", {}
+    man = DS.load(P(), L[-1]["id"]); rows, G = [], {}
+    names = sorted({q for v in extra_vars for q in str(v).split("*")})
+    sh = {(r["study"], str(r["cand_id"])): r["features"] for r in _shadow_rows()[0]} if names else {}
+    for e in man["examples"]:
+        if e.get("partition") != "development" or not (e.get("components") or {}).get("char") or e.get("y") not in (0, 1) \
+                or str(e["cand_id"]).startswith("missed"): continue
+        sid = e["study"]
+        if sid not in G: G[sid] = {r["cand_id"]: r for r in gather(sid, labelled=False)}
+        r = G[sid].get(int(e["cand_id"]))
+        if not r: continue
+        rows.append(dict(study=sid, cand_id=e["cand_id"], patient=e.get("patient"), partition="development", y=int(e["y"]), char=r.get("char") or {},
+                         extent=r.get("extent") or {}, subgroups=r.get("subgroups") or {}, more={q: sh.get((sid, str(e["cand_id"])), {}).get(q) for q in names}))
+    bad = {b_["study"] for b_ in IDS().check_rows(rows)}
+    rows = [r for r in rows if r["study"] not in bad and IDS().partition(r["patient"]) == "development"]
+    return rows, f"dataset {man['id']}", G
+
+
+def nox37_async(by="user", hypothesis=None):
+    """run the framework in the background (extent configurations; with a hypothesis id also that Shadow Lab hypothesis)"""
+    with LOCK:
+        if NXJOB["state"] == "running": return dict(ok=False, error="a NOX 37 validation run is already running")
+        NXJOB.update(state="running", log=[], progress=0.0, error="", run=None, started=time.time(), by=str(by), hypothesis=hypothesis)
+    threading.Thread(target=_nox37, args=(str(by), hypothesis), daemon=True).start(); return dict(ok=True, started=True)
+
+
+def _nox37(by, hid):
+    from uengine.percival import nox_extent_validation as NV
+    from uengine.imaging.index import is_synthetic_study
+    from uengine import shadow_governed as SG
+    def say(msg, f=None):
+        with LOCK:
+            NXJOB["log"] = (NXJOB["log"] + [f"{time.strftime('%H:%M:%S')} {msg}"])[-200:]
+            if f is not None: NXJOB["progress"] = float(f)
+    try:
+        H = SG.load(P(), hid) if hid else None
+        if H and H["target_component"] != "NOX": raise ValueError(f"{hid} changes {H['target_component']}, not NOX")
+        cols = list((H or {}).get("variables", [])) + (["*".join(H["variables"])] if H and H["kind"] == "interaction" else [])
+        say("collecting eligible development candidates", 0.02)
+        rows, src, G = _nox37_rows(cols)
+        if not rows: raise ValueError(f"no eligible development candidates ({src})")
+        syn = all(is_synthetic_study(B(), r["study"]) for r in rows)
+        studies = sorted({r["study"] for r in rows})
+        say(f"{len(rows)} candidates, {len(studies)} studies ({src}); measurement validation on up to 20 studies", 0.05)
+        rob = NV.robustness(B(), studies[:20], char_of=lambda sid, i: ((G.get(sid) or {}).get(int(i)) or {}).get("char"))
+        extra = {f"H_{hid}": ("logistic", NV.CORE + [c for c in cols if c not in NV.CORE], "A")} if H else None
+        R = NV.run(P(), rows, synthetic=syn, robustness=rob, extra=extra, actor=f"PERCIVAL (started by {by})", purpose=f"shadow {hid}" if H else "extent",
+                   progress=lambda m, f: say(m, 0.1 + 0.85 * f))
+        if H:                                                            # the framework's verdict travels with the hypothesis
+            H["framework"] = dict(run=R["id"], configuration=f"H_{hid}", status=R["verdicts"][f"H_{hid}"]["status"], at=R["created"])
+            SG._js(os.path.join(SG._dir(P(), "hypotheses"), f"{hid}.json"), H)
+        _pensieve_experiments()
+        with LOCK: NXJOB.update(state="done", progress=1.0, run=R["id"], ended=time.time())
+        say(f"recorded {R['id']}: passed {', '.join(R['accepted']) or 'none'}")
+    except Exception as e:
+        with LOCK: NXJOB.update(state="failed", error=f"{type(e).__name__}: {str(e)[:300]}", ended=time.time())
+
+
+def _pensieve_experiments():
+    try:
+        from uengine import pensieve_index as PI
+        PI.update_experiments(B())
+    except Exception as e: log(f"Pensieve experiments index not updated ({type(e).__name__})")
+
+
+def nox37_state():
+    from uengine.percival import nox_extent_validation as NV
+    runs = NV.listing(P()); last = runs[-1] if runs else None
+    brief = lambda R: dict(id=R["id"], created=R["created"], purpose=R.get("purpose"), synthetic=R["synthetic"], data=R["data"], accepted=R["accepted"])
+    return dict(job={k: NXJOB.get(k) for k in ("state", "progress", "error", "run", "log", "hypothesis")}, runs=[brief(r) for r in runs], last=last,
+                rules=dict(min_data=NV.MIN_DATA, fp_target=NV.FP_TARGET, alpha=NV.ALPHA, fold_share=NV.FOLD_SHARE, fp_tol=NV.FP_TOL, cal_range=NV.CAL_RANGE),
+                extent=NV.EXTENT, core=len(NV.CORE))
+
+
+def nox37_adopt(d):
+    from uengine.percival import nox_extent_validation as NV, component_registry as CR
+    try: return dict(ok=True, version=NV.adopt(P(), d.get("run", ""), d.get("configuration", ""), d.get("by", ""), d.get("reason", ""), d.get("confirm", "")))
+    except (NV.ValidationError, CR.RegistryError) as e: return dict(ok=False, error=str(e))
 
 def albus_state():
     from uengine import albus_detection as AD

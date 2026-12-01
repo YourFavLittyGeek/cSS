@@ -152,6 +152,7 @@ async function intelView(v){{const hq=location.hash.match(/^#intel\?tab=(\w+)/);
     <p class="note">AUC shadow: on expert calls this version never learned from. Head-to-head: only calls that <b>neither</b> model learned from (otherwise the active model would be judged on its own training data). Synthetic or small projects give unstable numbers; these are not clinical results.</p></div>`);
     clearTimeout(PV.sht);if(j.state==="running")PV.sht=setTimeout(()=>V==="intel"&&PV.tab==="models"&&intelView(v),5000)}
   if(PV.tab==="nox"||PV.tab==="lumos"){await pvComponent(el,PV.tab.toUpperCase())}
+  if(PV.tab==="nox"){await pvNox37(el,v)}
   if(PV.tab==="nox"||PV.tab==="lumos")el.insertAdjacentHTML("afterbegin",pvHead(PV.tab));
   if(PV.tab==="system"){await pvSystem(el)}
   if(PV.tab==="albus"){await pvAlbus(el);pvOutlineQ(el);el.insertAdjacentHTML("afterbegin",pvHead("albus"))}
@@ -1049,7 +1050,7 @@ async function pvShadow(el,v){const S=await api("/api/percival/shadow_gov"),H=S.
    ${H.map(h=>{const d=(h.discovery||{}).result||{},c=(h.confirmation||{}).result||{},[pc,pl]=st(h);const ci=x=>x?` [${g3(x[0])}–${g3(x[1])}]`:"";
      return `<tr><td class="mono">${esc(h.id)}</td><td><b>${esc(h.target_component)}</b></td><td class="mono">${esc((h.variables||[]).join(", "))}</td><td><span class="pill ${pc}">${esc(pl)}</span>${(h.discovery||{}).synthetic?' <span class="pill warn">SYNTHETIC</span>':""}</td>
       <td class="mono">${d.delta_auc==null?"—":g3(d.delta_auc)+ci(d.delta_auc_ci)}</td><td class="mono">${c.delta_auc==null?"—":g3(c.delta_auc)+ci(c.delta_auc_ci)}</td>
-      <td>${h.status==="registered"?`<button class="b sm" data-shg="discovery" data-id="${esc(h.id)}">Run discovery</button>`:h.status==="discovery_done"?`<button class="b sm" data-shg="confirm" data-id="${esc(h.id)}">PERCIVAL confirmation</button>`:(h.status==="confirmed"||h.status==="not_confirmed")?`<button class="b sm" data-shg="approve" data-id="${esc(h.id)}" data-pass="${h.status==="confirmed"?1:0}">Approve…</button>`:""}</td></tr>`}).join("")||'<tr><td colspan="7" class="empty">No hypothesis registered.</td></tr>'}</table>
+      <td>${h.status==="registered"?`<button class="b sm" data-shg="discovery" data-id="${esc(h.id)}">Run discovery</button>`:h.status==="discovery_done"?`<button class="b sm" data-shg="confirm" data-id="${esc(h.id)}">PERCIVAL confirmation</button>`:(h.status==="confirmed"||h.status==="not_confirmed")?`${h.target_component==="NOX"?`<button class="b sm" data-shg="validate" data-id="${esc(h.id)}" title="the 37-measurement validation framework - required before a NOX change">Validate</button> ${h.framework?`<span class="pill ${h.framework.status==="pass"?"ok":"warn"}" title="${esc(h.framework.run)}">${esc(h.framework.status)}</span> `:""}`:""}<button class="b sm" data-shg="approve" data-id="${esc(h.id)}" data-pass="${h.status==="confirmed"?1:0}">Approve…</button>`:""}</td></tr>`}).join("")||'<tr><td colspan="7" class="empty">No hypothesis registered.</td></tr>'}</table>
    ${(S.nox||{}).version&&(S.nox||{}).version!=="v000"?`<p class="note">Active NOX configuration ${esc(S.nox.version)} (parent ${esc(S.nox.parent)}) <button class="b sm" id="shg-rb">Roll back…</button></p>`:""}
    <p class="note">Approved NOX configurations are versioned and reversible; the next training cycle uses the active configuration (an approved extent
    measure is read from each study's current full extent).</p></div>`;
@@ -1059,7 +1060,49 @@ async function pvShadow(el,v){const S=await api("/api/percival/shadow_gov"),H=S.
   el.querySelectorAll("[data-shg]").forEach(b=>b.onclick=async()=>{const op=b.dataset.shg,id=b.dataset.id;let body={id};
     if(op==="approve"){const by=(await uiPrompt("Approve "+id+" - your name (the approver):",arWho())||"").trim();if(!by)return;const why=(await uiPrompt("Reason:")||"").trim();if(!why)return;
       const c=await uiPrompt("Type exactly: APPROVE COMPONENT CHANGE");if(c===null)return;body=Object.assign(body,{by,reason:why,confirm:c.trim(),override:b.dataset.pass!=="1"})}
-    b.disabled=true;const r=await api("/api/percival/shadow_gov_"+op,body);toast(r.ok?`${id}: ${esc(op)} done`:esc(r.error),!r.ok);pvShadow(el,v)});
+    if(op==="validate")body.by=arWho();
+    b.disabled=true;const r=await api("/api/percival/shadow_gov_"+op,body);toast(r.ok?(op==="validate"?`${id}: validation started (Percival › Nox shows progress)`:`${id}: ${esc(op)} done`):esc(r.error),!r.ok);pvShadow(el,v)});
   $("#shg-rb")&&($("#shg-rb").onclick=async()=>{const by=(await uiPrompt("Roll back NOX - your name:",arWho())||"").trim();if(!by)return;const why=(await uiPrompt("Reason:")||"").trim();if(!why)return;
     const c=await uiPrompt("Type exactly: APPROVE COMPONENT CHANGE");if(c===null)return;const r=await api("/api/percival/shadow_gov_rollback",{component:"NOX",by,reason:why,confirm:c.trim()});toast(r.ok?"rolled back":esc(r.error),!r.ok);pvShadow(el,v)});
 }
+
+// 2026-12-01 NOX 37-measurement incremental value validation (user's framework): do the 7 full-extent measures add reproducible value to NOX's
+// 30 core measurements? Read-only results; "Adopt" is offered only for a configuration that passed on real data and needs a named approval.
+async function pvNox37(el,v){let S;try{S=await api("/api/percival/nox37")}catch(e){return}
+  const J=S.job||{},R=S.last,ST={pass:["ok","pass"],no_improvement:["","no reproducible improvement"],rejected:["bad","rejected"],insufficient_data:["warn","insufficient data"],implementation_check_only:["warn","synthetic · implementation check only"]};
+  const f=(x,d=3)=>x==null||!isFinite(x)?"—":(+x).toFixed(d),ci=c=>c?` [${f(c[0])}, ${f(c[1])}]`:"";
+  const NAME={A:"A · 30 core (logistic)",B:"B · 30 + 7 extent",A_nl:"A_nl · 30 core (trees)",C:"C · 30 + 7, validated interactions",C_vs_B:"C vs B · gain from interactions"};
+  const nm=n=>NAME[n]||n.replace(/^D_add_extent_/,"D · + ").replace(/^D_group_/,"D · + group ").replace(/^D_drop_extent_/,"D · B − ").replace(/^H_/,"Shadow Lab ");
+  let body='<p class="note">No validation run yet.</p>';
+  if(R){const C=R.comparisons||{},Vd=R.verdicts||{},M=R.metrics||{},d=R.data||{},mv=R.measurement_validation||{},FA=R.feature_analysis||{};
+    body=`<p class="note">Run <span class="mono">${esc(R.id)}</span> · ${esc(R.created)} · ${d.patients} patients (${d.css_patients} with cSS) · ${d.css} cSS / ${d.non_css} non-cSS candidates · ${esc(d.partition||"")}
+      ${R.synthetic?' · <span class="pill warn">SYNTHETIC - not evidence</span>':""}${d.sufficient?"":` · <span class="pill warn">below the evidence minimum: ${esc(Object.entries(d.short||{}).map(([k,x])=>k+" "+x).join(", "))}</span>`}</p>
+     <table><tr><th>Model</th><th>AUC</th><th>PR-AUC</th><th>log loss</th><th>sens @ ${f(S.rules.fp_target,1)} FP/study</th><th>calibration slope</th><th>ECE</th><th>patient AUC</th></tr>
+      ${["A","B","A_nl","C"].map(n=>{const m=M[n]||{};return `<tr><td>${esc(nm(n))}</td><td class="mono">${f(m.auc)}</td><td class="mono">${f(m.pr_auc)}</td><td class="mono">${f(m.logloss,4)}</td><td class="mono">${f((m.sens_at_fp||{})[String(S.rules.fp_target.toFixed(1))])}</td><td class="mono">${f(m.calib_slope,2)}</td><td class="mono">${f(m.ece)}</td><td class="mono">${f((m.patient||{}).auc)}</td></tr>`}).join("")}</table>
+     <table style="margin-top:10px"><tr><th>Configuration</th><th>vs</th><th>Δ log loss [95 % CI]</th><th>Δ sens @ FP target</th><th>Δ FP/study at reference sensitivity</th><th>better folds</th><th>Holm p (log loss)</th><th>Verdict</th></tr>
+      ${Object.keys(Vd).map(n=>{const c=C[n]||{},vv=Vd[n],[pc,pl]=ST[vv.status]||["",vv.status];return `<tr title="${esc((vv.reasons||[]).join(" · "))}"><td>${esc(nm(n))}</td><td class="mono">${esc(c.reference||"")}</td>
+        <td class="mono">${f((c.logloss||{}).delta,4)}${ci((c.logloss||{}).ci95)}</td><td class="mono">${f((c.sens_at_fp||{}).delta)}</td><td class="mono">${f((c.fp_at_ref_sens||{}).delta,2)}</td>
+        <td class="mono">${(c.folds||{}).better_share==null?"—":Math.round(100*c.folds.better_share)+" %"}</td><td class="mono">${f((R.holm_adjusted||{})[n+":logloss"])}</td>
+        <td><span class="pill ${pc}">${esc(pl)}</span>${vv.status==="pass"&&!R.synthetic&&n!=="C_vs_B"?` <button class="b sm" data-nx-adopt="${esc(n)}">Adopt…</button>`:""}</td></tr>`}).join("")}</table>
+     <details style="margin-top:10px"><summary><b>Feature analysis</b> <span class="note">(descriptive only - importance is never evidence of benefit)</span></summary>
+      <table><tr><th>Extent measure</th><th>coverage</th><th>most similar core measure (|ρ|)</th><th>VIF</th><th>coefficient across folds</th><th>sign consistency</th><th>stability selection</th></tr>
+      ${(S.extent||[]).map(e=>{const r=(FA.redundancy||{})[e]||{},cs=(FA.coefficient_stability||{})[e]||{},sel=(FA.stability_selection||[]).find(x=>x.measurement===e)||{};
+        return `<tr><td class="mono">${esc(e.slice(7))}</td><td class="mono">${r.coverage==null?"—":Math.round(100*r.coverage)+" %"}</td><td class="mono">${esc(((r.most_similar||[])[0]||{}).measure||"—")} (${f(r.max_abs_rho_core,2)})</td>
+         <td class="mono">${f((FA.vif||{})[e],1)}</td><td class="mono">${f(cs.mean,2)} ± ${f(cs.sd,2)}</td><td class="mono">${cs.sign_consistency==null?"—":Math.round(100*cs.sign_consistency)+" %"}</td><td class="mono">${f(sel.selection_probability,2)}</td></tr>`}).join("")}</table>
+      <p class="note">Interaction depth chosen by the inner CV (1 = additive, 2 = pairwise interactions): C ${esc(JSON.stringify((FA.interaction_depth_chosen||{}).C||[]))}</p></details>
+     <details><summary><b>Measurement validation</b> <span class="note">(${(mv.studies||[]).length} studies, ${mv.candidates||0} candidates; images read only)</span></summary>
+      <p class="note">Invariants ${mv.invariants&&mv.invariants.ok?'<span class="pill ok">hold</span>':`<span class="pill bad">${mv.invariants?mv.invariants.n_failed:"?"} failed</span>`} · exact repeat ${mv.reproducible_exactly?'<span class="pill ok">identical</span>':'<span class="pill bad">differs</span>'} · leak warnings ${mv.leak_warning_share==null?"—":Math.round(100*mv.leak_warning_share)+" %"} · growth ratio vs vessel measures ρ ${esc(Object.entries(mv.vessel_correlation||{}).map(([k,x])=>k.split("_")[0]+" "+f(x,2)).join(", "))}</p>
+      <table><tr><th>Measure</th><th>translation</th><th>registration (dark map ±1 voxel)</th><th>resolution (every 2nd slice)</th></tr>
+      ${Object.entries(mv.median_relative_change||{}).map(([k,x])=>`<tr><td class="mono">${esc(k.slice(7))}</td><td class="mono">${f(x.translation)}</td><td class="mono">${f(x.registration)}</td><td class="mono">${f(x.resolution)}</td></tr>`).join("")}</table>
+      <p class="note">Median relative change of each measure; translation should be 0.</p></details>`}
+  el.insertAdjacentHTML("beforeend",`<div class="card" data-pv="nox37"><h3 style="margin:0 0 4px">Do the full-extent measures add value? · 37-measurement validation</h3>
+   <p class="note" style="margin-top:0">NOX keeps its ${S.core} core measurements. This compares them with the same model plus the ${(S.extent||[]).length} full-extent measures (and nonlinear interactions, and every measure alone / in groups / left out) on the <b>same patient-grouped nested folds</b> of development patients. A configuration passes only with a reproducible improvement (Holm-corrected) or complementary value, no false-positive increase, no subgroup deterioration and calibration intact, on at least ${S.rules.min_data.patients} patients / ${S.rules.min_data.css} cSS. Nothing changes NOX by itself; the locked test stays untouched.</p>
+   <div class="row" style="gap:8px;align-items:center"><button class="b" id="nx-run" ${J.state==="running"?"disabled":""}>${J.state==="running"?`Running… ${Math.round(100*(J.progress||0))} %`:"Run validation"}</button>
+    ${J.state==="failed"?`<span class="pill bad">${esc(J.error||"failed")}</span>`:""}<span class="note" style="margin:0">${(S.runs||[]).length} runs recorded in Pensieve</span></div>
+   ${J.state==="running"?`<p class="note mono">${esc((J.log||[]).slice(-1)[0]||"")}</p>`:""}${body}</div>`);
+  const card=el.querySelector('[data-pv="nox37"]');
+  card.querySelector("#nx-run").onclick=async()=>{const r=await api("/api/percival/nox37_run",{by:arWho()});toast(r.ok?"validation started":esc(r.error),!r.ok);intelView(v)};
+  card.querySelectorAll("[data-nx-adopt]").forEach(b=>b.onclick=async()=>{const n=b.dataset.nxAdopt;const by=(await uiPrompt("Adopt "+n+" for NOX - your name (the approver):",arWho())||"").trim();if(!by)return;
+    const why=(await uiPrompt("Reason:")||"").trim();if(!why)return;const c=await uiPrompt("Type exactly: APPROVE COMPONENT CHANGE");if(c===null)return;
+    const r=await api("/api/percival/nox37_adopt",{run:R.id,configuration:n,by,reason:why,confirm:c.trim()});toast(r.ok?`NOX ${esc((r.version||{}).version||"")} created (rollback available)`:esc(r.error),!r.ok);intelView(v)});
+  clearTimeout(PV.nxt);if(J.state==="running")PV.nxt=setTimeout(()=>V==="intel"&&PV.tab==="nox"&&intelView(v),4000)}
