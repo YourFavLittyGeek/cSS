@@ -120,3 +120,65 @@ does not, the gate fails.
 
 Physics fixes measurement, not ground truth. The link from tissue to cSS still requires the expert-read real data
 described in `revision_2/reports/REAL_MRI_READINESS_REPORT.md`.
+
+---
+
+## Addendum A: WP3 estimator study (PRE-REGISTERED, written before any WP3 data; WP1/WP2 results already known)
+
+**Question:** do practical estimators reach the WP2 bounds, and what is their **bias** under realistic misspecification?
+
+### Generator v4 (WP3 data)
+
+**Grid:** the same 0.2 mm, 18 mm field of view.
+
+**Cortex:**
+- The pial surface follows d = n·x − h(u, v), where the frame is rotated by θ ~ U(0°, 90°) to B0 and h is a smooth
+  Gaussian random field (SD 1.5 mm, correlation length 4 mm).
+- The cortical thickness th(u, v) is a smooth field ranging from 1.5 to 4 mm.
+
+**Tissue properties:**
+
+| tissue | χ (ppm, relative to grey matter) | M0 | R2\* (s⁻¹) |
+|---|---|---|---|
+| CSF | +0.01 | 1.2 | 5 |
+| grey matter | 0 | 1.0 | 20 |
+| white matter | −0.03 | 0.85 | 25 |
+
+**cSS lesion:**
+- A subpial layer −t(u) < d < 0 over an L × W patch, with Δχ ~ U(0.3, 0.8).
+- Thickness t(u) = t0·(1 + 0.3 sin(2πu/L)), with t0 ~ U(0.4, 1.2) mm. L ~ U(5, 10) mm, W ~ U(2, 4) mm.
+- **Truth:** m = Δχ·mean(t); t_true = mean(t).
+
+**Confounders:**
+- A residual background field: a random quadratic plus cubic polynomial, RMS 0.01 ppm over the field of view.
+- In half the cases, a pial vein: a cylinder of radius 0.4 mm and Δχ 0.3 ppm, in the CSF at d ≈ +0.5 mm, 3–5 mm from
+  the lesion centre.
+
+**Acquisition:** 1 mm isotropic, 4 echoes (5, 12, 20, 30 ms), SNR 20, complex.
+
+### Estimators
+
+Both are fitted by nonlinear least squares on the real and imaginary residuals.
+
+- **E_flat (naive physics):** a flat sheet in uniform tissue. Orientation is initialised from the local surface normal
+  and then fitted. Parameters: Δχ, t, L, W, the in-plane centre (2), z0, θ, global M0 and R2\*, and a linear background
+  gradient (3).
+- **E_anat (anatomy-informed physics):**
+  - The lesion follows the *segmented* surface: the true surface plus a smooth segmentation error of SD 0.2 mm.
+  - It uses known tissue classes. Tissue χ (2), per-class M0 and R2\* (6) and a linear background gradient (3) are
+    fitted as nuisances.
+  - The lesion parameters are Δχ, t, L, W and the in-plane centre (2).
+
+### Pre-registered criteria
+
+| ID | experiment | criterion |
+|---|---|---|
+| **Q1** | Well-specified efficiency: data from the WP2 flat-sheet model, reference point, n = 20 noise draws, E_flat | SD(m̂) ≤ 1.5·√CRLB(m) **and** \|mean bias(m̂)\| ≤ 2·SD/√n + 0.02·m |
+| **Q2** | Realistic anatomy, n = 24 lesions | **E_anat:** median \|relative bias of m̂\| ≤ 0.20 **and** median \|t̂ − t_true\| ≤ 0.3 mm |
+| **Q3** | Same data as Q2 | E_flat fails at least one of the Q2 criteria (anatomy information is necessary) |
+| **Q4** | Lesion-free control: v4 anatomy with no lesion (vein in half), n = 24 | **E_anat:** m̂ < 0.25 × 0.3 ppm·mm (= 0.075) in ≥ 90% of cases. This is the χ analogue of the failed Revision 2 H4. |
+| **Q5** | Same data as Q4 | Reported for E_flat with the same criterion (no prediction) |
+
+**Exploratory only:**
+- discrimination by m̂ between cSS, vein-only and lesion-free cases;
+- the relation of estimator bias to θ and to the cortical-thickness range.
