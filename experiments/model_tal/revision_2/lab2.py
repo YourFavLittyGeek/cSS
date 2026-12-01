@@ -227,7 +227,7 @@ def audit_calibration(y, e, pid, n_audit=200, reps=20, seed=SEED):
             take.append(g); n += (pid == g).sum()
             if n >= n_audit: break
         a = np.isin(pid, take); b = ~a
-        if y[a].min() == y[a].max() or y[b].min() == y[b].max() or b.sum() < 30:
+        if b.sum() < 30 or y[a].min() == y[a].max() or y[b].min() == y[b].max():
             continue
         lr = LogisticRegression(C=1e4).fit(e[a][:, None], y[a])
         p = lr.predict_proba(e[b][:, None])[:, 1]
