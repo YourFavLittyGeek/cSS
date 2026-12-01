@@ -1,6 +1,6 @@
 {
  "id": "R4-R0v-gam",
- "time": "2026-12-01T01:05:35Z",
+ "time": "2026-12-01T01:11:16Z",
  "environment": {
   "python": "3.13.18",
   "numpy": "2.5.3",
@@ -475,7 +475,7 @@
     "dipole_artifact": 0.0
    }
   },
-  "seconds": 13.9,
+  "seconds": 15.4,
   "features": [
    "s_contrast",
    "s_min_z",

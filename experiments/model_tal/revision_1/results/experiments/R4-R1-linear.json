@@ -1,6 +1,6 @@
 {
  "id": "R4-R1-linear",
- "time": "2026-12-01T01:04:35Z",
+ "time": "2026-12-01T01:10:12Z",
  "environment": {
   "python": "3.13.18",
   "numpy": "2.5.3",
@@ -476,7 +476,7 @@
     "dipole_artifact": 0.0
    }
   },
-  "seconds": 13.3,
+  "seconds": 13.9,
   "features": [
    "r_mass_log",
    "r_peak_def",

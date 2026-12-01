@@ -1,6 +1,6 @@
 {
  "id": "R4-R0v-mimic_softmax",
- "time": "2026-12-01T01:07:42Z",
+ "time": "2026-12-01T01:13:39Z",
  "environment": {
   "python": "3.13.18",
   "numpy": "2.5.3",
@@ -472,7 +472,7 @@
     "dipole_artifact": 0.0
    }
   },
-  "seconds": 126.5,
+  "seconds": 142.5,
   "features": [
    "s_contrast",
    "s_min_z",

@@ -1,6 +1,6 @@
 {
  "id": "R4-R0v-forest",
- "time": "2026-12-01T01:08:29Z",
+ "time": "2026-12-01T01:14:34Z",
  "environment": {
   "python": "3.13.18",
   "numpy": "2.5.3",
@@ -470,7 +470,7 @@
     "dipole_artifact": 0.0
    }
   },
-  "seconds": 15.7,
+  "seconds": 17.6,
   "features": [
    "s_contrast",
    "s_min_z",

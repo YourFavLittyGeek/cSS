@@ -1,6 +1,6 @@
 {
  "id": "R4-R0v-boost_d1",
- "time": "2026-12-01T01:07:56Z",
+ "time": "2026-12-01T01:13:55Z",
  "environment": {
   "python": "3.13.18",
   "numpy": "2.5.3",
@@ -471,7 +471,7 @@
     "dipole_artifact": 0.0
    }
   },
-  "seconds": 14.4,
+  "seconds": 16.2,
   "features": [
    "s_contrast",
    "s_min_z",
