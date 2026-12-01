@@ -3,3 +3,5 @@ __pycache__/
 results/run_log.txt
 revision_1/*_log.txt
 revision_1/results/r4_preds.pkl
+revision_2/*_log*.txt
+revision_2/results/*.pkl
