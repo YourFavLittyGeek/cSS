@@ -70,5 +70,5 @@ python3 -m pytest -q model_tal/tests             # TAL-01: 11 passed
 python3 -m model_tal.benchmarks.run_benchmarks   # TAL-02..09: about 25 min on 4 cores
 ```
 
-Environment: Python 3.11, numpy 2.5.3, scipy 1.18.1, scikit-learn 1.9.1, Linux container, 4 cores. The full run's
+Environment: Python 3.13, numpy 2.5.3, scipy 1.18.1, scikit-learn 1.9.1, Linux container, 4 cores. The full run's
 step timings are in `results/run_log.txt`, which is not committed.
