@@ -242,6 +242,11 @@ Read this first, then CLAUDE.md (project science + history). Do not trust older 
   locked test excluded. Suite 651/651. Zip Percival_v5.25-dev_3f88a96.zip
   (sha256 097cabfc839158a1fc97d2708fa7f058aa598cca47fe9edd3c9ea3e01240f4f8).
   Open: run compare_outline_grades on the expert-graded cohort; the user decides whether grading moves to the extent.
+- b8afcd2 (2026-12-01, user's framework): NOX 37-measurement incremental value validation (docs/percival_app/NOX37_VALIDATION.md).
+  Models A / B / A_nl / C / D_* on the same nested patient folds, Holm-corrected paired bootstrap, measurement robustness, acceptance rules,
+  immutable runs in percival/experiments + Pensieve experiments table, adoption only after a pass on real data + a named approval. A Shadow
+  Lab NOX hypothesis needs a framework pass before approval. Gather cache v9. Suite 667/667. Zip Percival_v5.25-dev_b8afcd2.zip
+  (sha256 aac26eb6d79ba5940f7bb4412ba5df7a3409e2e350b72389a3abd68c9175069a). No benefit claimed: needs a run on enough real expert-labelled studies.
 
 ## 6. Open items / next steps (ask the user before starting)
 1. User reported the app WINDOW froze after "Use Percival_project" (server answered, page idle, no JS error in
