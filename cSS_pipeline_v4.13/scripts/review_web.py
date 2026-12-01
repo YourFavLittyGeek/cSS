@@ -1272,6 +1272,66 @@ def os_save(reader, item, session, flat, seconds=None, note=""):
     return dict(ok=True, item=item, session=session, version=m["version"], n_vox=m["n_vox"], mm3=m["mm3"], saved=m["time"])
 
 
+# 2026-12-01 synchronized four-view 3-D review (/review4) + the RESEARCH 3-D tracker (uengine/imaging/track3d.py). The tracker runs per
+# candidate on demand and is cached in memory only (the reviewer writes no tracker files). It is an AI layer: refused during the blind read
+# and hidden from enrolled outline-study readers for studies they still have to delineate. ALBUS, the 5 mm extent and NOX are unchanged.
+def _t3():
+    ue = os.path.join(os.path.dirname(HERE), "unified_engine")
+    if ue not in sys.path: sys.path.insert(0, ue)
+    from uengine.imaging import track3d as T3
+    return T3
+
+
+def _n2c_flat(s, idx_native):
+    """native voxel indices (n, 3) -> canonical flat indices (Fortran order), deduplicated"""
+    if not len(idx_native): return np.zeros(0, np.int64)
+    n2c = np.linalg.inv(s.c2n); can = np.rint((n2c @ np.c_[idx_native, np.ones(len(idx_native))].T).T[:, :3]).astype(int)
+    ok = ((can >= 0) & (can < np.array(s.shape))).all(1)
+    return np.ravel_multi_index(can[ok].T, s.shape, order="F")
+
+
+def track3d_cand(s, cid):
+    T3 = _t3()
+    if not hasattr(s, "_t3d"): s._t3d = {}; s._t3data = None
+    if cid not in s._t3d:
+        if s._t3data is None:
+            s._t3data = T3.load(B, s.sid); s._t3data["_musd"] = T3.cortex_stats(s._t3data["swi"], s._t3data["seg"], s._t3data["brain"])
+        D = s._t3data; r = T3.track_candidate(D, cid, mu_sd=D["_musd"]); keep = r["prob"] >= 0.5
+        idx = r["idx"][keep]; cls = r["cls"][keep]; prob = r["prob"][keep]
+        flat = _n2c_flat(s, idx); n2c = np.linalg.inv(s.c2n)
+        tr = r["summary"]["trajectory"]; Ai = np.linalg.inv(s.can.affine)
+        tv = [(Ai[:3, :3] @ np.array(p) + Ai[:3, 3]).round(2).tolist() for p in tr.get("points_mm", [])]
+        s._t3d[cid] = dict(version=T3.VERSION, cand_id=cid, summary=r["summary"], confident=sorted(set(flat[cls == 2].tolist())), uncertain=sorted(set(flat[cls == 3].tolist())),
+                           prob={str(k): int(round(100 * v)) for k, v in zip(flat.tolist(), prob.tolist())}, trajectory_vox=tv, inputs=D["inputs"])
+    return s._t3d[cid]
+
+
+def mesh_layers(s, cid, layers, reviewer, blind):
+    """marching-cubes surfaces (mm, canonical grid: x = i * vox_i ...) of the chosen layers of ONE candidate"""
+    from skimage.measure import marching_cubes
+    masks = {}
+    if "core" in layers: masks["core"] = s.lab == cid
+    if "extent" in layers:
+        E_ = s.extent()
+        if E_ is not None: masks["extent"] = E_ == cid
+    if "expert" in layers:
+        refs, _ = s.ref_state(reviewer)
+        if cid in refs:
+            m = np.zeros(int(np.prod(s.shape)), bool); m[np.asarray(refs[cid], np.int64)] = True; masks["expert"] = m.reshape(s.shape, order="F")
+    if "track3d" in layers and not blind:
+        t = track3d_cand(s, cid); m = np.zeros(int(np.prod(s.shape)), bool); m[np.asarray(t["confident"] + t["uncertain"], np.int64)] = True
+        masks["track3d"] = m.reshape(s.shape, order="F") | (s.lab == cid)
+    out = {}
+    for k, m in masks.items():
+        if not m.any(): continue
+        P = np.argwhere(m); lo = np.maximum(P.min(0) - 2, 0); hi = np.minimum(P.max(0) + 3, s.shape); c = m[tuple(slice(a, b) for a, b in zip(lo, hi))]
+        try: v, f, _, _ = marching_cubes(np.pad(c, 1).astype(np.float32), 0.5, spacing=tuple(s.vox))
+        except Exception: continue
+        v = v + (lo - 1) * np.array(s.vox)
+        out[k] = dict(v=np.round(v, 2).ravel().tolist(), f=f.astype(int).ravel().tolist())
+    return dict(cand=cid, layers=out, vox=s.vox, shape=list(s.shape), affine=np.round(s.can.affine, 5).tolist())
+
+
 ROUTES = {("GET", "/"): "static", ("GET", "/morph3d.js"): "static", ("GET", "/api/vset"): "settings", ("POST", "/api/vset"): "settings",
           ("POST", "/api/reviewer"): "settings", ("GET", "/api/vol"): "image", ("GET", "/api/seqmeta"): "image",
           ("GET", "/api/meta"): "redacted", ("GET", "/api/labels"): "redacted", ("GET", "/api/struct3d"): "refused", ("GET", "/api/uscore"): "refused",
@@ -1284,6 +1344,7 @@ ROUTES = {("GET", "/"): "static", ("GET", "/morph3d.js"): "static", ("GET", "/ap
           ("GET", "/api/refmask"): "redacted", ("POST", "/api/refmask"): "write",
           # 2026-12-01 independent outline study: served ONLY by a server started with --outline-study (404 in the normal reviewer); they never
           # carry AI output (no extent, scores, calls or other readers' outlines)
+          ("GET", "/review4"): "static", ("GET", "/api/mesh"): "redacted", ("GET", "/api/track3d"): "refused",
           ("GET", "/ostudy"): "static", ("GET", "/api/os/vol"): "image", ("GET", "/api/os/state"): "redacted", ("GET", "/api/os/item"): "redacted",
           ("POST", "/api/os/save"): "write"}
 SAFE_ERRORS = (RIO.RecoveryError, RIO.LockTimeout)
@@ -1347,6 +1408,15 @@ class H(BaseHTTPRequestHandler):
                 q["study"] = q.get("study") or START[0]; st = study(q["study"]); ctx = st.ctx(q.get("reviewer", "")); blind = ctx.blind
                 if blind and ROUTES[("GET", u.path)] == "refused": raise RB.BlindError(RB.HIDDEN_MSG)
             if u.path == "/": return self._send(open(os.path.join(HERE, "review_web.html"), "rb").read(), "text/html; charset=utf-8")
+            if u.path == "/review4": return self._send(open(os.path.join(HERE, "review4.html"), "rb").read(), "text/html; charset=utf-8")
+            if u.path in ("/api/track3d", "/api/mesh") and _os_pending(q.get("reviewer", ""), q.get("study") or START[0]) \
+                    and (u.path == "/api/track3d" or any(x in (q.get("layers") or "") for x in ("extent", "track3d"))):
+                raise RB.BlindError("hidden: you have independent outline-study items in this study that are not delineated yet", 403)
+            if u.path == "/api/track3d":
+                s = study(q["study"]); return self._send(track3d_cand(s, int(q["cand"])))
+            if u.path == "/api/mesh":
+                s = study(q["study"]); cid = int(q["cand"]); cid = ctx.to_true(cid) if blind else cid
+                return self._send(mesh_layers(s, cid, (q.get("layers") or "core").split(","), q.get("reviewer", ""), blind))
             if u.path == "/api/vset":                  # reviewer settings shared by every reviewer window and the app
                 f = f"{B}/review/viewer_settings.json"
                 return self._send(json.load(open(f)) if os.path.exists(f) else {})

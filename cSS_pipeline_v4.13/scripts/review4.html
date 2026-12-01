@@ -1,0 +1,155 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Percival · synchronized 3-D lesion review</title>
+<!-- 2026-12-01 synchronized four-view review: axial, coronal, sagittal and an interactive 3-D view of ONE candidate, all driven by one
+     cross-hair (canonical voxel <-> patient mm). Layers are always distinguishable: MRI (base, never altered) / AI ridge core (solid cyan) /
+     AI 5 mm extent (dashed amber) / AI 3-D reconstruction (magenta: confident dashed, uncertain dotted) + trajectory / expert outline (solid
+     green, your own). The server refuses the AI 3-D reconstruction during the blind read and hides AI layers from enrolled outline-study
+     readers. Read only: this page never writes anything. -->
+<style>
+:root{--bg:#0e1116;--pan:#161b22;--line:#2a313c;--tx:#e6e8eb;--mut:#9aa4b2;--acc:#d9a441}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--tx);font:13px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;height:100vh;display:flex;flex-direction:column}
+header{display:flex;gap:10px;align-items:center;padding:7px 12px;border-bottom:1px solid var(--line);background:var(--pan)}.sp{flex:1}.mut{color:var(--mut)}
+select,button,input{background:#222a35;color:var(--tx);border:1px solid var(--line);border-radius:6px;padding:4px 8px;font:inherit}
+main{flex:1;display:grid;grid-template-columns:1fr 1fr 310px;grid-template-rows:1fr 1fr;gap:6px;padding:6px;min-height:0}
+.view{position:relative;background:#000;border:1px solid var(--line);border-radius:6px;overflow:hidden}.view canvas{position:absolute;inset:0;width:100%;height:100%}
+.lbl{position:absolute;left:8px;top:6px;font-size:11.5px;color:var(--mut);pointer-events:none;z-index:2}
+aside{grid-row:1/3;grid-column:3;background:var(--pan);border:1px solid var(--line);border-radius:6px;padding:10px;overflow:auto}
+aside h3{margin:10px 0 4px;font-size:12.5px}.lay{display:grid;grid-template-columns:18px 1fr 90px;gap:4px 6px;align-items:center;font-size:12px}
+.sw{display:inline-block;width:26px;height:0;border-top:2px solid;vertical-align:middle;margin-right:4px}.note{color:var(--mut);font-size:11.5px}
+#status{padding:4px 12px;border-top:1px solid var(--line);background:var(--pan);font-size:12px;min-height:24px}.err{color:#ff6b6b}
+table{border-collapse:collapse;width:100%;font-size:11.5px}td{padding:2px 4px;border-bottom:1px solid var(--line)}.mono{font-family:ui-monospace,Menlo,monospace}
+</style></head><body>
+<header><b>Synchronized 3-D lesion review</b><span class="mut" id="sinfo"></span><span class="sp"></span>
+ <label class="mut">Candidate <select id="cand"></select></label><span class="mut mono" id="xyz"></span></header>
+<main>
+ <div class="view" id="v-axial"><canvas></canvas><span class="lbl">Axial · wheel = superior / inferior</span></div>
+ <div class="view" id="v-coronal"><canvas></canvas><span class="lbl">Coronal · wheel = anterior / posterior</span></div>
+ <div class="view" id="v-sagittal"><canvas></canvas><span class="lbl">Sagittal · wheel = left / right</span></div>
+ <div class="view" id="v-3d"><canvas id="gl"></canvas><span class="lbl">3-D · drag = rotate, wheel = zoom, click = set the cross</span></div>
+ <aside>
+  <h3>Layers</h3><div class="lay" id="layers"></div>
+  <div class="row" style="margin-top:6px"><label class="note"><input type="checkbox" id="cmp"> compare: shade what the 3-D reconstruction adds to the ridge core</label></div>
+  <h3>Window</h3><input id="wl" type="range" min="0" max="100" value="50" style="width:48%"><input id="ww" type="range" min="2" max="100" value="60" style="width:48%">
+  <h3>Geometry</h3><table id="geo"></table>
+  <h3>Flags</h3><div id="flags" class="note">—</div>
+  <h3>Provenance</h3><div id="prov" class="note mono" style="word-break:break-all">—</div>
+  <p class="note">AI outlines are derived research outputs and never a call. The MRI shown is the original volume.</p>
+ </aside>
+</main><div id="status"></div>
+<script>
+"use strict";
+const $=s=>document.querySelector(s),Q=new URLSearchParams(location.search),STUDY=Q.get("study")||"",REV=Q.get("reviewer")||"";
+const esc=s=>String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"})[c]);
+const api=async(u)=>{const r=await fetch(u);if((r.headers.get("Content-Type")||"").includes("json")){const j=await r.json();if(!r.ok||j.error)throw new Error(j.error||r.status);return j}if(!r.ok)throw new Error(r.status);return r.arrayBuffer()};
+const status=(m,bad)=>{$("#status").textContent=m;$("#status").className=bad?"err":""};
+const PL={axial:{h:0,v:1,s:2},coronal:{h:0,v:2,s:1},sagittal:{h:1,v:2,s:0}};
+// layer: colour, dash pattern (always distinguishable by colour AND line style), visible, opacity
+const LAY={core:{name:"AI ridge core (ALBUS)",col:"#40d8f0",dash:[],on:true,op:1},extent:{name:"AI full extent (5 mm, production)",col:"#e8b040",dash:[5,3],on:true,op:0.9},
+  track_conf:{name:"AI 3-D reconstruction · confident",col:"#e060e0",dash:[3,2],on:true,op:0.9},track_unc:{name:"AI 3-D reconstruction · uncertain",col:"#e060e0",dash:[1,3],on:true,op:0.7},
+  traj:{name:"trajectory (3-D reconstruction)",col:"#b0ff60",dash:[],on:true,op:1},expert:{name:"expert outline (yours)",col:"#3ee07a",dash:[],on:true,op:1}};
+let M=null,VOL=null,nx=0,ny=0,nz=0,vox=[1,1,1],cur=[0,0,0],CID=null,LAB=null,EXT=null,EXP=null,T3=null,MESH=null,zoom=3;   // opens zoomed on the candidate (+ / - to change)
+const IDX=(i,j,k)=>i+nx*(j+ny*k);
+async function init(){if(!STUDY)return status("no study given",true);
+  try{M=await api(`/api/meta?study=${encodeURIComponent(STUDY)}&reviewer=${encodeURIComponent(REV)}`)}catch(e){return status("not opened: "+e.message,true)}
+  [nx,ny,nz]=M.shape;vox=M.vox;$("#sinfo").textContent=`${M.labels&&M.labels[STUDY]||STUDY}${M.blind?" · blind read: the AI 3-D reconstruction is not available":""}`;
+  const cs=(M.cands||[]).filter(c=>!c.audit);$("#cand").innerHTML=cs.map(c=>`<option value="${c.id}">#${c.id} ${esc(c.region||"")} ${esc(c.hemi||"")}</option>`).join("");
+  const want=Q.get("cand");if(want)$("#cand").value=want;
+  try{VOL=new Uint16Array(await api(`/api/vol?study=${encodeURIComponent(STUDY)}&seq=swi`));const sw=(M.seqs||[]).find(s=>s.key==="swi");if(sw&&sw.win){$("#wl").value=Math.round(100*(sw.win[0]+sw.win[1])/2/65535);$("#ww").value=Math.max(2,Math.round(100*(sw.win[1]-sw.win[0])/65535))}}catch(e){return status("image not loaded: "+e.message,true)}
+  try{LAB=new Uint16Array(await api(`/api/labels?study=${encodeURIComponent(STUDY)}&reviewer=${encodeURIComponent(REV)}`))}catch(e){LAB=null}
+  try{const x=await api(`/api/labels?study=${encodeURIComponent(STUDY)}&kind=extent&reviewer=${encodeURIComponent(REV)}`);EXT=x instanceof ArrayBuffer?new Uint16Array(x):null}catch(e){EXT=null}
+  try{const r=await api(`/api/refmask?study=${encodeURIComponent(STUDY)}&reviewer=${encodeURIComponent(REV)}`);EXP=r.refs||{}}catch(e){EXP={}}
+  layersUI();initGL();await pick()}
+function layersUI(){$("#layers").innerHTML=Object.entries(LAY).map(([k,L])=>`<input type="checkbox" data-l="${k}" ${L.on?"checked":""}><span><span class="sw" style="border-color:${L.col};border-top-style:${L.dash.length?(L.dash[0]<=1?"dotted":"dashed"):"solid"}"></span>${esc(L.name)}</span><input type="range" min="10" max="100" value="${Math.round(L.op*100)}" data-o="${k}">`).join("");
+  document.querySelectorAll("[data-l]").forEach(b=>b.onchange=()=>{LAY[b.dataset.l].on=b.checked;draw();drawGL()});
+  document.querySelectorAll("[data-o]").forEach(b=>b.oninput=()=>{LAY[b.dataset.o].op=b.value/100;draw();drawGL()})}
+async function pick(){CID=+$("#cand").value;const c=(M.cands||[]).find(x=>x.id===CID);if(c)cur=c.centre.slice();T3=null;MESH=null;
+  if(!M.blind){try{T3=await api(`/api/track3d?study=${encodeURIComponent(STUDY)}&cand=${CID}&reviewer=${encodeURIComponent(REV)}`)}catch(e){T3=null;status("3-D reconstruction not available: "+e.message,true)}}
+  T3S=T3?{c:new Set(T3.confident),u:new Set(T3.uncertain)}:null;EXPS=new Set(EXP[CID]||[]);
+  try{MESH=await api(`/api/mesh?study=${encodeURIComponent(STUDY)}&cand=${CID}&reviewer=${encodeURIComponent(REV)}&layers=core,extent,expert${M.blind?"":",track3d"}`)}catch(e){MESH=null}
+  info();buildGL();draw();drawGL();if(!$("#status").className)status(`candidate #${CID}`)}
+let T3S=null;
+let EXPS=new Set();
+function inLayer(k,q){if(k==="core")return LAB&&LAB[q]===CID;if(k==="extent")return EXT&&EXT[q]===CID;if(k==="expert")return EXPS.has(q);
+  if(k==="track_conf")return T3S&&T3S.c.has(q);if(k==="track_unc")return T3S&&T3S.u.has(q);return false}
+function draw(){if(!VOL)return;for(const p of Object.keys(PL))drawPlane(p);const pm=toMM(cur);$("#xyz").textContent=`voxel ${cur.join(", ")} · patient ${pm.map(v=>v.toFixed(1)).join(", ")} mm`}
+function toMM(v){const A=MESH&&MESH.affine;if(!A)return v.map((x,i)=>x*vox[i]);return [0,1,2].map(r=>A[r][0]*v[0]+A[r][1]*v[1]+A[r][2]*v[2]+A[r][3])}
+function drawPlane(p){const P=PL[p],el=$("#v-"+p),cv=el.querySelector("canvas"),r=el.getBoundingClientRect();cv.width=r.width;cv.height=r.height;const ctx=cv.getContext("2d");
+  const W=[nx,ny,nz][P.h],H=[nx,ny,nz][P.v],sx=vox[P.h],sy=vox[P.v],sc=Math.min(r.width/(W*sx),r.height/(H*sy))*zoom,c=(+$("#wl").value)/100*65535,w=Math.max(1,(+$("#ww").value)/100*65535),lo=c-w/2;
+  const img=new ImageData(W,H),cmp=$("#cmp").checked;
+  for(let y=0;y<H;y++)for(let x=0;x<W;x++){const pt=[0,0,0];pt[P.h]=x;pt[P.v]=H-1-y;pt[P.s]=cur[P.s];const q=IDX(pt[0],pt[1],pt[2]);let g=Math.max(0,Math.min(255,(VOL[q]-lo)/w*255))|0,o=(y*W+x)*4;
+    img.data[o]=img.data[o+1]=img.data[o+2]=g;img.data[o+3]=255;
+    if(cmp&&T3S&&(T3S.c.has(q)||T3S.u.has(q))&&!(LAB&&LAB[q]===CID)){img.data[o]=Math.min(255,g*0.5+120);img.data[o+2]=Math.min(255,g*0.5+120)}}
+  const cx=(cur[P.h]+0.5)*sx*sc,cy=(H-cur[P.v]-0.5)*sy*sc,ox=r.width/2-(zoom>1?cx:W*sx*sc/2),oy=r.height/2-(zoom>1?cy:H*sy*sc/2);
+  const tmp=document.createElement("canvas");tmp.width=W;tmp.height=H;tmp.getContext("2d").putImageData(img,0,0);ctx.imageSmoothingEnabled=false;ctx.fillStyle="#000";ctx.fillRect(0,0,r.width,r.height);ctx.drawImage(tmp,ox,oy,W*sx*sc,H*sy*sc);
+  // outlines: boundary segments of each visible layer on this slice
+  for(const [k,L] of Object.entries(LAY)){if(!L.on||k==="traj")continue;ctx.strokeStyle=L.col;ctx.globalAlpha=L.op;ctx.setLineDash(L.dash);ctx.lineWidth=1.6;ctx.beginPath();
+    const c0=(M.cands||[]).find(x=>x.id===CID),R=40,ch=cur[P.h],cvv=cur[P.v];
+    for(let a=Math.max(0,ch-R);a<Math.min(W,ch+R);a++)for(let b=Math.max(0,cvv-R);b<Math.min(H,cvv+R);b++){const pt=[0,0,0];pt[P.h]=a;pt[P.v]=b;pt[P.s]=cur[P.s];const q=IDX(pt[0],pt[1],pt[2]);if(!inLayer(k,q))continue;
+      const nb=(da,db)=>{const t=pt.slice();t[P.h]=a+da;t[P.v]=b+db;if(t[P.h]<0||t[P.v]<0||t[P.h]>=W||t[P.v]>=H)return false;return inLayer(k,IDX(t[0],t[1],t[2]))};
+      const X0=ox+a*sx*sc,X1=X0+sx*sc,Y1=oy+(H-b)*sy*sc,Y0=Y1-sy*sc;
+      if(!nb(-1,0)){ctx.moveTo(X0,Y0);ctx.lineTo(X0,Y1)}if(!nb(1,0)){ctx.moveTo(X1,Y0);ctx.lineTo(X1,Y1)}if(!nb(0,1)){ctx.moveTo(X0,Y0);ctx.lineTo(X1,Y0)}if(!nb(0,-1)){ctx.moveTo(X0,Y1);ctx.lineTo(X1,Y1)}}
+    ctx.stroke()}
+  ctx.setLineDash([]);ctx.globalAlpha=1;
+  if(LAY.traj.on&&T3&&T3.trajectory_vox){ctx.fillStyle=LAY.traj.col;ctx.globalAlpha=LAY.traj.op;for(const t of T3.trajectory_vox)if(Math.abs(t[P.s]-cur[P.s])<=1){ctx.beginPath();ctx.arc(ox+(t[P.h]+0.5)*sx*sc,oy+(H-t[P.v]-0.5)*sy*sc,2.2,0,7);ctx.fill()}ctx.globalAlpha=1}
+  ctx.strokeStyle="rgba(217,164,65,.6)";ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(ox+cx,0);ctx.lineTo(ox+cx,r.height);ctx.moveTo(0,oy+cy);ctx.lineTo(r.width,oy+cy);ctx.stroke();
+  el._m={ox,oy,sc,sx,sy,H,P}}
+for(const p of Object.keys(PL)){const el=$("#v-"+p);
+  el.addEventListener("click",ev=>{const m=el._m;if(!m)return;const r=el.getBoundingClientRect();cur[m.P.h]=Math.max(0,Math.min([nx,ny,nz][m.P.h]-1,Math.floor((ev.clientX-r.left-m.ox)/(m.sc*m.sx))));
+    cur[m.P.v]=Math.max(0,Math.min([nx,ny,nz][m.P.v]-1,m.H-1-Math.floor((ev.clientY-r.top-m.oy)/(m.sc*m.sy))));draw();drawGL()});
+  el.addEventListener("wheel",ev=>{ev.preventDefault();const s=PL[p].s;cur[s]=Math.max(0,Math.min([nx,ny,nz][s]-1,cur[s]+(ev.deltaY>0?-1:1)));draw();drawGL()},{passive:false})}
+function info(){const s=T3&&T3.summary;
+  const rows=[["ridge core",s?s.core_mm3+" mm³":"—"],["3-D reconstruction",s?s.volume_mm3+" mm³ (confident "+s.confident_mm3+", uncertain "+s.uncertain_mm3+")":(M.blind?"not available in the blind read":"—")],
+    ["trajectory length",s?s.trajectory.length_mm+" mm":"—"],["median thickness",s&&s.trajectory.thickness_mm.length?median(s.trajectory.thickness_mm).toFixed(2)+" mm":"—"],
+    ["plane weights",s?Object.entries(s.plane_weight_mean).map(([k,v])=>k+" "+v).join(" · "):"—"],["plane resolution",s?Object.entries(s.plane_resolution_mm).map(([k,v])=>k+" "+v+" mm").join(" · "):"—"]];
+  $("#geo").innerHTML=rows.map(r=>`<tr><td>${esc(r[0])}</td><td class="mono">${esc(r[1])}</td></tr>`).join("");
+  $("#flags").innerHTML=s?(s.flags.length?s.flags.map(f=>`<b>${esc(f.kind.replace("_"," "))}</b>${f.share!=null?" · "+Math.round(100*f.share)+" % of the added voxels":""}${f.parts?" · "+f.parts+" parts":""}`).join("<br>"):"none (no vessel, CSF or narrow-neck connection found)"):"—";
+  $("#prov").innerHTML=T3?`tracker ${esc(T3.version)}<br>${Object.entries(T3.inputs||{}).map(([k,v])=>esc(k)+" "+esc(v)).join("<br>")}`:"ridge core + full extent from the detector files (see the main reviewer)"}
+const median=a=>{const b=[...a].sort((x,y)=>x-y);return b[Math.floor(b.length/2)]};
+// ---------------- WebGL: meshes per layer + cross-hair marker ----------------
+let gl,prog,BUF={},rot=[-0.6,0.5],dist3=1,ctr=[0,0,0],rad=20;
+function initGL(){const cv=$("#gl");gl=cv.getContext("webgl",{antialias:true});if(!gl||!gl.getExtension("OES_element_index_uint")){gl=null;$("#v-3d .lbl").textContent="3-D: WebGL not available";return}
+  const vs=`attribute vec3 p;attribute vec3 n;uniform mat4 mv;uniform mat4 pr;varying float l;void main(){gl_Position=pr*mv*vec4(p,1.0);vec3 nn=normalize((mv*vec4(n,0.0)).xyz);l=0.35+0.65*abs(nn.z);gl_PointSize=7.0;}`;
+  const fs=`precision mediump float;uniform vec4 c;varying float l;void main(){gl_FragColor=vec4(c.rgb*l,c.a);}`;
+  const sh=(t,s)=>{const o=gl.createShader(t);gl.shaderSource(o,s);gl.compileShader(o);return o};prog=gl.createProgram();gl.attachShader(prog,sh(gl.VERTEX_SHADER,vs));gl.attachShader(prog,sh(gl.FRAGMENT_SHADER,fs));gl.linkProgram(prog);
+  let drag=null;cv.addEventListener("mousedown",e=>{drag=[e.clientX,e.clientY,false]});window.addEventListener("mouseup",e=>{if(drag&&!drag[2])pick3d(e);drag=null});
+  cv.addEventListener("mousemove",e=>{if(!drag)return;const dx=e.clientX-drag[0],dy=e.clientY-drag[1];if(Math.abs(dx)+Math.abs(dy)>2)drag[2]=true;rot[0]+=dy*0.01;rot[1]+=dx*0.01;drag[0]=e.clientX;drag[1]=e.clientY;drawGL()});
+  cv.addEventListener("wheel",e=>{e.preventDefault();dist3*=e.deltaY>0?1.1:0.9;drawGL()},{passive:false})}
+function normals(v,f){const n=new Float32Array(v.length);for(let i=0;i<f.length;i+=3){const a=f[i]*3,b=f[i+1]*3,c=f[i+2]*3,u=[v[b]-v[a],v[b+1]-v[a+1],v[b+2]-v[a+2]],w=[v[c]-v[a],v[c+1]-v[a+1],v[c+2]-v[a+2]],x=[u[1]*w[2]-u[2]*w[1],u[2]*w[0]-u[0]*w[2],u[0]*w[1]-u[1]*w[0]];for(const k of [a,b,c]){n[k]+=x[0];n[k+1]+=x[1];n[k+2]+=x[2]}}return n}
+function buildGL(){if(!gl||!MESH)return;BUF={};let all=[];
+  for(const [k,m] of Object.entries(MESH.layers||{})){const v=new Float32Array(m.v),f=new Uint32Array(m.f);if(!f.length)continue;
+    const vb=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,vb);gl.bufferData(gl.ARRAY_BUFFER,v,gl.STATIC_DRAW);const nb=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,nb);gl.bufferData(gl.ARRAY_BUFFER,normals(v,f),gl.STATIC_DRAW);
+    const ib=gl.createBuffer();gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,ib);gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,f,gl.STATIC_DRAW);   // 32-bit indices (OES_element_index_uint)
+    BUF[k]={vb,nb,ib,n:f.length,v,u32:true};all.push(v)}
+  const V=all.length?all.reduce((a,b)=>{const c=new Float32Array(a.length+b.length);c.set(a);c.set(b,a.length);return c}):new Float32Array([cur[0]*vox[0],cur[1]*vox[1],cur[2]*vox[2]]);
+  const mn=[1e9,1e9,1e9],mx=[-1e9,-1e9,-1e9];for(let i=0;i<V.length;i+=3)for(let a=0;a<3;a++){mn[a]=Math.min(mn[a],V[i+a]);mx[a]=Math.max(mx[a],V[i+a])}
+  ctr=mn.map((x,a)=>(x+mx[a])/2);rad=Math.max(8,...mx.map((x,a)=>(x-mn[a])/2))}
+function mats(){const cv=$("#gl"),w=cv.clientWidth,h=cv.clientHeight,f=1/Math.tan(0.4),asp=w/h,ne=0.1,fa=1000;
+  const pr=[f/asp,0,0,0,0,f,0,0,0,0,(fa+ne)/(ne-fa),-1,0,0,2*fa*ne/(ne-fa),0];const cx=Math.cos(rot[0]),sx=Math.sin(rot[0]),cy=Math.cos(rot[1]),sy=Math.sin(rot[1]);
+  const R=[cy,sx*sy,-cx*sy,0,0,cx,sx,0,sy,-sx*cy,cx*cy,0,0,0,0,1],d=rad*2.6*dist3;
+  const T=[1,0,0,0,0,1,0,0,0,0,1,0,-ctr[0],-ctr[1],-ctr[2],1];const mul=(a,b)=>{const o=new Array(16).fill(0);for(let i=0;i<4;i++)for(let j=0;j<4;j++)for(let k=0;k<4;k++)o[j*4+i]+=a[k*4+i]*b[j*4+k];return o};
+  const mv=mul([1,0,0,0,0,1,0,0,0,0,1,0,0,0,-d,1],mul(R,T));return {pr,mv,w,h}}
+const COLMAP={core:"core",extent:"extent",track3d:"track_conf",expert:"expert"};
+function hex(c){return [1,3,5].map(i=>parseInt(c.slice(i,i+2),16)/255)}
+function drawGL(){if(!gl)return;const cv=$("#gl");cv.width=cv.clientWidth;cv.height=cv.clientHeight;gl.viewport(0,0,cv.width,cv.height);gl.clearColor(0.03,0.04,0.06,1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
+  gl.enable(gl.DEPTH_TEST);gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);gl.useProgram(prog);const {pr,mv}=mats();
+  gl.uniformMatrix4fv(gl.getUniformLocation(prog,"pr"),false,new Float32Array(pr));gl.uniformMatrix4fv(gl.getUniformLocation(prog,"mv"),false,new Float32Array(mv));
+  const pa=gl.getAttribLocation(prog,"p"),na=gl.getAttribLocation(prog,"n"),cu=gl.getUniformLocation(prog,"c");
+  const order=["core","expert","extent","track3d"];   // opaque-ish first, the larger translucent shells last
+  for(const k of order){const B=BUF[k],L=LAY[COLMAP[k]];if(!B||!L||!L.on)continue;const c=hex(L.col);gl.uniform4f(cu,c[0],c[1],c[2],k==="core"?L.op:L.op*0.45);
+    gl.bindBuffer(gl.ARRAY_BUFFER,B.vb);gl.enableVertexAttribArray(pa);gl.vertexAttribPointer(pa,3,gl.FLOAT,false,0,0);gl.bindBuffer(gl.ARRAY_BUFFER,B.nb);gl.enableVertexAttribArray(na);gl.vertexAttribPointer(na,3,gl.FLOAT,false,0,0);
+    gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,B.ib);gl.depthMask(k==="core");gl.drawElements(gl.TRIANGLES,B.n,B.u32?gl.UNSIGNED_INT:gl.UNSIGNED_SHORT,0)}
+  gl.depthMask(true);
+  const pts=[];if(LAY.traj.on&&T3&&T3.trajectory_vox)for(const t of T3.trajectory_vox)pts.push(t[0]*vox[0],t[1]*vox[1],t[2]*vox[2]);
+  const mark=[cur[0]*vox[0],cur[1]*vox[1],cur[2]*vox[2]];
+  for(const [arr,col,mode] of [[pts,LAY.traj.col,gl.LINE_STRIP],[mark,"#ffd060",gl.POINTS]]){if(!arr.length)continue;const b=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,b);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(arr),gl.STREAM_DRAW);
+    gl.enableVertexAttribArray(pa);gl.vertexAttribPointer(pa,3,gl.FLOAT,false,0,0);gl.disableVertexAttribArray(na);gl.vertexAttrib3f(na,0,0,1);const c=hex(col);gl.uniform4f(cu,c[0],c[1],c[2],1);gl.disable(gl.DEPTH_TEST);gl.drawArrays(mode,0,arr.length/3);gl.enable(gl.DEPTH_TEST);gl.deleteBuffer(b)}}
+function pick3d(e){if(!gl||!Object.keys(BUF).length)return;const cv=$("#gl"),r=cv.getBoundingClientRect(),{pr,mv,w,h}=mats();let best=null;
+  const px=e.clientX-r.left,py=e.clientY-r.top;
+  for(const [k,B] of Object.entries(BUF)){if(!LAY[COLMAP[k]].on)continue;const v=B.v;for(let i=0;i<v.length;i+=9){const x=v[i],y=v[i+1],z=v[i+2];
+    const ex=mv[0]*x+mv[4]*y+mv[8]*z+mv[12],ey=mv[1]*x+mv[5]*y+mv[9]*z+mv[13],ez=mv[2]*x+mv[6]*y+mv[10]*z+mv[14];
+    const cx=pr[0]*ex/(-ez),cy=pr[5]*ey/(-ez),sx=(cx*0.5+0.5)*w,sy=(0.5-cy*0.5)*h,d=(sx-px)**2+(sy-py)**2;if(d<64&&(!best||ez>best[1]))best=[[x,y,z],ez]}}
+  if(!best)return;cur=[0,1,2].map(a=>Math.max(0,Math.min([nx,ny,nz][a]-1,Math.round(best[0][a]/vox[a]))));draw();drawGL()}
+$("#cand").onchange=pick;$("#wl").oninput=$("#ww").oninput=draw;$("#cmp").onchange=draw;window.addEventListener("resize",()=>{draw();drawGL()});
+window.addEventListener("keydown",e=>{if(e.key==="+"||e.key==="="){zoom=Math.min(8,zoom*1.25);draw()}else if(e.key==="-"){zoom=Math.max(1,zoom/1.25);draw()}});
+init();
+</script></body></html>

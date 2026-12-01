@@ -9,6 +9,7 @@ Reference: each reader's LATEST first-session version per item. Strategies (all 
   geo_{3,5,7}mm        geodesic limit: path length through the dark voxels from the core (skimage MCP_Geometric, physical spacing)
   thick_x{1.5,2,3}     limit = k x core thickness, clipped to [1, 8] mm
   knee_{0.05,0.1}      stop where growth per mm falls below f x core volume
+  track3d_all          the research 3-D tracker (uengine/imaging/track3d.py: three equal planes); track3d_<plane>_only = per-plane ablations
 Endpoints (per lesion, patient-clustered bootstrap over patients):
   boundary accuracy    Dice, HD95, ASSD, boundary F1 against each reader; primary = mean over readers of Dice(strategy, reader) minus the
                        readers' own agreement Dice(A, B): non-inferior when the lower CI > -MARGIN
@@ -134,7 +135,11 @@ def _mask_native(store, pid, meta, shape):
     v = OSM.load_voxels(store, pid, meta); m = np.zeros(int(np.prod(shape)), bool); m[v] = True; return m.reshape(shape, order="F")
 
 
-def run(store, B, pid, n_boot=2000, seed=0, actor="PERCIVAL"):
+TRACK_VARIANTS = {"track3d_all": ("axial", "coronal", "sagittal"), "track3d_axial_only": ("axial",), "track3d_coronal_only": ("coronal",),
+                  "track3d_sagittal_only": ("sagittal",)}
+
+
+def run(store, B, pid, n_boot=2000, seed=0, actor="PERCIVAL", track3d=True):
     import nibabel as nib
     P = OSM.load(store, pid); V = OSM.versions(store, pid)
     latest = {}
@@ -150,6 +155,15 @@ def run(store, B, pid, n_boot=2000, seed=0, actor="PERCIVAL"):
         ves = (np.asarray(nib.load(os.path.join(B, "work", f"{sid}_vessels.nii.gz")).dataobj) > 0) if os.path.exists(os.path.join(B, "work", f"{sid}_vessels.nii.gz")) else None
         Pz = np.argwhere(dark | (lab > 0)); lo = np.maximum(Pz.min(0) - 12, 0); hi = Pz.max(0) + 13; sl = tuple(slice(a, b) for a, b in zip(lo, hi))
         F = Field(lab[sl], dark[sl], vox); R = strategies(F)
+        if track3d:                                                       # 2026-12-01: the research 3-D tracker, all planes + per-plane ablations
+            from . import track3d as T3
+            D3 = T3.load(B, sid); musd = T3.cortex_stats(D3["swi"], D3["seg"], D3["brain"])
+            for name, planes in TRACK_VARIANTS.items():
+                Lt = np.zeros(lab.shape, np.int32)
+                for it in [x for x in items if x["study"] == sid]:
+                    r = T3.track_candidate(D3, it["cand_id"], planes, mu_sd=musd); ii = r["idx"][r["prob"] >= 0.5]
+                    Lt[tuple(ii.T)] = it["cand_id"]; Lt[lab == it["cand_id"]] = it["cand_id"]
+                R[name] = Lt[sl]
         prod = RF.refine(lab[sl], dark[sl], np.zeros(lab[sl].shape, np.float32), vox)[0]
         if not (prod == R["fixed_5mm"]).all(): raise ExperimentError(f"{sid}: fixed_5mm does not reproduce the production extent - refused")
         csf = ((seg == 24) | (seg == 0))[sl] if seg is not None else None; wm = np.isin(seg, (2, 41, 7, 46))[sl] if seg is not None else None

@@ -187,6 +187,7 @@ body.thumbs .strip .chip img{width:48px;height:48px;border-radius:3px;background
     <div class="dec" id="dec"></div>
     <div id="orate" class="mut sm" style="display:none;margin:6px 0 2px" title="How well does the outline (the full extent) follow the lesion border? This rates the OUTLINE only - it never changes your call.">Outline:
      <button class="btn" data-orate="ok">OK</button><button class="btn" data-orate="too_small">Too small</button><button class="btn" data-orate="too_large">Too large</button><button class="btn" data-orate="wrong">Wrong shape</button></div>
+    <div class="mut sm" style="margin:4px 0 2px"><button class="btn" id="open4v" title="axial, coronal, sagittal and 3-D of this candidate, synchronized; AI core / extent / 3-D reconstruction / your outline as separate layers">⊞ Synchronized 3-D review</button></div>
     <div id="refbox" class="mut sm" style="display:none;margin:4px 0 2px" title="Stage 1b: draw the lesion border as you see it (a reference outline). It measures how well the full extent and the ridge core follow the border (Dice, HD95). It never changes your call or the detector's outline."></div>
     <input type="text" id="comment" placeholder="Add a comment…  (C)" maxlength="500" autocomplete="off">
     <div class="saved" id="saved"></div></div>
@@ -1310,4 +1311,7 @@ if(WSM){document.body.insertAdjacentHTML("afterbegin",'<div id="wsbar" style="po
 (function(){const fix=root=>{(root.querySelectorAll?root:document).querySelectorAll("button,[role=button],.ibtn").forEach(b=>{if(b.hasAttribute("aria-label"))return;const t=(b.textContent||"").replace(/\s+/g,"");const tip=b.getAttribute("title");if(tip&&(!t||t.length<=2))b.setAttribute("aria-label",tip)})};
   const go=()=>{fix(document);new MutationObserver(ms=>{for(const m of ms)for(const n of m.addedNodes)if(n.nodeType===1)fix(n.parentNode||n)}).observe(document.body,{childList:true,subtree:true})};
   if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",go);else go()})();
-</script></body></html>
+</script><script>/* 2026-12-01 synchronized four-view 3-D review of the shown candidate (scripts/review4.html) */
+document.getElementById("open4v")&&(document.getElementById("open4v").onclick=()=>{const c=M&&M.cands&&M.cands[ci];if(!c||c.audit){status("Choose a shown candidate first",true);return}
+  window.open(`/review4?study=${encodeURIComponent(M.study)}&cand=${c.id}&reviewer=${encodeURIComponent(reviewer())}`,"review4","width=1500,height=950")});</script>
+</body></html>

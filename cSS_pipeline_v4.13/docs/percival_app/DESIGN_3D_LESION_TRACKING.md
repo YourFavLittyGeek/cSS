@@ -1,6 +1,6 @@
 # 3D lesion tracking from three orthogonal planes: mathematical design and validation plan (2026-12-01)
 
-**Status: design for approval. Nothing is implemented.** ALBUS detection, the 5 mm extent and NOX's accepted 30-measurement configuration
+**Status: approved by the user ("go ahead automatically till the final build", 2026-12-01). Research version 0.1 is implemented; see section 9.** ALBUS detection, the 5 mm extent and NOX's accepted 30-measurement configuration
 stay unchanged during this research phase. The tracker would be a separate research module with its own versioned outputs. It never
 modifies the MRI, the ridge core or any existing outline.
 
@@ -178,3 +178,68 @@ decision gate.
    - (a) the four-view reviewer first, showing the existing core / 5 mm extent / expert outlines;
    - (b) the tracker research module on phantoms;
    - (c) the real-MRI comparison once the outline study has references.
+
+## 9. Implementation (2026-12-01, `albus-track3d/0.1-research`) and measured results
+**Built.**
+- `uengine/imaging/track3d.py`, the tracker:
+  - patient-space RAS grid per candidate, sampled from the native volume;
+  - the same 2-D Hessian valley operator on all three plane families;
+  - fusion by a reliability-weighted average and SD;
+  - seeded reconstruction with a geodesic limit;
+  - flags, trajectory, and sampling back to the native grid.
+- `track3d_phantoms.py`: phantoms with a known truth. Noise and core dropout are tied to patient space, so different acquisitions of the
+  same object are comparable.
+- `tools/track3d_validation.py`: the validation, read only.
+- Reviewer: `/review4` (`scripts/review4.html`), opened from "⊞ Synchronized 3-D review" in the reviewer. It shows axial, coronal,
+  sagittal and WebGL 3-D views synchronized by one cross-hair (canonical voxel ↔ patient mm). Clicking the 3-D surface sets the cross.
+  - Layers: core (solid cyan), 5 mm extent (dashed amber), 3-D reconstruction (magenta; confident dashed, uncertain dotted),
+    trajectory (green), your expert outline (solid green).
+  - Each layer has on/off and opacity; compare mode shades what the reconstruction adds to the core.
+  - Geometry, flags and provenance panels.
+- The 3-D layer is served by `/api/track3d`, computed per candidate on demand and cached in memory. **The reviewer writes no tracker
+  files.**
+  - It is **refused during the blind initial read** and hidden from enrolled outline-study readers on pending studies.
+  - Meshes (`/api/mesh`) give only the core, the extent and your own outline during the blind read.
+- `outline_reference_experiment.py` now also compares `track3d_all` and the per-plane ablations `track3d_<plane>_only` against the
+  independent readers.
+
+**Deviation from section 4.** No max-flow solver is installed; the environment is numpy / scipy / scikit-image only. The reconstruction
+therefore uses a **seeded random walker** (Grady 2006) on the same weighted 3-D graph. It is a graph-based energy minimisation too, and it
+gives the per-voxel probability that the uncertainty layer needs directly.
+
+**Results, SYNTHETIC (54 phantoms; mechanism only):**
+- Median Dice to the truth **0.86**, vs **0.65** for the ridge core; better than the core in 100 % of phantoms.
+- By thickness: 1 mm 0.70, 2 mm 0.86, 3 mm 0.93.
+- Touching vessels flagged in 94 %; vessels 2 mm away never flagged.
+- **Equivariance:**
+  - axis relabelling gives Dice **1.00** (isotropic and 0.86 × 0.86 × 2 mm);
+  - oblique acquisitions agree within the discretisation ceiling of the truth itself (0.82–0.91 vs a ceiling of 0.86–0.95);
+  - accuracy is 0.86–0.90 at every oblique angle, and 0.93 when the grid is axis-aligned.
+- **No double counting:** duplicating a plane's evidence changes the fusion by 3e-16.
+- **Plane dropout:** every single plane still beats the core.
+
+**Results, REAL MRI, secondary only** (the 20 existing corrected outlines, which are anchored to the 5 mm extent, so not the independent
+reference):
+- Median Dice 0.34 for the tracker, vs 0.23 for the core. It is conservative: it grows less than the 5 mm extent. The 0.94 for the extent
+  is not comparable, because those outlines were drawn from it.
+- 0.14 s per candidate.
+
+**Open calibration items (not tuned on the anchored outlines, on purpose):**
+1. **The bridge flags fire on 19/20 real candidates.** The vessel map on real SWI lies next to most cortex, so the thresholds need
+   calibration on the independent reference.
+2. **The orientation weighting doesn't help yet.** On the phantom, sagittal-only (Dice 0.92) beats the fused result (0.85).
+3. **Resampling an oblique grid costs about 0.04–0.08 Dice** compared with an axis-aligned acquisition.
+4. **The real-data growth is conservative.** The darkness reference (cortex median / MAD) and the evidence normalisation should be checked
+   against the independent outlines, not the anchored ones.
+
+**Tests:** `tests/test_track3d.py` (8):
+- equivariance as the acceptance criterion, including the rotation ceiling;
+- no double counting;
+- plane dropout;
+- reconstruction better than the core;
+- flags;
+- versioned outputs that never touch the detector files;
+- stale-output detection;
+- the four-view page and blind refusal.
+
+**Unchanged:** ALBUS, the 5 mm extent, NOX v000, every original mask and measurement.
