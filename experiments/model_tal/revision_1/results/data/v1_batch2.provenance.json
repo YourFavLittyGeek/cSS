@@ -1,0 +1,14 @@
+{
+ "name": "v1_batch2",
+ "generator": "v1",
+ "seed": 303,
+ "shift": null,
+ "n_patients": 150,
+ "noise_override": null,
+ "n_candidates": 1633,
+ "n_detected": 1323,
+ "n_r1_found": 1260,
+ "seconds": 58.0,
+ "sha256": "cff114a6c73b4c54a7a61af1f7b89bbeabf659faf2694e32e8b0d8ddab286dbb",
+ "numpy": "2.5.3"
+}

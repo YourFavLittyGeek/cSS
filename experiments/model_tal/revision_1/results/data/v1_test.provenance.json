@@ -1,0 +1,14 @@
+{
+ "name": "v1_test",
+ "generator": "v1",
+ "seed": 202,
+ "shift": null,
+ "n_patients": 100,
+ "noise_override": null,
+ "n_candidates": 1080,
+ "n_detected": 880,
+ "n_r1_found": 846,
+ "seconds": 35.5,
+ "sha256": "7c9d8a94df1e14874e15a99d3d3d816ff84ca6914d6f4b42c3b10bd84c436408",
+ "numpy": "2.5.3"
+}
