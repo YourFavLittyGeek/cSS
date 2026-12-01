@@ -1,0 +1,45 @@
+{
+ "entries": [
+  {
+   "id": "893ba2d366a3c5ff",
+   "name": "rev0_additive_champion",
+   "path": "rev0_additive_champion_893ba2d366a3c5ff.pkl",
+   "dataset_version": "v1_dev(rev0 seeds)",
+   "label_provenance": [
+    "expert_verified"
+   ],
+   "status": "retired",
+   "note": "rev-0 TAL additive baseline re-fitted",
+   "time": 1796088357.9992104,
+   "approved_by": "human:research_lead(simulated)",
+   "previous": null
+  },
+  {
+   "id": "8ca85d5b404f643b",
+   "name": "r1_boost_d3_R0v",
+   "path": "r1_boost_d3_R0v_8ca85d5b404f643b.pkl",
+   "dataset_version": "v1_dev+v1_batch2",
+   "label_provenance": [
+    "expert_verified"
+   ],
+   "status": "champion",
+   "note": "revision-1 winner as challenger",
+   "time": 1796088359.7673364,
+   "approved_by": "human:research_lead(simulated)",
+   "previous": "893ba2d366a3c5ff"
+  },
+  {
+   "id": "d0c87785171f9cc3",
+   "name": "r1_unvalidated_boost",
+   "path": "r1_unvalidated_boost_d0c87785171f9cc3.pkl",
+   "dataset_version": "v1_dev+v1_batch2",
+   "label_provenance": [
+    "expert_verified"
+   ],
+   "status": "proposed",
+   "note": "uses EXCLUDED features (negative control)",
+   "time": 1796088362.8939435
+  }
+ ],
+ "champion": "8ca85d5b404f643b"
+}

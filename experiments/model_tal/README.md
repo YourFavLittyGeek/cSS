@@ -25,3 +25,7 @@ python3 -m model_tal.synthetic_data.build            # ~4 min on 4 cores, determ
 python3 -m pytest -q model_tal/tests                 # TAL-01 (11 tests)
 python3 -m model_tal.benchmarks.run_benchmarks       # TAL-02..09 (~25 min)
 ```
+
+## Revision 1 (autonomous mathematical research)
+Everything is in `revision_1/`; rev-0 files are untouched and still reproduce bit-exactly.
+Start with `revision_1/reports/REVISION_1_FINAL_ASSESSMENT.md` (decision: **B. Revise**).

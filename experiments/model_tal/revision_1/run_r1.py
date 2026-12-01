@@ -318,6 +318,21 @@ def step_calibration():
 
 
 # ---------------------------------------------------------------- R9 adaptive
+class Wrap:
+    """Registry interface for lab models (module level so it can be pickled)."""
+    ref = None; fp = None
+
+    def __init__(self, m, name):
+        self.m, self.name = m, name; self.feats, self.C, self.kw = m.feats, m.C, m.kw
+        self._fp = Wrap.fp(m)
+
+    def eta(self, d):
+        return self.m.eta(d)
+
+    def fingerprint(self):
+        return self._fp
+
+
 def step_adaptive():
     from ..models.registry import Registry, pred_hash
     import shutil
@@ -355,11 +370,7 @@ def step_adaptive():
                  G6_human_approval=bool(approver))
         g["promote"] = all(g.values()); return g
 
-    class Wrap:   # give lab models the registry interface
-        def __init__(self, m, name): self.m, self.name = m, name; self.feats, self.C, self.kw = m.feats, m.C, m.kw
-        def eta(self, d): return self.m.eta(d)
-        def fingerprint(self): return fp(self.m)
-
+    Wrap.ref = ev; Wrap.fp = staticmethod(fp)
     log = dict(steps=[])
     champ = Wrap(Linear(FS["R0"], 1.0).fit(dev, y), "rev0_additive_champion")
     e0 = reg.register(champ, "v1_dev(rev0 seeds)", ["expert_verified"], note="rev-0 TAL additive baseline re-fitted")

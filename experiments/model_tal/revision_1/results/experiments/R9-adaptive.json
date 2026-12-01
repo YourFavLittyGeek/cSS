@@ -1,0 +1,193 @@
+{
+ "id": "R9-adaptive",
+ "time": "2026-12-01T01:26:05Z",
+ "environment": {
+  "python": "3.13.18",
+  "numpy": "2.5.3",
+  "scipy": "1.18.1",
+  "sklearn": "1.9.1",
+  "pandas": "3.0.5",
+  "platform": "Linux-6.18.44-fc-v880-x86_64-with-glibc2.39"
+ },
+ "seed": 20261201,
+ "hypothesis": "The gated champion-challenger process promotes a better validated model, blocks unvalidated and unapproved ones, and rolls back bit-exactly.",
+ "specification": "gates G1-G8 (G7 transport, G8 measurement are new)",
+ "features": [
+  "s_contrast",
+  "s_min_z",
+  "s_hetero",
+  "s_multiscale",
+  "m_log_volume",
+  "m_length",
+  "m_width",
+  "m_thickness",
+  "m_log_elong",
+  "m_log_planarity",
+  "m_log_E",
+  "a_abs_dist",
+  "a_csurf",
+  "a_conform",
+  "a_signed_depth",
+  "p_grad",
+  "p_texture",
+  "c_bg_hetero",
+  "c_bg_gradient"
+ ],
+ "datasets": {
+  "v1_dev": "3a4046a02599c32d646ba040841d471d8368339ccf03183f69a09e2c54dbc242",
+  "v1_batch2": "cff114a6c73b4c54a7a61af1f7b89bbeabf659faf2694e32e8b0d8ddab286dbb",
+  "v1_approval": "36b972905885b0820762f5be4c07ea90fed8e1e2c657ca76452afbf59b29521c",
+  "v2_dev": "1cf7bb53d9f6ae7aed6a8e40127a096546380d0058bfa20228566900514374b7"
+ },
+ "partition": "approval sets disjoint from tests",
+ "configuration": {
+  "challenger": "R0v:boost_d3"
+ },
+ "metrics": {
+  "challenger_eval": {
+   "approval_v1": {
+    "auc_diff": {
+     "diff": 0.014936305732484167,
+     "lo": 0.005105510694751708,
+     "hi": 0.026586314406141964,
+     "p_le0": 0.0
+    },
+    "brier": 0.027980512085364444,
+    "brier_ref": 0.037809196095950834,
+    "mimic_fpr": {
+     "vessel_deep": 0.0,
+     "partial_volume": 0.06521739130434782,
+     "microbleed": 0.0,
+     "vessel_surface": 0.043689320388349516,
+     "artifact": 0.0,
+     "noise": 0.0
+    },
+    "mimic_fpr_ref": {
+     "vessel_deep": 0.0,
+     "partial_volume": 0.21739130434782608,
+     "microbleed": 0.0,
+     "vessel_surface": 0.05339805825242718,
+     "artifact": 0.0,
+     "noise": 0.0
+    }
+   },
+   "transport_v2dev": {
+    "auc_diff": {
+     "diff": 0.03313160503134116,
+     "lo": 0.0199089561140159,
+     "hi": 0.0444358720062355,
+     "p_le0": 0.0
+    },
+    "brier": 0.05439808056395984,
+    "brier_ref": 0.07848315498964081,
+    "mimic_fpr": {
+     "dural_plate": 0.1891891891891892,
+     "vessel_tortuous": 0.006666666666666667,
+     "noise": 0.0,
+     "microbleed": 0.08650519031141868,
+     "partial_volume": 0.2196969696969697,
+     "calcification": 0.055900621118012424,
+     "dipole_artifact": 0.0
+    },
+    "mimic_fpr_ref": {
+     "dural_plate": 0.918918918918919,
+     "vessel_tortuous": 0.0033333333333333335,
+     "noise": 0.0,
+     "microbleed": 0.05536332179930796,
+     "partial_volume": 0.19696969696969696,
+     "calcification": 0.0,
+     "dipole_artifact": 0.0
+    }
+   }
+  },
+  "gates_without_approval": {
+   "G1_label_provenance": true,
+   "G2_test_lock": true,
+   "G3_discrimination": true,
+   "G4_calibration": true,
+   "G5_mimic_safety": true,
+   "G7_transport_noninferior": true,
+   "G8_measurement_validated": true,
+   "G6_human_approval": false,
+   "promote": false
+  },
+  "gates_with_approval": {
+   "G1_label_provenance": true,
+   "G2_test_lock": true,
+   "G3_discrimination": true,
+   "G4_calibration": true,
+   "G5_mimic_safety": true,
+   "G7_transport_noninferior": true,
+   "G8_measurement_validated": true,
+   "G6_human_approval": true,
+   "promote": true
+  },
+  "gates_unvalidated": {
+   "G1_label_provenance": true,
+   "G2_test_lock": true,
+   "G3_discrimination": false,
+   "G4_calibration": false,
+   "G5_mimic_safety": false,
+   "G7_transport_noninferior": false,
+   "G8_measurement_validated": false,
+   "G6_human_approval": true,
+   "promote": false
+  },
+  "promoted": true,
+  "rollback_drill": {
+   "to": "893ba2d366a3c5ff",
+   "bit_identical": true,
+   "hash_before": "511f95506052b2a5",
+   "hash_promoted": "ae9c44962c333c33",
+   "hash_after": "511f95506052b2a5"
+  },
+  "history_entries": 3,
+  "registry": {
+   "entries": [
+    {
+     "id": "893ba2d366a3c5ff",
+     "name": "rev0_additive_champion",
+     "path": "rev0_additive_champion_893ba2d366a3c5ff.pkl",
+     "dataset_version": "v1_dev(rev0 seeds)",
+     "label_provenance": [
+      "expert_verified"
+     ],
+     "status": "retired",
+     "note": "rev-0 TAL additive baseline re-fitted",
+     "time": 1796088357.9992104,
+     "approved_by": "human:research_lead(simulated)",
+     "previous": null
+    },
+    {
+     "id": "8ca85d5b404f643b",
+     "name": "r1_boost_d3_R0v",
+     "path": "r1_boost_d3_R0v_8ca85d5b404f643b.pkl",
+     "dataset_version": "v1_dev+v1_batch2",
+     "label_provenance": [
+      "expert_verified"
+     ],
+     "status": "champion",
+     "note": "revision-1 winner as challenger",
+     "time": 1796088359.7673364,
+     "approved_by": "human:research_lead(simulated)",
+     "previous": "893ba2d366a3c5ff"
+    },
+    {
+     "id": "d0c87785171f9cc3",
+     "name": "r1_unvalidated_boost",
+     "path": "r1_unvalidated_boost_d0c87785171f9cc3.pkl",
+     "dataset_version": "v1_dev+v1_batch2",
+     "label_provenance": [
+      "expert_verified"
+     ],
+     "status": "proposed",
+     "note": "uses EXCLUDED features (negative control)",
+     "time": 1796088362.8939435
+    }
+   ],
+   "champion": "8ca85d5b404f643b"
+  }
+ },
+ "limitations": "simulated approver; approval sets reused",
+ "conclusion": "see ADAPTIVE_LEARNING_REPORT.md"
+}
