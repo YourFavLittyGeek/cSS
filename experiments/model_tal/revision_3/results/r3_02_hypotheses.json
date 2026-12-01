@@ -1,0 +1,62 @@
+{
+ "P1": {
+  "value": -0.923828746064338,
+  "criterion": "|corr(dchi,t)| >= 0.95",
+  "passed": false,
+  "also_2iso": -0.9618506032674271
+ },
+ "P2": {
+  "value": 0.014396992552260814,
+  "criterion": "rel CRLB(m) <= 0.20",
+  "passed": true,
+  "also_2iso": 0.06403619629568921
+ },
+ "P3": {
+  "multi": 0.014396992552260814,
+  "single": 0.027169081570296422,
+  "ratio": 0.5299035418260456,
+  "criterion": "ratio <= 0.5",
+  "passed": false
+ },
+ "P4": {
+  "complex": 0.014396992552260814,
+  "magnitude": 0.056984759963885113,
+  "ratio": 0.2526463665265083,
+  "criterion": "ratio <= 0.5",
+  "passed": true
+ },
+ "P5": {
+  "by_angle": {
+   "0.0": 0.004380176497838164,
+   "45.0": 0.014396992552260814,
+   "90.0": 0.007504955589052166
+  },
+  "ratio": 3.2868521529592356,
+  "criterion": "max/min >= 2",
+  "passed": true
+ },
+ "P6": {
+  "value": 0.0025973646831709434,
+  "criterion": "rel CRLB(L) <= 0.10",
+  "passed": true
+ },
+ "consequence_rule": {
+  "reference": {
+   "voxel": "1iso",
+   "echoes": "multi4",
+   "snr": 20,
+   "mode": "complex",
+   "angle": 45.0
+  },
+  "rel_crlb": {
+   "dchi": 0.017289239336319102,
+   "t": 0.02875782900746853,
+   "L": 0.0025973646831709434,
+   "z0": null
+  },
+  "z0_sd_mm": 0.006197518518593675,
+  "rel_crlb_m": 0.014396992552260814,
+  "non_identifiable": [],
+  "exploratory_rel_crlb_m_unknown_M0": 0.01439710975139033
+ }
+}
