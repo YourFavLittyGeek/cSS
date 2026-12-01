@@ -1,0 +1,1000 @@
+{
+ "id": "R2-05-E_constrained_boost",
+ "time": "2026-12-01T02:58:44Z",
+ "environment": {
+  "python": "3.13.18",
+  "numpy": "2.5.3",
+  "scipy": "1.18.1",
+  "sklearn": "1.9.1"
+ },
+ "seed": 20261215,
+ "hypothesis": "E_constrained_boost generalises under acquisition shift and across generators",
+ "specification": "GAM / boosting, see lab2.py",
+ "features": [
+  "s_contrast",
+  "s_min_z",
+  "s_hetero",
+  "m_log_volume",
+  "m_length",
+  "m_width",
+  "m_log_planarity",
+  "a_abs_dist",
+  "a_csurf",
+  "a_conform",
+  "a_signed_depth",
+  "p_grad",
+  "p_texture",
+  "c_bg_hetero",
+  "c_bg_gradient",
+  "r_mass_log",
+  "r_peak_def",
+  "r_len_mm",
+  "r_wid_mm",
+  "r_iso_cross",
+  "r_tan_aniso",
+  "r_normal_compact",
+  "r_depth_mean",
+  "r_depth_sd",
+  "r_csf_frac",
+  "r_mass_persist",
+  "r_ring_lowfreq",
+  "wr_mass_log",
+  "wr_len_mm",
+  "wr_wid_mm",
+  "wr_normal_compact",
+  "wr_depth_mean",
+  "wr_csf_frac",
+  "ll_mass_log"
+ ],
+ "datasets": {
+  "v1_dev": "4bd0ff9da3f45176d52576c1e75c2881363dcf253b8b157399d5072252953cde",
+  "v1_test": "350581dfcf315cc7c1b747992f16752a179738f48f680c841f1d7568afe00f28",
+  "v2_test": "e43961a4144fd80b41bb9e7eb5d99bd215feb19ece4ba9743c17aab35c4c7e72",
+  "v3_test": "146e851e8dafd4995ca9358b0c794f2ea1af68a017077b68f04bdc8d335f4f8c",
+  "v1_lowsnr": "6dd2f20e0a0bbe8af092c7b8b4a3ee0759b8123a0275cc90093ac13e08dec63f",
+  "v1_thick": "d3dbd723f3c61c2d6bf0ebfbbee27f576166d2289f4370056ff354a703419f69",
+  "v1_blurred": "607448241a4611e921b27589576576156c2143a29a6a1439cc9cb787f1e47165",
+  "v1_highsnr": "ab53a51a1a4557563f629a996ab2bb33e9293978ab2ed0a2b5e699d6c98475de",
+  "v1_artifact": "a726afa93e26e61b4dbde5e130b4591a6beb0a616e7b14b37e635498c65d613e",
+  "v1_lowprev": "342a1821e5833519952387edae3c28a815889b9c776636f17688d7119940a721",
+  "v2_thick": "048130c3fe633e108a007a5bc0ca51d01c62c6172b414f895b299a65683b09a3",
+  "v2_lowsnr": "bcfe88e07731e502949da2fcc287ec4e95967b0e37a02aa40cb4a37fcbf0c9c1",
+  "g_noise_hi": "f501871fc8c25f4067e456a829739a83f5290d8a8636dd0e7a281a88ec636b03",
+  "g_slice27": "0e90e05d4b7b84c365d1ebb1eadf148c40b142129e4d4311e0fa68b0e00b46b9",
+  "g_gibbs": "bdd1341806e2af15fa9b5ee021e6e17b91b0e8b595de17c36a75e015c3866bc3",
+  "g_ghost": "b2c6f2be1a35852c55de20dc7a4c2c450ad955b7099e65556ee328d5ab80f2a6",
+  "g_blur": "f7b6702626350045f21cd96201c0c7b3bf7b4b05c389b583c46144e773f00ad3",
+  "t_noise_slice": "56a13a28fd4a13f0b921e82fe64cdfe44ad004b708c3e9bb8cb27dedfe922473",
+  "t_ghost_gibbs": "4c8cd2659ec1f21f3956183924384b5ff112bae622d9ca703e52ec375f21e7db",
+  "t_blur_gain": "df1312344020a4a9228497d8f126e1b2c2713de09db41c95a1e0742d6316c74b",
+  "t_unseen_fine": "29bf29d220191380b0f026ba5a7579f70ba3fb6712f81f682d61d84e0d2ef866",
+  "t_snr_vhigh": "98a2f3defe34db44a1fbbb3ba5609e5336a38247bd9568c05e38acdbc4209001",
+  "t_combo3": "89c6e4f8d18dbd2c321b3ad9585a6b184e3fd971e0fb6cf32f4fb0e8dde1a355",
+  "t_lowprev_exams": "5287f61fc3edfd7e8c4b4ce224ad9b1f4d83c887d83d18e03d0249928ccc3932"
+ },
+ "partition": "train v1_dev; 3-fold inner CV for C; 5-fold OOF for threshold",
+ "configuration": {
+  "C": 0.3,
+  "grid": [
+   0.03,
+   0.3
+  ]
+ },
+ "metrics": {
+  "C": 0.3,
+  "thr": -0.08132713606140705,
+  "dev_oof": {
+   "n": 2561,
+   "prevalence": 0.2514642717688403,
+   "auc": 0.9908363222815152,
+   "pr_auc": 0.9772161750048934,
+   "brier": 0.03114309654333738,
+   "sens": 0.8990683229813664,
+   "spec": 0.9812206572769953,
+   "ppv": 0.9414634146341463,
+   "npv": 0.9665981500513875,
+   "fp_per_exam": 0.1267605633802817,
+   "cal_slope": 1.5103081348545941,
+   "citl": 0.02989386111371181,
+   "auc_ci": [
+    0.9870966986350657,
+    0.9937056088912336
+   ]
+  },
+  "v1_test": {
+   "n": 847,
+   "prevalence": 0.2408500590318772,
+   "auc": 0.9887094806818528,
+   "pr_auc": 0.9712960228059203,
+   "brier": 0.03388560082708026,
+   "sens": 0.8823529411764706,
+   "spec": 0.9766718506998445,
+   "ppv": 0.9230769230769231,
+   "npv": 0.9631901840490797,
+   "fp_per_exam": 0.15463917525773196,
+   "cal_slope": 1.4325231837477257,
+   "citl": -0.01623948895042305,
+   "auc_ci": [
+    0.9831890826472985,
+    0.9943477021475404
+   ],
+   "withheld": 0,
+   "audit200": {
+    "n": 20,
+    "median_abs_citl": 0.5203676171927315,
+    "median_slope": 0.8895111911857168
+   },
+   "per_class_fpr": {
+    "vessel_deep": 0.0,
+    "microbleed": 0.0,
+    "partial_volume": 0.075,
+    "vessel_surface": 0.05741626794258373,
+    "artifact": 0.0,
+    "noise": 0.0
+   },
+   "per_class_auc": {
+    "vessel_deep": 0.9987659399424106,
+    "microbleed": 0.9992851307189543,
+    "partial_volume": 0.9568627450980393,
+    "vessel_surface": 0.975888920161366,
+    "artifact": 0.9979334871203382,
+    "noise": 0.9990196078431373
+   }
+  },
+  "v2_test": {
+   "n": 605,
+   "prevalence": 0.17355371900826447,
+   "auc": 0.971542857142857,
+   "pr_auc": 0.9116433471393344,
+   "brier": 0.04850594878545351,
+   "sens": 0.7142857142857143,
+   "spec": 0.982,
+   "ppv": 0.8928571428571429,
+   "npv": 0.9424184261036468,
+   "fp_per_exam": 0.09375,
+   "cal_slope": 1.5877680433761177,
+   "citl": 0.30225355945606397,
+   "auc_ci": [
+    0.9527444039688637,
+    0.9843123172500818
+   ],
+   "withheld": 0,
+   "audit200": {
+    "n": 20,
+    "median_abs_citl": 0.12458193697480434,
+    "median_slope": 0.9776355745013456
+   },
+   "per_class_fpr": {
+    "calcification": 0.030303030303030304,
+    "dural_plate": 0.0,
+    "microbleed": 0.038834951456310676,
+    "partial_volume": 0.04411764705882353,
+    "noise": 0.0,
+    "vessel_tortuous": 0.0,
+    "dipole_artifact": 0.0
+   },
+   "per_class_auc": {
+    "calcification": 0.9806637806637807,
+    "dural_plate": 0.9100340136054423,
+    "microbleed": 0.9625520110957004,
+    "partial_volume": 0.953921568627451,
+    "noise": 1.0,
+    "vessel_tortuous": 0.9941898772087451,
+    "dipole_artifact": 1.0
+   }
+  },
+  "v3_test": {
+   "n": 485,
+   "prevalence": 0.21443298969072164,
+   "auc": 0.8988491823137491,
+   "pr_auc": 0.8305808912694379,
+   "brier": 0.1051929223488401,
+   "sens": 0.41346153846153844,
+   "spec": 0.9973753280839895,
+   "ppv": 0.9772727272727273,
+   "npv": 0.8616780045351474,
+   "fp_per_exam": 0.01020408163265306,
+   "cal_slope": 0.919604740026184,
+   "citl": 1.8389007511909694,
+   "auc_ci": [
+    0.8544305452464971,
+    0.9345711997314874
+   ],
+   "withheld": 0,
+   "audit200": {
+    "n": 20,
+    "median_abs_citl": 0.23337565357991177,
+    "median_slope": 0.9881436796176587
+   },
+   "per_class_fpr": {
+    "microbleed_cluster": 0.0,
+    "vessel_beaded": 0.0,
+    "sinus_edge": 0.0,
+    "gibbs_band": 0.0,
+    "partial_volume": 0.0,
+    "fundus_dark": 0.022222222222222223,
+    "noise": 0.0
+   },
+   "per_class_auc": {
+    "microbleed_cluster": 0.9209812623274161,
+    "vessel_beaded": 0.9040507364975451,
+    "sinus_edge": 0.8614354395604397,
+    "gibbs_band": 0.9357287449392714,
+    "partial_volume": 0.9464285714285714,
+    "fundus_dark": 0.8294871794871795,
+    "noise": 0.9491758241758241
+   }
+  },
+  "v1_lowsnr": {
+   "n": 346,
+   "prevalence": 0.26878612716763006,
+   "auc": 0.954311700454758,
+   "pr_auc": 0.8948042263647329,
+   "brier": 0.10165576795146156,
+   "sens": 0.5376344086021505,
+   "spec": 0.9960474308300395,
+   "ppv": 0.9803921568627451,
+   "npv": 0.8542372881355932,
+   "fp_per_exam": 0.01694915254237288,
+   "cal_slope": 1.2246319418629013,
+   "citl": 1.3502019288836347,
+   "auc_ci": [
+    0.9320504099900425,
+    0.9715329580674127
+   ],
+   "withheld": 0,
+   "audit200": {
+    "n": 20,
+    "median_abs_citl": 0.27487954407136883,
+    "median_slope": 1.1558190294888584
+   },
+   "per_class_fpr": {
+    "vessel_surface": 0.014285714285714285,
+    "microbleed": 0.0,
+    "vessel_deep": 0.0,
+    "artifact": 0.0,
+    "partial_volume": 0.0
+   },
+   "per_class_auc": {
+    "vessel_surface": 0.8755760368663594,
+    "microbleed": 0.9941002949852508,
+    "vessel_deep": 0.9670087976539589,
+    "artifact": 0.9875268817204301
+   }
+  },
+  "v1_thick": {
+   "n": 506,
+   "prevalence": 0.2549407114624506,
+   "auc": 0.9817407932885078,
+   "pr_auc": 0.9640493300380051,
+   "brier": 0.03938340718484011,
+   "sens": 0.8914728682170543,
+   "spec": 0.9761273209549072,
+   "ppv": 0.9274193548387096,
+   "npv": 0.9633507853403142,
+   "fp_per_exam": 0.15517241379310345,
+   "cal_slope": 1.2414756994308924,
+   "citl": -0.08546391067447373,
+   "auc_ci": [
+    0.9708335078742356,
+    0.9916347244455528
+   ],
+   "withheld": 0,
+   "audit200": {
+    "n": 20,
+    "median_abs_citl": 0.33231313200699775,
+    "median_slope": 0.910511932352223
+   },
+   "per_class_fpr": {
+    "vessel_deep": 0.0,
+    "vessel_surface": 0.08,
+    "partial_volume": 0.045454545454545456,
+    "microbleed": 0.0,
+    "artifact": 0.0,
+    "noise": 0.0
+   },
+   "per_class_auc": {
+    "vessel_deep": 0.9896640826873384,
+    "vessel_surface": 0.9502325581395349,
+    "partial_volume": 0.9749823819591261,
+    "microbleed": 0.9970508931580722,
+    "artifact": 0.9973036737445231,
+    "noise": 1.0
+   }
+  },
+  "v1_blurred": {
+   "n": 426,
+   "prevalence": 0.29107981220657275,
+   "auc": 0.9618671224097415,
+   "pr_auc": 0.930795539551528,
+   "brier": 0.08909523472714173,
+   "sens": 0.5645161290322581,
+   "spec": 0.9900662251655629,
+   "ppv": 0.958904109589041,
+   "npv": 0.8470254957507082,
+   "fp_per_exam": 0.05172413793103448,
+   "cal_slope": 1.17725625279768,
+   "citl": 1.4873689066136428,
+   "auc_ci": [
+    0.9420066110485816,
+    0.9801316802474044
+   ],
+   "withheld": 0,
+   "audit200": {
+    "n": 20,
+    "median_abs_citl": 0.2530620865282943,
+    "median_slope": 0.9540009178516156
+   },
+   "per_class_fpr": {
+    "microbleed": 0.0,
+    "artifact": 0.0,
+    "vessel_deep": 0.0,
+    "vessel_surface": 0.041666666666666664,
+    "noise": 0.0,
+    "partial_volume": 0.0
+   },
+   "per_class_auc": {
+    "microbleed": 0.9784131638970348,
+    "artifact": 0.9873920945024989,
+    "vessel_deep": 0.9825268817204301,
+    "vessel_surface": 0.8959453405017922,
+    "noise": 0.9946236559139785,
+    "partial_volume": 0.9798387096774194
+   }
+  },
+  "v1_highsnr": {
+   "n": 638,
+   "prevalence": 0.2006269592476489,
+   "auc": 0.9732843137254903,
+   "pr_auc": 0.9386172366542773,
+   "brier": 0.048860042791830975,
+   "sens": 0.71875,
+   "spec": 0.9921568627450981,
+   "ppv": 0.9583333333333334,
+   "npv": 0.933579335793358,
+   "fp_per_exam": 0.07017543859649122,
+   "cal_slope": 1.8227542267278944,
+   "citl": 0.26076123439749677,
+   "auc_ci": [
+    0.9567717863086045,
+    0.9864647855807016
+   ],
+   "withheld": 0,
+   "audit200": {
+    "n": 20,
+    "median_abs_citl": 0.4373571897831797,
+    "median_slope": 0.8946564232391099
+   },
+   "per_class_fpr": {
+    "vessel_surface": 0.0,
+    "vessel_deep": 0.0,
+    "noise": 0.0,
+    "partial_volume": 0.04878048780487805,
+    "microbleed": 0.0,
+    "artifact": 0.0
+   },
+   "per_class_auc": {
+    "vessel_surface": 0.9635826771653543,
+    "vessel_deep": 0.9782366071428571,
+    "noise": 0.9886014344262296,
+    "partial_volume": 0.9444550304878049,
+    "microbleed": 0.9813368055555556,
+    "artifact": 0.9963304924242423
+   }
+  },
+  "v1_artifact": {
+   "n": 525,
+   "prevalence": 0.26095238095238094,
+   "auc": 0.9773308751599067,
+   "pr_auc": 0.956008600694378,
+   "brier": 0.04955048335672684,
+   "sens": 0.8029197080291971,
+   "spec": 0.9896907216494846,
+   "ppv": 0.9649122807017544,
+   "npv": 0.9343065693430657,
+   "fp_per_exam": 0.06896551724137931,
+   "cal_slope": 1.4310714317405755,
+   "citl": 0.5371028119921593,
+   "auc_ci": [
+    0.967797342955309,
+    0.9876295460111266
+   ],
+   "withheld": 0,
+   "audit200": {
+    "n": 20,
+    "median_abs_citl": 0.44627782722397963,
+    "median_slope": 1.0429227351849633
+   },
+   "per_class_fpr": {
+    "vessel_deep": 0.0,
+    "vessel_surface": 0.0,
+    "microbleed": 0.0,
+    "partial_volume": 0.125,
+    "noise": 0.0,
+    "artifact": 0.0
+   },
+   "per_class_auc": {
+    "vessel_deep": 0.9941980160958264,
+    "vessel_surface": 0.9540852366376267,
+    "microbleed": 0.9968459944129044,
+    "partial_volume": 0.9379562043795621,
+    "noise": 0.9805352798053528,
+    "artifact": 0.9963503649635037
+   }
+  },
+  "v1_lowprev": {
+   "n": 507,
+   "prevalence": 0.08875739644970414,
+   "auc": 0.9893698893698893,
+   "pr_auc": 0.9335253639378815,
+   "brier": 0.02217472521397033,
+   "sens": 0.8666666666666667,
+   "spec": 0.9848484848484849,
+   "ppv": 0.8478260869565217,
+   "npv": 0.9869848156182213,
+   "fp_per_exam": 0.12280701754385964,
+   "cal_slope": 1.4197375692618852,
+   "citl": -1.0310374550738768,
+   "auc_ci": [
+    0.9798371710526316,
+    0.9972201878207738
+   ],
+   "withheld": 0,
+   "audit200": {
+    "n": 20,
+    "median_abs_citl": 0.5350135725412675,
+    "median_slope": 1.0196930270643458
+   },
+   "per_class_fpr": {
+    "vessel_surface": 0.014184397163120567,
+    "vessel_deep": 0.0,
+    "microbleed": 0.0,
+    "artifact": 0.0,
+    "partial_volume": 0.13157894736842105,
+    "noise": 0.0
+   },
+   "per_class_auc": {
+    "vessel_surface": 0.9796690307328606,
+    "vessel_deep": 0.9993265993265994,
+    "microbleed": 0.9998050682261208,
+    "artifact": 0.9985890652557319,
+    "partial_volume": 0.9514619883040936,
+    "noise": 0.9968253968253968
+   }
+  },
+  "v2_thick": {
+   "n": 347,
+   "prevalence": 0.2132564841498559,
+   "auc": 0.9706464706464706,
+   "pr_auc": 0.9063363551053453,
+   "brier": 0.05946024035958099,
+   "sens": 0.6891891891891891,
+   "spec": 0.9926739926739927,
+   "ppv": 0.9622641509433962,
+   "npv": 0.9217687074829932,
+   "fp_per_exam": 0.03389830508474576,
+   "cal_slope": 1.7280377763858081,
+   "citl": 0.5281080626003941,
+   "auc_ci": [
+    0.9504681434058899,
+    0.9865388915193603
+   ],
+   "withheld": 0,
+   "audit200": {
+    "n": 20,
+    "median_abs_citl": 0.31631379519620256,
+    "median_slope": 1.064026982087534
+   },
+   "per_class_fpr": {
+    "vessel_tortuous": 0.0,
+    "microbleed": 0.020618556701030927,
+    "calcification": 0.0,
+    "partial_volume": 0.0,
+    "dural_plate": 0.0,
+    "dipole_artifact": 0.0,
+    "noise": 0.0
+   },
+   "per_class_auc": {
+    "vessel_tortuous": 0.9953078078078078,
+    "microbleed": 0.9575090554471999,
+    "calcification": 0.9860360360360361,
+    "partial_volume": 0.9745322245322245,
+    "dural_plate": 0.9175675675675675,
+    "dipole_artifact": 1.0,
+    "noise": 1.0
+   }
+  },
+  "v2_lowsnr": {
+   "n": 215,
+   "prevalence": 0.2372093023255814,
+   "auc": 0.9152319464371115,
+   "pr_auc": 0.8437343141927987,
+   "brier": 0.10515853091701118,
+   "sens": 0.45098039215686275,
+   "spec": 1.0,
+   "ppv": 1.0,
+   "npv": 0.8541666666666666,
+   "fp_per_exam": 0.0,
+   "cal_slope": 1.1732272624800215,
+   "citl": 1.1445288618705953,
+   "auc_ci": [
+    0.863055320559722,
+    0.9526998784009727
+   ],
+   "withheld": 0,
+   "audit200": {
+    "n": 0
+   },
+   "per_class_fpr": {
+    "vessel_tortuous": 0.0,
+    "microbleed": 0.0,
+    "partial_volume": 0.0,
+    "calcification": 0.0,
+    "dural_plate": 0.0,
+    "dipole_artifact": 0.0
+   },
+   "per_class_auc": {
+    "vessel_tortuous": 0.9696078431372548,
+    "microbleed": 0.9093137254901961,
+    "calcification": 0.9560148383677796,
+    "dural_plate": 0.784313725490196
+   }
+  },
+  "g_noise_hi": {
+   "n": 88,
+   "prevalence": 0.2727272727272727,
+   "auc": 0.9342447916666666,
+   "pr_auc": 0.8562122564368482,
+   "brier": 0.15319819879520127,
+   "sens": 0.20833333333333334,
+   "spec": 1.0,
+   "ppv": 1.0,
+   "npv": 0.7710843373493976,
+   "fp_per_exam": 0.0,
+   "cal_slope": 1.2546845456210642,
+   "citl": 1.8736224690645604,
+   "auc_ci": [
+    0.8911217948717949,
+    0.972173252432053
+   ],
+   "withheld": 0,
+   "audit200": {
+    "n": 0
+   },
+   "per_class_fpr": {
+    "vessel_beaded": 0.0,
+    "microbleed_cluster": 0.0,
+    "sinus_edge": 0.0,
+    "fundus_dark": 0.0
+   },
+   "per_class_auc": {
+    "vessel_beaded": 0.9663461538461539,
+    "microbleed_cluster": 0.9439102564102564,
+    "sinus_edge": 0.8295454545454545
+   }
+  },
+  "g_slice27": {
+   "n": 81,
+   "prevalence": 0.16049382716049382,
+   "auc": 0.5984162895927602,
+   "pr_auc": 0.47717458543865193,
+   "brier": 0.1192301243747201,
+   "sens": 0.23076923076923078,
+   "spec": 1.0,
+   "ppv": 1.0,
+   "npv": 0.8717948717948718,
+   "fp_per_exam": 0.0,
+   "cal_slope": 0.29579068723005486,
+   "citl": 1.6435571156861672,
+   "auc_ci": [
+    0.4199859955185659,
+    0.8392023618458043
+   ],
+   "withheld": 0,
+   "audit200": {
+    "n": 0
+   },
+   "per_class_fpr": {
+    "partial_volume": 0.0,
+    "microbleed_cluster": 0.0,
+    "vessel_beaded": 0.0,
+    "noise": 0.0,
+    "sinus_edge": 0.0,
+    "fundus_dark": 0.0,
+    "gibbs_band": 0.0
+   },
+   "per_class_auc": {
+    "microbleed_cluster": 0.5692307692307692,
+    "vessel_beaded": 0.6123076923076923,
+    "noise": 0.6794871794871794,
+    "sinus_edge": 0.47863247863247865,
+    "gibbs_band": 0.5641025641025641
+   }
+  },
+  "g_gibbs": {
+   "n": 136,
+   "prevalence": 0.25,
+   "auc": 0.8771626297577855,
+   "pr_auc": 0.8073175689646723,
+   "brier": 0.11820630009144403,
+   "sens": 0.4117647058823529,
+   "spec": 0.9901960784313726,
+   "ppv": 0.9333333333333333,
+   "npv": 0.8347107438016529,
+   "fp_per_exam": 0.043478260869565216,
+   "cal_slope": 0.7588955529635278,
+   "citl": 2.001331760314628,
+   "auc_ci": [
+    0.7876136869952659,
+    0.9613078703703702
+   ],
+   "withheld": 0,
+   "audit200": {
+    "n": 0
+   },
+   "per_class_fpr": {
+    "vessel_beaded": 0.0,
+    "fundus_dark": 0.125,
+    "microbleed_cluster": 0.0,
+    "noise": 0.0,
+    "sinus_edge": 0.0,
+    "partial_volume": 0.0,
+    "gibbs_band": 0.0
+   },
+   "per_class_auc": {
+    "vessel_beaded": 0.8915032679738562,
+    "fundus_dark": 0.7536764705882353,
+    "microbleed_cluster": 0.8669467787114845,
+    "noise": 0.9477124183006536,
+    "sinus_edge": 0.8147058823529413,
+    "partial_volume": 0.9529411764705883
+   }
+  },
+  "g_ghost": {
+   "n": 119,
+   "prevalence": 0.20168067226890757,
+   "auc": 0.8065789473684211,
+   "pr_auc": 0.6567779485219883,
+   "brier": 0.13039088595466136,
+   "sens": 0.3333333333333333,
+   "spec": 0.9894736842105263,
+   "ppv": 0.8888888888888888,
+   "npv": 0.8545454545454545,
+   "fp_per_exam": 0.041666666666666664,
+   "cal_slope": 0.6686291844751248,
+   "citl": 2.0093711145049293,
+   "auc_ci": [
+    0.7280402844658463,
+    0.8877477477477478
+   ],
+   "withheld": 0,
+   "audit200": {
+    "n": 0
+   },
+   "per_class_fpr": {
+    "vessel_beaded": 0.0,
+    "sinus_edge": 0.0,
+    "partial_volume": 0.0,
+    "microbleed_cluster": 0.045454545454545456,
+    "noise": 0.0,
+    "gibbs_band": 0.0,
+    "fundus_dark": 0.0
+   },
+   "per_class_auc": {
+    "vessel_beaded": 0.8244949494949494,
+    "sinus_edge": 0.7041666666666667,
+    "partial_volume": 0.9791666666666667,
+    "microbleed_cluster": 0.7064393939393939,
+    "noise": 0.8657407407407407,
+    "gibbs_band": 0.9166666666666666,
+    "fundus_dark": 0.8583333333333334
+   }
+  },
+  "g_blur": {
+   "n": 87,
+   "prevalence": 0.25287356321839083,
+   "auc": 0.8643356643356644,
+   "pr_auc": 0.7712711613215086,
+   "brier": 0.16481200351242037,
+   "sens": 0.22727272727272727,
+   "spec": 1.0,
+   "ppv": 1.0,
+   "npv": 0.7926829268292683,
+   "fp_per_exam": 0.0,
+   "cal_slope": 0.7785439697392285,
+   "citl": 2.727077103450544,
+   "auc_ci": [
+    0.7777777777777779,
+    0.9354175996417377
+   ],
+   "withheld": 0,
+   "audit200": {
+    "n": 0
+   },
+   "per_class_fpr": {
+    "noise": 0.0,
+    "sinus_edge": 0.0,
+    "microbleed_cluster": 0.0,
+    "vessel_beaded": 0.0,
+    "fundus_dark": 0.0,
+    "gibbs_band": 0.0,
+    "partial_volume": 0.0
+   },
+   "per_class_auc": {
+    "noise": 0.9494949494949495,
+    "sinus_edge": 0.7090909090909091,
+    "microbleed_cluster": 0.8164983164983166,
+    "vessel_beaded": 0.9058441558441559
+   }
+  },
+  "t_noise_slice": {
+   "n": 76,
+   "prevalence": 0.21052631578947367,
+   "auc": 0.9708333333333333,
+   "pr_auc": 0.8970456708546546,
+   "brier": 0.08942335288553656,
+   "sens": 0.3125,
+   "spec": 0.9833333333333333,
+   "ppv": 0.8333333333333334,
+   "npv": 0.8428571428571429,
+   "fp_per_exam": 0.043478260869565216,
+   "cal_slope": 1.7384315723941381,
+   "citl": 1.2773929747243582,
+   "auc_ci": [
+    0.9207291666666666,
+    0.9980699472940852
+   ],
+   "withheld": 0,
+   "audit200": {
+    "n": 0
+   },
+   "per_class_fpr": {
+    "vessel_beaded": 0.0,
+    "microbleed_cluster": 0.038461538461538464,
+    "sinus_edge": 0.0,
+    "gibbs_band": 0.0,
+    "fundus_dark": 0.0
+   },
+   "per_class_auc": {
+    "vessel_beaded": 0.9864130434782609,
+    "microbleed_cluster": 0.9567307692307693,
+    "sinus_edge": 0.9652777777777778
+   }
+  },
+  "t_ghost_gibbs": {
+   "n": 98,
+   "prevalence": 0.2653061224489796,
+   "auc": 0.9524572649572649,
+   "pr_auc": 0.9032392520566455,
+   "brier": 0.14836147190245488,
+   "sens": 0.3076923076923077,
+   "spec": 1.0,
+   "ppv": 1.0,
+   "npv": 0.8,
+   "fp_per_exam": 0.0,
+   "cal_slope": 1.419918853015481,
+   "citl": 2.926775160775012,
+   "auc_ci": [
+    0.9144512195121951,
+    0.985444614407758
+   ],
+   "withheld": 0,
+   "audit200": {
+    "n": 0
+   },
+   "per_class_fpr": {
+    "microbleed_cluster": 0.0,
+    "vessel_beaded": 0.0,
+    "gibbs_band": 0.0,
+    "fundus_dark": 0.0,
+    "noise": 0.0,
+    "sinus_edge": 0.0,
+    "partial_volume": 0.0
+   },
+   "per_class_auc": {
+    "microbleed_cluster": 0.9498327759197325,
+    "vessel_beaded": 0.9498327759197325,
+    "gibbs_band": 1.0,
+    "fundus_dark": 0.9230769230769231,
+    "noise": 0.9871794871794871,
+    "sinus_edge": 0.8923076923076922
+   }
+  },
+  "t_blur_gain": {
+   "n": 92,
+   "prevalence": 0.13043478260869565,
+   "auc": 0.81875,
+   "pr_auc": 0.7757648069205202,
+   "brier": 0.06659726126909796,
+   "sens": 0.25,
+   "spec": 1.0,
+   "ppv": 1.0,
+   "npv": 0.898876404494382,
+   "fp_per_exam": 0.0,
+   "cal_slope": 0.7697509393690563,
+   "citl": 1.6737804447478055,
+   "auc_ci": [
+    0.5824610324610324,
+    1.0
+   ],
+   "withheld": 0,
+   "audit200": {
+    "n": 0
+   },
+   "per_class_fpr": {
+    "fundus_dark": 0.0,
+    "microbleed_cluster": 0.0,
+    "vessel_beaded": 0.0,
+    "noise": 0.0,
+    "partial_volume": 0.0,
+    "gibbs_band": 0.0,
+    "sinus_edge": 0.0
+   },
+   "per_class_auc": {
+    "fundus_dark": 0.8425925925925926,
+    "microbleed_cluster": 0.7749999999999999,
+    "vessel_beaded": 0.8253968253968254,
+    "noise": 0.9047619047619047,
+    "partial_volume": 0.8888888888888888,
+    "gibbs_band": 0.8333333333333334,
+    "sinus_edge": 0.75
+   }
+  },
+  "t_unseen_fine": {
+   "n": 153,
+   "prevalence": 0.17647058823529413,
+   "auc": 0.8821281599059377,
+   "pr_auc": 0.7509878234796669,
+   "brier": 0.09274013176250868,
+   "sens": 0.4074074074074074,
+   "spec": 0.9920634920634921,
+   "ppv": 0.9166666666666666,
+   "npv": 0.8865248226950354,
+   "fp_per_exam": 0.041666666666666664,
+   "cal_slope": 0.8250046196589766,
+   "citl": 1.4827908582056728,
+   "auc_ci": [
+    0.8113750720793449,
+    0.9654850746268656
+   ],
+   "withheld": 0,
+   "audit200": {
+    "n": 0
+   },
+   "per_class_fpr": {
+    "gibbs_band": 0.0,
+    "microbleed_cluster": 0.0,
+    "sinus_edge": 0.0,
+    "vessel_beaded": 0.0,
+    "noise": 0.0,
+    "fundus_dark": 0.07692307692307693,
+    "partial_volume": 0.0
+   },
+   "per_class_auc": {
+    "gibbs_band": 0.9696969696969696,
+    "microbleed_cluster": 0.8842592592592592,
+    "sinus_edge": 0.8296296296296297,
+    "vessel_beaded": 0.868312757201646,
+    "noise": 0.9427609427609428,
+    "fundus_dark": 0.7720797720797721,
+    "partial_volume": 0.9604938271604939
+   }
+  },
+  "t_snr_vhigh": {
+   "n": 168,
+   "prevalence": 0.17261904761904762,
+   "auc": 0.828826593897296,
+   "pr_auc": 0.5999035071574182,
+   "brier": 0.1072539808143772,
+   "sens": 0.27586206896551724,
+   "spec": 1.0,
+   "ppv": 1.0,
+   "npv": 0.86875,
+   "fp_per_exam": 0.0,
+   "cal_slope": 0.90041078743982,
+   "citl": 0.8065779439936156,
+   "auc_ci": [
+    0.7300937030443349,
+    0.9203685136978407
+   ],
+   "withheld": 0,
+   "audit200": {
+    "n": 0
+   },
+   "per_class_fpr": {
+    "microbleed_cluster": 0.0,
+    "fundus_dark": 0.0,
+    "noise": 0.0,
+    "vessel_beaded": 0.0,
+    "partial_volume": 0.0,
+    "gibbs_band": 0.0,
+    "sinus_edge": 0.0
+   },
+   "per_class_auc": {
+    "microbleed_cluster": 0.6592292089249493,
+    "fundus_dark": 0.7330367074527252,
+    "noise": 0.926896551724138,
+    "vessel_beaded": 0.8523430592396111,
+    "partial_volume": 0.896551724137931,
+    "gibbs_band": 0.9843260188087775
+   }
+  },
+  "t_combo3": {
+   "n": 57,
+   "prevalence": 0.10526315789473684,
+   "auc": 0.8267973856209151,
+   "pr_auc": 0.5244639376218323,
+   "brier": 0.08040364213743627,
+   "sens": 0.16666666666666666,
+   "spec": 1.0,
+   "ppv": 1.0,
+   "npv": 0.9107142857142857,
+   "fp_per_exam": 0.0,
+   "cal_slope": 0.9377136787431538,
+   "citl": 1.478001388969464,
+   "auc_ci": [
+    0.6828557312252964,
+    0.9666666666666667
+   ],
+   "withheld": 0,
+   "audit200": {
+    "n": 0
+   },
+   "per_class_fpr": {
+    "microbleed_cluster": 0.0,
+    "sinus_edge": 0.0,
+    "vessel_beaded": 0.0,
+    "fundus_dark": 0.0,
+    "noise": 0.0
+   },
+   "per_class_auc": {
+    "microbleed_cluster": 0.8045977011494253,
+    "sinus_edge": 0.782051282051282,
+    "vessel_beaded": 0.9523809523809523
+   }
+  },
+  "t_lowprev_exams": {
+   "n": 199,
+   "prevalence": 0.06532663316582915,
+   "auc": 0.9404466501240695,
+   "pr_auc": 0.7997885545132103,
+   "brier": 0.028055376887060723,
+   "sens": 0.5384615384615384,
+   "spec": 0.9946236559139785,
+   "ppv": 0.875,
+   "npv": 0.9685863874345549,
+   "fp_per_exam": 0.025,
+   "cal_slope": 1.2784253186685457,
+   "citl": 0.5513048596853671,
+   "auc_ci": [
+    0.7656372549019608,
+    0.9994475939157859
+   ],
+   "withheld": 0,
+   "audit200": {
+    "n": 0
+   },
+   "per_class_fpr": {
+    "gibbs_band": 0.0,
+    "partial_volume": 0.0,
+    "vessel_beaded": 0.0,
+    "sinus_edge": 0.0,
+    "microbleed_cluster": 0.0,
+    "noise": 0.0,
+    "fundus_dark": 0.125
+   },
+   "per_class_auc": {
+    "gibbs_band": 0.9471153846153847,
+    "partial_volume": 0.9725274725274725,
+    "vessel_beaded": 0.946259220231823,
+    "sinus_edge": 0.9230769230769231,
+    "microbleed_cluster": 0.9380863039399625,
+    "noise": 0.9670329670329669,
+    "fundus_dark": 0.826923076923077
+   }
+  },
+  "seconds": 14.9
+ },
+ "limitations": "synthetic",
+ "conclusion": "see ACQUISITION_AWARE_MODEL_REPORT.md"
+}
