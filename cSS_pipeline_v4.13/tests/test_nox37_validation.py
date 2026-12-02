@@ -213,7 +213,7 @@ class TestAppIntegration(unittest.TestCase):
 
     def test_gather_rows_carry_the_extent_measures_and_routes_exist(self):
         src = open(os.path.join(ROOT, "app", "percival_gui.py")).read(); app = open(os.path.join(ROOT, "app", "css_app.py")).read()
-        self.assertIn("extent={e: _extent_value(EXM.get(cid), e) for e in EXTENT_ROW}", src); self.assertIn("v=10", src)
+        self.assertIn("extent={e: _extent_value(EXM.get(cid), e) for e in EXTENT_ROW}", src); self.assertIn("v=11", src)
         for r in ('op == "nox37"', 'op == "nox37_run"', 'op == "nox37_adopt"'): self.assertIn(r, app)
         js = open(os.path.join(ROOT, "app", "percival_view.js")).read()
         self.assertIn('data-pv="nox37"', js); self.assertIn('data-shg="validate"', js)

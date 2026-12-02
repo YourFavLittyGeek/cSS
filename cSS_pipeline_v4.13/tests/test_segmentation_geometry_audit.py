@@ -32,7 +32,7 @@ class TestAudit(unittest.TestCase):
     def test_growth_rule_equals_production_and_limits_are_monotone(self):
         core, dark, truth, ves, vx = A.phantom(2.0, 0.0, (0.5, 0.5, 2.0), 0)
         swi = np.where(dark, 0.3, 1.0).astype(np.float32)
-        F = A.Field(core, dark, vx); e, M = RF.refine(core, dark, swi, vx)
+        F = A.Field(core, dark, vx); e, M = RF.refine_v10(core, dark, swi, vx)
         self.assertTrue((F.grow(RF.GROW_MM) == e).all())
         self.assertEqual(A.measures(e == 1, core == 1, swi, vx, F.dist), {k: M[1][k] for k in A.MEAS})
         v = [int((F.grow(g) == 1).sum()) for g in A.FIXED]; self.assertEqual(v, sorted(v))        # a larger limit never shrinks the extent

@@ -3,7 +3,7 @@
 
 usage: segmentation_geometry_audit.py PROJECT OUT_DIR [--studies S1,S2] [--robust-max 20] [--synthetic-only]
 PROJECT is only read: nothing in it is written, moved or overwritten (no mask, no measurement, no record). OUT_DIR must lie outside PROJECT.
-Every extent here is recomputed in memory with the production rule (uengine/imaging/refine.py) or a candidate alternative.
+Every extent here is recomputed in memory with the albus-extent/1.0 rule (uengine/imaging/refine.py refine_v10, the rule this audit documented) or a candidate alternative.
 
 Parts (synthetic evidence is kept apart from real MRI evidence in every output):
   S   SYNTHETIC phantoms with a known lesion: which growth rule recovers the lesion, and how often it captures an adjacent vessel or CSF
@@ -339,7 +339,7 @@ def shell_part(B, sids, out, robust_max):
         stored = RF.current(B, sid)
         P = np.argwhere(D["dark"] | (D["lab"] > 0)); lo = np.maximum(P.min(0) - 12, 0); hi = P.max(0) + 13; sl = tuple(slice(a, b) for a, b in zip(lo, hi))
         lab, dark, swi, vox = D["lab"][sl], D["dark"][sl], D["swi"][sl], D["vox"]
-        ext, M = RF.refine(lab, dark, swi, vox)
+        ext, M = RF.refine_v10(lab, dark, swi, vox)
         trace.append(dict(study=sid, stored_extent_current=bool(stored), stored_version=(stored or {}).get("version"), candidates=len(M),
                           anatomy_file=D["seg"] is not None, vessel_map=D["ves"] is not None, extent_inputs=",".join(sorted(((stored or {}).get("inputs") or {}).keys()))))
         AC = anatomy_class(D["seg"][sl], D["brain"][sl] if D["brain"] is not None else None) if D["seg"] is not None else None
@@ -365,18 +365,18 @@ def shell_part(B, sids, out, robust_max):
                     for k in MEAS:
                         a, b = m.get(k), M2[j].get(k)
                         if a is not None and b is not None: R3[pname][k][0].append(float(a)); R3[pname][k][1].append(float(b))
-        add("repeat", RF.refine(lab, dark, swi, vox)[1])
+        add("repeat", RF.refine_v10(lab, dark, swi, vox)[1])
         sh_ = lambda a: np.roll(a, 1, axis=0)
-        add("translation", RF.refine(sh_(lab), sh_(dark), sh_(swi), vox)[1])
+        add("translation", RF.refine_v10(sh_(lab), sh_(dark), sh_(swi), vox)[1])
         for ax in range(3):
-            for d in (1, -1): add("dark_shift", RF.refine(lab, np.roll(dark, d, axis=ax), swi, vox)[1])
+            for d in (1, -1): add("dark_shift", RF.refine_v10(lab, np.roll(dark, d, axis=ax), swi, vox)[1])
         dil = ndi.grey_dilation(lab, footprint=S6); dil = np.where((lab == 0) & dark, dil, lab)        # cores grow 1 voxel into dark voxels
-        add("core_dilate", RF.refine(dil, dark, swi, vox)[1])
+        add("core_dilate", RF.refine_v10(dil, dark, swi, vox)[1])
         ero = np.where(ndi.grey_erosion(lab, footprint=S6) == lab, lab, 0)
         ero = np.where(np.isin(lab, [i for i in M if not (ero == i).any()]), lab, ero)                # a core eroded away keeps its voxels
-        add("core_erode", RF.refine(ero, dark, swi, vox)[1])
-        add("every_2nd_slice", RF.refine(lab[:, :, ::2], dark[:, :, ::2], swi[:, :, ::2], (vox[0], vox[1], vox[2] * 2))[1])
-        for g in (4.0, 6.0): add(f"limit_{g:g}mm", RF.refine(lab, dark, swi, vox, grow_mm=g)[1])
+        add("core_erode", RF.refine_v10(ero, dark, swi, vox)[1])
+        add("every_2nd_slice", RF.refine_v10(lab[:, :, ::2], dark[:, :, ::2], swi[:, :, ::2], (vox[0], vox[1], vox[2] * 2))[1])
+        for g in (4.0, 6.0): add(f"limit_{g:g}mm", RF.refine_v10(lab, dark, swi, vox, grow_mm=g)[1])
     _csv(os.path.join(out, "R2_shell_composition_all.csv"), shell_rows); _csv(os.path.join(out, "R5_traceability_studies.csv"), trace)
     for p, d in R3.items():
         rob[p] = {k: dict(n=len(a), icc_a1=icc_a1(a, b), spearman=spearman(a, b),
@@ -403,7 +403,7 @@ def main():
     os.makedirs(out, exist_ok=True)
     opt = lambda k, d=None: a[a.index(k) + 1] if k in a else d
     t0 = time.time(); res = dict(tool="segmentation_geometry_audit", version="1.0", created=time.strftime("%Y-%m-%d %H:%M:%S"), project=os.path.basename(B),
-                                 production_rule=dict(version=RF.VERSION, grow_mm=RF.GROW_MM), read_only=True)
+                                 production_rule=dict(version="albus-extent/1.0", grow_mm=RF.GROW_MM), read_only=True)   # this audit documents 1.0 (refine_v10)
     print("S  synthetic phantoms ..."); res["synthetic"] = synthetic(out)
     if "--synthetic-only" not in a:
         sids = opt("--studies"); sids = sids.split(",") if sids else sorted(os.path.basename(p)[:-len("_candidates.nii.gz")] for p in glob.glob(os.path.join(B, "review", "*_candidates.nii.gz"))

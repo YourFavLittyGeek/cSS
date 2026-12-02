@@ -626,7 +626,7 @@ def _gather(sid, labelled=True):
           + [["envelope", _G.MAX_INPLANE_MM, _G.MAX_SLICE_MM, _G.VOXEL_TOL_MM]]                  # a new voxel-size limit re-extracts the patches
     key = RCG.file_key(deps, B()) + key_tail
     cj, cz = P("cache", f"{sid}.json"), P("cache", f"{sid}.npz"); C = _jl(cj, {})
-    if C.get("key") != key or C.get("v") != 10 or not os.path.exists(cz):       # v10 (2026-12-01): + extent_cc_mm (spec 2.0); v9: the 7 full-extent measures on every row (NOX 37 validation); v8 (2026-11-30, Stage 2): full-extent patches (maps_ext) next to the core patches        # v5: NOX set with x1 / x2 / x5; v6: missed-mark patches (LUMOS); v7 (2026-11-28): marks grown to their 3-D extent + current fate
+    if C.get("key") != key or C.get("v") != 11 or not os.path.exists(cz):       # v11 (2026-12-02): albus-extent/1.1 measures + patches; v10 (2026-12-01): + extent_cc_mm (spec 2.0); v9: the 7 full-extent measures on every row (NOX 37 validation); v8 (2026-11-30, Stage 2): full-extent patches (maps_ext) next to the core patches        # v5: NOX set with x1 / x2 / x5; v6: missed-mark patches (LUMOS); v7 (2026-11-28): marks grown to their 3-D extent + current fate
         if CTX.get("ensure_local"):                                         # images moved to Pensieve after the review: bring them back first
             try:
                 el = CTX["ensure_local"](sid)
@@ -662,7 +662,7 @@ def _gather(sid, labelled=True):
         with open(cz + ".tmp", "wb") as f_: np.savez_compressed(f_, **{str(k): v for k, v in maps.items()}, **{f"ext_{k}": v for k, v in maps_ext.items()}, **mk_maps)
         os.replace(cz + ".tmp", cz)                                               # atomic: a reader never sees a half-written cache
         key = RCG.file_key(deps, B()) + key_tail                                  # the extent may have been made just now: key = the inputs as cached
-        C = dict(key=key, v=10, rows=rows, marks=marks); _js(cj, C)
+        C = dict(key=key, v=11, rows=rows, marks=marks); _js(cj, C)
     with np.load(cz) as Zf: Z = {k: Zf[k] for k in Zf.files}
     rows = []; pat = IDS().patient(sid)
     test = bool(pat) and _partition(pat) == "test"                           # no patient: never trained on (eligibility); 3D split authority

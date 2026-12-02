@@ -8,9 +8,9 @@ detector's dark map, <= 5 mm), and was never shown.
 What (one rule, the same as score_css's grading mask, applied to EVERY candidate):
   extent_i = 6-connected propagation from candidate i's core through the detector's dark map work/ID_dark.nii.gz (= detector search zone AND
              darkness z < -1.5: pial band, minus white matter / deep nuclei / the skull-strip rim), limited to GROW_MM (5 mm) from the core;
-             a voxel reachable from two candidates goes to the nearer core (no overlapping outlines);
-  measures   core / extent volume, growth ratio, slices, extent (mm), thickness (2 x median inscribed radius, mm), inside / outside contrast
-             (median SWI inside vs a 1-2 mm ring), and 'cap_frac' = share of the extent at the 5 mm limit (a leak warning: the growth was
+             a voxel reachable from two candidates goes to the core whose growth reaches it first (no overlapping outlines; 1.1);
+  measures   core / extent volume, growth ratio, slices, extent (mm), thickness (sheet thickness 2 x volume / surface area, mm; 1.1), inside / outside contrast
+             (median SWI inside vs a 1-2 mm ring), and 'cap_frac' = share of the extent's boundary where the 5 mm limit stopped growth into further dark voxels (a leak warning: the growth was
              stopped by the limit, not by the image).
 It never decides that something is cSS: it outlines, it measures. Outputs (derived, versioned): review/ID_candidates_extent.nii.gz (int16,
 candidate ids, SWI grid) + review/ID_extent.csv + review/ID_extent.json (version, inputs sha256)."""
@@ -18,7 +18,7 @@ import hashlib, json, os
 import numpy as np
 from scipy import ndimage as ndi
 
-VERSION = "albus-extent/1.0"
+VERSION = "albus-extent/1.1"   # 1.1 (2026-12-02): reach-order assignment, own-core limit, excluded objects as barriers, thickness 2V/A, cap = stopped by the limit, extent_mm +1 voxel
 GROW_MM = 5.0                       # = score_css.GROW_MM (the grading mask)
 CAP_WARN = 0.2
 
@@ -30,7 +30,72 @@ def _sha(p):
     return h.hexdigest()[:16]
 
 
-def refine(lab, dark, swi, vox, grow_mm=GROW_MM):
+def _sheet_thickness(sub, vox):
+    """2 x volume / surface area of the voxel object (marching-cubes surface at the voxel faces): the thickness of a sheet, continuous
+    and not quantised to voxel steps (a slab of thickness t reads t, minus a small edge term t / (1 + 2t / L)); a tube of diameter d
+    reads d / 2 - a sheet-equivalent thickness, documented as such."""
+    from skimage import measure
+    if sub.sum() < 2: return float(np.min(vox))
+    try:
+        v, f, _, _ = measure.marching_cubes(np.pad(sub, 1).astype(np.float32), 0.5, spacing=tuple(float(x) for x in vox))
+        A = float(measure.mesh_surface_area(v, f))
+    except Exception: return None
+    return 2.0 * float(sub.sum() * np.prod(vox)) / A if A > 0 else None
+
+
+def refine(lab, dark, swi, vox, grow_mm=GROW_MM, barrier=None):
+    """lab: int candidate label map (core), dark: bool dark map, swi: float image, vox: voxel size mm, barrier: bool map growth may not
+    enter (the detector's EXCLUDED objects) -> (extent label map, {id: measures}).
+    1.1 (2026-12-02 ALBUS audit): voxels are given to the core whose growth reaches them first through the dark map (watershed on the
+    distance to the cores, 6-connected) instead of the straight-line-nearest core (1.0 dropped voxels reachable only from one core but
+    nearer another across a gap); each extent is limited to grow_mm from ITS OWN core; excluded objects are barriers; thickness = 2 V / A;
+    cap_frac = share of the extent's boundary where growth was stopped by the limit (a dark, allowed neighbour beyond grow_mm), not the
+    share of voxels further out than grow_mm - max(voxel) (which rose with slice thickness); extent_mm counts the end voxels (+1 per axis)."""
+    from skimage.segmentation import watershed
+    # C order everywhere: NIfTI arrays arrive Fortran-ordered and skimage's watershed silently mis-reads mixed memory layouts (found on real
+    # data 2026-12-02: growth collapsed to the core)
+    lab = np.ascontiguousarray(lab, dtype=np.int32); dark = np.ascontiguousarray(dark, dtype=bool); vox = np.asarray(vox, float)[:3]
+    bar = np.zeros(lab.shape, bool) if barrier is None else np.ascontiguousarray(np.asarray(barrier, bool) & (lab == 0))
+    cores = lab > 0
+    if not cores.any(): return np.zeros(lab.shape, np.int16), {}
+    # work inside the bounding box of everything growth can touch (memory: the whole-volume watershed is not needed)
+    mgv = np.ceil(grow_mm / vox).astype(int) + 1; nz_ = np.argwhere(cores); lo = np.maximum(nz_.min(0) - mgv, 0); hi = np.minimum(nz_.max(0) + mgv + 1, lab.shape)
+    B = tuple(slice(a, b) for a, b in zip(lo, hi)); lb = lab[B]; cb = lb > 0
+    dist = ndi.distance_transform_edt(~cb, sampling=vox)
+    allowed = (dark[B] & ~bar[B] & (dist <= grow_mm)) | cb
+    ws = np.zeros(lab.shape, np.int32); ws[B] = watershed(np.ascontiguousarray(dist), markers=np.ascontiguousarray(lb), mask=np.ascontiguousarray(allowed), connectivity=1)
+    S6 = ndi.generate_binary_structure(3, 1)
+    out = np.zeros(lab.shape, np.int16); M = {}
+    objs = ndi.find_objects(ws); mg = np.ceil((3.0 + grow_mm) / vox).astype(int) + 1             # margin: own-core limit + 1-2 mm contrast ring
+    for i, sl in enumerate(objs, start=1):
+        if sl is None: continue
+        pad = tuple(slice(max(s.start - m_, 0), min(s.stop + m_, n)) for s, m_, n in zip(sl, mg, lab.shape))
+        c = lab[pad] == i
+        if not c.any(): continue
+        own = ndi.distance_transform_edt(~c, sampling=vox)
+        e = (ws[pad] == i) & (own <= grow_mm + 1e-6)
+        L_, _ = ndi.label(e | c, structure=S6); ids = np.unique(L_[c]); keep = np.isin(L_, ids[ids > 0]) | c
+        out[pad][keep] = i
+        sub = keep; v3 = float(np.prod(vox)); cz = np.argwhere(sub)
+        dout = ndi.distance_transform_edt(~sub, sampling=vox); ring = (dout <= 2.0) & (dout > 1.0)
+        si = np.asarray(swi[pad], float)
+        med_in = float(np.median(si[sub])) if sub.any() else None; med_out = float(np.median(si[ring])) if ring.any() else None
+        edge = sub & ~ndi.binary_erosion(sub, S6, border_value=0)
+        blocked = dark[pad] & ~bar[pad] & ~sub & (lab[pad] == 0) & (own > grow_mm)                  # growth would have continued here
+        capb = edge & ndi.binary_dilation(blocked, S6)
+        th = _sheet_thickness(sub, vox)
+        M[i] = dict(core_vox=int(c.sum()), extent_vox=int(sub.sum()), core_mm3=round(float(c.sum() * v3), 1), extent_mm3=round(float(sub.sum() * v3), 1),
+                    growth_ratio=round(float(sub.sum() / max(c.sum(), 1)), 2), core_slices=int(len(np.unique(np.argwhere(c)[:, 2]))),
+                    extent_slices=int(len(np.unique(cz[:, 2]))), extent_mm=round(float(np.linalg.norm((np.ptp(cz, axis=0) + 1) * vox)), 1),
+                    thickness_mm=round(th, 2) if th is not None else None,
+                    contrast_in_out=round(med_in / med_out, 3) if med_in is not None and med_out else None,
+                    cap_frac=round(float(capb.sum() / max(edge.sum(), 1)), 3))
+        M[i]["leak_warning"] = bool(M[i]["cap_frac"] > CAP_WARN)
+    return out, M
+
+
+def refine_v10(lab, dark, swi, vox, grow_mm=GROW_MM):
+    """albus-extent/1.0, kept verbatim for the archived geometry audit and for 1.0 vs 1.1 comparisons (never used for display)"""
     """lab: int candidate label map (core), dark: bool dark map, swi: float image, vox: voxel size mm -> (extent label map, {id: measures})"""
     lab = np.asarray(lab).astype(np.int32); dark = np.asarray(dark, bool); vox = np.asarray(vox, float)[:3]
     cores = lab > 0
@@ -73,11 +138,16 @@ def run(base, sid, write=True):
              dark=os.path.join(base, "work", f"{sid}_dark.nii.gz"))
     miss = [k for k, v in p.items() if not os.path.exists(v)]
     if miss: raise FileNotFoundError(f"{sid}: missing {', '.join(miss)} - the extent needs the detector's outputs")
+    xp = os.path.join(base, "review", f"{sid}_excluded.nii.gz")
+    if os.path.exists(xp): p["excl"] = xp                                                       # the detector's excluded objects: growth barrier (1.1)
     S = nib.load(p["swi"]); C = nib.load(p["cand"]); D = nib.load(p["dark"])
     if C.shape[:3] != S.shape[:3] or D.shape[:3] != S.shape[:3]: raise ValueError(f"{sid}: candidate / dark map not on the SWI grid")
-    ext, M = refine(np.asarray(C.dataobj), np.asarray(D.dataobj) > 0, np.asarray(S.dataobj, np.float32), S.header.get_zooms()[:3])
+    X = None
+    if "excl" in p:
+        XI = nib.load(p["excl"]); X = np.asarray(XI.dataobj) > 0 if XI.shape[:3] == S.shape[:3] else None
+    ext, M = refine(np.asarray(C.dataobj), np.asarray(D.dataobj) > 0, np.asarray(S.dataobj, np.float32), S.header.get_zooms()[:3], barrier=X)
     rec = dict(version=VERSION, study=sid, grow_mm=GROW_MM, inputs={k: _sha(v) for k, v in p.items()},
-               rule="6-connected growth of each candidate core through the detector dark map (zone AND z < -1.5) within 5 mm; nearest core wins",
+               rule="6-connected growth of each candidate core through the detector dark map (zone AND z < -1.5), within 5 mm of its own core, excluded objects as barriers; the core whose growth reaches a voxel first keeps it",
                note="derived outline for display and measurement; never a label and never a decision", measures={str(k): v for k, v in M.items()})
     if write:
         rd = os.path.join(base, "review"); out = os.path.join(rd, f"{sid}_candidates_extent.nii.gz")
@@ -99,7 +169,10 @@ def current(base, sid):
     try:
         rec = json.load(open(jp))
         if rec.get("version") != VERSION: return None
-        for k, rel in (("swi", f"data/{sid}_swi.nii"), ("cand", f"review/{sid}_candidates.nii.gz"), ("dark", f"work/{sid}_dark.nii.gz")):
+        ep = os.path.join(base, "review", f"{sid}_excluded.nii.gz")
+        if os.path.exists(ep) != ("excl" in rec["inputs"]): return None                               # excluded objects appeared / vanished
+        for k, rel in (("swi", f"data/{sid}_swi.nii"), ("cand", f"review/{sid}_candidates.nii.gz"), ("dark", f"work/{sid}_dark.nii.gz"), ("excl", f"review/{sid}_excluded.nii.gz")):
+            if k not in rec["inputs"] and k == "excl": continue
             if _sha(os.path.join(base, rel)) != rec["inputs"].get(k): return None
         return dict(rec, path=xp)
     except Exception: return None

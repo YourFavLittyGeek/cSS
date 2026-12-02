@@ -85,7 +85,7 @@ class TestFate(unittest.TestCase):
 
     def test_consumers_use_current_fate(self):
         app = open(os.path.join(ROOT, "app", "percival_gui.py")).read(); ar = open(os.path.join(ROOT, "app", "albus_redetect.py")).read()
-        self.assertIn('m.get("fate_now") or fate0.get(', app); self.assertIn("v=10", app)   # gather cache v10 (extent measures + extent_cc_mm on every row)
+        self.assertIn('m.get("fate_now") or fate0.get(', app); self.assertIn("v=11", app)   # gather cache v11 (albus-extent 1.1); v10 (extent measures + extent_cc_mm on every row)
         self.assertIn("PT.mark_prism(", ar); self.assertIn("prism_native=Pn", ar); self.assertIn('r.get("fate_now")', ar)
 
 
