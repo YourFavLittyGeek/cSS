@@ -289,6 +289,8 @@ Read this first, then CLAUDE.md (project science + history). Do not trust older 
   each with reliable / acquisition_limited / unavailable. review/ID_shape3d.json written after the extent (app _maps_ext, reviewer
   extent()); stale if the extent changes. RECORDED ONLY - not a NOX predictor (a test checks meta.py). Real-data distribution in
   DESIGN_3D_SHAPE_LEARNING.md section 8 (thick slices: few reliable values). Tests test_ridge3p.py (4), test_shape3d.py (7).
+  Commit fe7ce5e. Suite 714 / 0 failures, isolation PASS. Zip Percival_v5.25-dev_fe7ce5e.zip
+  (sha256 85dfdcda7aecee13747bac70f3a8d582219a1ded2fc41039fd6649bb622eb177).
 
 ## 6. Open items / next steps (ask the user before starting)
 1. User reported the app WINDOW froze after "Use Percival_project" (server answered, page idle, no JS error in
