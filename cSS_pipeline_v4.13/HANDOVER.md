@@ -296,6 +296,7 @@ Read this first, then CLAUDE.md (project science + history). Do not trust older 
   request coalescing reset by every POST, persisted NIfTI checks app_data/cache/file_checks.json, start-up warm-up). Measured on an APFS
   clone: Anatomy QC 28-35 s -> 0.6 s, Dashboard / Percival 8-9 s -> 0.8-0.9 s, Settings 5 s -> 0.2 s, Study Manager 2 s -> 0.4-1.2 s.
   New MRI Workstation app/workstation_view.js (worklist with review-state chips, Up next, blind-read packets). tests/test_ui_speed.py.
+  Commit 6605a2f, suite 723 / 0 failures. Zip Percival_v5.25-dev_6605a2f.zip (sha256 8868e5d0ece8cdddb7b3f865dd84427fb918e5c030b4911b29f8fd441d39b33c).
   Pitfall: kill only YOUR test server by PID (check `ps -o command=`), the user's reviewers listen on 8765-8771.
 
 ## 6. Open items / next steps (ask the user before starting)
