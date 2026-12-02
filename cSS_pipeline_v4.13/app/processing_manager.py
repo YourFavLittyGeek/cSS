@@ -45,6 +45,14 @@ def _js(p, d):
     os.replace(t, p)
 
 def _readable(p):
+    """_readable_now, remembered per file state (size, mtime, ctime, inode; ui_cache.stat_memo): the Anatomy QC / Processing screens audit
+    every study, and decompressing each .nii.gz on every visit took ~26 s of 29 s on 117 studies. A changed or just-written file is
+    always checked again."""
+    try: import ui_cache as UC
+    except Exception: return _readable_now(p)
+    return UC.stat_memo("readable", p, _readable_now)
+
+def _readable_now(p):
     """header-level integrity: NIfTI / MGZ header loads, JSON parses, CSV has a header line. True / False / None (not checkable)"""
     try:
         if p.endswith((".nii", ".nii.gz", ".mgz", ".mgh")):

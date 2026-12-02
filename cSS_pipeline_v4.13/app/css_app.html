@@ -282,7 +282,16 @@ td,th{padding:0 10px;height:38px;font-size:12.5px}th{height:32px;font-size:11.5p
 .tiles.facets .tile::before{content:"";width:7px;height:7px;border-radius:50%;background:var(--mut);order:0}
 .tiles.facets .tile[data-fl=all]::before{display:none}.tiles.facets .tile[data-fl=proc]::before{background:var(--acc)}.tiles.facets .tile[data-fl=att]::before{background:var(--bad)}
 .tiles.facets .tile[data-fl=ready]::before{background:var(--mut)}.tiles.facets .tile[data-fl=done]::before{background:var(--ok)}
-.tiles.facets .tile.on{border-color:var(--gold);background:var(--gold-a)}.tiles.facets .tile:hover{background:var(--panel2)}
+.tiles.facets .tile.on{border-color:var(--gold);background:var(--gold-a)}
+/* MRI Workstation (2026-12-02) */
+.wsbar{display:flex;align-items:center;gap:14px;flex-wrap:wrap;padding:10px 14px}.wsid{display:flex;align-items:center;gap:8px}
+.wsnext{display:flex;align-items:center;gap:16px;flex-wrap:wrap;padding:16px 18px;border-left:2px solid var(--gold)}
+.wsnc{font-family:var(--f-display);font-size:22px;font-weight:600;margin:2px 0 3px}.wsnb{display:flex;flex-direction:column;gap:6px;align-items:flex-end}
+.wsnb .b{min-width:220px}.wspk{display:flex;flex-wrap:wrap;gap:6px}
+.wst th.wsh{cursor:pointer;user-select:none}.wst th.wsh:hover{color:var(--ink)}.wst tbody tr{cursor:default}.wst tbody tr:hover td{background:var(--panel2)}
+.wst tr.wssel td{background:var(--gold-a)}.wsprog{display:flex;align-items:center;gap:8px}.wsprog .bar{flex:1;min-width:60px}
+.wsdot{display:inline-block;width:7px;height:7px;border-radius:50%}.wschk{display:inline-flex;align-items:center;gap:6px;cursor:pointer}.wschk input{margin:0;width:auto!important}
+.wsact{position:sticky;bottom:10px;display:none;align-items:center;gap:10px;margin:10px auto 0;width:max-content;padding:8px 14px;border:1px solid var(--line2);border-radius:var(--r);background:var(--panel);box-shadow:var(--sh)}.wsact.on{display:flex}.tiles.facets .tile:hover{background:var(--panel2)}
 
 /* Data Vault (Phase 1 mockup) */
 .tiers{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));border:1px solid var(--line);border-radius:7px;background:var(--panel);overflow:hidden}
@@ -775,7 +784,8 @@ async function resView(v){const all=await api("/api/results");const hide=!!v._hi
 function agreement(R){let n=0,a=0;R.forEach(r=>{if(r.score_total==null||r.rad_R==="")return;[["score_R","rad_R"],["score_L","rad_L"]].forEach(([s,g])=>{n++;if(String(r[s])===String(r[g]))a++})});
   return n?`Reader score vs radiologist: ${a} of ${n} hemispheres agree.`:"Agreement with the radiologist appears here once patients are read and graded."}
 // ---------------- review / blind read
-async function readView(v){const pk=await api("/api/packets"),done=S.patients.filter(p=>p.status==="done");
+async function readView(v){if(typeof workstationView==="function")return workstationView(v);   // 2026-12-02 redesign (workstation_view.js); the launcher below is the fallback
+  const pk=await api("/api/packets"),done=S.patients.filter(p=>p.status==="done");
   v.innerHTML=`<div class="card"><h2>Review (AI support visible)</h2><div class="row"><span class="lab">Reviewer name</span><input id="rvn" value="${esc(localStorage.getItem("cssapp_reviewer")||"")}" placeholder="e.g. Selim_v1"></div>
    <div class="row" style="flex-wrap:wrap">${done.map(p=>`<label style="margin-right:10px"><input type="checkbox" class="rc" value="${esc(p.code)}"> ${sidH(p.code)}</label>`).join("")||'<span class="mut">no processed patients yet</span>'}</div>
    <div class="row"><button class="b pri" id="rvopen">Review all not yet reviewed ▸</button><button class="b" id="rvcoh">Choose cohorts…</button><span class="note">or tick studies above:</span></div>
@@ -1461,7 +1471,7 @@ window.SETUP_LIFECYCLE = null;
 setInterval(async()=>{const busy=window.UI_DLG||document.activeElement&&document.activeElement.matches("input,select,textarea")||$("#shade").style.display==="flex"||($("#sexpm")&&!$("#sexpm").classList.contains("hide"));
   if(busy)return;if(V==="studies"||V==="act"){const y=window.scrollY;await render();window.scrollTo(0,y);if(V==="studies"&&W.cur&&W.tab!=="log"&&W.tab!=="technical"){const sb=$("#shb"),sy=sb?sb.scrollTop:0;await openSheet(W.cur);if($("#shb"))$("#shb").scrollTop=sy}}
   if($("#log").style.display==="block")loadLog()},4000);
-</script><script src="/unified_view.js"></script><script src="/shadow_view.js"></script><script src="/image_ml_view.js"></script><script src="/calls_view.js"></script><script src="/qc_view.js"></script><script src="/identity_view.js"></script><script src="/import_wizard_view.js"></script><script src="/export_view.js"></script><script src="/study_admin_view.js"></script><script src="/vault_view.js"></script><script src="/dashboard_view.js"></script><script src="/percival_view.js"></script><script src="/lineage_view.js"></script><script src="/training_view.js"></script><script src="/transfer_view.js"></script><script src="/sync_view.js"></script><script src="/file_manager_view.js"></script><script src="/settings_view.js"></script><script src="/progress_view.js"></script><script src="/setup_view.js"></script>
+</script><script src="/unified_view.js"></script><script src="/shadow_view.js"></script><script src="/image_ml_view.js"></script><script src="/calls_view.js"></script><script src="/qc_view.js"></script><script src="/identity_view.js"></script><script src="/import_wizard_view.js"></script><script src="/export_view.js"></script><script src="/study_admin_view.js"></script><script src="/vault_view.js"></script><script src="/dashboard_view.js"></script><script src="/percival_view.js"></script><script src="/lineage_view.js"></script><script src="/training_view.js"></script><script src="/transfer_view.js"></script><script src="/sync_view.js"></script><script src="/file_manager_view.js"></script><script src="/settings_view.js"></script><script src="/progress_view.js"></script><script src="/setup_view.js"></script><script src="/workstation_view.js"></script>
 <script>
 // accessibility (audit #22): icon-only buttons get an aria-label from their tooltip (never overwrites an existing label)
 (function(){const fix=root=>{(root.querySelectorAll?root:document).querySelectorAll("button,[role=button],.ibtn").forEach(b=>{if(b.hasAttribute("aria-label"))return;const t=(b.textContent||"").replace(/\s+/g,"");const tip=b.getAttribute("title");if(tip&&(!t||t.length<=2))b.setAttribute("aria-label",tip)})};

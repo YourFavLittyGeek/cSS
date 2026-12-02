@@ -32,6 +32,16 @@ def _studies(B, PAT, scope="all", target=""):
 
 
 _CACHE = {}
+try: import ui_cache as _UC
+except Exception: _UC = None
+
+
+def _sha256(f):
+    import hashlib
+    h = hashlib.sha256()
+    with open(f, "rb") as fh:
+        for blk in iter(lambda: fh.read(1 << 20), b""): h.update(blk)
+    return h.hexdigest()
 HASH_MAX = 8 * 1024 * 1024
 TEXT_EXT = (".csv", ".json", ".jsonl", ".txt", ".tsv")
 
@@ -47,10 +57,8 @@ def file_key(paths, rel=None):
             s = os.stat(f)
             if not os.path.isfile(f): continue
             if s.st_size <= HASH_MAX or f.lower().endswith(TEXT_EXT):
-                h = hashlib.sha256()
-                with open(f, "rb") as fh:
-                    for blk in iter(lambda: fh.read(1 << 20), b""): h.update(blk)
-                d = h.hexdigest()
+                d = _UC.stat_memo("sha256", f, _sha256) if _UC else _sha256(f)     # re-hashed whenever size / mtime / ctime / inode change,
+                                                                                      # and always within ui_cache.SETTLE_S of a write
             else: d = f"stat:{s.st_size}:{s.st_mtime_ns}:{s.st_ino}"
         except OSError: continue
         out.append([os.path.relpath(f, rel) if rel else f, d])

@@ -9,6 +9,7 @@ from http.server import ThreadingHTTPServer, BaseHTTPRequestHandler
 from urllib.parse import urlparse, parse_qs
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE)
 import series_detect as SD
+import ui_cache as UC; UC.install()                    # 2026-12-02 screen speed: directory-listing glob, see ui_cache.py
 
 def _resolve_project_base():
     if "CSS_BASE" in os.environ and os.environ["CSS_BASE"]:
@@ -94,6 +95,7 @@ if EXPERIMENTAL:
     WG.install()                                     # every write in this process (and, via PYTHONPATH, in every Python child) is checked
 SC = os.path.join(B, "scripts"); AD = os.path.join(B, "app_data"); PRIV = os.path.join(B, "private")
 for d in (AD, f"{AD}/staging", f"{AD}/qc", f"{AD}/logs", PRIV): os.makedirs(d, exist_ok=True)
+UC.persist("readable", f"{AD}/cache/file_checks.json")   # image integrity answers survive a restart (ui_cache.persist)
 FAKE = os.environ.get("CSS_APP_FAKE_RUN") == "1"            # tests only: simulate the pipeline steps
 LOCK = threading.RLock()
 STEPS = ["import", "anatomy", "align", "detect", "qc"]
@@ -1692,6 +1694,18 @@ def files_post(op, d):
     except Exception as e:
         return dict(ok=False, error=f"file operation error: {type(e).__name__}: {e}")
 
+def _storage_overview(B, vault_root, fm, force):
+    from uengine.storage_service import StorageService
+    ov = StorageService.get_overview(B, vault_root=vault_root, force_refresh=force)
+    ov["fm_overview"] = fm.get_storage_overview()
+    try:
+        from uengine.storage import StoragePathsService, StorageIntelligence
+        si = StorageIntelligence(StoragePathsService(B, vault_root))
+        ov["detailed_metrics"] = si.get_detailed_storage_metrics()
+    except Exception:
+        pass
+    return ov
+
 def storage_get(op, q):
     if op == "temp_summary":                                 # temporary DICOM copies on the Mac and why each is still there
         import source_cleanup as SRC
@@ -1705,15 +1719,9 @@ def storage_get(op, q):
         sa = StorageAdvisor(B, vault_mount=vault_root)
         if op == "overview":
             force = str(q.get("force", "")).lower() in ("1", "true")
-            ov = StorageService.get_overview(B, vault_root=vault_root, force_refresh=force)
-            ov["fm_overview"] = fm.get_storage_overview()
-            try:
-                from uengine.storage import StoragePathsService, StorageIntelligence
-                si = StorageIntelligence(StoragePathsService(B, vault_root))
-                ov["detailed_metrics"] = si.get_detailed_storage_metrics()
-            except Exception:
-                pass
-            return ov
+            if force: return _storage_overview(B, vault_root, fm, True)
+            # folder sizes walk ~120,000 files: one computation shared by the cards of a screen, reused for 20 s at most (never across a POST)
+            return UC.coalesce("storage_overview", 20.0, lambda: _storage_overview(B, vault_root, fm, False), key=lambda: vault_root)
         if op == "detailed_metrics":
             from uengine.storage import StoragePathsService, StorageIntelligence
             si = StorageIntelligence(StoragePathsService(B, vault_root))
@@ -3193,6 +3201,11 @@ def review_counts():
     return sorted(out.values(), key=lambda x: x["cohort"])
 
 
+def _calls_counts(f):
+    import pandas as pd
+    k = pd.read_csv(f)
+    return dict(reviewed=int(k.call.notna().sum()) if "call" in k else 0, css_called=int((k.get("call") == "cSS").sum()) if "call" in k else 0)
+
 def results():
     import pandas as pd
     rows = []
@@ -3200,10 +3213,9 @@ def results():
         c = p["code"]; r = dict(code=c, name=pname(c), ident=IDG.ident(c, SET), archived=bool(p.get("archived")), retired=bool(p.get("retired")), archived_at=(p.get("archived") or {}).get("at", ""), retired_at=(p.get("retired") or {}).get("at", ""), cohort=p.get("cohort", ""), mode=p.get("mode", ""), status=p["status"], version=p.get("version", ""),
                                 radiologist=p.get("radiologist", ""), rad_R=p.get("grade_R", ""), rad_L=p.get("grade_L", ""))
         f = f"{B}/review/{c}_candidates.csv"
-        if os.path.exists(f): r["candidates"] = int(len(pd.read_csv(f)))
+        if os.path.exists(f): r["candidates"] = UC.stat_memo("n_rows", f, lambda f: int(len(pd.read_csv(f))))      # re-read when the file changes
         f = f"{B}/review/{c}_calls.csv"
-        if os.path.exists(f):
-            k = pd.read_csv(f); r["reviewed"] = int(k.call.notna().sum()) if "call" in k else 0; r["css_called"] = int((k.get("call") == "cSS").sum()) if "call" in k else 0
+        if os.path.exists(f): r.update(UC.stat_memo("calls_counts", f, _calls_counts))
         if r.get("candidates") is not None:                 # v5.15: review state from EVERY reviewer's calls (call_ledger), not one score file
             import review_calls_gui as RCG
             rs = RCG.state(B, c, p.get("cohort", "")); r["review_state"] = rs.get("state"); r["review_label"] = rs.get("label")
@@ -3435,6 +3447,9 @@ class H(BaseHTTPRequestHandler):
         if fname: self.send_header("Content-Disposition", f'attachment; filename="{fname}"')
         self.end_headers(); self.wfile.write(b)
     def do_GET(self):
+        try: return self._do_GET()
+        finally: UC.flush()
+    def _do_GET(self):
         u = urlparse(self.path); q = {k: v[0] for k, v in parse_qs(u.query).items()}
         if q.get("code") and not _safe_path_segment(q["code"]):   # Phase 0: ?code= is joined into file paths (logs, QC images)
             return self.send(dict(error="invalid study code"), 400)
@@ -3454,7 +3469,7 @@ class H(BaseHTTPRequestHandler):
             if re.fullmatch(r"/[A-Za-z0-9_]+\.js", u.path) and os.path.isfile(f"{HERE}{u.path}"): return self.send(open(f"{HERE}{u.path}", "rb").read(), ctype="text/javascript; charset=utf-8")
             if u.path == "/unified_view.js": return self.send(open(f"{HERE}/unified_view.js", "rb").read(), ctype="text/javascript; charset=utf-8")
             if u.path == "/shadow_view.js": return self.send(open(f"{HERE}/shadow_view.js", "rb").read(), ctype="text/javascript; charset=utf-8")
-            if u.path in ("/identity_view.js", "/import_wizard_view.js", "/lineage_view.js", "/training_view.js", "/setup_view.js", "/export_view.js", "/study_admin_view.js", "/percival_view.js"): return self.send(open(f"{HERE}{u.path}", "rb").read(), ctype="text/javascript; charset=utf-8")
+            if u.path in ("/identity_view.js", "/import_wizard_view.js", "/lineage_view.js", "/training_view.js", "/setup_view.js", "/export_view.js", "/study_admin_view.js", "/percival_view.js", "/workstation_view.js"): return self.send(open(f"{HERE}{u.path}", "rb").read(), ctype="text/javascript; charset=utf-8")
             if u.path == "/qc_view.js": return self.send(open(f"{HERE}/qc_view.js", "rb").read(), ctype="text/javascript; charset=utf-8")
             if u.path == "/calls_view.js": return self.send(open(f"{HERE}/calls_view.js", "rb").read(), ctype="text/javascript; charset=utf-8")
             if u.path == "/image_ml_view.js": return self.send(open(f"{HERE}/image_ml_view.js", "rb").read(), ctype="text/javascript; charset=utf-8")
@@ -3532,6 +3547,10 @@ class H(BaseHTTPRequestHandler):
             return self.send(dict(error="not found"), 404)
         except Exception as e: return self.send(dict(error=f"{type(e).__name__}: {e}"), 500)
     def do_POST(self):
+        UC.bump()                                            # no screen answer computed before a change is reused after it
+        try: return self._do_POST()
+        finally: UC.bump()
+    def _do_POST(self):
         if self.headers.get("X-CSS-App") != "1": return self.send(dict(error="forbidden"), 403)
         u = urlparse(self.path); d = json.loads(self.rfile.read(int(self.headers.get("Content-Length", 0))) or b"{}")
         try:
@@ -3767,6 +3786,12 @@ if __name__ == "__main__":
     threading.Thread(target=mem_sampler, daemon=True).start()               # 2026-12-01 memory-aware scheduling
     threading.Thread(target=calls_refresh_stale, daemon=True, name="calls-refresh").start()   # effective calls older than the last role change
     pg_init()
+    def _warm_screens():                                     # 2026-12-02: fill the screen caches once after start (first visit was 7-30 s cold)
+        time.sleep(3)
+        for f in (results, lambda: pg_get("state", {}), lambda: fsqc_get("state", {}), lambda: storage_get("overview", {})):
+            try: f(); UC.flush(0)
+            except Exception as _e: print(f"screen warm-up: {type(_e).__name__}: {_e}"[:200], flush=True)
+    threading.Thread(target=_warm_screens, daemon=True, name="screen-warmup").start()
     threading.Thread(target=watcher, daemon=True).start()          # v5.14.2-rc4: notifications + auto-train
     def _caff_watch():
         while True: caffeinate(bool(RUNNING)); time.sleep(5)

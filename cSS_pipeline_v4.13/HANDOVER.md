@@ -291,6 +291,12 @@ Read this first, then CLAUDE.md (project science + history). Do not trust older 
   DESIGN_3D_SHAPE_LEARNING.md section 8 (thick slices: few reliable values). Tests test_ridge3p.py (4), test_shape3d.py (7).
   Commit fe7ce5e. Suite 714 / 0 failures, isolation PASS. Zip Percival_v5.25-dev_fe7ce5e.zip
   (sha256 85dfdcda7aecee13747bac70f3a8d582219a1ded2fc41039fd6649bb622eb177).
+- 2026-12-02 evening (user: GUI slow vs older GUI; redesign MRI Workstation): docs/percival_app/GUI_SPEED_AND_WORKSTATION_2026-12-02.md.
+  app/ui_cache.py (directory-listing glob installed in the app process, per-file memo keyed by size/mtime/ctime/inode with a 3 s settle rule,
+  request coalescing reset by every POST, persisted NIfTI checks app_data/cache/file_checks.json, start-up warm-up). Measured on an APFS
+  clone: Anatomy QC 28-35 s -> 0.6 s, Dashboard / Percival 8-9 s -> 0.8-0.9 s, Settings 5 s -> 0.2 s, Study Manager 2 s -> 0.4-1.2 s.
+  New MRI Workstation app/workstation_view.js (worklist with review-state chips, Up next, blind-read packets). tests/test_ui_speed.py.
+  Pitfall: kill only YOUR test server by PID (check `ps -o command=`), the user's reviewers listen on 8765-8771.
 
 ## 6. Open items / next steps (ask the user before starting)
 1. User reported the app WINDOW froze after "Use Percival_project" (server answered, page idle, no JS error in

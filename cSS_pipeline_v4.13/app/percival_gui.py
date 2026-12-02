@@ -238,7 +238,13 @@ def cancel_training(by="app user"):
 
 # ------------------------------------------------------------------ authorisation
 def auth_path(): return os.path.join(B(), "app_data", "ml_authorization.json")
-def authorized(): return bool(_jl(auth_path(), {}).get("local_learning"))
+def authorized():
+    """the user's local-learning authorisation; the file is read again whenever it changes (ui_cache.stat_memo: size / mtime / inode),
+    instead of 1,600 times per screen"""
+    try: import ui_cache as UC
+    except Exception: UC = None
+    if UC is None or not os.path.exists(auth_path()): return bool(_jl(auth_path(), {}).get("local_learning"))
+    return UC.stat_memo("ml_authorization", auth_path(), lambda p: bool(_jl(p, {}).get("local_learning")))
 def authorize(on, by="app user"):
     d = _jl(auth_path(), {"history": []}); d["local_learning"] = bool(on)
     d.setdefault("history", []).append(dict(at=time.strftime("%Y-%m-%d %H:%M:%S"), by=by, on=bool(on)))
@@ -1078,6 +1084,14 @@ def _examples(sid, meta, rows=None):
 
 
 def selection():
+    """selection_now, shared by concurrent callers: one Percival / Dashboard visit asked for it 5x (state, readiness, architecture x2,
+    test_group), ~2 s each. Reused for 2 s at most and never across a POST (ui_cache.coalesce)."""
+    try: import ui_cache as UC
+    except Exception: return selection_now()
+    return UC.coalesce("percival_selection", 2.0, selection_now, key=lambda: (B(), id(CTX.get("SET"))))
+
+
+def selection_now():
     """v5.24: every study of the project (and reviewed studies found on disk but missing from the study list) with the separate states
     the Training Center shows: registered / processed (candidate list) / reviewed (state) / labelled candidates / eligible / used.
     Eligibility per candidate comes from the Training Eligibility Engine (uengine/percival/eligibility.py)."""

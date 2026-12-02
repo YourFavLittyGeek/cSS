@@ -19,6 +19,9 @@ VAULT_DIRNAME = "PERCIVAL_VAULT"
 VAULT_UUID_FILE = ".percival_vault_uuid"
 
 
+_DISKUTIL = {}     # (mount point, st_dev) -> (filesystem, device node)
+
+
 class StoragePathsService:
     """Authoritative service for storage path resolution, containment, and volume identity."""
 
@@ -98,12 +101,14 @@ class StoragePathsService:
                 fs_type = "unknown"
                 dev_node = ""
                 try:
-                    r = subprocess.run(["diskutil", "info", "-plist", mp], capture_output=True)
-                    if r.returncode == 0:
-                        import plistlib
-                        pl = plistlib.loads(r.stdout)
-                        fs_type = pl.get("FilesystemType", "exfat").lower()
-                        dev_node = pl.get("DeviceNode", "")
+                    ck = (mp, os.stat(mp).st_dev)                 # same mount, same device: diskutil's answer cannot change (0.2-0.3 s per call,
+                    if ck not in _DISKUTIL:                       # asked on every screen change by the sidebar eject check)
+                        r = subprocess.run(["diskutil", "info", "-plist", mp], capture_output=True)
+                        if r.returncode == 0:
+                            import plistlib
+                            pl = plistlib.loads(r.stdout)
+                            _DISKUTIL[ck] = (pl.get("FilesystemType", "exfat").lower(), pl.get("DeviceNode", ""))
+                    if ck in _DISKUTIL: fs_type, dev_node = _DISKUTIL[ck]
                 except Exception:
                     pass
 
