@@ -366,7 +366,7 @@ let autoPt=LS("autopt",true),autoSec=LS("autosec",10),nxTimer=null;   // after t
 const clampSec=v=>Math.max(0,Math.min(600,Math.round(Number(v)||0)));   // seconds before the next patient; 0 = immediately
 const afMode=()=>!autoPt?"manual":clampSec(autoSec)===0?"now":"after";
 let compareOn=LS("compare",true), revoteMode=false, readerScore=null, finalRec=null;
-let showMark=LS("mark",true), showExt=LS("ext",true), showCore=LS("core",true), showOther=LS("other",true), autoNext=LS("auto",true), showAI=LS("ai",true), showText=LS("text",true), showCross=LS("cross2",false), mag=false, mouse=null;
+let showMark=LS("mark",true), showExt=LS("ext",true), showCore=LS("core3",false), showOther=LS("other3",false), autoNext=LS("auto",true), showAI=LS("ai",true), showText=LS("text",true), showCross=LS("cross3",true), mag=false, mouse=null;
 let aiDash=LS("aidash",true), showLeg=LS("legend",true);   // P2a: AI (ALBUS) outlines dashed, expert outlines solid; overlay legend
 let mir=false, showRL=LS("rl",true), ltah=LS("ltah",false), ltopen=false, sideChk=null;
 let ph=LS("ph",false), ah=LS("ah",false), pw=LS("pw",372), peek=false, leaveT=0, resizing=false, lastTab=LS("tab","viewer");
@@ -449,7 +449,8 @@ function drawPane(p,x,W,H,o){
   x.imageSmoothingEnabled=true;x.imageSmoothingQuality="high";x.drawImage(p.off,g.ox,g.oy,g.nh*g.sx,g.nv*g.sy);
   const V=g.V,c=cand();
   if(o.outline)strokeEdges(x,g,p.E,1);
-  if(o.cross){const [cx,cy]=toScrG(g,cur);x.strokeStyle="rgba(120,200,255,.16)";x.lineWidth=1;x.beginPath();x.moveTo(0,cy);x.lineTo(W,cy);x.moveTo(cx,0);x.lineTo(cx,H);x.stroke()}
+  if(o.cross){const [cx,cy]=toScrG(g,cur),G=14;x.save();x.strokeStyle="rgba(120,200,255,.55)";x.lineWidth=1;x.setLineDash([6,4]);x.beginPath();
+    x.moveTo(0,cy);x.lineTo(cx-G,cy);x.moveTo(cx+G,cy);x.lineTo(W,cy);x.moveTo(cx,0);x.lineTo(cx,cy-G);x.moveTo(cx,cy+G);x.lineTo(cx,H);x.stroke();x.restore()}   // 2026-12-02 synced reference lines: the other planes' slices
   if(o.outline)for(const m of missed){const pt=[m.can_i,m.can_j,m.can_k];
     if(m.pts&&m.pi===p.plane){if(+m.slice===cur[V.s])drawShape(x,g,m.shape,m.pts,"missed "+m.missed_id,false)}
     else if(Math.abs(pt[V.s]-cur[V.s])*vox[V.s]<=2.5){const [a,b]=toScrG(g,pt);x.strokeStyle="#e37bd0";x.lineWidth=2;x.beginPath();x.arc(a,b,9,0,6.3);x.stroke();x.fillStyle="#e37bd0";x.font="12px Menlo,monospace";x.fillText("missed "+m.missed_id,a+12,b+4)}}
@@ -487,7 +488,7 @@ const DISP={lm:58,rm:30,tm:56,bl:76,br:50};
 function render(p){buildSlice(p);const c=p.cv,dpr=window.devicePixelRatio||1,W=c.clientWidth,H=c.clientHeight;
   if(c.width!==Math.round(W*dpr)||c.height!==Math.round(H*dpr)){c.width=Math.round(W*dpr);c.height=Math.round(H*dpr)}
   const x=c.getContext("2d");x.setTransform(dpr,0,0,dpr,0,0);
-  drawPane(p,x,W,H,Object.assign({rl:showRL,text:showText,scale:showText,outline:true,cross:showCross,arrow:showMark,live:true,rev:reviewer()},DISP));
+  drawPane(p,x,W,H,Object.assign({rl:showRL,text:showText,scale:showText,outline:true,cross:showCross&&(panes.length>1||LS("cross1",false)),arrow:showMark,live:true,rev:reviewer()},DISP));
   const V=VIEWS[p.plane],n=[nx,ny,nz][V.s],f=n>1?cur[V.s]/(n-1):0,th=p.el.querySelector(".sb b"),sb=p.el.querySelector(".sb");th.style.top=Math.max(0,(1-f)*(sb.clientHeight-16))+"px"}
 function drawLens(){const L=$("#lens");if(!mag||!mouse||!hasVol()||$(".menu")){L.style.display="none";return}
   const p=mouse.p,g=geom(p),r=p.cv.getBoundingClientRect(),R=100,dpr=window.devicePixelRatio||1;if(!p.ready){L.style.display="none";return}
@@ -948,7 +949,7 @@ window.addEventListener("mouseup",e=>{if(!drag)return;const d=drag,p=d.p,V=VIEWS
   if(d.mode==="dark")doProbe(p,d.p0);
   else if(d.mode==="miss"&&draft){const t=draft.strokes[draft.strokes.length-1];if(draft.type==="rect"&&!d.moved){draft=null;draw()}else if(draft.type==="rect"){$("#readout").textContent=`Rectangle ${(Math.abs(t[1][V.h]-t[0][V.h])*vox[V.h]).toFixed(0)} × ${(Math.abs(t[1][V.v]-t[0][V.v])*vox[V.v]).toFixed(0)} mm · saving…`;flushDraft()}
     else $("#readout").textContent="Pen outline: keep drawing, Enter = save now (it also saves when you move on)"}
-  else if(d.mode==="pan"&&!d.moved){cur=d.p0;draw()}});
+  else if(!d.moved&&(d.mode==="pan"||d.mode==="zoom"||d.mode==="wl"||d.mode==="scroll")){cur=d.p0;if(zoom>1.001)ctr[V.s]=cur[V.s];draw()}});   // 2026-12-02: a click in any plane moves the other planes to that point
 
 // ---------- snapshots ----------
 const pad3=n=>String(Math.round(n)).padStart(3,"0");
@@ -997,8 +998,8 @@ function openSnapFolder(){const f=snap.folder||(M&&M.snapdir)||"";api("/api/open
 setTimeout(()=>{try{const t=document.querySelector(".top"),m=$("#mbar");if(t&&m&&m.parentNode!==t){t.insertBefore(m,t.children[2]||null);m.classList.add("inbar")}}catch(e){}},0);
 function paintOvl(){const el=$("#ovl");if(!el)return;const D=aiDash?"dashed":"solid";
   const R=[["mark","This candidate · ALBUS (AI)","#ff4646",D,()=>showMark,"M"],["other","Other candidates · ALBUS (AI)","rgba(255,200,60,.9)",D,()=>showOther,"O"],
-   ["ext","Outline = full extent","#ff4646",D,()=>showExt,""],["core","Ridge core (inside)","rgba(255,150,150,.9)","dotted",()=>showCore,""],
-   [null,"Your reference outline · expert","#3ee07a","solid",null,""],[null,"Missed-cSS mark · expert","#e37bd0","solid",null,""],[null,"ALBUS re-detection of a mark · AI","rgba(255,159,67,.9)","dashed",null,""],["cross","Crosshair","rgba(120,200,255,.7)","solid",()=>showCross,""]];
+   ["core","Ridge core (inside)","rgba(255,150,150,.9)","dotted",()=>showCore,""],
+   ...(Object.keys(REFS).length||FIX?[[null,"Your reference outline · expert","#3ee07a","solid",null,""]]:[]),...(missed.length?[[null,"Missed-cSS mark · expert","#e37bd0","solid",null,""]]:[]),["cross","Reference lines (other planes)","rgba(120,200,255,.7)","dashed",()=>showCross,""]];   // 2026-12-02 simpler: rows only for layers that exist
   const short=($("#views")||document.body).clientHeight<760;el.classList.toggle("min",!showLeg||(short&&!el._open));
   el.innerHTML=`<div class="oh" data-ovh="1">Overlays <span style="margin-left:auto">${el.classList.contains("min")?"▸":"▾"}</span></div>`+R.map(r=>`<div class="or ${r[0]?"":"st"} ${r[4]&&!r[4]()?"off":""}" ${r[0]?`data-ov="${r[0]}" title="show / hide"`:'title="shown with this candidate"'}><i style="border-top-style:${r[3]};border-color:${r[2]}"></i>${r[1]}${r[5]?`<kbd>${r[5]}</kbd>`:""}</div>`).join("")+
    `<div class="or" data-ov="aidash" title="line style of AI (ALBUS) outlines"><i style="border-top-style:${D};border-color:#8f8a82"></i>AI outlines ${aiDash?"dashed":"solid"} (click to switch)</div>`}
@@ -1006,7 +1007,7 @@ document.addEventListener("click",e=>{const t=e.target.closest&&e.target.closest
   if(t.dataset.ovh){const el=$("#ovl"),short=($("#views")||document.body).clientHeight<760;if(short){el._open=!el._open}else{showLeg=!showLeg;LSS("legend",showLeg)}}else if(t.dataset.ov==="aidash"){aiDash=!aiDash;LSS("aidash",aiDash);draw()}else if(A[t.dataset.ov])A[t.dataset.ov].f();
   paintOvl()},true);
 setTimeout(()=>{try{paintOvl()}catch(e){}},0);window.addEventListener("resize",()=>{try{paintOvl()}catch(e){}});
-function tog(){$("#aibody").style.display=showAI&&!vmode?"":"none";LSS("mark",showMark);LSS("ext",showExt);LSS("core",showCore);LSS("other",showOther);LSS("auto",autoNext);LSS("ai",showAI);LSS("text",showText);LSS("cross2",showCross);draw();if(typeof paintOvl==="function")paintOvl()}
+function tog(){$("#aibody").style.display=showAI&&!vmode?"":"none";LSS("mark",showMark);LSS("ext",showExt);LSS("core3",showCore);LSS("other3",showOther);LSS("auto",autoNext);LSS("ai",showAI);LSS("text",showText);LSS("cross3",showCross);draw();if(typeof paintOvl==="function")paintOvl()}
 const A={m3d:{l:"3-D analysis of the candidate…",ic:"cube",f:()=>m3Open()},savefinal:{l:"Save final",k:MOD+(MAC?"":"+")+"↩",ic:"disk",f:()=>saveFinal()},
  ws:{l:"Whole-study search for missed cSS (no candidates shown)",ic:"eye",f:()=>{location.search="?wholestudy=1"}},
  blind:{l:"Blind read (no AI, audit objects)",ic:"eye",f:()=>{const v=!LS("blind",false);LSS("blind",v);setVmode(v)},on:()=>vmode},
@@ -1021,7 +1022,7 @@ const A={m3d:{l:"3-D analysis of the candidate…",ic:"cube",f:()=>m3Open()},sav
  ai:{l:"Show the AI meter",k:"K",ic:"gauge",f:()=>{if(vmode){status("The AI meter is locked during a validation read (Settings > Validation read).",true);return}showAI=!showAI;tog()},on:()=>showAI&&!vmode,dis:()=>vmode},mirror:{l:"Mirror left–right",k:"⇧H",ic:"mirror",f:()=>setMirror(!mir),on:()=>mir},rl:{l:"Show R badge",ic:"flag",f:()=>{showRL=!showRL;LSS("rl",showRL);draw()},on:()=>showRL},side:{l:"Side check…",ic:"flag",f:()=>toast(esc(sideMsg()),sideChk&&sideChk.bad,12000)},
  thumbs:{l:"Thumbnails in the candidate strip",ic:"layers",f:()=>{thumbs=!thumbs;LSS("thumbs",thumbs);buildStrip()},on:()=>thumbs},
  text:{l:"Corner text and scale bar",k:"P",ic:"text",f:()=>{showText=!showText;tog()},on:()=>showText},
- cross:{l:"Crosshair",ic:"target",f:()=>{showCross=!showCross;tog()},on:()=>showCross},
+ cross:{l:"Reference lines",ic:"target",f:()=>{showCross=!showCross;tog()},on:()=>showCross},
  zin:{l:"Zoom in",k:"+",ic:"zoomin",f:()=>zoomBy(1.2)},zout:{l:"Zoom out",k:"-",ic:"lens",f:()=>zoomBy(1/1.2)},fit:{l:"Fit to window",k:"0",ic:"fit",f:fitView},actual:{l:"Actual size 1:1",k:"9",ic:"actual",f:actualSize},
  reset:{l:"Reset view",k:"R",ic:"reset",f:resetView},centre:{l:"Go to the candidate",k:"F",ic:"target",f:gotoCandidate},
  nextplane:{l:"Next plane",k:"Tab",ic:"cube",f:()=>setPlane(panes[act].plane+1)},
@@ -1076,7 +1077,7 @@ function openSet(){closeMenus();const sw=(id,on,lab,dis)=>`<div class="it"><span
    <div class="sbox"><h4>After the final save</h4>${sel("afmode",afMode(),[["now","Go to the next patient immediately"],["after","Go to the next patient after…"],["manual","Stay - I go on myself (manual)"]],"Next patient")}
      <div class="it" id="afSecRow" style="${afMode()==="after"?"":"display:none"}"><span>Seconds before the next patient</span><span style="flex:1"></span><input type="number" id="afSec" min="1" max="600" step="1" value="${Math.max(1,clampSec(autoSec)||10)}" style="width:64px"></div></div>
    <div class="sbox"><h4>AI support</h4>${sw("ai",showAI,"AI meter (K)",vmode)}${sw("s3",showS3,"3-D shape card (3)")}</div>
-   <div class="sbox"><h4>Image</h4>${sw("text",showText,"Corner text and scale bar")}${sw("rl",showRL,"R badge")}${sw("cross",showCross,"Crosshair")}${sw("mirror",mir,"Mirror left–right")}${sw("other",showOther,"Other candidates' markings")}
+   <div class="sbox"><h4>Image</h4>${sw("text",showText,"Corner text and scale bar")}${sw("rl",showRL,"R badge")}${sw("cross",showCross,"Reference lines (where the other planes cut)")}${sw("mirror",mir,"Mirror left–right")}${sw("other",showOther,"Other candidates' markings")}
      ${sel("layout",layout,[["1","1 × 1"],["2","1 × 2"],["4","2 × 2"]],"Layout")}</div>
    <div class="sbox"><h4>Panel</h4>${sw("autohide",ah,"Auto-hide right panel")}${sw("ltah",ltah,"Fold the left tool strip")}</div>
    <div class="sbox"><h4>Screenshots &amp; snapshots</h4>${sel("scap",LS("scap","window"),[["window","Whole reviewer window"],["area","Choose an area with the mouse"]],"Screenshot button")}

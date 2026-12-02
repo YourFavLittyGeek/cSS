@@ -44,9 +44,10 @@ const api=async(u)=>{const r=await fetch(u);if((r.headers.get("Content-Type")||"
 const status=(m,bad)=>{$("#status").textContent=m;$("#status").className=bad?"err":""};
 const PL={axial:{h:0,v:1,s:2},coronal:{h:0,v:2,s:1},sagittal:{h:1,v:2,s:0}};
 // layer: colour, dash pattern (always distinguishable by colour AND line style), visible, opacity
-const LAY={core:{name:"AI ridge core (ALBUS)",col:"#40d8f0",dash:[],on:true,op:1},extent:{name:"AI full extent (5 mm, production)",col:"#e8b040",dash:[5,3],on:true,op:0.9},
-  track_conf:{name:"AI 3-D reconstruction · confident",col:"#e060e0",dash:[3,2],on:true,op:0.9},track_unc:{name:"AI 3-D reconstruction · uncertain",col:"#e060e0",dash:[1,3],on:true,op:0.7},
-  traj:{name:"trajectory (3-D reconstruction)",col:"#b0ff60",dash:[],on:true,op:1},expert:{name:"expert outline (yours)",col:"#3ee07a",dash:[],on:true,op:1}};
+// 2026-12-02 simpler default: the production outline + your own; the core and the research 3-D layers are one click away
+const LAY={core:{name:"AI ridge core (ALBUS)",col:"#40d8f0",dash:[],on:false,op:1},extent:{name:"AI full extent (5 mm, production)",col:"#e8b040",dash:[5,3],on:true,op:0.9},
+  track_conf:{name:"AI 3-D reconstruction · confident",col:"#e060e0",dash:[3,2],on:false,op:0.9},track_unc:{name:"AI 3-D reconstruction · uncertain",col:"#e060e0",dash:[1,3],on:false,op:0.7},
+  traj:{name:"trajectory (3-D reconstruction)",col:"#b0ff60",dash:[],on:false,op:1},expert:{name:"expert outline (yours)",col:"#3ee07a",dash:[],on:true,op:1}};
 let M=null,VOL=null,nx=0,ny=0,nz=0,vox=[1,1,1],cur=[0,0,0],CID=null,LAB=null,EXT=null,EXP=null,T3=null,MESH=null,zoom=3;   // opens zoomed on the candidate (+ / - to change)
 const IDX=(i,j,k)=>i+nx*(j+ny*k);
 async function init(){if(!STUDY)return status("no study given",true);
