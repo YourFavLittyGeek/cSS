@@ -54,3 +54,37 @@ P011 counts and stress test, reader-called cSS still shown (v53_compare), and th
 already exists opt-in (css_sheet3d plate filter / SEEDS3D); the recommended experiment is a per-plane (axial + coronal + sagittal)
 ridge on the z map, seeds = union with today's axial seeds, measured on the tilt / dome phantoms (core share >= 0.8 at every tilt) and
 then on real data as above. The research 3-D tracker does not fix finding 1: it seeds from the same ridge core.
+
+## Experiment 2026-12-02: orientation-fair ridge for finding 1 (NOT adopted; production unchanged)
+What was tried: scripts/css_ridge3p.py adds the same 2-D dark-ridge test in the coronal and sagittal planes (mm-scaled Hessian, own
+85th / 80th percentile per plane over the search shell), used only where the pial surface lies within 45 deg of the axial plane.
+Production is untouched: detect_css.py stays byte-identical to the pinned DETECTOR_SHA256 (the Unified engine, trained models and the
+redetect wrapper check it). The experiment runs through scripts/detect_css_ridge3p.py, which refuses to run on any other detector
+version, patches it in memory (each anchor must match once), marks the manifest (switches CSS_RIDGE3P = 1, parameters ridge3p) and writes
+work/ID_ridge3p_new.nii.gz. Run it on copies only.
+
+Phantoms [SYN] (tests/test_ridge3p.py, tests/check_v53.py 1e2): a dark band tilted 0-45 deg from the slices passes the axial ridge
+< 0.3 at 0 deg and >= 0.9 with the new pass at every tilt (0.5x0.5x2 and 0.9x0.9x3 mm); v53 phantom: true lesions 6 -> 6, shown 4 -> 4,
+every production object voxel-identical.
+
+Real data [REAL] (copies of 56 studies, live switches CSS_V53 / CSS_ZONE2 / CSS_CONF; Study-033 excluded: the registration gate stops it
+in both arms). The A arm reproduces the live candidate lists exactly (969 = 969 shown).
+1. v1.0 (ridge union for all objects) - rejected: flat-surface ridge voxels on the tentorium / inner skull joined reader-called cSS into
+   12,000-42,000 mm3 objects that E1 / E15 then excluded (3 of 19 reader-called cSS lost in the first 9 studies).
+2. v1.1 with a fixed 6 mm buffer around production objects - rejected: still merged across 6.04 mm on 0.9x0.9x3 mm voxels (near-masks
+   touch across a voxel diagonal); cSS 92 -> 91 shown, Vessel 254 -> 246, Microbleed 46 -> 43, Artifact 228 -> 226.
+3. v1.1, buffer = max(merge gap, second-pass gap) + voxel diagonal + 0.5 mm (final):
+   | reader call | n | shown A | shown B |
+   |---|---|---|---|
+   | cSS | 92 | 92 | 92 |
+   | Vessel | 259 | 259 | 259 |
+   | Normal | 342 | 342 | 342 |
+   | Artifact | 228 | 228 | 228 |
+   | Microbleed | 46 | 46 | 46 |
+   Nothing lost. 9 new shown objects in 56 studies (969 -> 978; per study 15.1 / 35.4 / 6.4 -> 15.1 / 35.5 / 6.7 by slice <= 1.3 /
+   <= 2.1 / > 2.1 mm). Missed reader marks: 71, covered 23 in both arms, newly covered by a new object 0.
+
+Conclusion: safe, but no measured benefit on these studies. The marks readers placed that the detector misses are not explained by
+flat-lying bands, so finding 1 is not the cause of today's misses here. Not adopted. Still required before any adoption: P006
+check_known 6/6 (P006 is not on this machine), P010 / P011 counts, and the user's approval. The 9 new objects are unread; a reader
+would have to call them before any claim of found lesions.

@@ -524,6 +524,10 @@ def _maps_ext(sid):
     try:
         if RF.current(B(), sid) is None: RF.run(B(), sid)
         X = np.asarray(nib.load(os.path.join(B(), "review", f"{sid}_candidates_extent.nii.gz")).dataobj)
+        try:                                                                # NOX-3D step 1 (2026-12-02): shape descriptors of the extent, RECORDED ONLY
+            from uengine.imaging import shape3d as SH
+            if SH.current(B(), sid) is None: SH.run(B(), sid)
+        except Exception as e: log(f"{CTX['label'](sid)}: 3-D shape descriptors not recorded ({type(e).__name__})")
     except Exception as e: log(f"{CTX['label'](sid)}: extent patches not made ({type(e).__name__}: {str(e)[:80]})"); return {}
     ids = [int(i) for i in np.unique(X) if i > 0]
     try: E = PT.extract_objects(B(), sid, {i: X == i for i in ids})

@@ -1,6 +1,6 @@
 # Isolated 3-D lesion shape learning — audit, architecture, compute, validation plan
 
-Status: **design for approval (2026-12-02). Nothing here is implemented or adopted.** The accepted NOX 30, the active LUMOS model
+Status: design approved by the user 2026-12-02; **step 1 (NOX-3D descriptors) implemented, RECORDED ONLY** (section 8). Nothing is adopted. The accepted NOX 30, the active LUMOS model
 (v002, pixel-logistic), ALBUS and the 5 mm extent stay unchanged until a new representation passes section 6 on independent real MRI.
 
 ## 1. Audit of what exists today (read-only, file:line)
@@ -129,3 +129,33 @@ the memory scheduler's budget. An optional torch-MPS backend would cut this ~20-
 3. LUMOS-3D 32^3 voxel encoder in Shadow Lab, with the boundary-sensitivity test built in; mesh / skeleton encoders only if 3 shows
    the voxel encoder is limited by resolution.
 4. Incremental-value runs; Pensieve records; adoption only through Model Center with a named approval.
+
+## 8. Step 1 done (2026-12-02): `uengine/imaging/shape3d.py` (nox3d-shape/1.0), recorded only
+What it does: for every candidate's current albus extent, the four missing descriptor families, each with a state reliable /
+acquisition_limited / unavailable and a reason -> review/ID_shape3d.json (stale when the extent changes). Made in the background when the
+reviewer opens a study and when Percival gathers a study; never a NOX column, a rule or a model input (tests/test_shape3d.py checks that
+meta.py does not name them).
+- kind: line / sheet / compact (blob, or a band folded into a U - both banks of a sulcus - which is not one surface in any frame)
+- curvature: bend_k1/k2/mean_inv_mm, bend_gauss - quadric (sheet) or quadratic curve (line) in the lesion's PCA frame
+- surface irregularity: roughness_mm - quartic-surface residual along the normal, minus thickness and grid sampling
+- medial surface: medial_area_mm2 (footprint on the fitted surface), medial_hole_frac (fenestration); folded -> unavailable
+- asymmetry: asym_skew - largest |skewness| along the axes spanning the lesion (a dome is bent, not asymmetric)
+Changed from the design while testing on phantoms: the skimage 3-D skeleton gave curve skeletons, not medial surfaces (ratio 0.02-0.1 on a
+flat band) -> footprint on the fitted surface instead; mesh-smoothing roughness only measured voxel staircasing (smooth ball 1.08 vs bumpy
+1.10) -> surface-fit residual; a medial / surface-area ratio depended on resolution (0.47-0.94 for one flat band) -> dropped.
+
+Phantoms (tests/test_shape3d.py, 7 tests; 0.5 iso, 0.9 x 0.9 x 1.2, 0.9 x 0.9 x 3 mm): sphere patches R 20 / 40 mm read 1/R within 35 %
+(0.060 / 0.026 at 0.5 mm), cylinder 1/R and 0, flat 0, curved tube 1/R; 1 mm waves 0.61 mm vs smooth bent bands <= 0.21 mm; flat band
+footprint within 8 % of truth, a 4 mm hole 0.09 (truth 0.087); half-ellipsoid asymmetry 0.38-0.50 vs 0 for symmetric shapes.
+
+Real data (read only, in memory, albus-extent 1.1 of 1,356 called candidates in 81 studies; scratchpad nox3d/):
+| | cSS | Vessel | Normal | Artifact |
+|---|---|---|---|---|
+| kind compact / line / sheet | 69 / 1 / 29 | 229 / 49 / 114 | 248 / 35 / 235 | 160 / 22 / 164 |
+| curvature reliable: n, median 1/mm | 25, 0.032 | 146, 0.026 | 262, 0.025 | 178, 0.027 |
+| roughness reliable: n, median mm | 10, 0.96 | 27, 0.72 | 127, 0.98 | 29, 0.85 |
+| asymmetry (reliable ~100 %) median | 0.44 | 0.50 | 0.41 | 0.39 |
+Share reliable by slice thickness (<= 1.3 / <= 2.1 / > 2.1 mm): curvature 0.39 / 0.51 / 0.24, roughness 0.08 / 0.17 / 0.08, medial
+surface 0.05 / 0.16 / 0.07. Reading: on this cohort's resolution most extents (70 % of cSS) are compact, so the sheet descriptors are rarely
+measurable; asymmetry is always measurable and does not separate the classes by eye. None of this is evidence for or against a descriptor -
+step 2 (outline-study readings: reader ICC, AI vs expert) decides which are measured well enough to become SHADOW hypotheses.

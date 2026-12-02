@@ -431,6 +431,12 @@ class Study:
             from uengine.imaging import refine as RF
             rec = RF.current(B, self.sid) or RF.run(B, self.sid)
             self._ext = self._grid(rec["path"], order=0).astype(np.uint16); self._ext_rec = rec
+            def _shape3d(sid=self.sid):                                        # NOX-3D step 1 (2026-12-02): recorded only, in the background
+                try:
+                    from uengine.imaging import shape3d as SH
+                    if SH.current(B, sid) is None: SH.run(B, sid)
+                except Exception as e: print(f"[{sid}] 3-D shape descriptors not recorded: {type(e).__name__}", file=sys.stderr)
+            threading.Thread(target=_shape3d, daemon=True).start()
         except Exception as e:
             print(f"[{self.sid}] extent outline not available: {type(e).__name__}: {str(e)[:120]}", file=sys.stderr); self._ext = None
         return self._ext

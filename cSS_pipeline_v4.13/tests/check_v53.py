@@ -202,6 +202,23 @@ if not _tl or not (_c3[_c3.cand_id.isin(_tl)].sheet3d_overlap >= 0.5).all(): fai
 run([f"{S}/detect_css.py", "PH3"], CSS_V53="1")
 print(f"3-D seeds: {_st['n_objects_3d']} 3-D objects vs {_st['n_objects_2d']} 2-D, {100 * _st['voxels_2d_covered_by_3d']:.0f} % of the 2-D object voxels covered, {_st['n_3d_only_all']} 3-D-only; candidates unchanged; true lesions covered")
 
+# ---- 1e2. scripts/detect_css_ridge3p.py (ALBUS audit finding 1, experiment runner; detect_css.py itself unchanged): ridge also from coronal / sagittal planes where the surface is flat to the slices, for NEW
+#      objects only: every shown production object stays voxel-identical, every true lesion found without the switch is still found.
+_l0 = np.asanyarray(nib.load(f"{T}/review/PH3_candidates.nii.gz").dataobj).astype(int)
+_t0 = {int(k) for k in np.unique(truth[truth > 0]) if ((truth == k) & (_l0 > 0)).any()}
+run([f"{S}/detect_css_ridge3p.py", "PH3"], CSS_V53="1")
+_lr = np.asanyarray(nib.load(f"{T}/review/PH3_candidates.nii.gz").dataobj).astype(int)
+_tr = {int(k) for k in np.unique(truth[truth > 0]) if ((truth == k) & (_lr > 0)).any()}
+_mr = _json.load(open(f"{T}/review/PH3_manifest.json"))["detect"]["parameters"]
+if not _mr["ridge3p"].get("active") or _mr["switches"].get("CSS_RIDGE3P") != "1": fail(f"ridge3p: manifest {_mr.get('ridge3p')}")
+if _t0 - _tr: fail(f"CSS_RIDGE3P lost true lesions {sorted(_t0 - _tr)}")
+_vox0 = {frozenset(map(tuple, np.argwhere(_l0 == i))) for i in np.unique(_l0[_l0 > 0])}
+_voxr = {frozenset(map(tuple, np.argwhere(_lr == i))) for i in np.unique(_lr[_lr > 0])}
+if _vox0 - _voxr: fail(f"CSS_RIDGE3P changed {len(_vox0 - _voxr)} production objects (they must stay voxel-identical; new objects only)")
+_nr = len(pd.read_csv(f"{T}/review/PH3_candidates.csv"))
+run([f"{S}/detect_css.py", "PH3"], CSS_V53="1")
+print(f"ridge3p: true lesions {len(_t0)} -> {len(_tr)}, shown {len(_n0)} -> {_nr}, flat shell {_mr['ridge3p']['flat_shell_frac']}, added strong ridge {_mr['ridge3p']['added_hi_shell_frac']}")
+
 # ---- 2. skull phantom: T1-style mask (labels + 5 mm): dark line just outside the cortex (thin-CSF convexity)
 img = nib.load(f"{T}/data/PH3_swi.nii"); I = img.get_fdata().astype(np.float32); vox = img.header.get_zooms()[:3]
 brain = I > 0; d = ndi.distance_transform_edt(~brain, sampling=vox); cmed = float(np.median(I[brain]))

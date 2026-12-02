@@ -1,6 +1,6 @@
 # HANDOVER - resume here (Percival / cSS pipeline)
 
-Last updated: 2026-11-25 afternoon (5 commits after `0cb269d`: a882c10, dc2e9b6, 829126b, 06ad66d + this note).
+Last updated: 2026-12-02 (ridge3p experiment + NOX-3D step 1 after 72bd2bf).
 Read this first, then CLAUDE.md (project science + history). Do not trust older handover notes over the code
 (docs/handover_claude/ and the Gemini handover overstate features - verify in code).
 
@@ -280,6 +280,15 @@ Read this first, then CLAUDE.md (project science + history). Do not trust older 
   docs/percival_app/ALBUS_DETECTION_AUDIT.md, NOT changed (need approval + P006 check_known regression). 3-D shape learning: design for
   approval docs/percival_app/DESIGN_3D_SHAPE_LEARNING.md (nothing implemented). Suite 703 / 0 failures, isolation PASS.
   Zip Percival_v5.25-dev_01f4b21.zip (sha256 5af0b7394b1a26a53831c55bf651ef944ec2b1f963bdfaf5e61743c9cd89e475).
+- 2026-12-02 later (user: "go ahead with both automatically till final build"):
+  (A) Detector finding 1 experiment: scripts/css_ridge3p.py + EXPERIMENT runner scripts/detect_css_ridge3p.py (patches the PINNED
+  detect_css.py in memory; detect_css.py itself unchanged, sha c15b29f6...). New objects only beyond a buffer = max merge gap + voxel
+  diagonal + 0.5 mm (v1.0 union and a fixed 6 mm buffer both lost reader-called cSS by merging). Real A/B on copies of 56 studies: nothing
+  lost, 9 new shown objects, 0 missed marks newly covered -> NOT adopted (ALBUS_DETECTION_AUDIT.md last section). P006 not on this machine.
+  (B) NOX-3D step 1: uengine/imaging/shape3d.py (nox3d-shape/1.0): bend k1/k2/mean/Gauss, roughness, medial area + hole fraction, asymmetry,
+  each with reliable / acquisition_limited / unavailable. review/ID_shape3d.json written after the extent (app _maps_ext, reviewer
+  extent()); stale if the extent changes. RECORDED ONLY - not a NOX predictor (a test checks meta.py). Real-data distribution in
+  DESIGN_3D_SHAPE_LEARNING.md section 8 (thick slices: few reliable values). Tests test_ridge3p.py (4), test_shape3d.py (7).
 
 ## 6. Open items / next steps (ask the user before starting)
 1. User reported the app WINDOW froze after "Use Percival_project" (server answered, page idle, no JS error in
