@@ -269,6 +269,17 @@ Read this first, then CLAUDE.md (project science + history). Do not trust older 
   app_data/mem_profile.json, admission by predicted peaks; large studies run alone; the reason is shown). Real case: SynthSeg on the axial SE
   T1s of Study-092/093/094 needed 13-21.5 GB each; RSS showed ~12 GB. Zip Percival_v5.25-dev_fbe6602.zip
   (sha256 d52659c26a66758a5b6e3d9bedeea6428f3efdd73a74101de826e06e3eace983). Install only between studies (the app was processing).
+- 47bc266 / 01f4b21 (2026-12-02; user: "planes must sync, ALBUS extension/segmentation audit + fix, simpler outlines", then "full control
+  till final build"): reviewer click in any plane moves the others (any viewing tool), dashed reference lines on by default in multi-plane
+  layouts, only this candidate's outline by default (core / other candidates opt-in, new LS keys core3 / other3 / cross3), four-view page
+  extent + expert only by default. albus-extent/1.1 (refine.py; 1.0 kept as refine_v10): reach-order assignment, own-core 5 mm limit,
+  excluded objects as barriers, thickness 2V/A, cap_frac = boundary stopped by the limit, extent_mm +1 voxel, C-contiguous inputs (skimage
+  watershed mis-read mixed Fortran/C NIfTI arrays - growth collapsed to the core on real data until fixed). Real comparison (82 studies,
+  1,431 called): cSS extent volume p10/p50/p90 0.91/1.00/1.01, excluded entry 27 % -> 0, cap median by slice 0.15/0.19/0.48 -> 0.06/0.07/0.10.
+  Gather cache v11. Detector findings 1-3, 9 (axial-only Sato, contrast-scaled ridge percentile, thin core, merge gap) documented in
+  docs/percival_app/ALBUS_DETECTION_AUDIT.md, NOT changed (need approval + P006 check_known regression). 3-D shape learning: design for
+  approval docs/percival_app/DESIGN_3D_SHAPE_LEARNING.md (nothing implemented). Suite 703 / 0 failures, isolation PASS.
+  Zip Percival_v5.25-dev_01f4b21.zip (sha256 5af0b7394b1a26a53831c55bf651ef944ec2b1f963bdfaf5e61743c9cd89e475).
 
 ## 6. Open items / next steps (ask the user before starting)
 1. User reported the app WINDOW froze after "Use Percival_project" (server answered, page idle, no JS error in
