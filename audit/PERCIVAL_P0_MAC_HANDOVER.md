@@ -88,7 +88,7 @@ for t in test_albus_rules.py test_p0_readonly_tools.py test_rule_counterfactual.
    ls /Volumes/Percival
    ```
 2. *(Withdrawn 2026-12-03: M02–M11 were removed from the project and must not be used. Do not look for or open the M-series DICOM.)*
-3. Provenance Q3 is closed as **unverifiable** (report Addendum D): the identity vault stores no study codes, and linked M-series studies never entered it, so no check can find M02–M11. *Optional, vault hygiene only:* count orphaned vault entries (counts only; refuses to finish if a vault file changes):
+3. Provenance Q3: patient overlap is **pending owner check** (report Addendum D). The owner reports only "no overlap", "overlap in N patients" or "not possible". The identity vault stores no study codes and linked M-series studies never entered it, so no tool here can find M02–M11. *Optional, vault hygiene only:* count orphaned vault entries (counts only; refuses to finish if a vault file changes):
    ```bash
    cd ~/Projects/cSS-p0/cSS_pipeline_v4.13
    ~/miniforge3/envs/css/bin/python reference_audit/tools/vault_m_overlap.py --base ~/Percival_project --out ~/PERCIVAL_P0_RUNS/provenance_q3

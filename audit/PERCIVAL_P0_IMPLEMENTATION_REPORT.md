@@ -692,7 +692,7 @@ The owner confirmed that M02–M11 were deliberately removed from the Percival p
 
 ### D2. T8b: records of the M02–M11 identities
 
-**No record of the M02–M11 identities exists, and the identity vault cannot hold one.** This is established from the code that writes the vault; the vault was not opened. **Re-import overlap is therefore unverifiable**, and the E12–E25 thresholds are recorded as **"development-derived on a removed cohort; overlap with evaluation patients cannot be checked"**.
+**No record of the M02–M11 identities was found, and the identity vault cannot hold one.** This is established from the code that writes the vault; the vault was not opened. No tool here can detect a re-import. **Patient overlap is therefore pending an owner check:** the owner will look privately and report only one of "no overlap", "overlap in N patients" or "not possible". Until then the E12–E25 thresholds are recorded as **"development-derived on a removed cohort; patient overlap with evaluation patients pending owner check"**.
 
 | Question | Answer (from `app/identity.py`, `app/study_admin.py`, `app/css_app.py`) |
 |---|---|
@@ -709,3 +709,13 @@ The plain-text search (file names only; `Dicom` and M-coded folders skipped) als
 ### D3. T8c: what the removal does and does not do
 
 The E12–E25 thresholds remain in the detector, and every one of the 117 Percival candidate lists was produced with them. Removing M02–M11 removes their data, not their influence: thresholds chosen "just beyond the most extreme cSS" on those patients still decide which objects the reader saw and which were excluded. A re-imported M02–M11 patient, if any, would have been evaluated with thresholds fitted on that same patient's lesions. The Phase 2 plan removes that influence: the rules become soft features, then are re-tuned on independently read development lesions. Until then, any result that depends on the candidate lists keeps the status "POTENTIALLY CONTAMINATED (provenance incomplete)".
+
+### D4. Single-reader dependence (owner confirmation, 2026-12-03)
+
+The owner confirmed that the reader of M02–M11, on whose calls the E12–E25 thresholds were set, is R1, the reader who reviewed the 117 Percival exams (`provenance_q3.json`: `threshold_reader_equals_reference_reader: true`).
+- **What this means:** E12–E25 were tuned on R1's calls, and R1 also produced all current labels. `detect_css.py:123–124` says the same applies to the generation gates and the second merge pass.
+- **The consequence:** detector–label agreement on the 117 is inflated, and rule losses are understated for any other reader. The rules were set "just beyond the most extreme" of R1's cSS, so they tend to spare what R1 calls cSS. The marks analysed in Addenda A–C are R1's too, so they share this bias.
+- **R1's experience:** `detect_css.py:123–124` records R1 at the M-series read as "ONE non-expert reader" (repeat-read kappa 0.65 with the AI meter visible, 0.87 hidden). R1 was more experienced at the 117 reads. The thresholds therefore reflect R1's earlier, less experienced calls, while the labels reflect R1's later ones. Agreement between the two is not an independent check of either.
+- **Remedy:**
+  1. An independent second reader (R2) does the Phase A free reads, at minimum the 35 required A1 exams (`FREE_READ_REQUIREMENT.md`).
+  2. In P1, the rules are re-tuned on development lesions that include R2's reads, as part of the Phase 2 plan (rules become soft features, then are re-tuned).

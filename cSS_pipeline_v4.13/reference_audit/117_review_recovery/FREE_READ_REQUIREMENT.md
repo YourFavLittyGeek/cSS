@@ -52,9 +52,12 @@ Reading load: **55 exams** for the core plan (A1 + A3), and 81 if A2 is needed. 
 
 ## 4. Who should read
 
-1. **Best: a second, independent reader (R2).** That reader never saw ALBUS output for these exams and reads Phase A only. Their reads plus R1's give two readers, and adjudication then reaches `independent_adjudicated`.
-2. **If only R1 is available:** R1 can do Phase A after a washout of at least 28 days per exam (from 2026-12-30 every exam qualifies). Until then the code labels R1's reads `independent_memory_caveat`. Either way, R1 has already seen these exams with candidates, so true independence is not reached.
-3. In both cases, read from `phaseA_reader_list.txt`. It contains study codes only, shuffled across tiers. Do not open `phaseA_plan.csv` first, because the tier would tell the reader why an exam was picked.
+*Changed 2026-12-03: R2 is now required for A1, no longer only preferred. The reason is the owner confirmation that R1 also read M02–M11, on whose calls the E12–E25 thresholds were set (implementation report, Addendum D4).*
+
+1. **Required for the 35 A1 exams: a second, independent reader (R2).** R2 has never seen ALBUS output for these exams and reads in Phase A only. R1 does not substitute for R2 on A1. R2's reads plus R1's give two readers, and adjudication then reaches `independent_adjudicated`.
+2. **R1 may read the A3 sample (20) and the A2 exams (26)** after a washout of at least 28 days per exam (a project heuristic; from 2026-12-30 every exam qualifies). Before the washout the code labels R1's reads `independent_memory_caveat`; after it, `independent_single_reader`. R1 has already seen these exams with candidates, and R1's M-series calls set the detector thresholds, so true independence is not reached. R2 for these exams too is better, if available.
+   - *Not yet enforced in code:* `reference_standard/schema.py` does not check which reader read an A1 exam. Adding that check (A1 needs an R2 Phase A read) is a P1 item.
+3. In all cases, read from `phaseA_reader_list.txt`. It contains study codes only, shuffled across tiers. Do not open `phaseA_plan.csv` first, because the tier would tell the reader why an exam was picked.
 
 ## 5. What is not asked
 

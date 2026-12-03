@@ -36,7 +36,7 @@
   }
  },
  "T8b_reimport_records": {
-  "status": "NO RECORD OF M02-M11 IDENTITIES EXISTS OR CAN EXIST in the Percival identity system (established from the code, vault not opened); none found in plaintext elsewhere. Re-import overlap is UNVERIFIABLE.",
+  "status": "No record of the M02-M11 identities was found on the Mac or the drive, and the Percival identity vault cannot hold one (from the code; vault not opened). Patient overlap: pending owner check.",
   "searched": "file names only, on this Mac (home folder, excluding ~/Library and the code repositories) and on /Volumes/Percival to depth 6 (skipping 'Dicom' and any M-coded folder): patients.json, identity maps, id maps, linkage/crosswalk/key files, vault files",
   "plaintext_records_of_M02_M11_identities": 0,
   "found": [
@@ -114,12 +114,22 @@
  "thresholds_E12_E25": {
   "remain_in_detector": true,
   "note": "removing M02-M11 removed their data, not their influence; Phase 2 (rules become soft features, then re-tuned on independently read development lesions) removes the influence",
-  "status": "'development-derived on a removed cohort; overlap with evaluation patients cannot be checked'"
+  "status": "development-derived on a removed cohort, tuned on R1's calls; patient overlap with evaluation patients: pending owner check"
  },
  "historical_test_status": "POTENTIALLY CONTAMINATED (provenance incomplete) - unchanged; independently, the group was consulted 3 times (Q5) and is internal validation, not a lockbox",
  "counts": {
   "M02_M11_records_in_project": 0,
   "plaintext_identity_records_of_M02_M11": 0,
-  "reimport_overlap": "unverifiable"
- }
+  "patient_overlap": "pending owner check"
+ },
+ "threshold_reader_equals_reference_reader": true,
+ "threshold_reader_note": "owner confirmation 2026-12-03: the reader of M02-M11, on whose calls E12-E25 were set, is R1, who reviewed the 117 Percival exams and produced all current labels. detect_css.py:123-124 records that reader as ONE non-expert reader at the M-series read",
+ "patient_overlap_status": "pending owner check",
+ "patient_overlap_owner_result": null,
+ "patient_overlap_allowed_results": [
+  "no overlap",
+  "overlap in N patients",
+  "not possible"
+ ],
+ "patient_overlap_note": "the owner checks privately and reports only one of the allowed results; no tool in this repository can detect a re-import (Addendum D2)"
 }

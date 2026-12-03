@@ -16,7 +16,7 @@ Terms used below:
 
 | Engine | Ready for development use now? | Ready for internal validation? | Ready for an independent performance claim? |
 |---|---|---|---|
-| **ALBUS** (rule detector) | Yes, for candidate classification and rule analysis (85 exams); missed-candidate work 19 exams | Yes, 14 exams; patient-grouped and labelled internal | **No**: no free-read reference and no lockbox; whole-scan sensitivity not measurable |
+| **ALBUS** (rule detector) | Yes, for candidate classification and rule analysis (85 exams); missed-candidate work 19 exams | Yes, 14 exams; patient-grouped and labelled internal | **No**: no free-read reference, no lockbox, single-reader dependence (thresholds and labels); whole-scan sensitivity not measurable |
 | **NOX** (extent / measurement) | Partly: 25 exams with expert-corrected AI segmentations | 14 exams at candidate level only | **No** |
 | **LUMOS** (image pattern) | Yes: 85 exams of candidate labels plus missed marks (development only) | 14 exams | **No** |
 | **Percival** (combined score) | Only as experimental models (v001–v003 all `experimental`) | Internal only, already consulted 3× | **No** |
@@ -77,16 +77,22 @@ The 34 marks that point at excluded objects sit on 23 distinct objects. Rule gro
   - it was not pre-registered.
 
   Nothing on disk was relabelled. `tools/lockbox_evaluate.py status` reports this.
-- **Provenance is incomplete for Q3:** M02–M11 (where the E12–E25 thresholds were fitted) were removed from the project and must not be used. No record of their identities exists; the identity vault cannot hold one, because linked studies never enter it. Re-import overlap with Percival's evaluation patients is **unverifiable**, and the thresholds are "development-derived on a removed cohort; overlap with evaluation patients cannot be checked" (report Addendum D). The historical test status stays **"POTENTIALLY CONTAMINATED (provenance incomplete)"**.
+- **Provenance is incomplete for Q3:** M02–M11 (where the E12–E25 thresholds were fitted) were removed from the project and must not be used. No record of their identities was found, and the identity vault cannot hold one. Patient overlap with Percival's evaluation patients is **pending owner check** (report Addendum D). The historical test status stays **"POTENTIALLY CONTAMINATED (provenance incomplete)"**.
+- **The 117 cannot support an independent sensitivity claim**, for these reasons:
+  1. no free-read reference: every read was candidate-assisted, so lesions ALBUS never offered are invisible unless marked;
+  2. no sealed lockbox;
+  3. the historical test group was consulted 3 times, so it is internal validation;
+  4. **single-reader dependence (thresholds and labels):** R1 read M02–M11, on whose calls E12–E25 were set, and R1 also produced all labels of the 117 (report Addendum D4);
+  5. provenance Q3 (patient overlap with M02–M11) is pending owner check.
 - **18 exams have no patient link** (vault). One of them is a test patient, so per-patient grouping is not complete for those exams.
 
 ## 5. What must happen before any independent claim
 
 1. **Seal a lockbox of new patients** (P0.5 `seal`). It needs a pre-registered plan, and its patients must never have been trained on.
-2. **Read the lockbox with Phase A free reads**: two readers plus adjudication (P0.6).
+2. **Read the lockbox with Phase A free reads**: two readers plus adjudication (P0.6). R2 is required for the 35 A1 exams of the 117.
 3. **Do the free reads for the 117 where needed**: 35 required plus 20 sampled. Only then can the 117 hemisphere grades serve as a reference for development and internal validation.
 4. **Freeze a model**, authorise the lockbox once, evaluate once.
-5. **Provenance Q3 is closed as unverifiable** (report Addendum D). M02–M11 data is not used; the E12–E25 influence is removed by the Phase 2 plan.
+5. **Provenance Q3:** patient overlap is pending owner check (report Addendum D). M02–M11 data is not used. The E12–E25 influence, which comes from R1's M-series calls, is removed by the Phase 2 plan with R2-inclusive re-tuning.
 
 Until then, every Percival number is a development or internal-validation number and must be labelled so. The 117 must never be described as independently validated.
 
