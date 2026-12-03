@@ -1,0 +1,91 @@
+# Percival: model readiness on the 117 expert-reviewed exams (P0.7)
+
+**Status: Completed and verified (analysis only).** No model was trained, retrained, promoted or re-evaluated for this document.
+
+Sources:
+- `reference_audit/117_review_recovery/summary.json`
+- `audit/p0_results/{rule_parity_summary, provenance_report, counterfactual_recorded}.json`
+- the P0.6 free-read plan
+
+Terms used below:
+- **Development**: training and model selection.
+- **Internal validation**: the historical test partition (consulted 3 times).
+- **Independent evaluation**: a sealed lockbox with a free-read reference. None exists yet.
+
+## Summary
+
+| Engine | Ready for development use now? | Ready for internal validation? | Ready for an independent performance claim? |
+|---|---|---|---|
+| **ALBUS** (rule detector) | Yes, for candidate classification and rule analysis (85 exams); missed-candidate work 19 exams | Yes, 14 exams; patient-grouped and labelled internal | **No**: no free-read reference and no lockbox; whole-scan sensitivity not measurable |
+| **NOX** (extent / measurement) | Partly: 25 exams with expert-corrected AI segmentations | 14 exams at candidate level only | **No** |
+| **LUMOS** (image pattern) | Yes: 85 exams of candidate labels plus missed marks (development only) | 14 exams | **No** |
+| **Percival** (combined score) | Only as experimental models (v001–v003 all `experimental`) | Internal only, already consulted 3× | **No** |
+
+## 1. ALBUS
+
+**Rules: verified.** `scripts/albus_rules.py` reproduces production `detect_css.py` v4.18 exactly:
+- every kept object (1,770) and excluded object (6,740) across the 117 exams;
+- same first-matching rule, same reason text, 0 frozen-threshold mismatches.
+
+So rule-level analysis is now possible offline.
+
+**Three corrections to the Phase 2 blueprint, verified in code and data:**
+1. **E9 is not dead.** It fires on the SWI-only route, where V53 is off (23 exams).
+2. **E2 fires only with T1 anatomy** (191 exclusions). It is a location rule, not a definitional one.
+3. **E30 was inert for all 117 exams.** There is no `confidence_model.json`, and every manifest says `confidence.model=false`.
+
+**What limits sensitivity (recorded data, P0.4).**
+
+Missed marks fall into these classes:
+
+| Class | Marks |
+|---|---|
+| Generation failures | 24 |
+| Gate drops | 13 |
+| Rule exclusions | 17 |
+| Extent beyond a shown cSS | 14 |
+| Mixed | 20 |
+
+The 34 marks that point at excluded objects sit on 23 distinct objects. Rule groups share them (Shapley shares: vascular 7.3, extracerebral 7.2, midline 4.3, faint 1.8, others ≤ 1). Rules overlap heavily: 4,854 of 6,740 exclusions are hit by two or more groups. Removing one rule alone recovers almost nothing, and removing a whole group adds objects: midline +2.6 unlabelled objects per study for 4 marks. Turning every rule off adds +57.6 unlabelled objects per study.
+
+**This is not a sensitivity estimate.** A missed mark shows that a lesion was missed. Exams without marks do not show that nothing was missed. The clone-mode counterfactual over the marked studies: see the P0 implementation report.
+
+**Not ready:**
+- whole-scan sensitivity, which needs Phase A reads;
+- any rule change, which needs decision D3 and an evaluation on the lockbox;
+- E12 analysis, because its `_band` input is not recorded (D5).
+
+## 2. NOX
+
+- **Development data:** 71 outlines in 27 exams. 25 exams are eligible (the others are pending patient resolution). These are expert-corrected AI segmentations: Dice against the ALBUS extent is median 0.91, so they mostly kept ALBUS's proposal. A model trained on them learns "ALBUS extent as corrected", not an independent outline.
+- **Measurement caution:** voxels are anisotropic (mostly 0.86×0.86×2.0 or 0.9×0.9×3.0 mm), and 64 exams have slices over 2.1 mm. Volume and extent agreement must be reported per slice class.
+- **Internal validation:** 14 test exams, candidate-level only. No test exam has a corrected outline (0 of 71 outlines), so outline accuracy cannot even be checked internally.
+- **Not ready:** any segmentation accuracy claim (no independent outline exists), and NOX-37 experiments on lockbox patients (now refused by the guard).
+
+## 3. LUMOS
+
+- **Development data:** 85 exams with complete candidate calls. Missed marks were used by v001 (14), v002 (22) and v003 (45), all from development patients (0 test marks; provenance Q6).
+- **Label caveat:** single reader, candidate-assisted. Rejected classes mix vessel, normal anatomy and artifact (Vessel 475, Normal 637, Artifact 417). Normal↔Vessel drift between reads was seen before (v5.6.4 compare_reads).
+- **Not ready:** claims beyond internal validation.
+
+## 4. Percival combined score, and validation status
+
+- Registry v001, v002 and v003 are all `experimental`. None was accepted or promoted.
+- **The historical test group is now classified as internal validation:**
+  - it was consulted by v001 (10 patients) and by v002/v003 (same 14-patient digest);
+  - its composition changed with outcome-dependent balancing;
+  - it was not pre-registered.
+
+  Nothing on disk was relabelled. `tools/lockbox_evaluate.py status` reports this.
+- **Provenance is incomplete for Q3:** whether the E12–E25 thresholds (fitted on M02–M11) overlap with Percival's test patients cannot be checked until the M-series DICOM on `/Volumes/Percival` is available. The historical test status is therefore **"POTENTIALLY CONTAMINATED (provenance incomplete)"**.
+- **18 exams have no patient link** (vault). One of them is a test patient, so per-patient grouping is not complete for those exams.
+
+## 5. What must happen before any independent claim
+
+1. **Seal a lockbox of new patients** (P0.5 `seal`). It needs a pre-registered plan, and its patients must never have been trained on.
+2. **Read the lockbox with Phase A free reads**: two readers plus adjudication (P0.6).
+3. **Do the free reads for the 117 where needed**: 35 required plus 20 sampled. Only then can the 117 hemisphere grades serve as a reference for development and internal validation.
+4. **Freeze a model**, authorise the lockbox once, evaluate once.
+5. **Complete provenance Q3** by mounting the drive and running `audit_provenance.py --m-dicom … --percival-dicom …`.
+
+Until then, every Percival number is a development or internal-validation number and must be labelled so. The 117 must never be described as independently validated.
