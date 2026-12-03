@@ -333,7 +333,7 @@ For a continuous measure and a new cSS drawn from the same distribution, the pro
 
 With k such one-sided rules acting on near-independent measures:
 
-  P(a new cSS is lost) ≈ 1 − (61/62)^k = **14.7 % for k = 10; 21.6 % for k = 15**.
+  P(a new cSS is lost) ≈ 1 − (61/62)^k = **15.0 % for k = 10; 21.6 % for k = 15**.
 
 These figures are an order-of-magnitude bound. The rules are correlated, some are conditional on `skull_frac`/T1 anatomy, and E26 is off.
 
