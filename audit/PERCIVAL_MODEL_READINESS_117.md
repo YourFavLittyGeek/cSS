@@ -2,6 +2,14 @@
 
 **Status: Completed and verified (analysis only).** No model was trained, retrained, promoted or re-evaluated for this document.
 
+> **Owner decision, 2026-12-03 (supersedes anything below that says otherwise):**
+>
+> **Q3: overlap confirmed by the owner; exams not identifiable.** M-series patients (M02–M11, on whose calls E12–E25 were set) are among the 117 Percival exams. Which exams is unknown and will not be reconstructed; no M-series data is searched for and no exam is identified.
+>
+> **All 117 exams are development data for any claim.** The internal-validation partition stays as it is in the project (not edited), but its results are labelled **"not independent; no validation claim"**. No performance figure from the 117 is presented as validation.
+>
+> **Independent validation will come only from new patients in a sealed lockbox**, when one is created. None exists today.
+
 Sources:
 - `reference_audit/117_review_recovery/summary.json`
 - `audit/p0_results/{rule_parity_summary, provenance_report, counterfactual_recorded}.json`
@@ -9,17 +17,17 @@ Sources:
 
 Terms used below:
 - **Development**: training and model selection.
-- **Internal validation**: the historical test partition (consulted 3 times).
+- **Internal-validation partition**: the historical test partition (consulted 3 times). It is kept unchanged in the project; its results are labelled "not independent; no validation claim".
 - **Independent evaluation**: a sealed lockbox with a free-read reference. None exists yet.
 
 ## Summary
 
-| Engine | Ready for development use now? | Ready for internal validation? | Ready for an independent performance claim? |
+| Engine | Ready for development use now? | Internal-validation partition (results: not independent; no validation claim) | Ready for an independent performance claim? |
 |---|---|---|---|
-| **ALBUS** (rule detector) | Yes, for candidate classification and rule analysis (85 exams); missed-candidate work 19 exams | Yes, 14 exams; patient-grouped and labelled internal | **No**: no free-read reference, no lockbox, single-reader dependence (thresholds and labels); whole-scan sensitivity not measurable |
+| **ALBUS** (rule detector) | Yes, for candidate classification and rule analysis (85 exams); missed-candidate work 19 exams | 14 exams; patient-grouped; not independent; no validation claim | **No**: no free-read reference, no lockbox, single-reader dependence (thresholds and labels); whole-scan sensitivity not measurable |
 | **NOX** (extent / measurement) | Partly: 25 exams with expert-corrected AI segmentations | 14 exams at candidate level only | **No** |
 | **LUMOS** (image pattern) | Yes: 85 exams of candidate labels plus missed marks (development only) | 14 exams | **No** |
-| **Percival** (combined score) | Only as experimental models (v001–v003 all `experimental`) | Internal only, already consulted 3× | **No** |
+| **Percival** (combined score) | Only as experimental models (v001–v003 all `experimental`) | Consulted 3×; not independent; no validation claim | **No** |
 
 ## 1. ALBUS
 
@@ -59,14 +67,14 @@ The 34 marks that point at excluded objects sit on 23 distinct objects. Rule gro
 
 - **Development data:** 71 outlines in 27 exams. 25 exams are eligible (the others are pending patient resolution). These are expert-corrected AI segmentations: Dice against the ALBUS extent is median 0.91, so they mostly kept ALBUS's proposal. A model trained on them learns "ALBUS extent as corrected", not an independent outline.
 - **Measurement caution:** voxels are anisotropic (mostly 0.86×0.86×2.0 or 0.9×0.9×3.0 mm), and 64 exams have slices over 2.1 mm. Volume and extent agreement must be reported per slice class.
-- **Internal validation:** 14 test exams, candidate-level only. No test exam has a corrected outline (0 of 71 outlines), so outline accuracy cannot even be checked internally.
+- **Internal-validation partition ("not independent; no validation claim"):** 14 test exams, candidate-level only. No test exam has a corrected outline (0 of 71 outlines), so outline accuracy cannot even be checked internally.
 - **Not ready:** any segmentation accuracy claim (no independent outline exists), and NOX-37 experiments on lockbox patients (now refused by the guard).
 
 ## 3. LUMOS
 
 - **Development data:** 85 exams with complete candidate calls. Missed marks were used by v001 (14), v002 (22) and v003 (45), all from development patients (0 test marks; provenance Q6).
 - **Label caveat:** single reader, candidate-assisted. Rejected classes mix vessel, normal anatomy and artifact (Vessel 475, Normal 637, Artifact 417). Normal↔Vessel drift between reads was seen before (v5.6.4 compare_reads).
-- **Not ready:** claims beyond internal validation.
+- **Not ready:** any validation claim; the 117 are development data.
 
 ## 4. Percival combined score, and validation status
 
@@ -77,24 +85,24 @@ The 34 marks that point at excluded objects sit on 23 distinct objects. Rule gro
   - it was not pre-registered.
 
   Nothing on disk was relabelled. `tools/lockbox_evaluate.py status` reports this.
-- **Provenance is incomplete for Q3:** M02–M11 (where the E12–E25 thresholds were fitted) were removed from the project and must not be used. No record of their identities was found, and the identity vault cannot hold one. Patient overlap with Percival's evaluation patients is **pending owner check** (report Addendum D). The historical test status stays **"POTENTIALLY CONTAMINATED (provenance incomplete)"**.
+- **Q3: overlap confirmed by the owner; exams not identifiable.** M-series patients (the E12–E25 development cohort) are among the 117, in exams that cannot be identified. All 117 are development data for any claim (see the owner decision above).
 - **The 117 cannot support an independent sensitivity claim**, for these reasons:
   1. no free-read reference: every read was candidate-assisted, so lesions ALBUS never offered are invisible unless marked;
   2. no sealed lockbox;
-  3. the historical test group was consulted 3 times, so it is internal validation;
+  3. the historical test group was consulted 3 times;
   4. **single-reader dependence (thresholds and labels):** R1 read M02–M11, on whose calls E12–E25 were set, and R1 also produced all labels of the 117 (report Addendum D4);
-  5. provenance Q3 (patient overlap with M02–M11) is pending owner check.
+  5. provenance Q3: M-series patients are among the 117 (overlap confirmed by the owner; exams not identifiable).
 - **18 exams have no patient link** (vault). One of them is a test patient, so per-patient grouping is not complete for those exams.
 
 ## 5. What must happen before any independent claim
 
 1. **Seal a lockbox of new patients** (P0.5 `seal`). It needs a pre-registered plan, and its patients must never have been trained on.
 2. **Read the lockbox with Phase A free reads**: two readers plus adjudication (P0.6). R2 is required for the 35 A1 exams of the 117.
-3. **Do the free reads for the 117 where needed**: 35 required plus 20 sampled. Only then can the 117 hemisphere grades serve as a reference for development and internal validation.
+3. **Do the free reads for the 117 where needed**: 35 required plus 20 sampled. Only then can the 117 hemisphere grades serve as a reference, for development only.
 4. **Freeze a model**, authorise the lockbox once, evaluate once.
-5. **Provenance Q3:** patient overlap is pending owner check (report Addendum D). M02–M11 data is not used. The E12–E25 influence, which comes from R1's M-series calls, is removed by the Phase 2 plan with R2-inclusive re-tuning.
+5. **Provenance Q3 is settled:** overlap confirmed by the owner, exams not identifiable. M-series data is not searched for or used. The E12–E25 influence, from R1's M-series calls, is removed by the Phase 2 plan with R2-inclusive re-tuning.
 
-Until then, every Percival number is a development or internal-validation number and must be labelled so. The 117 must never be described as independently validated.
+Every number from the 117 is a development number; results on the internal-validation partition are labelled "not independent; no validation claim". No performance figure from the 117 is presented as validation. Independent validation comes only from new patients in a sealed lockbox. The 117 must never be described as independently validated.
 
 ---
 

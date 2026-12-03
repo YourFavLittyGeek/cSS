@@ -129,7 +129,7 @@ Confirmed reuse: the test group was consulted 3 times:
 
 Its composition changed with outcome-dependent balancing. The threshold overlap (Q3) is still open.
 
-The group is now classified as **internal validation**. Nothing on disk was relabelled.
+The group is now classified as **internal validation**. Nothing on disk was relabelled. *Since Addendum D5, its results are labelled "not independent; no validation claim", and all 117 exams are development data.*
 
 **15. Did the exclusion-rule module achieve 100% parity?**
 **Yes.**
@@ -692,7 +692,7 @@ The owner confirmed that M02–M11 were deliberately removed from the Percival p
 
 ### D2. T8b: records of the M02–M11 identities
 
-**No record of the M02–M11 identities was found, and the identity vault cannot hold one.** This is established from the code that writes the vault; the vault was not opened. No tool here can detect a re-import. **Patient overlap is therefore pending an owner check:** the owner will look privately and report only one of "no overlap", "overlap in N patients" or "not possible". Until then the E12–E25 thresholds are recorded as **"development-derived on a removed cohort; patient overlap with evaluation patients pending owner check"**.
+**No record of the M02–M11 identities was found, and the identity vault cannot hold one.** This is established from the code that writes the vault; the vault was not opened. No tool here can detect a re-import. The owner has since confirmed that the patients overlap; see D5.
 
 | Question | Answer (from `app/identity.py`, `app/study_admin.py`, `app/css_app.py`) |
 |---|---|
@@ -719,3 +719,11 @@ The owner confirmed that the reader of M02–M11, on whose calls the E12–E25 t
 - **Remedy:**
   1. An independent second reader (R2) does the Phase A free reads, at minimum the 35 required A1 exams (`FREE_READ_REQUIREMENT.md`).
   2. In P1, the rules are re-tuned on development lesions that include R2's reads, as part of the Phase 2 plan (rules become soft features, then are re-tuned).
+
+### D5. Owner decision (2026-12-03): overlap confirmed
+
+**Q3: overlap confirmed by the owner; exams not identifiable.** M-series patients (M02–M11, on whose calls E12–E25 were set) are among the 117 Percival exams. Which exams is unknown and will not be reconstructed; no M-series data is searched for and no exam is identified.
+
+**All 117 exams are development data for any claim.** The internal-validation partition stays as it is in the project (not edited), but its results are labelled **"not independent; no validation claim"**. No performance figure from the 117 is presented as validation.
+
+**Independent validation will come only from new patients in a sealed lockbox**, when one is created. None exists today.

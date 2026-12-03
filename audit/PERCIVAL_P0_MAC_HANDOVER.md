@@ -10,6 +10,14 @@ For the project owner, or the next session. Plain steps; every command is meant 
 - Never modify `~/Projects/cSS-unified-score-ml`.
 - Before moving folders, run `pgrep -fl "ditto|rsync|css_app"`.
 
+## Owner decision on the 117 (2026-12-03)
+
+**Q3: overlap confirmed by the owner; exams not identifiable.** M-series patients (M02–M11, on whose calls E12–E25 were set) are among the 117 Percival exams. Which exams is unknown and will not be reconstructed; no M-series data is searched for and no exam is identified.
+
+**All 117 exams are development data for any claim.** The internal-validation partition stays as it is in the project (not edited), but its results are labelled **"not independent; no validation claim"**. No performance figure from the 117 is presented as validation.
+
+**Independent validation will come only from new patients in a sealed lockbox**, when one is created. None exists today.
+
 ## 0. Where things are
 
 | What | Where |
@@ -88,7 +96,7 @@ for t in test_albus_rules.py test_p0_readonly_tools.py test_rule_counterfactual.
    ls /Volumes/Percival
    ```
 2. *(Withdrawn 2026-12-03: M02–M11 were removed from the project and must not be used. Do not look for or open the M-series DICOM.)*
-3. Provenance Q3: patient overlap is **pending owner check** (report Addendum D). The owner reports only "no overlap", "overlap in N patients" or "not possible". The identity vault stores no study codes and linked M-series studies never entered it, so no tool here can find M02–M11. *Optional, vault hygiene only:* count orphaned vault entries (counts only; refuses to finish if a vault file changes):
+3. Provenance Q3 is settled: **overlap confirmed by the owner; exams not identifiable** (report Addendum D5). Do not search for M-series data or try to identify the exams.
    ```bash
    cd ~/Projects/cSS-p0/cSS_pipeline_v4.13
    ~/miniforge3/envs/css/bin/python reference_audit/tools/vault_m_overlap.py --base ~/Percival_project --out ~/PERCIVAL_P0_RUNS/provenance_q3
@@ -100,7 +108,7 @@ for t in test_albus_rules.py test_p0_readonly_tools.py test_rule_counterfactual.
 | # | Decision | What it changes | How |
 |---|---|---|---|
 | D1 | Turn off E30 in production (`CSS_CONF=0`) | Nothing today: E30 is inert, because there is no model file. It prevents silent activation later. | Edit `PIPE_ENV` in `app/css_app.py:103` on a new branch after approval |
-| D2 | Stop `train_cycle` from evaluating the historical test group, or re-designate it as internal validation in the GUI | Removes the repeated test consultation | Code change after approval |
+| D2 | Stop `train_cycle` from evaluating the historical test group, or label its results "not independent; no validation claim" in the GUI | Removes the repeated test consultation | Code change after approval |
 | D3 | Change, soften or re-order any exclusion rule | ALBUS output | Only after Phase A reads plus a lockbox evaluation |
 | D4 | Start Phase A free reads (55 core exams, 81 with A2) | Creates the first independent reference labels | See section 4 |
 | D5 | Record E12's `_band` input in the excluded CSV | Makes E12 analysable; additive column | Code change after approval |
