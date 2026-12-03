@@ -692,22 +692,19 @@ The owner confirmed that M02–M11 were deliberately removed from the Percival p
 
 ### D2. T8b: records of the M02–M11 identities
 
-- **No plain-text record exists** on this Mac or on `/Volumes/Percival`. I searched file names only, skipping `Dicom` and any M-coded folder.
-  - The old projects' patient lists are empty (`~/css_project`, `~/Percival_V1_unused_setup`), and the demo project's 6 records are not M-coded.
-  - The cohort manifest (`css_project/unified_score/cohort_manifest_*.csv`) holds study codes and decisions only, with no patient key.
-  - The drive has no patient list or identity map outside `Dicom` and the M-coded folders, which were skipped.
-- **One possible record remains, not opened:** the encrypted identity vault (`~/Percival_project/private/identity_vault.local.enc`) and its one backup (`private/vault_backups/`, written 2026-11-28). An M02–M11 identity could survive there only as residue: a vault patient or study the registry no longer references, or a patient in the backup but not in the current vault.
-- **Command for the owner** (it opens the vault with this Mac's device key, read-only, and prints counts only):
+**No record of the M02–M11 identities exists, and the identity vault cannot hold one.** This is established from the code that writes the vault; the vault was not opened. **Re-import overlap is therefore unverifiable**, and the E12–E25 thresholds are recorded as **"development-derived on a removed cohort; overlap with evaluation patients cannot be checked"**.
 
-  ```bash
-  cd ~/Projects/cSS-p0/cSS_pipeline_v4.13
-  ~/miniforge3/envs/css/bin/python reference_audit/tools/vault_m_overlap.py --base ~/Percival_project --out ~/PERCIVAL_P0_RUNS/provenance_q3
-  ```
+| Question | Answer (from `app/identity.py`, `app/study_admin.py`, `app/css_app.py`) |
+|---|---|
+| What a vault entry stores | Patients: MRN and name, keyed by a random patient UUID. Studies: accession, institution, DICOM StudyInstanceUID and library folder, keyed by a study UUID. History: audited sensitive edits (field, old, new) and purges. **No study code**: codes live only in the plain-text registry. |
+| Backup format | Identical: the vault file is byte-copied to `private/vault_backups/` before every write (modification time kept; at most 20 kept). |
+| How the M-series entered | Through "link" (cohort `linked`), which adds a line to `patients.json` only. A linked study never gets a registry or vault entry. |
+| When M02–M11 were removed | Not recorded. The project's `patients.json` was empty on 23 Nov (safety backup), the registry was created on 25 Nov and has had no purge, retire or rename event since, and the app logs never name M02–M11. The backup holds the vault as written on 28 Nov at 07:23 (encryption of the plain-text vault), and it was copied aside on 1 Dec when 36 studies were added. |
+| Can a re-import be detected | **No.** A re-import is an ordinary import under a new Study code. Nothing in the vault or registry links that person to an old M code, so it is invisible. |
 
-  - It counts residue patients and matches their MRN keys against the split v002 partitions (development 102, internal validation 15).
-  - **Planned lockbox:** none is sealed and no lockbox cohort exists yet, so that overlap is reported as "no planned lockbox cohort".
-  - If it finds residue, the counts are an upper bound: the M codes lived in the registry, which no longer has them, so a residue patient is not necessarily M02–M11.
-  - **If it finds no record:** re-import overlap is unverifiable, and the E12–E25 thresholds are recorded as **"development-derived on a removed cohort; overlap with evaluation patients cannot be checked"**. That wording is provisional until the check is run.
+The plain-text search (file names only; `Dicom` and M-coded folders skipped) also found no record. The old projects' patient lists are empty, and the cohort manifest holds study codes only.
+
+**Optional:** `reference_audit/tools/vault_m_overlap.py` can count orphaned vault entries, for vault hygiene only. **It cannot find M02–M11 or detect a re-import.** It hashes the vault, its backups and the registry (sha256) before and after the run, and exits without writing anything if any of them changed. Its output is counts and hashes only; the field list is in `provenance_q3.json`.
 
 ### D3. T8c: what the removal does and does not do
 

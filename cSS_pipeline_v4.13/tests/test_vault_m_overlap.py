@@ -4,6 +4,7 @@ import os as _o, sys as _s; _s.path.insert(0, _o.path.dirname(_o.path.abspath(__
 import importlib.util
 import json
 import os
+import tempfile
 import unittest
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -22,7 +23,7 @@ class TestVaultMOverlap(unittest.TestCase):
     def test_no_record(self):
         out = VM.analyse(vault({"p1": "111", "p2": "222", "p3": "333"}), [], self.REG, self.ASSIGN)
         self.assertEqual(out["residue"]["distinct_patient_keys"], 0)
-        self.assertTrue(out["verdict"].startswith("NO RECORD"))
+        self.assertTrue(out["verdict"].startswith("NO ORPHANED ENTRY"))
         self.assertEqual(out["overlap_of_residue_patient_keys"]["partition_test"], 0)
 
     def test_orphan_and_backup_residue(self):
@@ -35,7 +36,7 @@ class TestVaultMOverlap(unittest.TestCase):
         self.assertEqual(out["residue"]["distinct_patient_keys"], 3)                   # 222, 999, 333
         self.assertEqual(out["overlap_of_residue_patient_keys"]["partition_test"], 1)
         self.assertEqual(out["overlap_of_residue_patient_keys"]["partition_development"], 1)
-        self.assertTrue(out["verdict"].startswith("RECORD FOUND"))
+        self.assertTrue(out["verdict"].startswith("ORPHANED ENTRIES FOUND"))
 
     def test_m_strings_and_counts_only(self):
         cur = vault({"p1": "111", "p2": "222", "p3": "333"})
@@ -45,6 +46,36 @@ class TestVaultMOverlap(unittest.TestCase):
         txt = json.dumps(out)
         for s in ("111", "222", "333", "X p1", "p1", "M07"):
             self.assertNotIn(s, txt.replace("M02_M11", ""))
+
+    def _project(self, t):
+        B = os.path.join(t, "proj")
+        for d in ("private/vault_backups", "app_data/identity", "percival/split"):
+            os.makedirs(os.path.join(B, d))
+        for f in ("private/identity_vault.local.enc", "private/vault_backups/identity_vault.local.1.enc"):
+            open(os.path.join(B, f), "w").write("{}")
+        json.dump(self.REG, open(os.path.join(B, "app_data/identity/registry.json"), "w"))
+        json.dump(dict(assignment=self.ASSIGN), open(os.path.join(B, "percival/split/v002.json"), "w"))
+        return B
+
+    def test_integrity_guard(self):
+        real = VM.decrypt
+        try:
+            with tempfile.TemporaryDirectory() as t:
+                B = self._project(t); out = os.path.join(t, "out")
+                VM.decrypt = lambda p: vault({"p1": "111", "p2": "222", "p3": "333"})
+                self.assertEqual(VM.main(["--base", B, "--out", out]), 0)
+                o = json.load(open(os.path.join(out, "vault_m_overlap.json")))
+                self.assertEqual(len(o["file_integrity"]), 3)
+                self.assertTrue(all(x["sha256_before"] == x["sha256_after"] for x in o["file_integrity"]))
+                os.remove(os.path.join(out, "vault_m_overlap.json"))
+                def tamper(p):                                   # a vault file changes while the tool runs
+                    open(os.path.join(B, "private/identity_vault.local.enc"), "a").write(" ")
+                    return vault({"p1": "111"})
+                VM.decrypt = tamper
+                self.assertEqual(VM.main(["--base", B, "--out", out]), 6)
+                self.assertFalse(os.path.exists(os.path.join(out, "vault_m_overlap.json")))
+        finally:
+            VM.decrypt = real
 
     def test_refuses_out_inside_project(self):
         with self.assertRaises(SystemExit):

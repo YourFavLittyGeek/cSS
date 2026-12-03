@@ -36,7 +36,7 @@
   }
  },
  "T8b_reimport_records": {
-  "status": "ONE POSSIBLE RECORD, NOT OPENED: the encrypted identity vault and its backup. Waiting for the owner to run the counts-only check.",
+  "status": "NO RECORD OF M02-M11 IDENTITIES EXISTS OR CAN EXIST in the Percival identity system (established from the code, vault not opened); none found in plaintext elsewhere. Re-import overlap is UNVERIFIABLE.",
   "searched": "file names only, on this Mac (home folder, excluding ~/Library and the code repositories) and on /Volumes/Percival to depth 6 (skipping 'Dicom' and any M-coded folder): patients.json, identity maps, id maps, linkage/crosswalk/key files, vault files",
   "plaintext_records_of_M02_M11_identities": 0,
   "found": [
@@ -73,21 +73,53 @@
     "note": "study store manifest, not an identity record"
    }
   ],
-  "why_the_vault_matters": "the 117 Percival studies were imported with identity basis MRN; an M02-M11 identity could survive only as vault residue (a vault patient or study the registry no longer references, or a patient in the 28 Nov backup absent from the current vault)",
   "owner_command": {
+   "optional": true,
    "cwd": "~/Projects/cSS-p0/cSS_pipeline_v4.13",
    "command": "~/miniforge3/envs/css/bin/python reference_audit/tools/vault_m_overlap.py --base ~/Percival_project --out ~/PERCIVAL_P0_RUNS/provenance_q3",
-   "does": "decrypts the vault and its backup in memory with this Mac's device key, read-only; counts residue patients and matches their MRN keys against the split v002 partitions (development 102 / internal validation 15) and the planned lockbox; prints counts only",
-   "planned_lockbox": "none is sealed and no lockbox cohort exists yet: lockbox overlap is reported as 'no planned lockbox cohort'"
+   "does": "counts ORPHANED vault entries only (vault patients/studies the registry no longer references; patients in the backup absent from the current vault) and matches their keys against split v002 partitions. It cannot find M02-M11 and cannot detect a re-import. sha256 of the vault, its backups and the registry before and after; exit 6 and nothing written if any changed",
+   "output_fields": [
+    "current_vault.{patients, studies, history, history_entry_types (field / action names only), patients_not_in_registry, studies_not_in_registry, strings_naming_M02_M11, patients_without_key}",
+    "registry.{patients, studies, studies_mapped_to_patients}",
+    "backups[].{patients, studies, patients_absent_from_current, of_which_key_absent_from_current, strings_naming_M02_M11}",
+    "residue.{by_source, distinct_patient_keys, without_key}",
+    "overlap_of_residue_patient_keys.{partition_<name>, planned_lockbox}",
+    "partition_sizes",
+    "verdict",
+    "tool",
+    "split",
+    "counts_only",
+    "file_integrity[].{file, sha256_before, sha256_after} (hashes of the encrypted files)"
+   ]
   },
-  "if_no_record": "re-import overlap is unverifiable; E12-E25 thresholds are 'development-derived on a removed cohort; overlap with evaluation patients cannot be checked'",
-  "if_record_found": "residue keys are not necessarily M02-M11 (the M codes lived in the registry, which no longer has them): the overlap counts are an upper bound"
+  "why_the_vault_cannot_answer": {
+   "vault_format": "patients {uuid: mrn, name}; studies {uuid: accession, institution, dicom_study_uid, library_rel}; history (audited sensitive edits: field, old, new; purges: action, study_uuid, accession). No study code: codes live only in the plaintext registry (app/identity.py add_patient, add_study, _audit; app/study_admin.py purge_identity)",
+   "backup_format": "identical: app/identity.py _write_local copies the current vault file (shutil.copy2, mtime kept) to private/vault_backups/ before every write; at most 20 kept",
+   "linked_studies": "studies brought in with 'link' (cohort 'linked', the M-series route) are appended to patients.json only (app/css_app.py proc_post 'link'); they never get a registry or vault entry",
+   "reimport": "a re-import would be an ordinary import of the person under a new Study code; nothing in the vault or registry links it to an old M code, so it is invisible"
+  },
+  "timeline_from_plaintext_records": {
+   "safety_backup_2026_11_23_patients_json_records": 0,
+   "registry_created": "2026-11-25T00:13:50",
+   "registry_history": [
+    "2026-11-28T07:23:15 identity_vault_encrypted"
+   ],
+   "purge_retire_or_rename_events_in_registry": 0,
+   "vault_backup": "content = the vault as written 2026-11-28 07:23 (plaintext-to-encrypted migration); copied aside 2026-12-01 11:39:17 when the 36 studies of 2026-12-01 were added",
+   "current_vault_written": "2026-12-01 11:39",
+   "M02_M11_in_app_logs": 0,
+   "removal_date": "not recorded in any plaintext record; M02-M11 were never in this registry (no event since its creation on 2026-11-25) and the project's patients.json was empty on 2026-11-23"
+  }
  },
  "thresholds_E12_E25": {
-  "status_until_vault_check": "'development-derived on a removed cohort; overlap with evaluation patients cannot be checked' (provisional; becomes final if the vault check finds no record)",
   "remain_in_detector": true,
-  "note": "removing M02-M11 removed their data, not their influence; Phase 2 (rules become soft features, then re-tuned on independently read development lesions) removes the influence"
+  "note": "removing M02-M11 removed their data, not their influence; Phase 2 (rules become soft features, then re-tuned on independently read development lesions) removes the influence",
+  "status": "'development-derived on a removed cohort; overlap with evaluation patients cannot be checked'"
  },
  "historical_test_status": "POTENTIALLY CONTAMINATED (provenance incomplete) - unchanged; independently, the group was consulted 3 times (Q5) and is internal validation, not a lockbox",
- "counts": null
+ "counts": {
+  "M02_M11_records_in_project": 0,
+  "plaintext_identity_records_of_M02_M11": 0,
+  "reimport_overlap": "unverifiable"
+ }
 }

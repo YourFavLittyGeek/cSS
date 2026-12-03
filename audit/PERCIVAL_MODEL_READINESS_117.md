@@ -77,7 +77,7 @@ The 34 marks that point at excluded objects sit on 23 distinct objects. Rule gro
   - it was not pre-registered.
 
   Nothing on disk was relabelled. `tools/lockbox_evaluate.py status` reports this.
-- **Provenance is incomplete for Q3:** M02–M11 (where the E12–E25 thresholds were fitted) were removed from the project and must not be used. Their overlap with Percival's internal-validation patients can only be checked through the encrypted identity vault, by the owner, counts only (report Addendum D). If that check finds no record, the thresholds are "development-derived on a removed cohort; overlap with evaluation patients cannot be checked". The historical test status stays **"POTENTIALLY CONTAMINATED (provenance incomplete)"**.
+- **Provenance is incomplete for Q3:** M02–M11 (where the E12–E25 thresholds were fitted) were removed from the project and must not be used. No record of their identities exists; the identity vault cannot hold one, because linked studies never enter it. Re-import overlap with Percival's evaluation patients is **unverifiable**, and the thresholds are "development-derived on a removed cohort; overlap with evaluation patients cannot be checked" (report Addendum D). The historical test status stays **"POTENTIALLY CONTAMINATED (provenance incomplete)"**.
 - **18 exams have no patient link** (vault). One of them is a test patient, so per-patient grouping is not complete for those exams.
 
 ## 5. What must happen before any independent claim
@@ -86,7 +86,7 @@ The 34 marks that point at excluded objects sit on 23 distinct objects. Rule gro
 2. **Read the lockbox with Phase A free reads**: two readers plus adjudication (P0.6).
 3. **Do the free reads for the 117 where needed**: 35 required plus 20 sampled. Only then can the 117 hemisphere grades serve as a reference for development and internal validation.
 4. **Freeze a model**, authorise the lockbox once, evaluate once.
-5. **Close provenance Q3** with the owner-run, counts-only vault check (`reference_audit/tools/vault_m_overlap.py`, report Addendum D). M02–M11 data is not used.
+5. **Provenance Q3 is closed as unverifiable** (report Addendum D). M02–M11 data is not used; the E12–E25 influence is removed by the Phase 2 plan.
 
 Until then, every Percival number is a development or internal-validation number and must be labelled so. The 117 must never be described as independently validated.
 

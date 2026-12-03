@@ -1,5 +1,14 @@
-"""vault_m_overlap.py - P0 follow-up 2, T8b: does the identity vault still hold any record of the removed M02-M11
-patients, and do those patients overlap the Percival internal-validation partition or the planned lockbox?
+"""vault_m_overlap.py - P0 follow-up 2, T8b: counts ORPHANED identity-vault entries (patients / studies the registry no longer
+references, or patients in a backup but not in the current vault) and matches their patient keys against the Percival
+partitions and the planned lockbox.
+
+LIMITS (from app/identity.py, app/study_admin.py, app/css_app.py):
+- the vault stores patients {uuid: mrn, name}, studies {uuid: accession, institution, dicom_study_uid, library_rel} and an
+  audit history; it stores NO study code. Codes live only in the plaintext registry.
+- studies brought in with "link" (cohort 'linked', how M-series studies entered) are written to patients.json only; they
+  never get a registry or vault entry.
+- so this tool CANNOT find M02-M11 identities and CANNOT detect a re-import (one person under an old M code and a current
+  Study code): a re-import is invisible to it. It can only find orphaned entries.
 
 RUN BY THE PROJECT OWNER ONLY. It decrypts the identity vault (and its backups) in memory with this Mac's device key,
 READ-ONLY: it never writes the vault, the registry or anything inside the project. Output is COUNTS ONLY - no MRN, name,
@@ -16,6 +25,7 @@ Usage (owner):
 import argparse
 import base64
 import glob
+import hashlib
 import json
 import os
 import re
@@ -50,6 +60,20 @@ def decrypt(path):
     return json.loads(AESGCM(key).decrypt(base64.b64decode(h["nonce"]), base64.b64decode(h["data"]), VAULT_SCHEMA.encode()))
 
 
+def sha256(path):
+    h = hashlib.sha256()
+    with open(path, "rb") as f:
+        for b in iter(lambda: f.read(1 << 20), b""):
+            h.update(b)
+    return h.hexdigest()
+
+
+def guarded_files(B):
+    """the vault, every vault backup and the identity registry: hashed before and after the run"""
+    return ([os.path.join(B, "private", "identity_vault.local.enc")] + sorted(glob.glob(os.path.join(B, "private", "vault_backups", "*")))
+            + [os.path.join(B, "app_data", "identity", "registry.json")])
+
+
 def strings(x):
     if isinstance(x, dict):
         for k, v in x.items():
@@ -80,7 +104,7 @@ def analyse(current, backups, registry, assignment, lockbox_keys=None):
     residue["vault_patient_not_in_registry"] = [key_of[u] for u in orphan_p]
     residue["patient_of_vault_study_not_in_registry"] = [key_of.get((Vs[u] or {}).get("patient_uuid"), "") for u in orphan_s]
     out = dict(current_vault=dict(patients=len(Vp), studies=len(Vs), history=len(current.get("history") or []),
-                                  history_ops=dict(Counter(str(h.get("op") or h.get("kind") or "?") for h in current.get("history") or [])),
+                                  history_entry_types=dict(Counter(str(h.get("action") or h.get("field") or "?") for h in current.get("history") or [])),
                                   patients_not_in_registry=len(orphan_p), studies_not_in_registry=len(orphan_s),
                                   strings_naming_M02_M11=sum(1 for s in strings(current) if M_DEV.search(s)),
                                   patients_without_key=sum(1 for k in key_of.values() if not k)),
@@ -103,11 +127,11 @@ def analyse(current, backups, registry, assignment, lockbox_keys=None):
                                                                  else len(res_keys & lockbox_keys))
     out["partition_sizes"] = {p: len(ks) for p, ks in sorted(part_keys.items())}
     if not res_keys and not out["current_vault"]["strings_naming_M02_M11"] and not any(b["strings_naming_M02_M11"] for b in out["backups"]):
-        out["verdict"] = ("NO RECORD: the vault holds no residue patient and no M02-M11 string - re-import overlap is unverifiable; "
-                          "E12-E25 thresholds: development-derived on a removed cohort; overlap with evaluation patients cannot be checked")
+        out["verdict"] = ("NO ORPHANED ENTRY: the vault holds no residue patient and no M02-M11 string. This does not show the absence of "
+                          "M02-M11 patients: the vault never held M-coded identities, and a re-import is invisible to this tool")
     else:
-        out["verdict"] = ("RECORD FOUND: residue patient keys exist (they are not necessarily M02-M11 - the M codes lived in the registry). "
-                          "Overlap counts above are an upper bound for M02-M11 overlap")
+        out["verdict"] = ("ORPHANED ENTRIES FOUND: residue patient keys exist. They cannot be tied to M02-M11 (the vault stores no study "
+                          "codes; linked M studies never had vault entries); the overlap counts describe orphans only")
     return out
 
 
@@ -121,6 +145,8 @@ def main(argv=None):
         o = os.path.realpath(os.path.expanduser(a.out))
         if o == B or o.startswith(B + os.sep):
             sys.exit("refusing: --out must be outside the project")
+    files = guarded_files(B)
+    before = {p: sha256(p) for p in files}
     registry = json.load(open(os.path.join(B, "app_data", "identity", "registry.json")))
     splits = sorted(glob.glob(os.path.join(B, "percival", "split", "v*.json")))
     assignment = (json.load(open(splits[-1])).get("assignment") or {}) if splits else {}
@@ -130,7 +156,15 @@ def main(argv=None):
     if os.path.exists(os.path.join(B, "percival", "lockbox", "sealed.json")):
         sys.exit("a lockbox is sealed: extend this tool to match its patients before running (not needed today)")
     out = analyse(current, backups, registry, assignment, lockbox_keys)
-    out.update(tool="vault_m_overlap/1.0", split=os.path.basename(splits[-1]) if splits else None, counts_only=True)
+    del current, backups
+    files_after = guarded_files(B)
+    after = {p: sha256(p) for p in files_after if os.path.exists(p)}
+    changed = sorted(os.path.basename(p) for p in set(before) | set(files_after) if before.get(p) != after.get(p))
+    if changed:
+        print("REFUSED: identity files changed during the run (nothing written): " + ", ".join(changed), file=sys.stderr)
+        return 6
+    out.update(tool="vault_m_overlap/1.1", split=os.path.basename(splits[-1]) if splits else None, counts_only=True,
+               file_integrity=[dict(file=os.path.relpath(p, B), sha256_before=before[p], sha256_after=after[p]) for p in files])
     txt = json.dumps(out, indent=1)
     print(txt)
     if a.out:
