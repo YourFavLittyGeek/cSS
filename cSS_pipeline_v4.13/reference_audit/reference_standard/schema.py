@@ -8,6 +8,8 @@ Principles enforced in code:
   * "non_assessable" is its own state (with a reason), never 0;
   * a Phase A read is valid only when ALBUS candidates, AI scores, the earlier read and the radiologist grade were all
     hidden, and the reader attests it per hemisphere;
+  * an exam marked requires_reader_without_prior_read (A1; set from the Mac-local plan) refuses a Phase A by a reader with an
+    earlier read of it or by the threshold reader (R1): R2 is required (P1, owner decision 2026-12-03);
   * a Phase B read (candidate-assisted) is never an independent reference, and for the same reader and exam it must
     come after that reader's locked Phase A read;
   * the historical 117 validation reads are represented only as LEGACY candidate-assisted records (in memory, derived
@@ -28,6 +30,9 @@ NON_ASSESSABLE_REASONS = ("motion", "susceptibility_artifact", "incomplete_cover
                           "registration_or_display_problem", "other")
 PHASE_A_HIDDEN = ("albus_candidates_visible", "ai_score_visible", "prior_read_visible", "radiologist_grade_visible",
                   "corrected_outlines_visible")
+# P1 (2026-12-03) checklist 2, required when conditions.checklist == 2 (the free-read reviewer writes it); records without it keep the
+# original checklist, so no stored record changes meaning
+PHASE_A_HIDDEN_V2 = PHASE_A_HIDDEN + ("albus_extent_visible", "percival_output_visible", "earlier_calls_or_marks_visible")
 AUTOMATED = {"", "auto", "automatic", "system", "percival", "albus", "nox", "lumos", "shadow", "claude", "ai", "model", "test"}
 MIN_WASHOUT_DAYS = 28            # PROJECT HEURISTIC, not a standard: same reader re-reading an exam below this is recorded but flagged (memory)
 ATTESTATION = ("I read this hemisphere without seeing ALBUS candidates, AI scores, corrected outlines, the radiologist "
@@ -120,7 +125,8 @@ def validate(rec):
             raise RecordError("started_at and finished_at are required (finished_at >= started_at)")
     if ph == "A":
         cond = rec.get("conditions") or {}
-        shown = [k for k in PHASE_A_HIDDEN if cond.get(k) is not False]
+        need = PHASE_A_HIDDEN_V2 if cond.get("checklist") == 2 else PHASE_A_HIDDEN
+        shown = [k for k in need if cond.get(k) is not False]
         if shown:
             raise RecordError(f"not a free read: {shown} must be recorded as false (hidden)")
         if rec.get("prior_read_by_same_reader"):
@@ -129,6 +135,9 @@ def validate(rec):
                 raise RecordError("the reader read this exam before: washout_days is required")
             if w < MIN_WASHOUT_DAYS:
                 flags.append(f"memory_caveat: washout {w} d < {MIN_WASHOUT_DAYS} d")
+        # P1: exams that need a reader without an earlier read (A1; set by workflow.submit from the Mac-local plan, never by the reader)
+        if rec.get("requires_reader_without_prior_read") and (rec.get("prior_read_by_same_reader") or rec.get("reader_is_threshold_reader")):
+            raise RecordError("this exam needs a Phase A reader who has not read it before and did not set the detector thresholds (R2)")
     if ph == "B":
         if not rec.get("phase_a_sha256"):
             flags.append("no_phase_a_by_this_reader: candidate-assisted only")

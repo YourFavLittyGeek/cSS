@@ -106,6 +106,21 @@ class TestSchema(unittest.TestCase):
         with self.assertRaisesRegex(S.RecordError, "adjudicator read"):
             S.validate(dict(adj, adjudicator="R2", record_sha256=None))
 
+    def test_checklist_2_and_r2_rule(self):
+        r = phase_a(conditions=dict(HIDDEN, checklist=2))
+        with self.assertRaises(S.RecordError):                      # checklist 2 needs the three extra aids recorded hidden
+            S.validate(r)
+        r["conditions"].update({k: False for k in S.PHASE_A_HIDDEN_V2})
+        self.assertEqual(S.validate(r), [])
+        r["conditions"]["percival_output_visible"] = True
+        with self.assertRaises(S.RecordError):
+            S.validate(r)
+        self.assertEqual(S.validate(phase_a(requires_reader_without_prior_read=True)), [])
+        for kw in (dict(prior_read_by_same_reader=True, washout_days=60), dict(reader_is_threshold_reader=True)):
+            with self.assertRaises(S.RecordError):
+                S.validate(phase_a(requires_reader_without_prior_read=True, **kw))
+            S.validate(phase_a(**kw))                               # allowed on exams outside A1
+
     def test_sequence(self):
         b = dict(phase_a(), phase="B", started_at="2027-01-09 09:00", finished_at="2027-01-09 09:30")
         a = dict(phase_a(), record_sha256="x")

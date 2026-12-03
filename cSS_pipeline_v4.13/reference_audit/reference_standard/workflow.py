@@ -118,7 +118,19 @@ def load(base):
         return [json.loads(x) for x in f if x.strip()]
 
 
-def submit(base, rec, supersede=None, reason=""):
+def a1_studies(plan_path):
+    """study codes of tier A1 from the Mac-local phaseA_plan.csv (the tier itself is never shown to a reader)"""
+    if not plan_path:
+        return set()
+    with open(plan_path, newline="") as f:
+        return {r["study"] for r in csv.DictReader(f) if r.get("tier") == "A1"}
+
+
+def submit(base, rec, supersede=None, reason="", plan_path=None):
+    """plan_path: the Mac-local phaseA_plan.csv. When given, requires_reader_without_prior_read is SET HERE from it (A1), whatever
+    the caller wrote, so a reader cannot clear it."""
+    if plan_path is not None and rec.get("phase") == "A":
+        rec = dict(rec, requires_reader_without_prior_read=rec.get("study") in a1_studies(plan_path))
     flags = S.validate(rec)
     old = load(base)
     if rec["phase"] == "LEGACY":
@@ -201,6 +213,7 @@ def main(argv=None):
     ap.add_argument("--record", default="")
     ap.add_argument("--supersede", default=None)
     ap.add_argument("--reason", default="")
+    ap.add_argument("--plan", default=None, help="Mac-local phaseA_plan.csv: A1 exams then refuse a Phase A by R1 (R2 required)")
     a = ap.parse_args(argv)
     B = os.path.abspath(os.path.expanduser(a.base))
     if a.cmd == "worklist":
@@ -237,7 +250,7 @@ def main(argv=None):
         with open(a.record) as f:
             rec = json.load(f)
         try:
-            r, fl = submit(B, rec, a.supersede, a.reason)
+            r, fl = submit(B, rec, a.supersede, a.reason, plan_path=a.plan)
             print(json.dumps(dict(ok=True, record_sha256=r["record_sha256"], flags=fl))); return 0
         except S.RecordError as e:
             print(json.dumps(dict(ok=False, error=str(e)))); return 3

@@ -1,0 +1,133 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Percival · Phase A free read</title>
+<!-- P1 WP1 Phase A free read. Served only by scripts/free_read_web.py, which never opens a detector, reviewer or Percival file.
+     This page talks only to /api/fr/* (images, geometry and the reader's own drafts). -->
+<style>
+:root{--bg:#0e1116;--pan:#161b22;--line:#2a313c;--tx:#e6e8eb;--mut:#9aa4b2;--acc:#d9a441;--ok:#3ee07a;--bad:#ff6b6b;--mk:#4fc3f7}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--tx);font:13px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;height:100vh;display:flex;flex-direction:column}
+header{display:flex;gap:12px;align-items:center;padding:8px 14px;border-bottom:1px solid var(--line);background:var(--pan)}
+header b{font-size:14px}.sp{flex:1}.mut{color:var(--mut)}.pill{border:1px solid var(--line);border-radius:10px;padding:1px 8px;font-size:12px}
+button{background:#222a35;color:var(--tx);border:1px solid var(--line);border-radius:6px;padding:5px 10px;font:inherit;cursor:pointer;min-height:30px}
+button.pri{background:var(--acc);color:#111;border-color:var(--acc);font-weight:600}button.on{border-color:var(--acc);color:var(--acc)}button:disabled{opacity:.5;cursor:default}
+input,select{background:#0b0e13;color:var(--tx);border:1px solid var(--line);border-radius:6px;padding:4px 8px;font:inherit}
+main{flex:1;display:grid;grid-template-columns:1fr 1fr 340px;grid-template-rows:1fr 1fr;gap:6px;padding:6px;min-height:0}
+.view{position:relative;background:#000;border:1px solid var(--line);border-radius:6px;overflow:hidden}.view.on{border-color:var(--acc)}
+.view canvas{position:absolute;inset:0;width:100%;height:100%}
+.view .lbl{position:absolute;left:8px;top:6px;font-size:11.5px;color:var(--mut);pointer-events:none}
+.view .side{position:absolute;top:6px;font-size:12px;color:var(--acc);pointer-events:none}
+aside{grid-row:1/3;grid-column:3;background:var(--pan);border:1px solid var(--line);border-radius:6px;padding:10px;overflow:auto}
+aside h3{margin:10px 0 6px;font-size:13px}.row{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin:6px 0}
+.note{color:var(--mut);font-size:12px;margin:4px 0}.les{display:flex;gap:6px;align-items:center;padding:3px 0;border-bottom:1px solid var(--line)}
+.hemi{border:1px solid var(--line);border-radius:6px;padding:8px;margin:6px 0}.att{font-size:12px;color:var(--mut)}
+#status{padding:5px 14px;border-top:1px solid var(--line);background:var(--pan);font-size:12px;min-height:26px}.err{color:var(--bad)}.good{color:var(--ok)}
+kbd{border:1px solid var(--line);border-bottom-width:2px;border-radius:4px;padding:0 4px;font-size:11px}
+</style></head><body>
+<header><b>Phase A free read</b><span class="pill" id="who">—</span><span class="mut">No AI output, candidates, scores, earlier reads or grades are loaded in this window.</span><span class="sp"></span>
+ <label class="mut">Exam <select id="exam"></select></label><button id="open">Open</button></header>
+<main>
+ <div class="view" id="v-axial"><canvas></canvas><span class="lbl">Axial (wheel = slice)</span><span class="side" style="left:8px;top:22px">L</span><span class="side" style="right:8px">R</span></div>
+ <div class="view" id="v-coronal"><canvas></canvas><span class="lbl">Coronal (wheel = slice)</span><span class="side" style="left:8px;top:22px">L</span><span class="side" style="right:8px">R</span></div>
+ <div class="view" id="v-sagittal"><canvas></canvas><span class="lbl">Sagittal (wheel = slice)</span></div>
+ <div class="view" style="display:flex;align-items:center;justify-content:center;padding:14px"><div class="note" style="max-width:440px">
+  <b>How to read.</b> Search the whole brain for cSS. Mark every lesion you see: <kbd>1</kbd> point (click), <kbd>2</kbd> box (drag),
+  <kbd>3</kbd> pen (drag along the lesion), <kbd>N</kbd> navigate (click moves the cross). Wheel = slice, <kbd>+</kbd>/<kbd>−</kbd> zoom.
+  Each mark gets a hemisphere (check it in the list). Then grade both hemispheres and sign each attestation.
+  Drafts are saved on this Mac as you go; <b>Submit</b> locks the read.</div></div>
+ <aside>
+  <h3>Image</h3>
+  <div class="row"><span class="mut">Sequence</span><select id="seq"></select></div>
+  <div class="row"><span class="mut">Window</span><input id="wl" type="range" min="0" max="100" value="50" style="flex:1"><input id="ww" type="range" min="2" max="100" value="60" style="flex:1"></div>
+  <h3>Tool</h3>
+  <div class="row"><button id="t-nav" class="on">Navigate</button><button id="t-point">Point</button><button id="t-rect">Box</button><button id="t-pen">Pen</button></div>
+  <h3>Lesions <span class="mut" id="nles"></span></h3><div id="lesions" class="note">No marks yet.</div>
+  <h3>Hemisphere grades</h3><div id="hemis"></div>
+  <div class="row"><button id="draft" disabled>Save draft</button><button id="submit" class="pri" disabled>Submit and lock</button></div>
+  <div class="note" id="hidden"></div>
+ </aside>
+</main>
+<div id="status"></div>
+<script>
+"use strict";
+const $=s=>document.querySelector(s),esc=s=>String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"})[c]);
+const api=async(u,b)=>{const r=await fetch(u,b?{method:"POST",headers:{"Content-Type":"application/json","X-CSS":"1"},body:JSON.stringify(b)}:{});
+  if((r.headers.get("Content-Type")||"").includes("json")){const j=await r.json();if(!r.ok||j.error)throw new Error(j.error||r.status);return j}
+  if(!r.ok)throw new Error(r.status);return r.arrayBuffer()};
+const status=(m,bad)=>{const e=$("#status");e.textContent=m;e.className=bad?"err":"good"};
+let ST=null,EX=null,VOL=null,cur=[0,0,0],nx=0,ny=0,nz=0,vox=[1,1,1],zoom=1,tool="nav",LES=[],HEM={L:{},R:{}},dirty=false,drag=null,nextId=1;
+const PL={axial:{h:0,v:1,s:2},coronal:{h:0,v:2,s:1},sagittal:{h:1,v:2,s:0}};
+const IDX=(i,j,k)=>i+nx*(j+ny*k);
+async function init(){try{ST=await api("/api/fr/state")}catch(e){return status("Not available: "+e.message,true)}
+  $("#who").textContent="reader "+ST.reader;$("#hidden").textContent="Not loaded in this window: "+ST.hidden.join(", ")+".";
+  $("#exam").innerHTML=ST.exams.map(x=>`<option value="${esc(x.study)}" ${x.done?"disabled":""}>${esc(x.study)}${x.done?" (submitted)":x.draft?" (draft)":""}</option>`).join("");
+  if(!ST.exams.length)status("No exam is open for you.");}
+async function openExam(){const sid=$("#exam").value;if(!sid)return;if(dirty&&!confirm("Unsaved changes will be lost. Continue?"))return;
+  try{EX=await api(`/api/fr/open?study=${encodeURIComponent(sid)}`);VOL=new Uint16Array(await api(`/api/fr/vol?study=${encodeURIComponent(sid)}&seq=swi`))}
+  catch(e){return status("Exam not opened: "+e.message,true)}
+  [nx,ny,nz]=EX.shape;vox=EX.vox;cur=EX.centre.slice();LES=EX.draft.lesions||[];HEM={L:{},R:{},...(EX.draft.hemispheres||{})};nextId=1+Math.max(0,...LES.map(x=>x.id||0));
+  $("#seq").innerHTML=EX.seqs.map(q=>`<option value="${q.id}">${esc(q.label)}</option>`).join("");setWin(EX.win);
+  $("#draft").disabled=$("#submit").disabled=false;dirty=false;renderSide();draw();status(`${sid} open. Search the whole brain; mark every lesion.`)}
+function setWin(w){w=w||[0,65535];$("#wl").value=Math.round(100*((w[0]+w[1])/2)/65535);$("#ww").value=Math.max(2,Math.round(100*(w[1]-w[0])/65535))}
+async function loadSeq(){try{VOL=new Uint16Array(await api(`/api/fr/vol?study=${encodeURIComponent(EX.study)}&seq=${$("#seq").value}`));draw()}catch(e){status("Sequence not loaded: "+e.message,true)}}
+function slice(p){const P=PL[p],W=[nx,ny,nz][P.h],H=[nx,ny,nz][P.v],img=new ImageData(W,H),c=(+$("#wl").value)/100*65535,w=Math.max(1,(+$("#ww").value)/100*65535),lo=c-w/2;
+  for(let y=0;y<H;y++)for(let x=0;x<W;x++){const pt=[0,0,0];pt[P.h]=x;pt[P.v]=H-1-y;pt[P.s]=cur[P.s];const g=Math.max(0,Math.min(255,(VOL[IDX(pt[0],pt[1],pt[2])]-lo)/w*255))|0,o=(y*W+x)*4;
+    img.data[o]=img.data[o+1]=img.data[o+2]=g;img.data[o+3]=255}
+  return{img,W,H,P}}
+function draw(){if(!VOL)return;for(const p of Object.keys(PL)){const el=$("#v-"+p),cv=el.querySelector("canvas"),{img,W,H,P}=slice(p);
+  const sx=vox[P.h],sy=vox[P.v],r=el.getBoundingClientRect();cv.width=r.width;cv.height=r.height;const ctx=cv.getContext("2d");ctx.imageSmoothingEnabled=false;
+  const sc=Math.min(r.width/(W*sx),r.height/(H*sy))*zoom,dw=W*sx*sc,dh=H*sy*sc,cx=(cur[P.h]+0.5)*sx*sc,cy=(H-cur[P.v]-0.5)*sy*sc;
+  const ox=r.width/2-(zoom>1?cx:dw/2),oy=r.height/2-(zoom>1?cy:dh/2),tmp=document.createElement("canvas");tmp.width=W;tmp.height=H;tmp.getContext("2d").putImageData(img,0,0);
+  ctx.fillStyle="#000";ctx.fillRect(0,0,r.width,r.height);ctx.drawImage(tmp,ox,oy,dw,dh);
+  const S=(q)=>[ox+(q[P.h]+0.5)*sx*sc,oy+(H-q[P.v]-0.5)*sy*sc];
+  ctx.strokeStyle="rgba(217,164,65,.55)";ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(ox+cx,0);ctx.lineTo(ox+cx,r.height);ctx.moveTo(0,oy+cy);ctx.lineTo(r.width,oy+cy);ctx.stroke();
+  ctx.strokeStyle="#4fc3f7";ctx.fillStyle="#4fc3f7";ctx.lineWidth=1.5;
+  for(const m of [...LES,...(drag&&drag.p===p?[drag.m]:[])]){if(m.plane!==p||m.slice!==cur[P.s])continue;const pts=m.points.flat();
+    if(m.shape==="point"){const [a,b]=S(pts[0]);ctx.beginPath();ctx.arc(a,b,4,0,7);ctx.fill()}
+    else if(m.shape==="rect"&&pts.length===2){const [a,b]=S(pts[0]),[c2,d]=S(pts[1]);ctx.strokeRect(Math.min(a,c2),Math.min(b,d),Math.abs(c2-a),Math.abs(d-b))}
+    else{ctx.beginPath();pts.forEach((q,i)=>{const [a,b]=S(q);i?ctx.lineTo(a,b):ctx.moveTo(a,b)});ctx.stroke()}
+    if(m.id){const [a,b]=S(pts[0]);ctx.fillText("#"+m.id,a+6,b-6)}}
+  el._map={ox,oy,sc,sx,sy,W,H,P}}}
+function toVox(el,ev){const m=el._map,r=el.getBoundingClientRect(),x=(ev.clientX-r.left-m.ox)/(m.sc*m.sx)-0.5,y=(ev.clientY-r.top-m.oy)/(m.sc*m.sy)-0.5;
+  const pt=cur.slice();pt[m.P.h]=Math.max(0,Math.min([nx,ny,nz][m.P.h]-1,+x.toFixed(1)));pt[m.P.v]=Math.max(0,Math.min([nx,ny,nz][m.P.v]-1,+(m.H-1-y).toFixed(1)));return pt}
+const hemiOf=pts=>{const i=pts.reduce((a,q)=>a+q[0],0)/pts.length;return i<EX.midline_i?"L":"R"};   // canonical RAS: low i = left (reader confirms)
+function addMark(m){m.id=nextId++;m.hemisphere=hemiOf(m.points.flat());LES.push(m);dirty=true;renderSide();draw()}
+for(const p of Object.keys(PL)){const el=$("#v-"+p);
+  el.addEventListener("mousedown",ev=>{if(!VOL)return;document.querySelectorAll(".view").forEach(v=>v.classList.toggle("on",v===el));const pt=toVox(el,ev),s=cur[PL[p].s];
+    if(tool==="rect"||tool==="pen")drag={p,m:{shape:tool,plane:p,slice:s,points:[[pt,pt.slice()]]}};if(tool==="pen")drag.m.points=[[pt]]});
+  el.addEventListener("mousemove",ev=>{if(!drag||drag.p!==p)return;const pt=toVox(el,ev);if(drag.m.shape==="rect")drag.m.points[0][1]=pt;else drag.m.points[0].push(pt);draw()});
+  el.addEventListener("mouseup",ev=>{if(!VOL)return;const pt=toVox(el,ev);
+    if(drag&&drag.p===p){const m=drag;drag=null;if(m.m.shape==="pen"&&m.m.points[0].length<3){draw();return status("A pen mark needs a longer stroke.",true)}addMark(m.m);return}
+    if(tool==="point"){addMark({shape:"point",plane:p,slice:cur[PL[p].s],points:[[pt]]});return}
+    for(let a=0;a<3;a++)cur[a]=Math.round(pt[a]);draw()});
+  el.addEventListener("wheel",ev=>{if(!VOL)return;ev.preventDefault();const s=PL[p].s;cur[s]=Math.max(0,Math.min([nx,ny,nz][s]-1,cur[s]+(ev.deltaY>0?-1:1)));draw()},{passive:false})}
+function renderSide(){$("#nles").textContent=LES.length?`(${LES.length})`:"";
+  $("#lesions").innerHTML=LES.length?LES.map((m,i)=>`<div class="les"><b>#${m.id}</b><span class="mut">${m.shape} · ${m.plane} ${m.slice}</span><span class="sp"></span>
+    <select data-i="${i}" class="lh"><option ${m.hemisphere==="L"?"selected":""}>L</option><option ${m.hemisphere==="R"?"selected":""}>R</option></select>
+    <button data-i="${i}" class="lgo">Go</button><button data-i="${i}" class="ldel">✕</button></div>`).join(""):"No marks yet.";
+  document.querySelectorAll(".lh").forEach(e=>e.onchange=()=>{LES[+e.dataset.i].hemisphere=e.value;dirty=true});
+  document.querySelectorAll(".ldel").forEach(e=>e.onclick=()=>{LES.splice(+e.dataset.i,1);dirty=true;renderSide();draw()});
+  document.querySelectorAll(".lgo").forEach(e=>e.onclick=()=>{const q=LES[+e.dataset.i].points.flat()[0];cur=q.map(Math.round);draw()});
+  $("#hemis").innerHTML=["L","R"].map(h=>{const b=HEM[h]||{};const v=b.state==="non_assessable"?"NA":(b.grade??"");
+    return `<div class="hemi"><b>${h==="L"?"Left":"Right"} hemisphere</b>
+    <div class="row"><select data-h="${h}" class="hg"><option value="">— grade —</option>${ST.grades.map(g=>`<option value="${g}" ${String(v)===String(g)?"selected":""}>${g}</option>`).join("")}
+      <option value="NA" ${v==="NA"?"selected":""}>non-assessable</option></select>
+      <select data-h="${h}" class="hr" ${v==="NA"?"":"style=display:none"}><option value="">— reason —</option>${ST.reasons.map(r=>`<option ${b.reason===r?"selected":""}>${r}</option>`).join("")}</select>
+      <select data-h="${h}" class="hc"><option value="">confidence (optional)</option>${[1,2,3,4,5].map(c=>`<option ${b.confidence===c?"selected":""}>${c}</option>`).join("")}</select></div>
+    <label class="att"><input type="checkbox" data-h="${h}" class="ha" ${b.attested?"checked":""}> ${esc(ST.attestation)}</label></div>`}).join("");
+  document.querySelectorAll(".hg").forEach(e=>e.onchange=()=>{const h=e.dataset.h,v=e.value;HEM[h]=v==="NA"?{...HEM[h],state:"non_assessable",grade:null}:v===""?{...HEM[h],state:undefined,grade:undefined}:{...HEM[h],state:"graded",grade:+v,reason:undefined};dirty=true;renderSide()});
+  document.querySelectorAll(".hr").forEach(e=>e.onchange=()=>{HEM[e.dataset.h].reason=e.value||undefined;dirty=true});
+  document.querySelectorAll(".hc").forEach(e=>e.onchange=()=>{HEM[e.dataset.h].confidence=e.value?+e.value:null;dirty=true});
+  document.querySelectorAll(".ha").forEach(e=>e.onchange=()=>{HEM[e.dataset.h].attested=e.checked;dirty=true})}
+const body=()=>({study:EX.study,lesions:LES,hemispheres:HEM});
+async function saveDraft(){if(!EX)return;try{await api("/api/fr/draft",body());dirty=false;status("Draft saved on this Mac.")}catch(e){status("Draft NOT saved: "+e.message,true)}}
+async function submit(){if(!EX)return;if(!confirm("Submit and lock this free read? It cannot be changed afterwards."))return;
+  try{await api("/api/fr/submit",body());dirty=false;status(`✓ ${EX.study} submitted and locked.`);EX=null;VOL=null;await init()}catch(e){status(e.message,true)}}
+const setTool=t=>{tool=t;["nav","point","rect","pen"].forEach(x=>$("#t-"+x).classList.toggle("on",x===t))};
+$("#t-nav").onclick=()=>setTool("nav");$("#t-point").onclick=()=>setTool("point");$("#t-rect").onclick=()=>setTool("rect");$("#t-pen").onclick=()=>setTool("pen");
+$("#open").onclick=openExam;$("#seq").onchange=loadSeq;$("#draft").onclick=saveDraft;$("#submit").onclick=submit;$("#wl").oninput=$("#ww").oninput=draw;window.addEventListener("resize",draw);
+setInterval(()=>{if(dirty&&EX)saveDraft()},60000);
+window.addEventListener("keydown",ev=>{if(ev.target.tagName==="INPUT"||ev.target.tagName==="SELECT")return;const k=ev.key;
+  if(k==="1")setTool("point");else if(k==="2")setTool("rect");else if(k==="3")setTool("pen");else if(k==="n"||k==="N")setTool("nav");
+  else if(k==="+"||k==="="){zoom=Math.min(8,zoom*1.25);draw()}else if(k==="-"){zoom=Math.max(1,zoom/1.25);draw()}});
+window.addEventListener("beforeunload",ev=>{if(dirty){ev.preventDefault();ev.returnValue=""}});
+init();
+</script></body></html>
