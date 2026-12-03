@@ -1,0 +1,181 @@
+{
+ "tool": "mark_attribution/1.0",
+ "T1": {
+  "n_shown_core": 34,
+  "classification": {
+   "conflicts_with_rejection": 2,
+   "extends_accepted": 32
+  },
+  "other_reasons": {},
+  "call_on_overlapping_candidates": {
+   "cSS": 32,
+   "rejected": 2
+  },
+  "rejected_call_classes": {
+   "Microbleed": 2
+  },
+  "mark_type": {
+   "pen": 26,
+   "rect": 8
+  },
+  "mark_type_by_class": {
+   "extends_accepted": {
+    "pen": 25,
+    "rect": 7
+   },
+   "conflicts_with_rejection": {
+    "pen": 1,
+    "rect": 1
+   },
+   "other": {}
+  },
+  "accepted_candidate_called_in_same_session": {
+   "False": 18,
+   "True": 14
+  },
+  "mark_after_call": {
+   "mark after call": 32,
+   "mark before call": 10
+  },
+  "mark_minus_call_minutes": {
+   "n": 42,
+   "median": 186.9,
+   "q1": 0.2,
+   "q3": 580.2
+  },
+  "session_rule": "a review session = events of the study separated by no gap > 60 min (reviewer event log)",
+  "call_source": "last 'call' event per candidate in review/<ID>_events_<reader>.jsonl, else review/<ID>_calls.csv",
+  "per_study": [
+   {
+    "study": "Study-010",
+    "n": 1,
+    "extends_accepted": 1,
+    "conflicts_with_rejection": 0,
+    "other": 0
+   },
+   {
+    "study": "Study-026",
+    "n": 2,
+    "extends_accepted": 2,
+    "conflicts_with_rejection": 0,
+    "other": 0
+   },
+   {
+    "study": "Study-027",
+    "n": 6,
+    "extends_accepted": 6,
+    "conflicts_with_rejection": 0,
+    "other": 0
+   },
+   {
+    "study": "Study-029",
+    "n": 3,
+    "extends_accepted": 1,
+    "conflicts_with_rejection": 2,
+    "other": 0
+   },
+   {
+    "study": "Study-036",
+    "n": 1,
+    "extends_accepted": 1,
+    "conflicts_with_rejection": 0,
+    "other": 0
+   },
+   {
+    "study": "Study-041",
+    "n": 3,
+    "extends_accepted": 3,
+    "conflicts_with_rejection": 0,
+    "other": 0
+   },
+   {
+    "study": "Study-042",
+    "n": 1,
+    "extends_accepted": 1,
+    "conflicts_with_rejection": 0,
+    "other": 0
+   },
+   {
+    "study": "Study-048",
+    "n": 2,
+    "extends_accepted": 2,
+    "conflicts_with_rejection": 0,
+    "other": 0
+   },
+   {
+    "study": "Study-059",
+    "n": 2,
+    "extends_accepted": 2,
+    "conflicts_with_rejection": 0,
+    "other": 0
+   },
+   {
+    "study": "Study-066",
+    "n": 1,
+    "extends_accepted": 1,
+    "conflicts_with_rejection": 0,
+    "other": 0
+   },
+   {
+    "study": "Study-068",
+    "n": 1,
+    "extends_accepted": 1,
+    "conflicts_with_rejection": 0,
+    "other": 0
+   },
+   {
+    "study": "Study-075",
+    "n": 8,
+    "extends_accepted": 8,
+    "conflicts_with_rejection": 0,
+    "other": 0
+   },
+   {
+    "study": "Study-090",
+    "n": 2,
+    "extends_accepted": 2,
+    "conflicts_with_rejection": 0,
+    "other": 0
+   },
+   {
+    "study": "Study-122",
+    "n": 1,
+    "extends_accepted": 1,
+    "conflicts_with_rejection": 0,
+    "other": 0
+   }
+  ]
+ },
+ "studies_included": [
+  "Study-010",
+  "Study-026",
+  "Study-027",
+  "Study-029",
+  "Study-030",
+  "Study-036",
+  "Study-040",
+  "Study-041",
+  "Study-042",
+  "Study-048",
+  "Study-058",
+  "Study-059",
+  "Study-060",
+  "Study-066",
+  "Study-068",
+  "Study-075",
+  "Study-077",
+  "Study-082",
+  "Study-089",
+  "Study-090",
+  "Study-093",
+  "Study-107",
+  "Study-109",
+  "Study-114",
+  "Study-121",
+  "Study-122"
+ ],
+ "live_fingerprint": {
+  "files": 5349,
+  "changed": 0
+ }
+}

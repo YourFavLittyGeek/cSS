@@ -1,0 +1,15 @@
+{
+ "question": "Q3: is any patient from the M02-M11 threshold-development set (E12-E25 thresholds; E30 fitting set) in the Percival internal-validation (former test) partition, in development, or in the planned lockbox?",
+ "status": "BLOCKED - one folder path needed from the project owner",
+ "date": "2026-12-03",
+ "drive_mounted": true,
+ "blocked_on": "the folder on /Volumes/Percival that holds the M02-M11 (M-series) DICOM. The handover (cSS_pipeline_v4.13/HANDOVER.md section 3) lists the source folders 'AI Training cSS', 'AI Training CAA' and 'Dicom' (marked 'never touch') but does not say which holds M02-M11; no folder was opened to find out.",
+ "matching_plan": {
+  "tool": "cSS_pipeline_v4.13/scripts/audit_provenance.py (read-only; tools/provenance_e30.py does not exist in this repository)",
+  "exam_level": "salted sha256 of DICOM StudyInstanceUID from the M02-M11 folder vs Percival exams (patients.json fingerprint uid:<StudyInstanceUID>); no vault needed",
+  "patient_level": "salted sha256 of DICOM PatientID on both sides: needs the M02-M11 folder AND the folder the 117 Percival exams were imported from (--percival-dicom). If that import folder is not on the drive, patient-level matching needs the identity vault, which only the project owner may open.",
+  "lockbox": "no lockbox is sealed, so lockbox overlap is 0 by construction; the seal command refuses development patients but not M-series patients - to be checked at sealing time"
+ },
+ "counts": null,
+ "note": "no result is reported until the run is done; counts only (overlap with internal validation, overlap with development, unmatched) will replace this file"
+}

@@ -92,27 +92,47 @@ Until then, every Percival number is a development or internal-validation number
 
 ---
 
-## Addendum (2026-12-03): reconciled clone counterfactual
+## Addendum (2026-12-03, corrected after follow-up 2): reconciled clone counterfactual
 
-The clone figures in section 1 ("35 of 81 marks never generated", "+114 objects per study") came from a matcher that read the marks in the wrong coordinate frame. **They are withdrawn.** See `PERCIVAL_P0_IMPLEMENTATION_REPORT.md`, Addendum A.
+The clone figures in section 1 ("35 of 81 marks never generated", "+114 objects per study") came from a matcher that read the marks in the wrong coordinate frame. **They are withdrawn.**
 
-The reconciled result covers 26 exams and 88 marks. The clone reproduces production exactly in 26 / 26 exams.
+Full detail: `PERCIVAL_P0_IMPLEMENTATION_REPORT.md`, Addenda A and B. Data: `audit/p0_results/clone_mark_level_v3.json`.
 
-| Class | Marks | Share (95 % CI, study-clustered) |
+Basis:
+- 26 exams, 88 marks; the clone reproduces production exactly in 26 / 26 exams.
+- CIs are 95 % study-clustered intervals (2,000 resamples, seed 20261203).
+
+**All 88 marks:**
+
+| Class | Marks | Share (CI) |
 |---|---|---|
-| shown_core | 34 | 39 % (23–55 %) |
-| generated_extent_incomplete | 6 | 7 % (2–12 %) |
-| rule_only | 15 | 17 % (7–30 %) |
-| gate_only | 10 | 11 % (3–20 %) |
-| not_generated | 23 | 26 % (16–38 %) |
+| shown_core | 34 | 39 % (23–55) |
+| extent_incomplete | 6 | 7 % (2–12) |
+| rule_only | 15 | 17 % (7–30) |
+| gate_only | 10 | 11 % (3–20) |
+| not_generated | 23 | 26 % (16–38) |
 
-The cost of rules and gates is now separated:
-- rules off: +56 unread objects per study for 15 marks;
-- gates soft: +13 per study for 6 marks;
-- both: +114 per study for 24 marks.
+**The 48 detection misses** (marks that reached no shown object):
+
+| Class | Marks | Share (CI) |
+|---|---|---|
+| not_generated | 23 | 48 % (32–66) |
+| rule_only | 15 | 31 % (14–51) |
+| gate_only | 10 | 21 % (7–36) |
+| rules + gates | 25 | 52 % (34–68) |
+
+Generation is the largest single cause, but not the majority.
+
+Of the 34 shown_core marks:
+- 32 extend a candidate the reader accepted as cSS;
+- 2 conflict with a Microbleed rejection (Study-029).
 
 Readiness consequences:
-- **ALBUS.** No rule change is supported. E6 is the only single rule with a non-zero return (3 marks for 5 objects), and its estimate is too imprecise.
-- **NOX.** 45 % of the marks sit on or inside an object ALBUS already showed. Extent and outline completeness is now as important as candidate generation.
+- **ALBUS.** No rule change is supported yet. Rule losses are spread over co-firing groups: Shapley shares of the 15 rule_only marks are vascular 5.6, extracerebral 4.3, midline 2.0, faint 1.8, definitional 1.0, skull_base 0.4. 10 of the 15 marks need 2–6 rules off together. Every group returns about 1–4 marks per 100 extra unread objects. All rules off costs +56 objects per study for 15 marks. Gates softened costs +13 per study for 6 marks; 3 more gate marks are then removed by E4 or E25 + E13, and 1 is a hard G0 drop.
+- **E6.** Judged on cost and precision together. The cost is low (5 objects across 26 studies), but the evidence is one object in one study, far from both thresholds: adjudicate, no change.
+- **E1.** One mark, on the SWI-only route, at +0.02 over the threshold, with 1.6 % of its voxels inside the infratentorial labels. It signals that the "within 5 mm" share definition can exclude cortex next to the tentorium. This is a D3 decision with Phase A evidence.
+- **NOX.** 38 of 88 marks (32 extensions of accepted cSS plus 6 inside a shown extent) are outline or extent completeness problems, the largest single group.
+
+**Rule parity:** 8,476 objects recomputed, plus 34 E12 objects checked on order and reason text only.
 
 The marks remain an incidental, candidate-anchored floor from one reader, not a reference standard.

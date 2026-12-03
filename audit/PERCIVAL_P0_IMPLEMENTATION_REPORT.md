@@ -236,6 +236,8 @@ See `audit/PERCIVAL_P0_MAC_HANDOVER.md`:
 
 ## Addendum A (2026-12-03): the clone counterfactual reconciled. Earlier conclusions withdrawn and restated.
 
+> **Corrected by Addendum B (below):** A5 (denominators), A6 (single-rule statement and E6 decision basis), A7 (parity wording) and A8 (restated conclusions). Where A and B differ, B applies.
+
 An independent review found that the first clone run (commit `3c5a207`) disagreed with the recorded mark fates. This addendum gives the reconciled result.
 
 Superseded files (kept for the record, **do not quote**):
@@ -396,3 +398,193 @@ These proportions describe where an incidental, candidate-anchored set of misses
 3. The vascular / E6 rule-only marks.
 
 All three on clones, read-only.
+
+
+---
+
+## Addendum B (2026-12-03): restated conclusions corrected; rule losses attributed
+
+Addendum A's withdrawal went too far. Its 26 % used all 88 marks as the denominator, including the 34 shown_core marks, which are not detection misses. This addendum corrects that and attributes the rule and gate losses.
+
+Files, all in `audit/p0_results/`:
+
+| File | Content |
+|---|---|
+| `shown_core_crosstab.json` | T1 |
+| `clone_mark_level_v3.json` | T2–T5 |
+| `provenance_q3.json` | T8 (blocked note) |
+
+- Tool: `reference_audit/tools/mark_attribution.py`, with 4 tests.
+- Arm B was re-run once per study into a local cache outside the project, with the same pinned detector and flags as before.
+- The live `review/` and `work/` sha256 fingerprint was unchanged (5,349 files, 0 changed).
+- All CIs are 95 % study-clustered percentile bootstrap intervals (2,000 resamples, seed 20261203).
+
+**Status: Completed and verified,** except T8, which is **blocked by missing data** (one folder path).
+
+### B1. The 34 shown_core marks are labelling choices, not misses (T1)
+
+For each mark I read the reader's last call on the overlapping candidates, from the event log.
+
+| Class | Marks | Detail |
+|---|---|---|
+| extends_accepted: the overlapping candidate was called cSS | **32** | 14 drawn in the same review session as the acceptance, 18 in a later session (a session is a block of events with no gap over 60 min). pen 25, rectangle 7. |
+| conflicts_with_rejection: the overlapping candidates were all rejected | **2** | Both in Study-029, both called Microbleed |
+| other | 0 | |
+
+Timing: across the 42 mark–candidate pairs, the mark came after the call in 32 and before it in 10 (median +187 min, IQR 0.2–580).
+
+The per-study table is in the JSON. Study-075 has 8, Study-027 6 and Study-029 3.
+
+**Reading:** almost all shown_core marks record cSS that extend beyond, or lie beside, a candidate the reader accepted. This is an extent problem (NOX / outline), not a detection miss. The 2 Microbleed conflicts are labelling inconsistencies to adjudicate.
+
+### B2. Two denominators (T2)
+
+**(a) All 88 marks:**
+
+| Class | Marks | Share (95 % CI) |
+|---|---|---|
+| shown_core | 34 | 38.6 % (23.1–54.9) |
+| generated_extent_incomplete | 6 | 6.8 % (2.0–11.5) |
+| rule_only | 15 | 17.0 % (7.1–29.8) |
+| gate_only | 10 | 11.4 % (3.4–20.5) |
+| not_generated | 23 | 26.1 % (15.8–38.4) |
+
+**(b) The 48 marks that did not reach any shown object** (shown_core and extent excluded):
+
+| Class | Marks | Share (95 % CI) |
+|---|---|---|
+| not_generated | 23 | **47.9 % (31.6–66.1)** |
+| rule_only | 15 | 31.3 % (14.3–50.8) |
+| gate_only | 10 | 20.8 % (6.5–36.4) |
+| rules + gates together | 25 | **52.1 % (33.9–68.4)** |
+
+**Corrected statement:** among the detection misses, candidate generation is the largest single cause (about half), but not a majority. Rules and gates together account for the other half. Addendum A's "only 26 % are not generated" is withdrawn as a statement about detection misses.
+
+### B3. Rule-group attribution (T3)
+
+Source: the arm-B rows of the 26 studies, with the `albus_rules` predicates. Gates stay ON in every arm. Marks counted are the 15 rule_only marks among the 48.
+
+| Group | Marks recovered, group off (others on) | Marks recovered, only group on (others off) | Extra objects per study, group off (CI) | Marks per 100 extra objects, group off (CI) | Shapley, marks | Shapley, extra objects |
+|---|---|---|---|---|---|---|
+| vascular {E5, E6, E7} | 4 | 9 | 3.46 (1.69–5.54) | 4.44 (0–15.8) | **5.58** | 383.8 |
+| extracerebral {E12, E15, E17, E19–E21} | 0 | 7 | 0.42 (0.15–0.77) | 0 | **4.25** | 277.5 |
+| midline {E13, E22, E25} | 2 | 13 | 2.58 (1.65–3.58) | 2.99 (0–6.7) | 2.00 | 146.0 |
+| faint {E9, E18} | 0 | 12 | 0.96 (0.42–1.62) | 0 | 1.75 | 151.6 |
+| definitional {E1, E2, E16} | 1 | 14 | 2.58 (1.15–4.27) | 1.49 (0–4.1) | 1.00 | 157.2 |
+| skull_base {E3, E8, E14, E24} | 0 | 14 | 4.96 (3.38–6.73) | 0 | 0.42 | 313.8 |
+| sylvian {E27} | 0 | 15 | 0.73 | 0 | 0 | 22.4 |
+| size {E4} | 0 | 15 | 0.04 | 0 | 0 | 1.7 |
+| learned {E30} | 0 | 15 | 0 | – | 0 | 0 (inert) |
+| **all rules off** | **15** | – | 55.9 (46.9–64.8) | 1.03 (0.40–1.75) | 15 | 1,454 |
+
+How to read the table:
+- "Only group on" recovers 15 minus the number of marks that group blocks by itself. For example, extracerebral alone still blocks 8 of the 15, and vascular alone blocks 6.
+- Shapley values are exact over the 2⁹ group subsets. They sum to the totals (15 marks, 1,454 objects). No firing rule lies outside the nine groups.
+- **Top groups by Shapley (marks):** vascular 5.6, extracerebral 4.3, midline 2.0.
+- As a ratio of their Shapley shares, vascular returns 1.45 marks per 100 objects, extracerebral 1.53, midline 1.37 and skull_base 0.13. No group is cheap.
+
+**Minimal rule set that must be off, per rule_only mark:**
+
+| Rules needed | Marks |
+|---|---|
+| 1 rule | 5: E6 ×3 (one object, Study-122), E5 ×1 (Study-066), E1 ×1 (Study-077) |
+| 2 rules | 1: E25 + E13 (Study-121) |
+| 3 rules | 1: E25 + E13 + E22 (Study-075) |
+| 4 rules | 1: E15 + E20 + E21 + E18 (Study-122) |
+| 5 rules | 2: E15 + E17 + E19 + E21 + E7 (Study-093) |
+| 6 rules | 5: E15 + E17 + E20 + E19 + E21 + E7 (Study-109 ×3); E3 + E15 + E20 + E21 + E18 + E9 (Study-060 ×2) |
+
+So 10 of the 15 rule_only marks need 2–6 rules across 2–4 groups switched off together. That is why single-rule leave-one-out recovers only 5.
+
+**E12:** its input is unrecorded. An arm-B object counts as E12-firing if and only if the production excluded object it overlaps most has the recorded first-match rule E12. Elsewhere, E12 counts as not firing.
+
+### B4. Gate arithmetic (T4)
+
+The 10 gate_only marks split as follows:
+
+| Split | Marks | Detail |
+|---|---|---|
+| Recovered by softening alone | **6** | Study-066 ×4 (G3 elongation), Study-030 (G1), Study-093 (G1) |
+| Softened, then removed by a rule | **3** | E4 ×2 (Study-059, Study-082); E25 + E13 (Study-027) |
+| On a hard G0/G4 drop (not recoverable in soft mode) | **1** | Study-082 #2, G0 (fewer than 5 voxels) |
+
+The components reproduce both arm totals:
+- **Gates softened = 6:** the 6 recovered by softening alone. The rule_only marks contribute none.
+- **Rules and gates off = 24:** 15 rule_only marks plus 9 gate_only marks, which is all except the G0 drop. The 23 not_generated marks cannot return in any arm.
+
+### B5. E6, E1 and E5 (T5)
+
+| Rule | Marks | Study | Rule inputs against the threshold | Cost when only this rule is off |
+|---|---|---|---|---|
+| E6 | 3, **all on one object (#3), one study** | Study-122 | vessel_wm_mm 19.9 vs ≥ 4.0 (+15.9 mm); axis_normal 0.68 vs ≥ 0.5 (+0.18); tram_frac 0.26 < 0.4 | 5 objects in 26 studies (0.19 per study) |
+| E1 | 1 | Study-077 (SWI-only route, threshold 0.5) | infra_frac 0.52 vs ≥ 0.5 (+0.02); not flagged infratentorial; **1.6 % of its voxels lie inside the infratentorial labels**, so it is *within 5 mm of* the tentorium, not in it | 63 objects (2.4 per study) |
+| E5 | 1 | Study-066 | pial_dist 0.86 vs > 0.5 mm (+0.36); tube_ratio 0.50 vs > 0.45 (+0.05); tram 0 | 77 objects (3.0 per study) |
+
+**All E1 first-match objects in arm B: 270.**
+- T1 route (threshold 0.3): 44 of 205 have infra_frac in [0.3, 0.6).
+- SWI-only route (threshold 0.5): 4 of 65 have infra_frac in [0.5, 0.6).
+- 222 of the 270 are at 0.6 or higher.
+
+**Decision basis:**
+- **E6 is judged on cost and precision together, not on precision alone.** Its cost is very low (5 extra objects across 26 studies). But the gain is a single object in a single study, and that object lies far beyond both thresholds. So no threshold adjustment would selectively return it; only removing E6 would, and that also returns 4 unread objects.
+- **Recommendation:** adjudicate Study-122 object #3 in the Phase A/B reads. Reconsider E6 if more such objects appear. No change now.
+- **E1:** the single mark is a signal about the "within 5 mm" definition. A share-of-voxels-near-the-tentorium criterion can exclude supratentorial cortex next to the tentorium, a known v4.9 trade-off. It sits 0.02 above the SWI-only threshold on coarse SWI SynthSeg labels.
+- **E1 options:** count only voxels *inside* the infratentorial labels, or raise the SWI-only threshold. Either is a rule change (D3) and needs Phase A evidence.
+
+### B6. Rule parity, restated
+
+**8,476 objects were recomputed** (1,770 kept + 6,706 excluded): same rule, same reason text, 0 frozen-threshold mismatches. In addition, **34 E12 objects were checked on first-match order and the constant reason text only**, because their input is unrecorded. Total: 8,510.
+
+### B7. The test failure is not a regression (T7)
+
+`test_phase1d_workers` was run on production `0722a2c` under the same full isolated-suite load, in a temporary detached worktree that was removed afterwards.
+
+| Run | Result |
+|---|---|
+| Production `0722a2c`, full suite | 723 tests, **0 failures**; `test_phase1d_workers` passes |
+| This branch, full suite (final run, after follow-up 2) | 773 tests, **0 failures**; `test_phase1d_workers` passes |
+| This branch, earlier full suite (follow-up 1) | 769 tests, 1 failure: `test_volume_disconnected_mid_copy_is_interrupted_not_rolled_back`, "timed out waiting for interrupted" |
+| This branch, that file alone (follow-up 1) | 23/23 pass |
+
+Investigation:
+- The test force-detaches a real APFS disk image (`hdiutil`) in the middle of a copy, then waits up to 60 s for the transfer worker to mark the job interrupted.
+- Everything on that code path is **byte-identical** to `0722a2c`: `uengine/transfer`, `app/`, the test file, `_isolation.py` and `run_isolated_suite.py`. The transfer code imports nothing this branch changed (`lockbox.py`, `meta.py`, `nox_extent_validation.py`).
+
+**Verdict: not a regression.** It was a one-off timing failure of an `hdiutil` / OS-timing-dependent test. It did not reproduce on this branch (2 of 3 runs pass, including the final one) or on production. It cannot be labelled "pre-existing flaky" from these runs, because production passed once, but no code this branch touched is involved.
+
+### B8. Provenance Q3 (T8): blocked
+
+`/Volumes/Percival` is mounted. What is missing is **the folder that holds the M02–M11 DICOM**. The handover lists `AI Training cSS`, `AI Training CAA` and `Dicom` (marked "never touch") without saying which one holds M02–M11, so I did not open any of them to find out.
+
+- **Exam level:** matching needs only that folder (hashed StudyInstanceUID against the Percival exams).
+- **Patient level:** matching also needs the folder the 117 Percival exams were imported from, or the identity vault, which only the project owner may open.
+
+The exact command, once the path is known:
+
+```bash
+cd ~/Projects/cSS-p0/cSS_pipeline_v4.13
+~/miniforge3/envs/css/bin/python scripts/audit_provenance.py --base ~/Percival_project --out ~/PERCIVAL_P0_RUNS/provenance_q3 \
+    --m-dicom "/Volumes/Percival/<M02-M11 folder>" --percival-dicom "/Volumes/Percival/<Percival import folder>"
+```
+
+See `audit/p0_results/provenance_q3.json`. No lockbox is sealed, so lockbox overlap is 0 by construction.
+
+### B9. Conclusions (these replace A8)
+
+| Statement | Status |
+|---|---|
+| Detection misses (48): generation 48 %, rules 31 %, gates 21 % | **Current.** Generation is the largest single cause, not a majority; rules plus gates are about half. |
+| shown_core (34) | **Current.** 32 extend an accepted cSS (an extent / outline problem); 2 conflict with a Microbleed rejection. |
+| Rule losses | **Current.** Vascular and extracerebral carry about two thirds of the attribution (Shapley 5.6 + 4.3 of 15). 10 of the 15 marks need 2–6 rules off together. Every group returns about 1–4 marks per 100 extra unread objects. |
+| Gates | **Current.** 6 recoverable by softening; 3 then removed by E4 or E25 + E13; 1 a hard G0 drop. |
+| E6 | **Current.** Low cost (5 objects), one object of evidence, far from its thresholds: adjudicate, no change. |
+| E1 | **Current.** One mark at +0.02 on the SWI-only route, 1.6 % inside the labels: a signal about the 5-mm definition, for D3 with Phase A evidence. |
+
+The marks remain an incidental, candidate-anchored floor from one reader, not a reference standard, and no sensitivity follows from them.
+
+**The next work stays as revised in A8, re-weighted:**
+1. extent completeness (32 marks);
+2. candidate generation (23);
+3. a joint vascular and extracerebral review (15).
+
+All three read-only, on clones.
