@@ -1,0 +1,382 @@
+{
+ "tool": "rule_counterfactual/1.0",
+ "mode": "recorded",
+ "run_at": "2026-12-03 09:18:09",
+ "rules_module": "albus-rules/1.0 (parity target: detect_css.py v4.18 @ 0722a2c)",
+ "parity": {
+  "studies": 117,
+  "kept": 1770,
+  "excluded": 6740
+ },
+ "reference": "expert missed-cSS marks (candidate-assisted, single reader): FLOOR only - not a sensitivity",
+ "unlabelled_note": "objects an arm newly shows were never read: workload, not false positives",
+ "n_studies": 117,
+ "n_objects": 8510,
+ "n_shown_production": 1770,
+ "n_excluded_production": 6740,
+ "n_objects_with_unobservable_rule_input": 3333,
+ "per_rule": {
+  "E1": {
+   "active_in_studies": 117,
+   "first_match": 1251,
+   "fires_any_order": 1251,
+   "removed_only_by_this_rule": 259,
+   "removed_only_by_this_rule_lower_bound": 203,
+   "expert_marks_removed_only_by_this_rule": 1,
+   "expert_marks_where_rule_fires": 1,
+   "threshold_origin": "v4.9.2 / P006 (definitional: supratentorial)"
+  },
+  "E2": {
+   "active_in_studies": 117,
+   "first_match": 191,
+   "fires_any_order": 380,
+   "removed_only_by_this_rule": 20,
+   "removed_only_by_this_rule_lower_bound": 0,
+   "expert_marks_removed_only_by_this_rule": 0,
+   "expert_marks_where_rule_fires": 0,
+   "threshold_origin": "v4.9.2 / P006"
+  },
+  "E3": {
+   "active_in_studies": 117,
+   "first_match": 711,
+   "fires_any_order": 1451,
+   "removed_only_by_this_rule": 55,
+   "removed_only_by_this_rule_lower_bound": 0,
+   "expert_marks_removed_only_by_this_rule": 0,
+   "expert_marks_where_rule_fires": 1,
+   "threshold_origin": "v4.9.2 / P006"
+  },
+  "E4": {
+   "active_in_studies": 117,
+   "first_match": 5,
+   "fires_any_order": 6,
+   "removed_only_by_this_rule": 1,
+   "removed_only_by_this_rule_lower_bound": 0,
+   "expert_marks_removed_only_by_this_rule": 0,
+   "expert_marks_where_rule_fires": 0,
+   "threshold_origin": "v4.8 / P006"
+  },
+  "E15": {
+   "active_in_studies": 94,
+   "first_match": 1424,
+   "fires_any_order": 1612,
+   "removed_only_by_this_rule": 1,
+   "removed_only_by_this_rule_lower_bound": 0,
+   "expert_marks_removed_only_by_this_rule": 0,
+   "expert_marks_where_rule_fires": 10,
+   "threshold_origin": "M02-M11 (10 patients, one non-expert reader)"
+  },
+  "E12": {
+   "active_in_studies": 94,
+   "first_match": 34,
+   "fires_any_order": 34,
+   "removed_only_by_this_rule": 2,
+   "removed_only_by_this_rule_lower_bound": 2,
+   "expert_marks_removed_only_by_this_rule": 0,
+   "expert_marks_where_rule_fires": 1,
+   "threshold_origin": "M02-M11 (10 patients, one non-expert reader)"
+  },
+  "E16": {
+   "active_in_studies": 94,
+   "first_match": 0,
+   "fires_any_order": 14,
+   "removed_only_by_this_rule": 0,
+   "removed_only_by_this_rule_lower_bound": 0,
+   "expert_marks_removed_only_by_this_rule": 0,
+   "expert_marks_where_rule_fires": 0,
+   "threshold_origin": "M02-M11 (10 patients, one non-expert reader)"
+  },
+  "E17": {
+   "active_in_studies": 94,
+   "first_match": 1081,
+   "fires_any_order": 2920,
+   "removed_only_by_this_rule": 2,
+   "removed_only_by_this_rule_lower_bound": 2,
+   "expert_marks_removed_only_by_this_rule": 0,
+   "expert_marks_where_rule_fires": 12,
+   "threshold_origin": "M02-M11 (10 patients, one non-expert reader)"
+  },
+  "E20": {
+   "active_in_studies": 94,
+   "first_match": 7,
+   "fires_any_order": 405,
+   "removed_only_by_this_rule": 0,
+   "removed_only_by_this_rule_lower_bound": 0,
+   "expert_marks_removed_only_by_this_rule": 0,
+   "expert_marks_where_rule_fires": 8,
+   "threshold_origin": "M02-M11 (10 patients, one non-expert reader)"
+  },
+  "E19": {
+   "active_in_studies": 94,
+   "first_match": 186,
+   "fires_any_order": 1957,
+   "removed_only_by_this_rule": 21,
+   "removed_only_by_this_rule_lower_bound": 21,
+   "expert_marks_removed_only_by_this_rule": 0,
+   "expert_marks_where_rule_fires": 5,
+   "threshold_origin": "M02-M11 (10 patients, one non-expert reader)"
+  },
+  "E21": {
+   "active_in_studies": 94,
+   "first_match": 25,
+   "fires_any_order": 2238,
+   "removed_only_by_this_rule": 3,
+   "removed_only_by_this_rule_lower_bound": 3,
+   "expert_marks_removed_only_by_this_rule": 0,
+   "expert_marks_where_rule_fires": 12,
+   "threshold_origin": "M02-M11 (10 patients, one non-expert reader)"
+  },
+  "E18": {
+   "active_in_studies": 94,
+   "first_match": 299,
+   "fires_any_order": 1418,
+   "removed_only_by_this_rule": 52,
+   "removed_only_by_this_rule_lower_bound": 52,
+   "expert_marks_removed_only_by_this_rule": 0,
+   "expert_marks_where_rule_fires": 5,
+   "threshold_origin": "M02-M11 (10 patients, one non-expert reader)"
+  },
+  "E26": {
+   "active_in_studies": 94,
+   "first_match": 0,
+   "fires_any_order": 0,
+   "removed_only_by_this_rule": 0,
+   "removed_only_by_this_rule_lower_bound": 0,
+   "expert_marks_removed_only_by_this_rule": 0,
+   "expert_marks_where_rule_fires": 0,
+   "threshold_origin": "M02-M11 (10 patients, one non-expert reader)"
+  },
+  "E27": {
+   "active_in_studies": 94,
+   "first_match": 86,
+   "fires_any_order": 107,
+   "removed_only_by_this_rule": 64,
+   "removed_only_by_this_rule_lower_bound": 64,
+   "expert_marks_removed_only_by_this_rule": 1,
+   "expert_marks_where_rule_fires": 1,
+   "threshold_origin": "M02-M11 (10 patients, one non-expert reader)"
+  },
+  "E25": {
+   "active_in_studies": 94,
+   "first_match": 481,
+   "fires_any_order": 841,
+   "removed_only_by_this_rule": 5,
+   "removed_only_by_this_rule_lower_bound": 5,
+   "expert_marks_removed_only_by_this_rule": 0,
+   "expert_marks_where_rule_fires": 4,
+   "threshold_origin": "M02-M11 (10 patients, one non-expert reader)"
+  },
+  "E13": {
+   "active_in_studies": 94,
+   "first_match": 43,
+   "fires_any_order": 1191,
+   "removed_only_by_this_rule": 18,
+   "removed_only_by_this_rule_lower_bound": 18,
+   "expert_marks_removed_only_by_this_rule": 1,
+   "expert_marks_where_rule_fires": 5,
+   "threshold_origin": "M02-M11 (10 patients, one non-expert reader)"
+  },
+  "E22": {
+   "active_in_studies": 94,
+   "first_match": 2,
+   "fires_any_order": 336,
+   "removed_only_by_this_rule": 1,
+   "removed_only_by_this_rule_lower_bound": 1,
+   "expert_marks_removed_only_by_this_rule": 0,
+   "expert_marks_where_rule_fires": 1,
+   "threshold_origin": "M02-M11 (10 patients, one non-expert reader)"
+  },
+  "E24": {
+   "active_in_studies": 94,
+   "first_match": 366,
+   "fires_any_order": 1425,
+   "removed_only_by_this_rule": 127,
+   "removed_only_by_this_rule_lower_bound": 127,
+   "expert_marks_removed_only_by_this_rule": 0,
+   "expert_marks_where_rule_fires": 0,
+   "threshold_origin": "M02-M11 (10 patients, one non-expert reader)"
+  },
+  "E14": {
+   "active_in_studies": 94,
+   "first_match": 0,
+   "fires_any_order": 332,
+   "removed_only_by_this_rule": 0,
+   "removed_only_by_this_rule_lower_bound": 0,
+   "expert_marks_removed_only_by_this_rule": 0,
+   "expert_marks_where_rule_fires": 0,
+   "threshold_origin": "M02-M11 (10 patients, one non-expert reader)"
+  },
+  "E5": {
+   "active_in_studies": 117,
+   "first_match": 408,
+   "fires_any_order": 1274,
+   "removed_only_by_this_rule": 373,
+   "removed_only_by_this_rule_lower_bound": 373,
+   "expert_marks_removed_only_by_this_rule": 1,
+   "expert_marks_where_rule_fires": 2,
+   "threshold_origin": "v4.8 / P006"
+  },
+  "E6": {
+   "active_in_studies": 117,
+   "first_match": 17,
+   "fires_any_order": 158,
+   "removed_only_by_this_rule": 14,
+   "removed_only_by_this_rule_lower_bound": 14,
+   "expert_marks_removed_only_by_this_rule": 1,
+   "expert_marks_where_rule_fires": 1,
+   "threshold_origin": "v4.11 / P006"
+  },
+  "E7": {
+   "active_in_studies": 117,
+   "first_match": 43,
+   "fires_any_order": 3390,
+   "removed_only_by_this_rule": 41,
+   "removed_only_by_this_rule_lower_bound": 41,
+   "expert_marks_removed_only_by_this_rule": 0,
+   "expert_marks_where_rule_fires": 12,
+   "threshold_origin": "v4.12 / P006 + P011"
+  },
+  "E8": {
+   "active_in_studies": 117,
+   "first_match": 57,
+   "fires_any_order": 1657,
+   "removed_only_by_this_rule": 57,
+   "removed_only_by_this_rule_lower_bound": 57,
+   "expert_marks_removed_only_by_this_rule": 0,
+   "expert_marks_where_rule_fires": 0,
+   "threshold_origin": "v4.17"
+  },
+  "E9": {
+   "active_in_studies": 117,
+   "first_match": 23,
+   "fires_any_order": 453,
+   "removed_only_by_this_rule": 23,
+   "removed_only_by_this_rule_lower_bound": 23,
+   "expert_marks_removed_only_by_this_rule": 0,
+   "expert_marks_where_rule_fires": 3,
+   "threshold_origin": "v4.8 / P006"
+  }
+ },
+ "per_group": {
+  "definitional_anatomical": {
+   "rules": [
+    "E1",
+    "E2",
+    "E16"
+   ],
+   "objects_shown_if_group_removed": 287,
+   "expert_marks_recovered": 1,
+   "unlabelled_additional_objects_per_study": 2.44,
+   "shapley_expert_marks": 1.0,
+   "shapley_all_excluded": 726.03
+  },
+  "size": {
+   "rules": [
+    "E4"
+   ],
+   "objects_shown_if_group_removed": 1,
+   "expert_marks_recovered": 0,
+   "unlabelled_additional_objects_per_study": 0.01,
+   "shapley_expert_marks": 0.0,
+   "shapley_all_excluded": 2.42
+  },
+  "extracerebral": {
+   "rules": [
+    "E12",
+    "E15",
+    "E17",
+    "E19",
+    "E20",
+    "E21"
+   ],
+   "objects_shown_if_group_removed": 59,
+   "expert_marks_recovered": 1,
+   "unlabelled_additional_objects_per_study": 0.5,
+   "shapley_expert_marks": 7.17,
+   "shapley_all_excluded": 1369.13
+  },
+  "midline": {
+   "rules": [
+    "E13",
+    "E22",
+    "E25"
+   ],
+   "objects_shown_if_group_removed": 308,
+   "expert_marks_recovered": 4,
+   "unlabelled_additional_objects_per_study": 2.6,
+   "shapley_expert_marks": 4.33,
+   "shapley_all_excluded": 640.65
+  },
+  "skull_base": {
+   "rules": [
+    "E3",
+    "E8",
+    "E14",
+    "E24"
+   ],
+   "objects_shown_if_group_removed": 615,
+   "expert_marks_recovered": 0,
+   "unlabelled_additional_objects_per_study": 5.26,
+   "shapley_expert_marks": 0.33,
+   "shapley_all_excluded": 1514.4
+  },
+  "vascular": {
+   "rules": [
+    "E5",
+    "E6",
+    "E7"
+   ],
+   "objects_shown_if_group_removed": 461,
+   "expert_marks_recovered": 2,
+   "unlabelled_additional_objects_per_study": 3.92,
+   "shapley_expert_marks": 7.33,
+   "shapley_all_excluded": 1848.68
+  },
+  "faint": {
+   "rules": [
+    "E9",
+    "E18"
+   ],
+   "objects_shown_if_group_removed": 91,
+   "expert_marks_recovered": 0,
+   "unlabelled_additional_objects_per_study": 0.78,
+   "shapley_expert_marks": 1.83,
+   "shapley_all_excluded": 556.62
+  },
+  "sylvian": {
+   "rules": [
+    "E27"
+   ],
+   "objects_shown_if_group_removed": 64,
+   "expert_marks_recovered": 1,
+   "unlabelled_additional_objects_per_study": 0.54,
+   "shapley_expert_marks": 1.0,
+   "shapley_all_excluded": 82.07
+  },
+  "zone": {
+   "rules": [
+    "E26"
+   ],
+   "objects_shown_if_group_removed": 0,
+   "expert_marks_recovered": 0,
+   "unlabelled_additional_objects_per_study": 0.0,
+   "shapley_expert_marks": 0.0,
+   "shapley_all_excluded": 0.0
+  }
+ },
+ "n_excluded_objects_firing_gate_or_multiple_groups": 4854,
+ "all_rules_off": {
+  "objects_shown": 8510,
+  "additional_objects": 6740,
+  "additional_per_study": 57.61,
+  "expert_marks_on_excluded_objects": 23,
+  "note": "generation gates stay on in recorded mode; dropped objects cannot return"
+ },
+ "n_expert_marks_matched_to_objects": 23,
+ "marks": {
+  "not_on_excluded_object": 54,
+  "on_excluded_object": 34,
+  "fate_mentions_generation_gate": 23,
+  "fate_mentions_not_generated": 24
+ }
+}
