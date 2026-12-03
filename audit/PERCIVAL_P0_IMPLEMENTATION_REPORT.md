@@ -231,3 +231,168 @@ See `audit/PERCIVAL_P0_MAC_HANDOVER.md`:
 | `ec04de4` | Inventory, free-read and readiness documents |
 | `3c5a207` | P0.4 clone run |
 | (this commit) | Report and Mac handover |
+
+---
+
+## Addendum A (2026-12-03): the clone counterfactual reconciled. Earlier conclusions withdrawn and restated.
+
+An independent review found that the first clone run (commit `3c5a207`) disagreed with the recorded mark fates. This addendum gives the reconciled result.
+
+Superseded files (kept for the record, **do not quote**):
+- `audit/p0_results/counterfactual_clone_marked.json`
+- `audit/p0_results/clone_mark_fates.csv`
+
+Replacements, all in `audit/p0_results/`:
+
+| File | Content |
+|---|---|
+| `clone_parity_armA.json` / `.csv` | Arm-A parity with production, per study (T1) |
+| `clone_mark_reconciliation.csv` | One row per mark (T3) |
+| `clone_mark_level_v2.json` | Five-class result and costs (T4, T5) |
+
+Tool: `reference_audit/tools/clone_reconcile.py`. Tests: `tests/test_clone_reconcile.py` (9 tests).
+
+**Status: Completed and verified.** All 26 marked exams and 88 active marks were run. Study-121 and Study-122 were cloned from the sha256-verified Pensieve copy on `/Volumes/Percival`. The live `review/` and `work/` folders were fingerprinted with sha256 before and after: 5,349 files, 0 changed.
+
+### A1. Why the first clone run was wrong (cause found and proven)
+
+The expert's marks are stored in the reviewer's **canonical** voxel grid: 3-D points from nibabel `as_closest_canonical`.
+
+The first run's matcher (`rule_counterfactual.mark_hits_mask`) read them as **native 2-D** coordinates on the native array. On LPS-oriented scans (for example Study-041) the canonical grid is flipped in both in-plane axes, so the matcher looked at the wrong place. It also ignored the reviewer's 1-voxel margin and filled pen areas, and it did not read the G0/G4 hard drops.
+
+Proof: the first run disagreed with the recorded fate on 17 marks.
+- For 15 of them, running the first matcher again on the new arm-B output reproduces its old wrong answer.
+- 1 (Study-082 #2) touches a G0 hard drop, which the old run never read.
+- 1 (Study-048 #2) is the reverse case. The first run's fate equals the unified rule; the recorded fate differs only because the reviewer subsampled the footprint.
+
+**These were not the cause:**
+- **Detector version.** `detect_css.py`, `css_common.py`, `css_qc.py` and `css_shape.py` are identical (git) between all six production builds and the pinned detector.
+- **Inputs.** For every study, the sha256 values of the SWI, labels, T1 labels, FLAIR and registration recorded in the manifest equal the files the clone used.
+- **Extent vs core.** The recorded fate used the **core** masks (shown, excluded and gate-dropped), each with a 1-voxel margin. The refinement extents only arrived on 2026-11-28.
+
+### A2. T1: production parity of the clone (arm A)
+
+Arm A ran with the production flags only (`CSS_V53=1 CSS_ZONE2=1 CSS_CONF=1`, every other `CSS_*` switch removed) and the pinned detector (sha256 `c15b29f69af7af29`).
+
+**Result: 26 of 26 studies PASS. 0 fail, 0 blocked.**
+
+Pass rule:
+- the same number of shown, excluded and gate-dropped objects;
+- every production object matched one-to-one;
+- core Dice exactly 1.0 for every object;
+- the same rule and reason for every excluded object, and the same gate for every dropped one.
+
+Also recorded:
+- The refined extents of arm A equal production's (union Dice 1.0).
+- Environment versions and detect parameters are identical to each production manifest.
+- The `clone_build` string comes from the worktree's stale `scripts/BUILD` stamp. The detector's identity is the sha256 above.
+- Many production `work/` files have modification times later than their detection. Their content is unchanged: input sha256 values equal the manifest, and parity is exact. This is a note only.
+
+### A3. T2: the one matching rule
+
+Applied identically to the production cores, production extents, arm-A cores, arm-A extents and arm-B cores (`MATCH_RULE` in the tool):
+
+- **Grid:** the reviewer's canonical grid.
+- **Footprint F:**
+  - rectangle: every voxel of the box spanned by the two corners;
+  - pen with ≥ 3 points: the closed polyline rasterised at ½-voxel steps, plus its hole-filled inside on the drawn slice;
+  - anything else: the drawn points.
+- **Margin:** F is dilated once with the 6-connected element; call the result D.
+- **Match:** an object matches if it shares ≥ 1 voxel with D, **or** its world-mm centroid lies ≤ 5 mm from the centroid of F.
+- No subsampling.
+
+The centroid clause decided no match (0 of 88).
+
+The reviewer's own save-time rule is also replicated: rectangle and pen footprints subsampled to about 4,000 points, and pen fill only from commit `53e106b` (2026-11-28 02:21) on. Under it, **85 of 88 recorded fates reproduce exactly**. The other 3 (Study-027 #7, Study-048 #1, #2) differ only because the unified rule uses the full footprint where the reviewer subsampled it (class `matching_rule`).
+
+### A4. T3: reconciliation of every mark
+
+`clone_mark_reconciliation.csv` has one row per mark. Its columns cover:
+- the recorded fate, the reviewer replica, the production core and extent, the arm-A core and extent, and arm B;
+- whether they agree, and the explanation;
+- the first run's fate and why it differed.
+
+Results:
+- **85 agree.**
+- **3 are `matching_rule`.**
+- **0 are `detector_version`, `input_difference` or `unexplained`.**
+
+The marks the review named are now reconciled:
+- Study-041 #1–3, Study-042 #1 and Study-027 #8 are all **shown_core**.
+- Study-029 #1 and #4 are **shown_core** (#18; they also touch E12-excluded #20).
+- Study-058 #1 is **not_generated**, as recorded.
+- Study-030 #4 and Study-059 #1 are **gate_only** (G1_volume), as recorded.
+
+### A5. T4: corrected mark-level classification
+
+Scope: 88 marks in 26 exams. CIs are 95 % study-clustered percentile bootstrap intervals (2,000 resamples, seed 20261203).
+
+| Class | Marks | Share | 95 % CI |
+|---|---|---|---|
+| shown_core: overlaps a candidate production showed | 34 | 38.6 % | 23.1–54.9 % |
+| generated_extent_incomplete: inside a shown candidate's extent, not its core | 6 | 6.8 % | 2.0–11.5 % |
+| rule_only: on rule-excluded objects (first-match rules: E15 10, E17 4, E6 3, E3 2, E25 2, E1 1, E5 1; one mark can name several) | 15 | 17.0 % | 7.1–29.8 % |
+| gate_only: on gate-dropped objects only (G1–G3, or the hard G0/G4) | 10 | 11.4 % | 3.4–20.5 % |
+| not_generated: no object at any stage | 23 | 26.1 % | 15.8–38.4 % |
+
+- **Priority:** shown_core > extent > rule > gate > not generated.
+- **Clustering is strong:** Study-027 has 11 marks, Study-075 11, Study-066 10 and Study-122 6. The per-study table is in the JSON.
+
+### A6. T5: cost of rules and gates, kept separate
+
+Source: arm-B rows (`CSS_KEEP_ALL=1 CSS_SOFT_GATES=1`) plus the `albus_rules` predicates. Scope: 26 PASS studies, for the marks that are not shown_core and not extent.
+
+| Arm | Marks recovered | Extra unread objects per study (95 % CI) | Marks per 100 extra objects (95 % CI) |
+|---|---|---|---|
+| All rules off, gates on | 15 | 55.9 (46.9–64.8) | 1.03 (0.40–1.75) |
+| Gates soft, rules on | 6 | 13.2 (7.8–18.9) | 1.75 (0.00–4.18) |
+| All rules and gates off | 24 | 114.3 (100.3–130.8) | 0.81 (0.37–1.32) |
+| Group vascular (E5–E7) | 4 | 3.5 (1.7–5.5) | 4.4 (0.0–15.8) |
+| Group midline (E13, E22, E25) | 2 | 2.6 (1.7–3.6) | 3.0 (0.0–6.7) |
+| Group definitional (E1, E2, E16) | 1 | 2.6 (1.2–4.3) | 1.5 (0.0–4.1) |
+
+**Top 3 single rules by marks recovered when only that rule is off:**
+
+| Rule | Marks recovered | Extra objects in total | Marks per 100 extra objects (95 % CI) |
+|---|---|---|---|
+| E6 | 3 | 5 | 60 (0–200) |
+| E1 | 1 | 63 | 1.6 (0–4.3) |
+| E5 | 1 | 77 | 1.3 (0–4.5) |
+
+Every other single rule recovers 0 marks. E15, named first on 10 marks, recovers none alone, because other rules also fire on those objects.
+
+Limits of these numbers:
+- E6's rate rests on 3 marks in a few exams. The CI is uninformative, and the result must not be acted on without Phase A evidence.
+- G0 and G4 stay hard drops even in arm B, so they cannot be costed.
+- E12 cannot be costed: objects whose `_band` is unknown count as E12-not-firing (an upper bound for E12-only returns).
+
+**Marks are an incidental, candidate-anchored floor. They were drawn by one reader during candidate review, and they are not a reference standard. No sensitivity can be derived from them.**
+
+### A7. T6: how E12 was treated in the rule-parity check
+
+E12 tests the in-memory flag `_band`, which no CSV records. In `rule_parity.py`:
+- kept rows got `_band=False`;
+- the 34 rows recorded as E12 got `_band=True`;
+- every other excluded row got `_band=False`.
+
+So the **34 E12 objects are included in the 6,740 excluded objects** (8,510 objects in total). For them, parity was checked on two things: first-match order (no earlier rule, E1–E4 or E15, fires) and the E12 reason text, which is a constant. The E12 predicate itself was **not recomputed**, because its input is not observable.
+
+For every other row, `_band=False` follows from production's first match, except for objects excluded by rules that come before E12. There the band is unknown but cannot change the first match.
+
+### A8. Conclusions restated
+
+| Earlier statement | Status |
+|---|---|
+| "35 marks had no candidate object; most missed lesions are lost at candidate generation" | **Withdrawn.** 23 / 88 (26 %, CI 16–38 %) are not generated. The largest class is shown_core, 34 / 88 (39 %): the reader drew the miss on or next to a candidate production already showed (extent beyond the candidate, an adjacent lesion, or a call on part of it). 6 more lie inside a shown extent. |
+| "Loosening rules would recover little" | **Restated.** 15 / 88 marks (17 %, CI 7–30 %) sit on rule-excluded objects; that share is not small. Recovering them costs about 1 mark per 100 extra unread objects (all rules off: +56 objects per study). Single rules recover almost nothing because rules co-fire; the exception is E6, which is too imprecise to act on. Gates: 10 marks; softening them returns 6 at +13 objects per study. |
+| "+114 extra objects per study for rules off" | **Corrected.** That figure mixed rules and gates. Rules alone: +56 per study. Gates alone: +13. Both: +114. |
+| Rule parity "for all 8,510 objects" | **Qualified.** See A7: E12 is order- and text-checked only. |
+
+These proportions describe where an incidental, candidate-anchored set of misses sits. They are not a sensitivity, and they cannot rank pipeline stages for the whole disease burden until Phase A free reads exist.
+
+**The recommendation is revised.** The earlier "candidate generation first" is no longer supported as the single next lever. The next analysis should cover three things together:
+1. The shown_core and extent marks (40): why the reader marked a miss next to a shown candidate. This is an extent or splitting question for NOX and the candidate outline.
+2. The not_generated marks (23).
+3. The vascular / E6 rule-only marks.
+
+All three on clones, read-only.

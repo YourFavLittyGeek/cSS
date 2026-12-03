@@ -36,7 +36,7 @@ Their hemisphere grades (`reviewer_score.L_score / R_score`) were **not graded d
 2. **Non-assessable ≠ 0.** It carries no grade and needs a reason: motion, susceptibility_artifact, incomplete_coverage, wrong_sequence, image_corrupt, registration_or_display_problem or other.
 3. **Grades must match the marks.** A grade above 0 needs at least one localised lesion mark in that hemisphere. Grade 0 with marks is refused.
 4. **Every aid must be recorded as hidden.** In Phase A, every aid must be recorded explicitly as `false` (hidden). An absent field does not count as hidden. Each hemisphere also needs the attestation.
-5. **Same-reader re-reads carry a memory flag.** If the same reader has read the exam before, `washout_days` is required. Below 28 days the read is kept but labelled `independent_memory_caveat`. R1's validation reads ran from 2026-11-25 to 2026-12-02. An R1 Phase A within 28 days of that reader's read of the same exam gets this flag (all of them until about 2026-12-23; the latest until 2026-12-30). A second reader (R2) avoids it.
+5. **Same-reader re-reads carry a memory flag.** If the same reader has read the exam before, `washout_days` is required. Below 28 days (a project heuristic, not a standard) the read is kept but labelled `independent_memory_caveat`. R1's validation reads ran from 2026-11-25 to 2026-12-02. An R1 Phase A within 28 days of that reader's read of the same exam gets this flag (all of them until about 2026-12-23; the latest until 2026-12-30). A second reader (R2) avoids it.
 6. **Order is enforced.**
    - A Phase A started after the same reader's Phase B is not a free read, and it is not used.
    - A Phase B must start after that reader's Phase A finished, and must reference its hash.

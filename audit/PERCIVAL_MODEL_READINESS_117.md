@@ -89,3 +89,30 @@ The 34 marks that point at excluded objects sit on 23 distinct objects. Rule gro
 5. **Complete provenance Q3** by mounting the drive and running `audit_provenance.py --m-dicom … --percival-dicom …`.
 
 Until then, every Percival number is a development or internal-validation number and must be labelled so. The 117 must never be described as independently validated.
+
+---
+
+## Addendum (2026-12-03): reconciled clone counterfactual
+
+The clone figures in section 1 ("35 of 81 marks never generated", "+114 objects per study") came from a matcher that read the marks in the wrong coordinate frame. **They are withdrawn.** See `PERCIVAL_P0_IMPLEMENTATION_REPORT.md`, Addendum A.
+
+The reconciled result covers 26 exams and 88 marks. The clone reproduces production exactly in 26 / 26 exams.
+
+| Class | Marks | Share (95 % CI, study-clustered) |
+|---|---|---|
+| shown_core | 34 | 39 % (23–55 %) |
+| generated_extent_incomplete | 6 | 7 % (2–12 %) |
+| rule_only | 15 | 17 % (7–30 %) |
+| gate_only | 10 | 11 % (3–20 %) |
+| not_generated | 23 | 26 % (16–38 %) |
+
+The cost of rules and gates is now separated:
+- rules off: +56 unread objects per study for 15 marks;
+- gates soft: +13 per study for 6 marks;
+- both: +114 per study for 24 marks.
+
+Readiness consequences:
+- **ALBUS.** No rule change is supported. E6 is the only single rule with a non-zero return (3 marks for 5 objects), and its estimate is too imprecise.
+- **NOX.** 45 % of the marks sit on or inside an object ALBUS already showed. Extent and outline completeness is now as important as candidate generation.
+
+The marks remain an incidental, candidate-anchored floor from one reader, not a reference standard.

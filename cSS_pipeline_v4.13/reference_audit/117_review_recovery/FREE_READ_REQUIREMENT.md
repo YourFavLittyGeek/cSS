@@ -63,3 +63,27 @@ Reading load: **55 exams** for the core plan (A1 + A3), and 81 if A2 is needed. 
 - No re-marking of the 88 missed marks.
 - No reading of the 36 "none" exams.
 - No new MRI processing of the cohort. Phase A uses the existing images in the reviewer with ALBUS layers hidden. The reviewer toggle for this is a P1 item and is not built in P0.
+
+## Addendum (2026-12-03, after independent review): verification bias, weights and provisional tiers
+
+1. **Tier selection is outcome-dependent, so record the selection probabilities.**
+   - A1 is selected *because* the expert read and the radiologist grade disagree. A sensitivity computed only on Phase-A-read exams would be verification-biased (partial verification).
+   - Every exam's tier, and its probability of being Phase-A read, must therefore be recorded before reading starts:
+
+     | Tier | Selection probability |
+     |---|---|
+     | A1 | 1 |
+     | A2 | 1 if A2 is read, else 0 |
+     | A3 | 10/n for each concordant stratum (n = stratum size, from the plan) |
+     | Not selected | 0 |
+
+   - Store them in the Mac-local `phaseA_plan.csv` (a P1 addition to `workflow.py`). They are not committed.
+2. **Any whole-scan sensitivity must use inverse-probability weights.**
+   - The *unread* exams must be counted: weight each Phase-A-read exam by 1/selection probability, so that the A3 sample stands for the unread concordant exams.
+   - Report the weighted estimate with a study-clustered CI.
+   - An unweighted figure from the 55 (or 81) read exams must not be quoted as a sensitivity.
+   - Exams with selection probability 0 that are not represented by any sampled stratum make the estimate undefined. Any reported estimate is restricted to the stratified population.
+3. **The tiering is provisional until the provenance of `radiologist_grades.csv` is known.**
+   - A1 depends entirely on that file: who graded, when, whether blinded to ALBUS, and with which scale. If it was not an independent read, A1 is not a meaningful discordance set and the plan must be redrawn.
+   - Until then, the 35 / 26 / 20 / 36 split is a planning proposal, not a requirement.
+4. **The 28-day washout is a project heuristic, not a standard.** No reading-study guideline fixes a washout for this task. 28 days was chosen as a conservative project default and is recorded as such in `schema.MIN_WASHOUT_DAYS`. A second reader (R2) avoids the question entirely.

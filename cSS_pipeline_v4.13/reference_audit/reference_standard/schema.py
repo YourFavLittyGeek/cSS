@@ -29,7 +29,7 @@ NON_ASSESSABLE_REASONS = ("motion", "susceptibility_artifact", "incomplete_cover
 PHASE_A_HIDDEN = ("albus_candidates_visible", "ai_score_visible", "prior_read_visible", "radiologist_grade_visible",
                   "corrected_outlines_visible")
 AUTOMATED = {"", "auto", "automatic", "system", "percival", "albus", "nox", "lumos", "shadow", "claude", "ai", "model", "test"}
-MIN_WASHOUT_DAYS = 28            # same reader re-reading an exam: below this the read is recorded but flagged (memory)
+MIN_WASHOUT_DAYS = 28            # PROJECT HEURISTIC, not a standard: same reader re-reading an exam below this is recorded but flagged (memory)
 ATTESTATION = ("I read this hemisphere without seeing ALBUS candidates, AI scores, corrected outlines, the radiologist "
                "grade or any earlier read of this exam.")
 
