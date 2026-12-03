@@ -96,6 +96,8 @@ def matrix(rows, cols):
 
 
 def check_rows(rows):
+    from . import lockbox as LB                                       # P0.5: Shadow / NOX-37 experiments never see lockbox patients
+    LB.assert_no_lockbox(rows, "nox37_experiment")
     if any(r.get("test") or r.get("partition") == "test" for r in rows):
         raise ValidationError("refused: locked-test rows given - the final independent test is reserved until every decision is made")
     if any(r.get("y") not in (0, 1) for r in rows): raise ValidationError("every row needs an expert label y in {0, 1}")

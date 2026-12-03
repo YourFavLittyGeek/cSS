@@ -707,6 +707,8 @@ def train_cycle(rows, version, seed=0, cnn_epochs=30, progress=None, mins=None, 
     """one complete, reproducible training cycle -> model dict (components + meta + calibration + thresholds + full report)"""
     mins = mins or dict(studies=MIN_STUDIES, candidates=MIN_CANDIDATES, per_class=MIN_PER_CLASS)
     check_partitions(rows)
+    from . import lockbox as LB                                       # P0.5: inert unless a lockbox is sealed (percival/lockbox/sealed.json)
+    LB.assert_no_lockbox(list(rows) + list(image_extra or []) + list(char_extra or []), "train_cycle")
     test = [r for r in rows if r.get("test")]; dev = [r for r in rows if not r.get("test")]
     if len(dev) < 10: raise ValueError(f"too few development candidates ({len(dev)})")
     y = np.array([r["y"] for r in dev], float); g = np.array([r["patient"] for r in dev]); w = patient_weights(dev)
