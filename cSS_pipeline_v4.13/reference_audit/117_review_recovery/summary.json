@@ -1,0 +1,192 @@
+{
+ "tool": "recover_117/1.0",
+ "base_hint": "Percival_project",
+ "n_exams": 117,
+ "n_patients": 99,
+ "n_patients_multiple_exams": 0,
+ "reviewers": {
+  "R1": 117
+ },
+ "partition": {
+  "development": 85,
+  "test": 14,
+  "unknown": 18
+ },
+ "patients_by_partition": {
+  "development": 85,
+  "test": 14
+ },
+ "mri_source": {
+  "available (on this Mac)": 111,
+  "inaccessible (moved to the Pensieve store; drive not mounted)": 6
+ },
+ "with_candidate_labels": 107,
+ "fully_reviewed": 117,
+ "exams_zero_shown_candidates": 10,
+ "n_calls": 1770,
+ "n_accepted_cSS": 139,
+ "exams_with_accepted_cSS": 45,
+ "n_rejected": 1627,
+ "rejected_by_class": {
+  "Artifact": 417,
+  "Normal": 637,
+  "Vessel": 475,
+  "Microbleed": 98
+ },
+ "n_near_ich": 4,
+ "n_uncertain": 0,
+ "n_unreviewed_candidates": 0,
+ "exams_with_missed_marks": 26,
+ "n_missed_marks_active": 88,
+ "n_missed_marks_deleted": 2,
+ "patients_with_missed_marks": 25,
+ "miss_class": {
+  "extent_beyond_shown_cSS_candidate": 14,
+  "mixed:excluded_by_rule+overlaps_shown_candidate": 10,
+  "generation_gate": 13,
+  "mixed:excluded_by_rule+generation_gate+overlaps_shown_candidate": 5,
+  "candidate_generation_failure": 24,
+  "excluded_by_rule": 17,
+  "mixed:generation_gate+overlaps_shown_candidate": 3,
+  "mixed:excluded_by_rule+generation_gate": 2
+ },
+ "miss_rules": {
+  "E25": 8,
+  "E15": 18,
+  "E12": 4,
+  "E17": 6,
+  "E27": 1,
+  "E3|E8|E24 (short form in the fate text)": 2,
+  "E5": 1,
+  "E13": 1,
+  "E1": 1,
+  "E6": 3
+ },
+ "active_marks_in_lumos_listed_studies": 65,
+ "exams_with_corrected_outlines": 27,
+ "n_corrected_outlines": 71,
+ "corrected_outline_calls": {
+  "cSS": 39,
+  "Vessel": 19,
+  "Microbleed": 5,
+  "Normal": 4,
+  "Artifact": 4
+ },
+ "corrected_outline_start": {
+  "extent": 64,
+  "saved": 7
+ },
+ "corrected_outline_multislice": 71,
+ "exams_with_extent": 114,
+ "read_mode": {
+  "validation": 117
+ },
+ "read_phase": {
+  "initial": 117
+ },
+ "ai_visible": {
+  "False": 117
+ },
+ "independent_free_read": {
+  "not established": 117
+ },
+ "missed_lesion_search": {
+  "possibly incomplete": 36,
+  "no marks recorded (absence of marks is NOT absence of missed lesions)": 55,
+  "marks recorded (candidate-assisted; not a systematic whole-scan search)": 26
+ },
+ "radiologist_grade_available": 117,
+ "e30_applied": 0,
+ "v53_active": 94,
+ "anatomy": {
+  "SWI-only": 23,
+  "T1": 94
+ },
+ "slice_class": {
+  "<=2.1": 36,
+  ">2.1": 64,
+  "<=1.3": 17
+ },
+ "field_T": {
+  "3": 51,
+  "1.5": 65,
+  "7": 1
+ },
+ "sequence": {
+  "SWI": 110,
+  "T2*-GRE": 7
+ },
+ "training_exposure": {
+  "trained on by v001,v002,v003": 38,
+  "not in any training set": 14,
+  "unknown (not in any dataset manifest)": 18,
+  "trained on by v002,v003": 13,
+  "trained on by v003": 34
+ },
+ "test_evaluation_exposure": {
+  "none": 103,
+  "evaluated as locked test by v001,v002,v003": 10,
+  "evaluated as locked test by v002,v003": 4
+ },
+ "test_consultations": [
+  {
+   "version": "v001",
+   "milestone": "M1",
+   "n_patients": 10,
+   "digest": "f9bf67265285a450"
+  },
+  {
+   "version": "v002",
+   "milestone": "M3",
+   "n_patients": 14,
+   "digest": "96d31b8ac3d0df4e"
+  },
+  {
+   "version": "v003",
+   "milestone": "M4",
+   "n_patients": 14,
+   "digest": "96d31b8ac3d0df4e"
+  }
+ ],
+ "eligibility": {
+  "candidate_classification_development": {
+   "eligible": 85,
+   "internal validation only": 14,
+   "not eligible pending clarification": 18
+  },
+  "albus_missed_candidate_development": {
+   "no marks": 91,
+   "eligible": 19,
+   "internal validation only": 5,
+   "not eligible pending clarification": 2
+  },
+  "segmentation_training": {
+   "no corrected outlines": 90,
+   "eligible as expert-corrected AI segmentation": 25,
+   "not eligible pending clarification": 2
+  },
+  "nox_measurement_development": {
+   "candidate-level only": 60,
+   "internal validation only": 14,
+   "not eligible": 10,
+   "eligible": 25,
+   "not eligible pending clarification": 8
+  },
+  "lumos_image_pattern_development": {
+   "eligible": 85,
+   "internal validation only": 14,
+   "not eligible": 10,
+   "not eligible pending clarification": 8
+  },
+  "internal_validation": {
+   "available as development-fold validation": 85,
+   "yes": 14,
+   "unknown": 18
+  },
+  "independent_reference_standard_evaluation": {
+   "not eligible": 117
+  }
+ },
+ "first_saved_mark": "2026-11-25 23:42:17",
+ "mark_save_fix": "2026-11-25 20:49:38"
+}

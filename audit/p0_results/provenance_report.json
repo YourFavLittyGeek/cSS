@@ -1,0 +1,336 @@
+{
+ "tool": "audit_provenance/1.0",
+ "run_at": "2026-12-03 09:14:46",
+ "base_hint": "Percival_project",
+ "read_only": true,
+ "e30_activation_conditions_verified_in_code": "detect_css.py:1141 + 1242-1247: model file present AND CSS_CONF=1 AND (cut_method == 'lopo_min' OR CSS_CONF_ALLOW_OPTIMISTIC=1)",
+ "production_switches_in_code": "app/css_app.py:103 PIPE_ENV CSS_V53=1 CSS_ZONE2=1 CSS_CONF=1",
+ "percival": {
+  "label": "percival",
+  "exists": true,
+  "confidence_model": {
+   "present": false
+  },
+  "ranker_model.json": {
+   "present": false,
+   "sha256": null
+  },
+  "production_models.json": {
+   "present": false,
+   "sha256": null
+  },
+  "evaluation_studies.txt": {
+   "present": false,
+   "sha256": null
+  },
+  "adjudication.csv": {
+   "present": false,
+   "sha256": null
+  },
+  "confidence_fit_summary.txt": {
+   "present": false,
+   "sha256": null
+  },
+  "n_detector_manifests": 117,
+  "manifest_counts": {
+   "confidence_model_recorded": {
+    "false": 117
+   },
+   "e30_exclusion_applied": {
+    "false": 117
+   },
+   "confidence_role": {
+    "": 117
+   },
+   "cut_method": {
+    "None": 117
+   },
+   "CSS_CONF": {
+    "1": 117
+   },
+   "pipeline_version": {
+    "v4.18": 117
+   }
+  },
+  "excluded_rows_with_E30": 0,
+  "m_series_study_codes_present": [],
+  "n_patients_json": 117,
+  "cohorts": {
+   "1_30": 21,
+   "31_60": 30,
+   "61_90": 30,
+   "Extension": 36
+  },
+  "linked_studies": [],
+  "n_with_study_uid": 117,
+  "splits": {
+   "v001": {
+    "n_patients": 51,
+    "by_partition": {
+     "development": 42,
+     "test": 9
+    },
+    "n_additions": 51,
+    "additions_by_partition": {
+     "development": 42,
+     "test": 9
+    },
+    "assignment_sha256": "bca24aab2ba31a58"
+   },
+   "v002": {
+    "n_patients": 117,
+    "by_partition": {
+     "development": 102,
+     "test": 15
+    },
+    "n_additions": 66,
+    "additions_by_partition": {
+     "development": 61,
+     "test": 5
+    },
+    "assignment_sha256": "cc5709dc00b67556"
+   }
+  },
+  "split_current": "v002",
+  "test_consultations": [
+   {
+    "version": "v001",
+    "at": "2026-11-26 11:27:48",
+    "milestone": "M1",
+    "test_digest": "f9bf67265285a450",
+    "n_patients": 10,
+    "used_for_acceptance": false,
+    "auc": 0.09031302876480542
+   },
+   {
+    "version": "v002",
+    "at": "2026-11-28 07:56:50",
+    "milestone": "M3",
+    "test_digest": "96d31b8ac3d0df4e",
+    "n_patients": 14,
+    "used_for_acceptance": false,
+    "auc": 0.9628328402366864
+   },
+   {
+    "version": "v003",
+    "at": "2026-12-02 18:45:44",
+    "milestone": "M4",
+    "test_digest": "96d31b8ac3d0df4e",
+    "n_patients": 14,
+    "used_for_acceptance": false,
+    "auc": 0.9694415173867229
+   }
+  ],
+  "evaluation_plan": {
+   "version": 2,
+   "at": "2026-12-02 19:20:14",
+   "milestones": [
+    {
+     "id": "M1",
+     "at": "2026-11-26 10:14:12",
+     "fresh_test_cohort": false
+    },
+    {
+     "id": "M2",
+     "at": "2026-11-28 07:28:42",
+     "fresh_test_cohort": false
+    },
+    {
+     "id": "M3",
+     "at": "2026-11-28 07:29:39",
+     "fresh_test_cohort": false
+    },
+    {
+     "id": "M4",
+     "at": "2026-12-02 17:55:31",
+     "fresh_test_cohort": false
+    }
+   ],
+   "sha256": "866344515371f05ad28c959fd5078ce2091c8844adf950adff56a24375d9cfca"
+  },
+  "registry": {
+   "v001": {
+    "model_hash": "61a9b07a2c727518f9eb",
+    "file_sha256": "aeacae5533b7e1eb",
+    "dataset": "ds001",
+    "dataset_hash": "b2d564318ff84912",
+    "dev_patients": 38,
+    "test_patients": 10,
+    "lumos_marks_used": 14,
+    "lumos_marks_patients": 5,
+    "lumos_test_marks": 0,
+    "leakage_audit": {
+     "patients": 48,
+     "patients_in_both": 0,
+     "studies": 48,
+     "examinations_checked": 48,
+     "held_out_elsewhere": 0,
+     "duplicates": 0,
+     "audited": "2026-11-26 11:25:38"
+    },
+    "status": "experimental"
+   },
+   "v002": {
+    "model_hash": "0a11d8313bc8a3aea0c4",
+    "file_sha256": "ad459e1a4e7230cc",
+    "dataset": "ds002",
+    "dataset_hash": "4a5f69ecb05647c9",
+    "dev_patients": 51,
+    "test_patients": 14,
+    "lumos_marks_used": 22,
+    "lumos_marks_patients": 6,
+    "lumos_test_marks": 0,
+    "leakage_audit": {
+     "patients": 65,
+     "patients_in_both": 0,
+     "studies": 65,
+     "examinations_checked": 65,
+     "held_out_elsewhere": 0,
+     "duplicates": 0,
+     "audited": "2026-11-28 07:54:48"
+    },
+    "status": "experimental"
+   },
+   "v003": {
+    "model_hash": "737957bfdf67a6e52dd8",
+    "file_sha256": "7af95b3daf3be86c",
+    "dataset": "ds003",
+    "dataset_hash": "7db5a0efcfb31746",
+    "dev_patients": 85,
+    "test_patients": 14,
+    "lumos_marks_used": 45,
+    "lumos_marks_patients": 13,
+    "lumos_test_marks": 0,
+    "leakage_audit": {
+     "patients": 99,
+     "patients_in_both": 0,
+     "studies": 99,
+     "examinations_checked": 99,
+     "held_out_elsewhere": 0,
+     "duplicates": 0,
+     "audited": "2026-12-02 18:40:24"
+    },
+    "status": "experimental"
+   }
+  },
+  "datasets": {
+   "ds001": {
+    "content_hash": "75f84e51881d7ebf",
+    "n_examples": 808,
+    "n_patients": 48,
+    "patients_in_dev_and_test": 0,
+    "leakage_audit": {
+     "patients": 48,
+     "patients_in_both": 0,
+     "studies": 48,
+     "examinations_checked": 48,
+     "held_out_elsewhere": 0,
+     "duplicates": 0,
+     "audited": "2026-11-26 11:25:38"
+    }
+   },
+   "ds002": {
+    "content_hash": "6ab504dc9ae1c927",
+    "n_examples": 934,
+    "n_patients": 65,
+    "patients_in_dev_and_test": 0,
+    "leakage_audit": {
+     "patients": 65,
+     "patients_in_both": 0,
+     "studies": 65,
+     "examinations_checked": 65,
+     "held_out_elsewhere": 0,
+     "duplicates": 0,
+     "audited": "2026-11-28 07:54:48"
+    }
+   },
+   "ds003": {
+    "content_hash": "42572a1a7236fdb2",
+    "n_examples": 1690,
+    "n_patients": 99,
+    "patients_in_dev_and_test": 0,
+    "leakage_audit": {
+     "patients": 99,
+     "patients_in_both": 0,
+     "studies": 99,
+     "examinations_checked": 99,
+     "held_out_elsewhere": 0,
+     "duplicates": 0,
+     "audited": "2026-12-02 18:40:24"
+    }
+   }
+  },
+  "pensieve": {
+   "app_data/pensieve.db": {
+    "studies_memory": 0,
+    "candidates_memory": 0,
+    "expert_annotations": 0,
+    "corrections_memory": 0,
+    "model_evolution": 0,
+    "scientific_findings": 0,
+    "missed_lesions_memory": 0,
+    "study_review_status": 0
+   },
+   "percival/pensieve/pensieve_index.db": {
+    "meta": 0,
+    "studies": 117,
+    "candidates": 1770,
+    "expert_calls": 1770,
+    "consensus": 1770,
+    "missed_lesions": 69,
+    "predictions": 0,
+    "corrections": 1554,
+    "experiments": 8
+   }
+  },
+  "identity_vault": {
+   "encrypted_present": true,
+   "plaintext_present": false,
+   "opened": false,
+   "note": "not decrypted by this tool (privacy); patient-level joins use pseudonymous UUIDs and DICOM hashes only"
+  }
+ },
+ "m_series": "not provided",
+ "other_projects": [],
+ "m_dicom_folders": "not provided",
+ "percival_dicom_folders": "not provided",
+ "e30_or_m_series_files_found_on_mac": [],
+ "verdicts": [
+  {
+   "q": "Q1 E30 learned exclusion acted on the Percival candidate lists",
+   "verdict": "NO_OVERLAP_DETECTED",
+   "evidence": "no review/confidence_model.json in the project; 117 detector manifests record confidence.model=false and exclusion_applied=false; 0 excluded rows with an E30 reason",
+   "consequence": "E30 cannot have transmitted label information into these candidate lists, whatever its training set"
+  },
+  {
+   "q": "Q2 models copied in through study linking (import_production_models)",
+   "verdict": "NO_OVERLAP_DETECTED",
+   "evidence": "no study with cohort 'linked' in patients.json; no review/production_models.json"
+  },
+  {
+   "q": "Q3 E12-E25 thresholds (fitted on M02-M11) share patients with the Percival test partition",
+   "verdict": "INCOMPLETE_PROVENANCE",
+   "evidence": "the M02-M11 source project and DICOM are not available to this run (not on this Mac; external drive not mounted); Percival exams are keyed by StudyInstanceUID (patients.json fingerprint) but the M-series UIDs/PatientIDs could not be read; identity vault not opened",
+   "consequence": "historical test results (v001-v003) remain 'provenance incomplete - potentially contaminated through detector thresholds'",
+   "how_to_close": "re-run with --m-dicom <M-series DICOM folder> and --percival-dicom <import source folders> (external drive mounted)"
+  },
+  {
+   "q": "Q4 the same patient in development and test inside a Percival dataset (ds001-ds003)",
+   "verdict": "NO_OVERLAP_DETECTED",
+   "evidence": "datasets checked ['ds001', 'ds002', 'ds003']; patients in both 0; limitation: grouping is by the pseudonymous patient UUID assigned at import (identity vault), not re-verified here"
+  },
+  {
+   "q": "Q5 the historical test group was consulted more than once",
+   "verdict": "CONFIRMED_CONTAMINATION",
+   "evidence": "3 consultations: v001 at M1 on digest f9bf67265285a450 (10 patients); v002 at M3 on digest 96d31b8ac3d0df4e (14 patients); v003 at M4 on digest 96d31b8ac3d0df4e (14 patients)",
+   "consequence": "selection-by-reuse (not patient leakage): the group is an internal validation set, not a lockbox"
+  },
+  {
+   "q": "Q6 missed-cSS marks of test patients used for LUMOS/NOX training",
+   "verdict": "NO_OVERLAP_DETECTED",
+   "evidence": "registry lumos_missed_marks.test_marks per model: [0, 0, 0]"
+  }
+ ],
+ "historical_test_status": "POTENTIALLY CONTAMINATED (provenance incomplete)",
+ "historical_test_note": "independently of leakage, the test group was consulted 3 times (Q5): it is internal validation, not a lockbox"
+}
