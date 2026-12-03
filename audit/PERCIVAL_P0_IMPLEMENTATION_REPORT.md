@@ -117,7 +117,7 @@ An independent claim also needs the sealed lockbox.
 
 **13. Is there evidence of patient overlap with E30 or threshold training?**
 - **E30: no.** It was never applied (no model, no E30 rows), so there was nothing to overlap with (Q1 and Q2: no overlap detected).
-- **Thresholds E12–E25 (fitted on M02–M11): cannot be determined yet** (Q3: incomplete provenance). The M-series DICOM is not on the Mac, and the repo's cohort manifest has no join keys. The tool is ready to compare hashed StudyInstanceUID and PatientID once the drive is mounted.
+- **Thresholds E12–E25 (fitted on M02–M11): cannot be determined yet** (Q3: incomplete provenance). M02–M11 were removed from the project and must not be used; see Addendum D for the counts-only vault check that remains.
 - **Dev/test overlap within ds001–ds003: none** (Q4). **Test-patient marks used in training: none** (Q6).
 
 **14. Are historical test results contaminated, potentially contaminated or provenance-cleared?**
@@ -552,22 +552,9 @@ Investigation:
 
 **Verdict: not a regression.** It was a one-off timing failure of an `hdiutil` / OS-timing-dependent test. It did not reproduce on this branch (2 of 3 runs pass, including the final one) or on production. It cannot be labelled "pre-existing flaky" from these runs, because production passed once, but no code this branch touched is involved.
 
-### B8. Provenance Q3 (T8): blocked
+### B8. Provenance Q3 (T8): replaced by T8a–T8c (owner update, 2026-12-03)
 
-`/Volumes/Percival` is mounted. What is missing is **the folder that holds the M02–M11 DICOM**. The handover lists `AI Training cSS`, `AI Training CAA` and `Dicom` (marked "never touch") without saying which one holds M02–M11, so I did not open any of them to find out.
-
-- **Exam level:** matching needs only that folder (hashed StudyInstanceUID against the Percival exams).
-- **Patient level:** matching also needs the folder the 117 Percival exams were imported from, or the identity vault, which only the project owner may open.
-
-The exact command, once the path is known:
-
-```bash
-cd ~/Projects/cSS-p0/cSS_pipeline_v4.13
-~/miniforge3/envs/css/bin/python scripts/audit_provenance.py --base ~/Percival_project --out ~/PERCIVAL_P0_RUNS/provenance_q3 \
-    --m-dicom "/Volumes/Percival/<M02-M11 folder>" --percival-dicom "/Volumes/Percival/<Percival import folder>"
-```
-
-See `audit/p0_results/provenance_q3.json`. No lockbox is sealed, so lockbox overlap is 0 by construction.
+The earlier plan, which used the M02–M11 DICOM, is **withdrawn**. M02–M11 were deliberately removed from the Percival project and must not be used. No M02–M11 data was looked for, restored or opened. See Addendum D.
 
 ### B9. Conclusions (these replace A8)
 
@@ -687,3 +674,41 @@ The recovered marks are unchanged: E6 3 (Study-122), E1 1 (Study-077), E5 1 (Stu
 | Gates: 6 recoverable by softening | **4–6**; 3–5 are then removed by a rule. |
 | Gates-softened cost +13 objects per study | 7.5–13.2 per study. |
 | E6, E1 | Unchanged; E1 cost 51–63 objects. |
+
+## Addendum D (2026-12-03): provenance Q3 after the removal of M02–M11
+
+The owner confirmed that M02–M11 were deliberately removed from the Percival project and must not be used. No M02–M11 data was looked for, restored or opened. Result file: `audit/p0_results/provenance_q3.json`.
+
+### D1. T8a: removal confirmed (read-only, counts only)
+
+| Check | Result |
+|---|---|
+| Study codes matching `M\d\d` in `app_data/patients.json` (117 records) | 0 |
+| Entries named `M\d\d…` in the study folders, or any file in the project | 0 |
+| `cohort == "linked"` | 0 |
+| `review/confidence_model.json`, `review/ranker_model.json`, `review/production_models.json` | all absent |
+| `E30@` reasons in `review/*_excluded.csv` (117 files) | 0 |
+| Identity registry (117 patients, 117 studies) | 0 M-codes, 0 "linked"; all 117 studies imported with identity basis MRN |
+
+### D2. T8b: records of the M02–M11 identities
+
+- **No plain-text record exists** on this Mac or on `/Volumes/Percival`. I searched file names only, skipping `Dicom` and any M-coded folder.
+  - The old projects' patient lists are empty (`~/css_project`, `~/Percival_V1_unused_setup`), and the demo project's 6 records are not M-coded.
+  - The cohort manifest (`css_project/unified_score/cohort_manifest_*.csv`) holds study codes and decisions only, with no patient key.
+  - The drive has no patient list or identity map outside `Dicom` and the M-coded folders, which were skipped.
+- **One possible record remains, not opened:** the encrypted identity vault (`~/Percival_project/private/identity_vault.local.enc`) and its one backup (`private/vault_backups/`, written 2026-11-28). An M02–M11 identity could survive there only as residue: a vault patient or study the registry no longer references, or a patient in the backup but not in the current vault.
+- **Command for the owner** (it opens the vault with this Mac's device key, read-only, and prints counts only):
+
+  ```bash
+  cd ~/Projects/cSS-p0/cSS_pipeline_v4.13
+  ~/miniforge3/envs/css/bin/python reference_audit/tools/vault_m_overlap.py --base ~/Percival_project --out ~/PERCIVAL_P0_RUNS/provenance_q3
+  ```
+
+  - It counts residue patients and matches their MRN keys against the split v002 partitions (development 102, internal validation 15).
+  - **Planned lockbox:** none is sealed and no lockbox cohort exists yet, so that overlap is reported as "no planned lockbox cohort".
+  - If it finds residue, the counts are an upper bound: the M codes lived in the registry, which no longer has them, so a residue patient is not necessarily M02–M11.
+  - **If it finds no record:** re-import overlap is unverifiable, and the E12–E25 thresholds are recorded as **"development-derived on a removed cohort; overlap with evaluation patients cannot be checked"**. That wording is provisional until the check is run.
+
+### D3. T8c: what the removal does and does not do
+
+The E12–E25 thresholds remain in the detector, and every one of the 117 Percival candidate lists was produced with them. Removing M02–M11 removes their data, not their influence: thresholds chosen "just beyond the most extreme cSS" on those patients still decide which objects the reader saw and which were excluded. A re-imported M02–M11 patient, if any, would have been evaluated with thresholds fitted on that same patient's lesions. The Phase 2 plan removes that influence: the rules become soft features, then are re-tuned on independently read development lesions. Until then, any result that depends on the candidate lists keeps the status "POTENTIALLY CONTAMINATED (provenance incomplete)".

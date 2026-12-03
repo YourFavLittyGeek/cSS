@@ -1,15 +1,93 @@
 {
- "question": "Q3: is any patient from the M02-M11 threshold-development set (E12-E25 thresholds; E30 fitting set) in the Percival internal-validation (former test) partition, in development, or in the planned lockbox?",
- "status": "BLOCKED - one folder path needed from the project owner",
+ "question": "Q3: is any patient from the M02-M11 threshold-development set (E12-E25 thresholds) in the Percival internal-validation partition or the planned lockbox?",
  "date": "2026-12-03",
- "drive_mounted": true,
- "blocked_on": "the folder on /Volumes/Percival that holds the M02-M11 (M-series) DICOM. The handover (cSS_pipeline_v4.13/HANDOVER.md section 3) lists the source folders 'AI Training cSS', 'AI Training CAA' and 'Dicom' (marked 'never touch') but does not say which holds M02-M11; no folder was opened to find out.",
- "matching_plan": {
-  "tool": "cSS_pipeline_v4.13/scripts/audit_provenance.py (read-only; tools/provenance_e30.py does not exist in this repository)",
-  "exam_level": "salted sha256 of DICOM StudyInstanceUID from the M02-M11 folder vs Percival exams (patients.json fingerprint uid:<StudyInstanceUID>); no vault needed",
-  "patient_level": "salted sha256 of DICOM PatientID on both sides: needs the M02-M11 folder AND the folder the 117 Percival exams were imported from (--percival-dicom). If that import folder is not on the drive, patient-level matching needs the identity vault, which only the project owner may open.",
-  "lockbox": "no lockbox is sealed, so lockbox overlap is 0 by construction; the seal command refuses development patients but not M-series patients - to be checked at sealing time"
+ "owner_instruction": "M02-M11 were deliberately removed from the Percival project and must not be used: no M02-M11 data was looked for, restored or opened. The earlier plan (M-series DICOM via audit_provenance.py --m-dicom) is withdrawn.",
+ "T8a_removal_confirmed": {
+  "status": "CONFIRMED (read-only, counts only)",
+  "patients_json": {
+   "file": "app_data/patients.json",
+   "records": 117,
+   "study_codes_matching_M_dd": 0,
+   "cohort_linked": 0
+  },
+  "study_folders_entries_named_M_dd": 0,
+  "files_anywhere_in_project_named_M_dd": 0,
+  "identity_registry": {
+   "file": "app_data/identity/registry.json",
+   "patients": 117,
+   "studies": 117,
+   "strings_naming_M_dd": 0,
+   "linked": 0,
+   "study_source": {
+    "add studies": 117
+   },
+   "identity_basis": {
+    "import:mrn": 117
+   }
+  },
+  "model_files": {
+   "review/confidence_model.json": "absent",
+   "review/ranker_model.json": "absent",
+   "review/production_models.json": "absent"
+  },
+  "excluded_csv": {
+   "files": 117,
+   "E30_reasons": 0
+  }
  },
- "counts": null,
- "note": "no result is reported until the run is done; counts only (overlap with internal validation, overlap with development, unmatched) will replace this file"
+ "T8b_reimport_records": {
+  "status": "ONE POSSIBLE RECORD, NOT OPENED: the encrypted identity vault and its backup. Waiting for the owner to run the counts-only check.",
+  "searched": "file names only, on this Mac (home folder, excluding ~/Library and the code repositories) and on /Volumes/Percival to depth 6 (skipping 'Dicom' and any M-coded folder): patients.json, identity maps, id maps, linkage/crosswalk/key files, vault files",
+  "plaintext_records_of_M02_M11_identities": 0,
+  "found": [
+   {
+    "what": "old projects' app_data/patients.json (~/css_project, ~/Percival_V1_unused_setup)",
+    "records": 0,
+    "M02_M11_records": 0
+   },
+   {
+    "what": "~/Percival_demo/app_data/patients.json (demo project)",
+    "records": 6,
+    "M02_M11_records": 0
+   },
+   {
+    "what": "css_project unified_score/cohort_manifest_*.csv",
+    "content": "study codes and decisions only; no patient-key column",
+    "M02_M11_rows": "present (codes only), not a patient-key record"
+   },
+   {
+    "what": "~/Percival_project/private/identity_vault.local.enc (encrypted, device key)",
+    "opened": false
+   },
+   {
+    "what": "~/Percival_project/private/vault_backups/ (1 file, written 2026-11-28)",
+    "opened": false
+   },
+   {
+    "what": "~/Percival_demo/private/identity_vault.json (demo project's vault)",
+    "opened": false,
+    "note": "demo project, 6 patients, no M-coded record in its patients.json"
+   },
+   {
+    "what": "/Volumes/Percival/PERCIVAL_VAULT/manifest/vault_manifest.json",
+    "note": "study store manifest, not an identity record"
+   }
+  ],
+  "why_the_vault_matters": "the 117 Percival studies were imported with identity basis MRN; an M02-M11 identity could survive only as vault residue (a vault patient or study the registry no longer references, or a patient in the 28 Nov backup absent from the current vault)",
+  "owner_command": {
+   "cwd": "~/Projects/cSS-p0/cSS_pipeline_v4.13",
+   "command": "~/miniforge3/envs/css/bin/python reference_audit/tools/vault_m_overlap.py --base ~/Percival_project --out ~/PERCIVAL_P0_RUNS/provenance_q3",
+   "does": "decrypts the vault and its backup in memory with this Mac's device key, read-only; counts residue patients and matches their MRN keys against the split v002 partitions (development 102 / internal validation 15) and the planned lockbox; prints counts only",
+   "planned_lockbox": "none is sealed and no lockbox cohort exists yet: lockbox overlap is reported as 'no planned lockbox cohort'"
+  },
+  "if_no_record": "re-import overlap is unverifiable; E12-E25 thresholds are 'development-derived on a removed cohort; overlap with evaluation patients cannot be checked'",
+  "if_record_found": "residue keys are not necessarily M02-M11 (the M codes lived in the registry, which no longer has them): the overlap counts are an upper bound"
+ },
+ "thresholds_E12_E25": {
+  "status_until_vault_check": "'development-derived on a removed cohort; overlap with evaluation patients cannot be checked' (provisional; becomes final if the vault check finds no record)",
+  "remain_in_detector": true,
+  "note": "removing M02-M11 removed their data, not their influence; Phase 2 (rules become soft features, then re-tuned on independently read development lesions) removes the influence"
+ },
+ "historical_test_status": "POTENTIALLY CONTAMINATED (provenance incomplete) - unchanged; independently, the group was consulted 3 times (Q5) and is internal validation, not a lockbox",
+ "counts": null
 }

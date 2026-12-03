@@ -87,20 +87,14 @@ for t in test_albus_rules.py test_p0_readonly_tools.py test_rule_counterfactual.
    ```bash
    ls /Volumes/Percival
    ```
-2. Find the M-series DICOM folder (M01–M26) and the Percival DICOM import folder(s). Only list them; do not open files by hand:
+2. *(Withdrawn 2026-12-03: M02–M11 were removed from the project and must not be used. Do not look for or open the M-series DICOM.)*
+3. Provenance Q3 now runs through the identity vault, by you only. It prints counts only:
    ```bash
-   ls /Volumes/Percival
+   cd ~/Projects/cSS-p0/cSS_pipeline_v4.13
+   ~/miniforge3/envs/css/bin/python reference_audit/tools/vault_m_overlap.py --base ~/Percival_project --out ~/PERCIVAL_P0_RUNS/provenance_q3
    ```
-3. Run provenance Q3 (M02–M11 against the Percival test partition). Use the folders you found in place of the two placeholders:
-   ```bash
-   $PY scripts/audit_provenance.py --base ~/Percival_project --out ~/PERCIVAL_P0_RUNS/provenance_q3 \
-       --m-dicom "/Volumes/Percival/<M-series DICOM folder>" \
-       --percival-dicom "/Volumes/Percival/<Percival DICOM folder>"
-   ```
-   - It compares **hashed** StudyInstanceUID and PatientID only; nothing is printed in clear.
-   - Look at `provenance_report.json`, field Q3 `verdict`:
-     - `NO_OVERLAP_DETECTED` → the historical test status can become "provenance-cleared for thresholds".
-     - `CONFIRMED` → it becomes "contaminated".
+   - Look at `verdict`. "NO RECORD" means re-import overlap is unverifiable, and the E12–E25 thresholds stay "development-derived on a removed cohort; overlap with evaluation patients cannot be checked".
+   - "RECORD FOUND": the `overlap_of_residue_patient_keys` counts are an upper bound for M02–M11 overlap.
 4. Re-run recovery (section 1, step 2) so that the 6 inaccessible exams show `mri_source available`.
 
 ## 3. Decisions that need the project owner (nothing below was done)
