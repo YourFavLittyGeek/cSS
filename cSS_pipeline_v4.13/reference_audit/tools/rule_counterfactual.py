@@ -275,6 +275,23 @@ def live_fingerprint(base, sid):
     return fp
 
 
+def mark_level(mark_rows):
+    """one class per expert mark (best fate across the clone objects it touches): shown > soft_gate > rule > none"""
+    c = dict(overlaps_production_shown_object=0, only_gate_dropped_objects=0, only_rule_excluded_objects=0, no_object_generated=0)
+    for m in mark_rows:
+        f = set(str(m.get("clone_first_rules") or "").split(";"))
+        if not m.get("clone_objects"):
+            c["no_object_generated"] += 1
+        elif "shown" in f:
+            c["overlaps_production_shown_object"] += 1
+        elif any(x.startswith("SOFT") for x in f):
+            c["only_gate_dropped_objects"] += 1
+        else:
+            c["only_rule_excluded_objects"] += 1
+    c["n_marks"] = len(mark_rows)
+    return c
+
+
 def clone(a):
     import nibabel as nib
     B = os.path.abspath(os.path.expanduser(a.base)); rv = os.path.join(B, "review")
@@ -339,6 +356,10 @@ def clone(a):
         if not a.keep_clones:
             shutil.rmtree(tmp, ignore_errors=True)
     S = summarise(T, mark_keys)
+    S["all_rules_off"]["note"] = ("clone mode (CSS_KEEP_ALL=1 + CSS_SOFT_GATES=1): gate-dropped objects are listed and counted here as "
+                                  "excluded; objects never generated cannot return. E12 needs the unrecorded _band input, so E12 objects "
+                                  "appear under the next rule that fires (usually E20)")
+    S["mark_level"] = mark_level(mark_rows)
     S["soft_gate"] = dict(objects=sum(1 for t in T if t.get("soft")), expert_marks_on_soft_gate_objects=sum(1 for t in T if t.get("soft") and t["key"] in mark_keys))
     return S, per_study, mark_rows
 

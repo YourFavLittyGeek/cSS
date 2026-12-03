@@ -1,0 +1,710 @@
+{
+ "tool": "rule_counterfactual/1.0",
+ "mode": "clone",
+ "run_at": "2026-12-03 09:22:10",
+ "rules_module": "albus-rules/1.0 (parity target: detect_css.py v4.18 @ 0722a2c)",
+ "parity": {
+  "studies": 117,
+  "kept": 1770,
+  "excluded": 6740
+ },
+ "reference": "expert missed-cSS marks (candidate-assisted, single reader): FLOOR only - not a sensitivity",
+ "unlabelled_note": "objects an arm newly shows were never read: workload, not false positives",
+ "n_studies": 24,
+ "n_objects": 3249,
+ "n_shown_production": 514,
+ "n_excluded_production": 2735,
+ "n_objects_with_unobservable_rule_input": 2250,
+ "per_rule": {
+  "E1": {
+   "active_in_studies": 24,
+   "first_match": 245,
+   "fires_any_order": 453,
+   "removed_only_by_this_rule": 63,
+   "removed_only_by_this_rule_lower_bound": 51,
+   "expert_marks_removed_only_by_this_rule": 1,
+   "expert_marks_where_rule_fires": 1,
+   "threshold_origin": "v4.9.2 / P006 (definitional: supratentorial)"
+  },
+  "E2": {
+   "active_in_studies": 24,
+   "first_match": 36,
+   "fires_any_order": 113,
+   "removed_only_by_this_rule": 2,
+   "removed_only_by_this_rule_lower_bound": 0,
+   "expert_marks_removed_only_by_this_rule": 0,
+   "expert_marks_where_rule_fires": 0,
+   "threshold_origin": "v4.9.2 / P006"
+  },
+  "E3": {
+   "active_in_studies": 24,
+   "first_match": 133,
+   "fires_any_order": 454,
+   "removed_only_by_this_rule": 5,
+   "removed_only_by_this_rule_lower_bound": 0,
+   "expert_marks_removed_only_by_this_rule": 0,
+   "expert_marks_where_rule_fires": 1,
+   "threshold_origin": "v4.9.2 / P006"
+  },
+  "E4": {
+   "active_in_studies": 24,
+   "first_match": 2,
+   "fires_any_order": 545,
+   "removed_only_by_this_rule": 1,
+   "removed_only_by_this_rule_lower_bound": 0,
+   "expert_marks_removed_only_by_this_rule": 0,
+   "expert_marks_where_rule_fires": 2,
+   "threshold_origin": "v4.8 / P006"
+  },
+  "E15": {
+   "active_in_studies": 18,
+   "first_match": 272,
+   "fires_any_order": 415,
+   "removed_only_by_this_rule": 0,
+   "removed_only_by_this_rule_lower_bound": 0,
+   "expert_marks_removed_only_by_this_rule": 0,
+   "expert_marks_where_rule_fires": 9,
+   "threshold_origin": "M02-M11 (10 patients, one non-expert reader)"
+  },
+  "E12": {
+   "active_in_studies": 18,
+   "first_match": 0,
+   "fires_any_order": 0,
+   "removed_only_by_this_rule": 0,
+   "removed_only_by_this_rule_lower_bound": 0,
+   "expert_marks_removed_only_by_this_rule": 0,
+   "expert_marks_where_rule_fires": 0,
+   "threshold_origin": "M02-M11 (10 patients, one non-expert reader)"
+  },
+  "E16": {
+   "active_in_studies": 18,
+   "first_match": 0,
+   "fires_any_order": 7,
+   "removed_only_by_this_rule": 0,
+   "removed_only_by_this_rule_lower_bound": 0,
+   "expert_marks_removed_only_by_this_rule": 0,
+   "expert_marks_where_rule_fires": 0,
+   "threshold_origin": "M02-M11 (10 patients, one non-expert reader)"
+  },
+  "E17": {
+   "active_in_studies": 18,
+   "first_match": 205,
+   "fires_any_order": 789,
+   "removed_only_by_this_rule": 2,
+   "removed_only_by_this_rule_lower_bound": 0,
+   "expert_marks_removed_only_by_this_rule": 0,
+   "expert_marks_where_rule_fires": 9,
+   "threshold_origin": "M02-M11 (10 patients, one non-expert reader)"
+  },
+  "E20": {
+   "active_in_studies": 18,
+   "first_match": 4,
+   "fires_any_order": 80,
+   "removed_only_by_this_rule": 0,
+   "removed_only_by_this_rule_lower_bound": 0,
+   "expert_marks_removed_only_by_this_rule": 0,
+   "expert_marks_where_rule_fires": 6,
+   "threshold_origin": "M02-M11 (10 patients, one non-expert reader)"
+  },
+  "E19": {
+   "active_in_studies": 18,
+   "first_match": 29,
+   "fires_any_order": 473,
+   "removed_only_by_this_rule": 3,
+   "removed_only_by_this_rule_lower_bound": 0,
+   "expert_marks_removed_only_by_this_rule": 0,
+   "expert_marks_where_rule_fires": 5,
+   "threshold_origin": "M02-M11 (10 patients, one non-expert reader)"
+  },
+  "E21": {
+   "active_in_studies": 18,
+   "first_match": 5,
+   "fires_any_order": 546,
+   "removed_only_by_this_rule": 1,
+   "removed_only_by_this_rule_lower_bound": 0,
+   "expert_marks_removed_only_by_this_rule": 0,
+   "expert_marks_where_rule_fires": 10,
+   "threshold_origin": "M02-M11 (10 patients, one non-expert reader)"
+  },
+  "E18": {
+   "active_in_studies": 18,
+   "first_match": 67,
+   "fires_any_order": 453,
+   "removed_only_by_this_rule": 12,
+   "removed_only_by_this_rule_lower_bound": 0,
+   "expert_marks_removed_only_by_this_rule": 0,
+   "expert_marks_where_rule_fires": 4,
+   "threshold_origin": "M02-M11 (10 patients, one non-expert reader)"
+  },
+  "E26": {
+   "active_in_studies": 18,
+   "first_match": 0,
+   "fires_any_order": 0,
+   "removed_only_by_this_rule": 0,
+   "removed_only_by_this_rule_lower_bound": 0,
+   "expert_marks_removed_only_by_this_rule": 0,
+   "expert_marks_where_rule_fires": 0,
+   "threshold_origin": "M02-M11 (10 patients, one non-expert reader)"
+  },
+  "E27": {
+   "active_in_studies": 18,
+   "first_match": 18,
+   "fires_any_order": 56,
+   "removed_only_by_this_rule": 17,
+   "removed_only_by_this_rule_lower_bound": 0,
+   "expert_marks_removed_only_by_this_rule": 0,
+   "expert_marks_where_rule_fires": 0,
+   "threshold_origin": "M02-M11 (10 patients, one non-expert reader)"
+  },
+  "E25": {
+   "active_in_studies": 18,
+   "first_match": 86,
+   "fires_any_order": 238,
+   "removed_only_by_this_rule": 1,
+   "removed_only_by_this_rule_lower_bound": 0,
+   "expert_marks_removed_only_by_this_rule": 0,
+   "expert_marks_where_rule_fires": 3,
+   "threshold_origin": "M02-M11 (10 patients, one non-expert reader)"
+  },
+  "E13": {
+   "active_in_studies": 18,
+   "first_match": 14,
+   "fires_any_order": 333,
+   "removed_only_by_this_rule": 5,
+   "removed_only_by_this_rule_lower_bound": 0,
+   "expert_marks_removed_only_by_this_rule": 0,
+   "expert_marks_where_rule_fires": 3,
+   "threshold_origin": "M02-M11 (10 patients, one non-expert reader)"
+  },
+  "E22": {
+   "active_in_studies": 18,
+   "first_match": 0,
+   "fires_any_order": 62,
+   "removed_only_by_this_rule": 0,
+   "removed_only_by_this_rule_lower_bound": 0,
+   "expert_marks_removed_only_by_this_rule": 0,
+   "expert_marks_where_rule_fires": 1,
+   "threshold_origin": "M02-M11 (10 patients, one non-expert reader)"
+  },
+  "E24": {
+   "active_in_studies": 18,
+   "first_match": 77,
+   "fires_any_order": 384,
+   "removed_only_by_this_rule": 23,
+   "removed_only_by_this_rule_lower_bound": 0,
+   "expert_marks_removed_only_by_this_rule": 0,
+   "expert_marks_where_rule_fires": 1,
+   "threshold_origin": "M02-M11 (10 patients, one non-expert reader)"
+  },
+  "E14": {
+   "active_in_studies": 18,
+   "first_match": 0,
+   "fires_any_order": 92,
+   "removed_only_by_this_rule": 0,
+   "removed_only_by_this_rule_lower_bound": 0,
+   "expert_marks_removed_only_by_this_rule": 0,
+   "expert_marks_where_rule_fires": 0,
+   "threshold_origin": "M02-M11 (10 patients, one non-expert reader)"
+  },
+  "E5": {
+   "active_in_studies": 24,
+   "first_match": 84,
+   "fires_any_order": 522,
+   "removed_only_by_this_rule": 77,
+   "removed_only_by_this_rule_lower_bound": 65,
+   "expert_marks_removed_only_by_this_rule": 1,
+   "expert_marks_where_rule_fires": 3,
+   "threshold_origin": "v4.8 / P006"
+  },
+  "E6": {
+   "active_in_studies": 24,
+   "first_match": 5,
+   "fires_any_order": 58,
+   "removed_only_by_this_rule": 4,
+   "removed_only_by_this_rule_lower_bound": 0,
+   "expert_marks_removed_only_by_this_rule": 0,
+   "expert_marks_where_rule_fires": 0,
+   "threshold_origin": "v4.11 / P006"
+  },
+  "E7": {
+   "active_in_studies": 24,
+   "first_match": 1,
+   "fires_any_order": 947,
+   "removed_only_by_this_rule": 1,
+   "removed_only_by_this_rule_lower_bound": 0,
+   "expert_marks_removed_only_by_this_rule": 0,
+   "expert_marks_where_rule_fires": 9,
+   "threshold_origin": "v4.12 / P006 + P011"
+  },
+  "E8": {
+   "active_in_studies": 24,
+   "first_match": 15,
+   "fires_any_order": 481,
+   "removed_only_by_this_rule": 15,
+   "removed_only_by_this_rule_lower_bound": 0,
+   "expert_marks_removed_only_by_this_rule": 0,
+   "expert_marks_where_rule_fires": 0,
+   "threshold_origin": "v4.17"
+  },
+  "E9": {
+   "active_in_studies": 24,
+   "first_match": 9,
+   "fires_any_order": 177,
+   "removed_only_by_this_rule": 9,
+   "removed_only_by_this_rule_lower_bound": 9,
+   "expert_marks_removed_only_by_this_rule": 0,
+   "expert_marks_where_rule_fires": 3,
+   "threshold_origin": "v4.8 / P006"
+  }
+ },
+ "per_group": {
+  "definitional_anatomical": {
+   "rules": [
+    "E1",
+    "E2",
+    "E16"
+   ],
+   "objects_shown_if_group_removed": 67,
+   "expert_marks_recovered": 1,
+   "unlabelled_additional_objects_per_study": 2.75,
+   "shapley_expert_marks": 1.0,
+   "shapley_all_excluded": 147.05
+  },
+  "size": {
+   "rules": [
+    "E4"
+   ],
+   "objects_shown_if_group_removed": 1,
+   "expert_marks_recovered": 0,
+   "unlabelled_additional_objects_per_study": 0.04,
+   "shapley_expert_marks": 0.0,
+   "shapley_all_excluded": 1.67
+  },
+  "extracerebral": {
+   "rules": [
+    "E12",
+    "E15",
+    "E17",
+    "E19",
+    "E20",
+    "E21"
+   ],
+   "objects_shown_if_group_removed": 10,
+   "expert_marks_recovered": 1,
+   "unlabelled_additional_objects_per_study": 0.38,
+   "shapley_expert_marks": 4.83,
+   "shapley_all_excluded": 253.98
+  },
+  "midline": {
+   "rules": [
+    "E13",
+    "E22",
+    "E25"
+   ],
+   "objects_shown_if_group_removed": 55,
+   "expert_marks_recovered": 2,
+   "unlabelled_additional_objects_per_study": 2.21,
+   "shapley_expert_marks": 2.0,
+   "shapley_all_excluded": 120.03
+  },
+  "skull_base": {
+   "rules": [
+    "E3",
+    "E8",
+    "E14",
+    "E24"
+   ],
+   "objects_shown_if_group_removed": 120,
+   "expert_marks_recovered": 0,
+   "unlabelled_additional_objects_per_study": 5.0,
+   "shapley_expert_marks": 0.67,
+   "shapley_all_excluded": 286.73
+  },
+  "vascular": {
+   "rules": [
+    "E5",
+    "E6",
+    "E7"
+   ],
+   "objects_shown_if_group_removed": 89,
+   "expert_marks_recovered": 1,
+   "unlabelled_additional_objects_per_study": 3.67,
+   "shapley_expert_marks": 4.5,
+   "shapley_all_excluded": 355.32
+  },
+  "faint": {
+   "rules": [
+    "E9",
+    "E18"
+   ],
+   "objects_shown_if_group_removed": 22,
+   "expert_marks_recovered": 0,
+   "unlabelled_additional_objects_per_study": 0.92,
+   "shapley_expert_marks": 1.0,
+   "shapley_all_excluded": 122.3
+  },
+  "sylvian": {
+   "rules": [
+    "E27"
+   ],
+   "objects_shown_if_group_removed": 17,
+   "expert_marks_recovered": 0,
+   "unlabelled_additional_objects_per_study": 0.71,
+   "shapley_expert_marks": 0.0,
+   "shapley_all_excluded": 19.92
+  },
+  "zone": {
+   "rules": [
+    "E26"
+   ],
+   "objects_shown_if_group_removed": 0,
+   "expert_marks_recovered": 0,
+   "unlabelled_additional_objects_per_study": 0.0,
+   "shapley_expert_marks": 0.0,
+   "shapley_all_excluded": 0.0
+  }
+ },
+ "n_excluded_objects_firing_gate_or_multiple_groups": 1570,
+ "all_rules_off": {
+  "objects_shown": 3249,
+  "additional_objects": 2735,
+  "additional_per_study": 113.96,
+  "expert_marks_on_excluded_objects": 22,
+  "note": "clone mode (CSS_KEEP_ALL=1 + CSS_SOFT_GATES=1): gate-dropped objects are listed and counted here as excluded; objects never generated cannot return. E12 needs the unrecorded _band input, so E12 objects appear under the next rule that fires (usually E20). [note corrected after the run; the run printed the recorded-mode note]"
+ },
+ "n_expert_marks_matched_to_objects": 39,
+ "soft_gate": {
+  "objects": 1428,
+  "expert_marks_on_soft_gate_objects": 8
+ },
+ "per_study": [
+  {
+   "study": "Study-010",
+   "returncode": 0,
+   "seconds": 34.3,
+   "live_unchanged": true,
+   "detector_sha256": "c15b29f69af7af29",
+   "status": "ok",
+   "n_objects": 176,
+   "n_soft_gate": 94,
+   "n_shown_production_equiv": 56,
+   "marks": 1,
+   "marks_matched": 1
+  },
+  {
+   "study": "Study-026",
+   "returncode": 0,
+   "seconds": 78.1,
+   "live_unchanged": true,
+   "detector_sha256": "c15b29f69af7af29",
+   "status": "ok",
+   "n_objects": 93,
+   "n_soft_gate": 56,
+   "n_shown_production_equiv": 30,
+   "marks": 2,
+   "marks_matched": 2
+  },
+  {
+   "study": "Study-027",
+   "returncode": 0,
+   "seconds": 109.7,
+   "live_unchanged": true,
+   "detector_sha256": "c15b29f69af7af29",
+   "status": "ok",
+   "n_objects": 108,
+   "n_soft_gate": 74,
+   "n_shown_production_equiv": 5,
+   "marks": 11,
+   "marks_matched": 6
+  },
+  {
+   "study": "Study-029",
+   "returncode": 0,
+   "seconds": 178.2,
+   "live_unchanged": true,
+   "detector_sha256": "c15b29f69af7af29",
+   "status": "ok",
+   "n_objects": 285,
+   "n_soft_gate": 203,
+   "n_shown_production_equiv": 24,
+   "marks": 4,
+   "marks_matched": 4
+  },
+  {
+   "study": "Study-030",
+   "returncode": 0,
+   "seconds": 23.2,
+   "live_unchanged": true,
+   "detector_sha256": "c15b29f69af7af29",
+   "status": "ok",
+   "n_objects": 99,
+   "n_soft_gate": 31,
+   "n_shown_production_equiv": 1,
+   "marks": 5,
+   "marks_matched": 0
+  },
+  {
+   "study": "Study-036",
+   "returncode": 0,
+   "seconds": 25.1,
+   "live_unchanged": true,
+   "detector_sha256": "c15b29f69af7af29",
+   "status": "ok",
+   "n_objects": 103,
+   "n_soft_gate": 26,
+   "n_shown_production_equiv": 10,
+   "marks": 1,
+   "marks_matched": 1
+  },
+  {
+   "study": "Study-040",
+   "returncode": 0,
+   "seconds": 143.0,
+   "live_unchanged": true,
+   "detector_sha256": "c15b29f69af7af29",
+   "status": "ok",
+   "n_objects": 196,
+   "n_soft_gate": 140,
+   "n_shown_production_equiv": 4,
+   "marks": 2,
+   "marks_matched": 0
+  },
+  {
+   "study": "Study-041",
+   "returncode": 0,
+   "seconds": 112.9,
+   "live_unchanged": true,
+   "detector_sha256": "c15b29f69af7af29",
+   "status": "ok",
+   "n_objects": 88,
+   "n_soft_gate": 46,
+   "n_shown_production_equiv": 3,
+   "marks": 3,
+   "marks_matched": 0
+  },
+  {
+   "study": "Study-042",
+   "returncode": 0,
+   "seconds": 32.8,
+   "live_unchanged": true,
+   "detector_sha256": "c15b29f69af7af29",
+   "status": "ok",
+   "n_objects": 109,
+   "n_soft_gate": 40,
+   "n_shown_production_equiv": 17,
+   "marks": 1,
+   "marks_matched": 0
+  },
+  {
+   "study": "Study-048",
+   "returncode": 0,
+   "seconds": 46.3,
+   "live_unchanged": true,
+   "detector_sha256": "c15b29f69af7af29",
+   "status": "ok",
+   "n_objects": 159,
+   "n_soft_gate": 70,
+   "n_shown_production_equiv": 11,
+   "marks": 2,
+   "marks_matched": 2
+  },
+  {
+   "study": "Study-058",
+   "returncode": 0,
+   "seconds": 6.7,
+   "live_unchanged": true,
+   "detector_sha256": "c15b29f69af7af29",
+   "status": "ok",
+   "n_objects": 47,
+   "n_soft_gate": 0,
+   "n_shown_production_equiv": 1,
+   "marks": 1,
+   "marks_matched": 1
+  },
+  {
+   "study": "Study-059",
+   "returncode": 0,
+   "seconds": 25.1,
+   "live_unchanged": true,
+   "detector_sha256": "c15b29f69af7af29",
+   "status": "ok",
+   "n_objects": 118,
+   "n_soft_gate": 23,
+   "n_shown_production_equiv": 11,
+   "marks": 4,
+   "marks_matched": 3
+  },
+  {
+   "study": "Study-060",
+   "returncode": 0,
+   "seconds": 25.6,
+   "live_unchanged": true,
+   "detector_sha256": "c15b29f69af7af29",
+   "status": "ok",
+   "n_objects": 109,
+   "n_soft_gate": 37,
+   "n_shown_production_equiv": 4,
+   "marks": 4,
+   "marks_matched": 1
+  },
+  {
+   "study": "Study-066",
+   "returncode": 0,
+   "seconds": 37.6,
+   "live_unchanged": true,
+   "detector_sha256": "c15b29f69af7af29",
+   "status": "ok",
+   "n_objects": 182,
+   "n_soft_gate": 87,
+   "n_shown_production_equiv": 68,
+   "marks": 10,
+   "marks_matched": 8
+  },
+  {
+   "study": "Study-068",
+   "returncode": 0,
+   "seconds": 25.9,
+   "live_unchanged": true,
+   "detector_sha256": "c15b29f69af7af29",
+   "status": "ok",
+   "n_objects": 101,
+   "n_soft_gate": 20,
+   "n_shown_production_equiv": 2,
+   "marks": 1,
+   "marks_matched": 1
+  },
+  {
+   "study": "Study-075",
+   "returncode": 0,
+   "seconds": 24.8,
+   "live_unchanged": true,
+   "detector_sha256": "c15b29f69af7af29",
+   "status": "ok",
+   "n_objects": 112,
+   "n_soft_gate": 36,
+   "n_shown_production_equiv": 21,
+   "marks": 11,
+   "marks_matched": 8
+  },
+  {
+   "study": "Study-077",
+   "returncode": 0,
+   "seconds": 36.5,
+   "live_unchanged": true,
+   "detector_sha256": "c15b29f69af7af29",
+   "status": "ok",
+   "n_objects": 162,
+   "n_soft_gate": 82,
+   "n_shown_production_equiv": 52,
+   "marks": 2,
+   "marks_matched": 1
+  },
+  {
+   "study": "Study-082",
+   "returncode": 0,
+   "seconds": 25.1,
+   "live_unchanged": true,
+   "detector_sha256": "c15b29f69af7af29",
+   "status": "ok",
+   "n_objects": 93,
+   "n_soft_gate": 26,
+   "n_shown_production_equiv": 2,
+   "marks": 2,
+   "marks_matched": 0
+  },
+  {
+   "study": "Study-089",
+   "returncode": 0,
+   "seconds": 41.0,
+   "live_unchanged": true,
+   "detector_sha256": "c15b29f69af7af29",
+   "status": "ok",
+   "n_objects": 168,
+   "n_soft_gate": 95,
+   "n_shown_production_equiv": 52,
+   "marks": 2,
+   "marks_matched": 0
+  },
+  {
+   "study": "Study-090",
+   "returncode": 0,
+   "seconds": 40.8,
+   "live_unchanged": true,
+   "detector_sha256": "c15b29f69af7af29",
+   "status": "ok",
+   "n_objects": 218,
+   "n_soft_gate": 111,
+   "n_shown_production_equiv": 77,
+   "marks": 2,
+   "marks_matched": 2
+  },
+  {
+   "study": "Study-093",
+   "returncode": 0,
+   "seconds": 28.0,
+   "live_unchanged": true,
+   "detector_sha256": "c15b29f69af7af29",
+   "status": "ok",
+   "n_objects": 148,
+   "n_soft_gate": 29,
+   "n_shown_production_equiv": 24,
+   "marks": 4,
+   "marks_matched": 3
+  },
+  {
+   "study": "Study-107",
+   "returncode": 0,
+   "seconds": 26.6,
+   "live_unchanged": true,
+   "detector_sha256": "c15b29f69af7af29",
+   "status": "ok",
+   "n_objects": 147,
+   "n_soft_gate": 33,
+   "n_shown_production_equiv": 21,
+   "marks": 2,
+   "marks_matched": 0
+  },
+  {
+   "study": "Study-109",
+   "returncode": 0,
+   "seconds": 29.0,
+   "live_unchanged": true,
+   "detector_sha256": "c15b29f69af7af29",
+   "status": "ok",
+   "n_objects": 120,
+   "n_soft_gate": 34,
+   "n_shown_production_equiv": 14,
+   "marks": 3,
+   "marks_matched": 2
+  },
+  {
+   "study": "Study-114",
+   "returncode": 0,
+   "seconds": 27.1,
+   "live_unchanged": true,
+   "detector_sha256": "c15b29f69af7af29",
+   "status": "ok",
+   "n_objects": 108,
+   "n_soft_gate": 35,
+   "n_shown_production_equiv": 4,
+   "marks": 1,
+   "marks_matched": 0
+  },
+  {
+   "study": "Study-121",
+   "status": "skipped: SWI not on this Mac (Pensieve store?)"
+  },
+  {
+   "study": "Study-122",
+   "status": "skipped: SWI not on this Mac (Pensieve store?)"
+  }
+ ],
+ "mark_level": {
+  "overlaps_production_shown_object": 24,
+  "only_gate_dropped_objects": 10,
+  "only_rule_excluded_objects": 12,
+  "no_object_generated": 35,
+  "n_marks": 81
+ },
+ "mark_level_note": "computed after the run from clone_mark_fates.csv with rule_counterfactual.mark_level (best fate per mark: shown > gate-dropped > rule-excluded > none)"
+}
