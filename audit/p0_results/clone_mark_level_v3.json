@@ -1,6 +1,6 @@
 {
- "tool": "mark_attribution/1.0",
- "run_at": "2026-12-03 13:06:41",
+ "tool": "mark_attribution/1.1",
+ "run_at": "2026-12-03 15:07:14",
  "match_rule": "All geometry in the reviewer's canonical grid (nibabel as_closest_canonical of data/<ID>_swi.nii; mark points are stored in that grid). Footprint F: rect = every voxel of the box spanned by the two corner points (floor / ceil); pen with >= 3 points = the closed polyline rasterised at 1/2-voxel steps plus its hole-filled inside on the drawn slice; otherwise the points. D = F dilated once with the 6-connected structuring element. An object O matches the mark if |O & D| >= 1 voxel OR the distance between the world-mm centroids of O and F is <= 5 mm. No subsampling.",
  "bootstrap": {
   "n": 2000,
@@ -150,17 +150,42 @@
    }
   }
  },
- "T3_rule_groups": {
-  "groups": {
-   "extracerebral": {
-    "rules": [
-     "E12",
-     "E15",
-     "E17",
-     "E19",
-     "E20",
-     "E21"
-    ],
+ "E12_unknown_bounds": {
+  "rule": "per arm-B object, the production object (shown or excluded) with the largest overlap decides: first match E12 -> known_true; shown, or first match after E12 -> known_false; first match before E12 (E1, E2, E3, E4, E15) or no production counterpart (soft-gate objects, no overlap) -> unknown",
+  "objects": {
+   "total": 3503,
+   "by_status": {
+    "inactive": 999,
+    "known_false": 810,
+    "known_true": 9,
+    "unknown": 1685
+   },
+   "unknown_by_reason": {
+    "production_first_match_before_E12": 692,
+    "soft_gate_object_no_production_counterpart": 993
+   },
+   "unknown_first_match_before_e12": {
+    "E1": 205,
+    "E15": 302,
+    "E2": 40,
+    "E3": 143,
+    "E4": 2
+   },
+   "unknown_in_rule_firing_objects": 1685,
+   "largest_overlap_disagrees_with_other_overlaps": 0
+  },
+  "marks_touching_unknown": {
+   "all_marks": 30,
+   "by_class": {
+    "gate_only": 5,
+    "generated_extent_incomplete": 3,
+    "rule_only": 11,
+    "shown_core": 11
+   },
+   "of_the_misses": 16
+  },
+  "extracerebral_bounds": {
+   "a_unknown_not_firing": {
     "group_off_others_on": {
      "marks_recovered": 0,
      "extra_objects": 11,
@@ -188,57 +213,18 @@
       0.1657,
       1.9324
      ]
-    }
-   },
-   "midline": {
-    "rules": [
-     "E13",
-     "E22",
-     "E25"
-    ],
-    "group_off_others_on": {
-     "marks_recovered": 2,
-     "extra_objects": 67,
-     "extra_objects_per_study": 2.58,
-     "extra_per_study_ci95": [
-      1.6538,
-      3.5769
-     ],
-     "marks_per_100_extra_objects": 2.99,
-     "marks_per_100_ci95": [
-      0.0,
-      6.6667
-     ]
     },
-    "only_group_on_others_off": {
-     "marks_recovered": 13,
-     "extra_objects": 1174,
-     "extra_objects_per_study": 45.15,
-     "extra_per_study_ci95": [
-      38.2683,
-      51.9615
-     ],
-     "marks_per_100_extra_objects": 1.11,
-     "marks_per_100_ci95": [
-      0.3333,
-      1.9934
-     ]
-    }
+    "shapley_marks": 4.25,
+    "shapley_objects": 277.483
    },
-   "skull_base": {
-    "rules": [
-     "E3",
-     "E8",
-     "E14",
-     "E24"
-    ],
+   "b_unknown_firing": {
     "group_off_others_on": {
      "marks_recovered": 0,
-     "extra_objects": 129,
-     "extra_objects_per_study": 4.96,
+     "extra_objects": 11,
+     "extra_objects_per_study": 0.42,
      "extra_per_study_ci95": [
-      3.3846,
-      6.7308
+      0.1538,
+      0.7692
      ],
      "marks_per_100_extra_objects": 0.0,
      "marks_per_100_ci95": [
@@ -247,754 +233,2292 @@
      ]
     },
     "only_group_on_others_off": {
-     "marks_recovered": 14,
-     "extra_objects": 837,
-     "extra_objects_per_study": 32.19,
+     "marks_recovered": 7,
+     "extra_objects": 495,
+     "extra_objects_per_study": 19.04,
      "extra_per_study_ci95": [
-      28.0,
-      36.2317
+      16.0385,
+      21.9615
      ],
-     "marks_per_100_extra_objects": 1.67,
+     "marks_per_100_extra_objects": 1.41,
      "marks_per_100_ci95": [
-      0.6408,
-      2.9586
-     ]
-    }
-   },
-   "vascular": {
-    "rules": [
-     "E5",
-     "E6",
-     "E7"
-    ],
-    "group_off_others_on": {
-     "marks_recovered": 4,
-     "extra_objects": 90,
-     "extra_objects_per_study": 3.46,
-     "extra_per_study_ci95": [
-      1.6923,
-      5.5385
-     ],
-     "marks_per_100_extra_objects": 4.44,
-     "marks_per_100_ci95": [
-      0.0,
-      15.7895
+      0.259,
+      2.8143
      ]
     },
-    "only_group_on_others_off": {
-     "marks_recovered": 9,
-     "extra_objects": 597,
-     "extra_objects_per_study": 22.96,
-     "extra_per_study_ci95": [
-      18.9606,
-      27.0385
-     ],
-     "marks_per_100_extra_objects": 1.51,
-     "marks_per_100_ci95": [
-      0.3311,
-      3.1935
-     ]
-    }
-   },
-   "faint": {
-    "rules": [
-     "E9",
-     "E18"
-    ],
-    "group_off_others_on": {
-     "marks_recovered": 0,
-     "extra_objects": 25,
-     "extra_objects_per_study": 0.96,
-     "extra_per_study_ci95": [
-      0.4231,
-      1.6154
-     ],
-     "marks_per_100_extra_objects": 0.0,
-     "marks_per_100_ci95": [
-      0.0,
-      0.0
-     ]
-    },
-    "only_group_on_others_off": {
-     "marks_recovered": 12,
-     "extra_objects": 1067,
-     "extra_objects_per_study": 41.04,
-     "extra_per_study_ci95": [
-      34.3077,
-      47.3865
-     ],
-     "marks_per_100_extra_objects": 1.12,
-     "marks_per_100_ci95": [
-      0.3807,
-      2.0126
-     ]
-    }
-   },
-   "sylvian": {
-    "rules": [
-     "E27"
-    ],
-    "group_off_others_on": {
-     "marks_recovered": 0,
-     "extra_objects": 19,
-     "extra_objects_per_study": 0.73,
-     "extra_per_study_ci95": [
-      0.3462,
-      1.1538
-     ],
-     "marks_per_100_extra_objects": 0.0,
-     "marks_per_100_ci95": [
-      0.0,
-      0.0
-     ]
-    },
-    "only_group_on_others_off": {
-     "marks_recovered": 15,
-     "extra_objects": 1427,
-     "extra_objects_per_study": 54.88,
-     "extra_per_study_ci95": [
-      45.999,
-      63.8077
-     ],
-     "marks_per_100_extra_objects": 1.05,
-     "marks_per_100_ci95": [
-      0.4112,
-      1.7834
-     ]
-    }
-   },
-   "size": {
-    "rules": [
-     "E4"
-    ],
-    "group_off_others_on": {
-     "marks_recovered": 0,
-     "extra_objects": 1,
-     "extra_objects_per_study": 0.04,
-     "extra_per_study_ci95": [
-      0.0,
-      0.1154
-     ],
-     "marks_per_100_extra_objects": 0.0,
-     "marks_per_100_ci95": [
-      0.0,
-      0.0
-     ]
-    },
-    "only_group_on_others_off": {
-     "marks_recovered": 15,
-     "extra_objects": 1451,
-     "extra_objects_per_study": 55.81,
-     "extra_per_study_ci95": [
-      46.8067,
-      64.6933
-     ],
-     "marks_per_100_extra_objects": 1.03,
-     "marks_per_100_ci95": [
-      0.4029,
-      1.7598
-     ]
-    }
-   },
-   "definitional": {
-    "rules": [
-     "E1",
-     "E2",
-     "E16"
-    ],
-    "group_off_others_on": {
-     "marks_recovered": 1,
-     "extra_objects": 67,
-     "extra_objects_per_study": 2.58,
-     "extra_per_study_ci95": [
-      1.1538,
-      4.2692
-     ],
-     "marks_per_100_extra_objects": 1.49,
-     "marks_per_100_ci95": [
-      0.0,
-      4.1096
-     ]
-    },
-    "only_group_on_others_off": {
-     "marks_recovered": 14,
-     "extra_objects": 1144,
-     "extra_objects_per_study": 44.0,
-     "extra_per_study_ci95": [
-      35.4231,
-      51.8077
-     ],
-     "marks_per_100_extra_objects": 1.22,
-     "marks_per_100_ci95": [
-      0.4363,
-      2.1681
-     ]
-    }
-   },
-   "learned": {
-    "rules": [
-     "E30"
-    ],
-    "group_off_others_on": {
-     "marks_recovered": 0,
-     "extra_objects": 0,
-     "extra_objects_per_study": 0.0,
-     "extra_per_study_ci95": [
-      0.0,
-      0.0
-     ],
-     "marks_per_100_extra_objects": null,
-     "marks_per_100_ci95": [
-      null,
-      null
-     ]
-    },
-    "only_group_on_others_off": {
-     "marks_recovered": 15,
-     "extra_objects": 1454,
-     "extra_objects_per_study": 55.92,
-     "extra_per_study_ci95": [
-      46.9221,
-      64.7712
-     ],
-     "marks_per_100_extra_objects": 1.03,
-     "marks_per_100_ci95": [
-      0.4027,
-      1.7544
-     ]
-    }
+    "shapley_marks": 4.25,
+    "shapley_objects": 363.6
    }
   },
-  "all_rules_off": {
-   "marks_recovered": 15,
-   "extra_objects": 1454,
-   "extra_objects_per_study": 55.92,
-   "extra_per_study_ci95": [
-    46.9221,
-    64.7712
-   ],
-   "marks_per_100_extra_objects": 1.03,
-   "marks_per_100_ci95": [
-    0.4027,
-    1.7544
-   ]
+  "shapley_marks_bounds": {
+   "a_unknown_not_firing": {
+    "extracerebral": 4.25,
+    "midline": 2.0,
+    "skull_base": 0.417,
+    "vascular": 5.583,
+    "faint": 1.75,
+    "sylvian": 0.0,
+    "size": 0.0,
+    "definitional": 1.0,
+    "learned": 0.0
+   },
+   "b_unknown_firing": {
+    "extracerebral": 4.25,
+    "midline": 2.0,
+    "skull_base": 0.417,
+    "vascular": 5.583,
+    "faint": 1.75,
+    "sylvian": 0.0,
+    "size": 0.0,
+    "definitional": 1.0,
+    "learned": 0.0
+   }
   },
-  "ungrouped_rules_firing": {},
-  "shapley_marks_recovered": {
-   "extracerebral": 4.25,
-   "midline": 2.0,
-   "skull_base": 0.417,
-   "vascular": 5.583,
-   "faint": 1.75,
-   "sylvian": 0.0,
-   "size": 0.0,
-   "definitional": 1.0,
-   "learned": 0.0
+  "shapley_objects_bounds": {
+   "a_unknown_not_firing": {
+    "extracerebral": 277.483,
+    "midline": 145.983,
+    "skull_base": 313.817,
+    "vascular": 383.783,
+    "faint": 151.633,
+    "sylvian": 22.417,
+    "size": 1.667,
+    "definitional": 157.217,
+    "learned": 0.0
+   },
+   "b_unknown_firing": {
+    "extracerebral": 363.6,
+    "midline": 142.933,
+    "skull_base": 268.017,
+    "vascular": 379.4,
+    "faint": 146.467,
+    "sylvian": 22.083,
+    "size": 1.0,
+    "definitional": 130.5,
+    "learned": 0.0
+   }
   },
-  "shapley_extra_objects": {
-   "extracerebral": 277.483,
-   "midline": 145.983,
-   "skull_base": 313.817,
-   "vascular": 383.783,
-   "faint": 151.633,
-   "sylvian": 22.417,
-   "size": 1.667,
-   "definitional": 157.217,
-   "learned": 0.0
-  },
-  "shapley_note": "exact enumeration over the 2^9 group subsets; value = marks recovered (of the 48 marks not reaching a shown object) / extra objects when the groups in the subset are off and all other rules + all gates stay on",
-  "minimal_rule_sets": [
+  "minimal_rule_sets_both_bounds": [
    {
     "study": "Study-060",
     "missed_id": "3",
-    "first_match": [
+    "first_match_bound_a": [
      "E3"
     ],
-    "minimal_rule_sets": [
+    "first_match_bound_b": [
+     "E3"
+    ],
+    "minimal_rule_sets_bound_a": [
      "E3+E15+E20+E21+E18+E9"
     ],
-    "n_rules": 6,
-    "e12_source": [
-     "from_production_first_match"
+    "n_rules_bound_a": 6,
+    "minimal_rule_sets_bound_b": [
+     "E3+E15+E12+E20+E21+E18+E9"
     ],
+    "n_rules_bound_b": 7,
+    "e12_status_of_objects": [
+     "unknown"
+    ],
+    "bounds_differ": true,
     "note": ""
    },
    {
     "study": "Study-060",
     "missed_id": "4",
-    "first_match": [
+    "first_match_bound_a": [
      "E15",
      "E3"
     ],
-    "minimal_rule_sets": [
+    "first_match_bound_b": [
+     "E15",
+     "E3"
+    ],
+    "minimal_rule_sets_bound_a": [
      "E3+E15+E20+E21+E18+E9"
     ],
-    "n_rules": 6,
-    "e12_source": [
-     "from_production_first_match"
+    "n_rules_bound_a": 6,
+    "minimal_rule_sets_bound_b": [
+     "E3+E15+E12+E20+E21+E18+E9"
     ],
+    "n_rules_bound_b": 7,
+    "e12_status_of_objects": [
+     "unknown"
+    ],
+    "bounds_differ": true,
     "note": ""
    },
    {
     "study": "Study-066",
     "missed_id": "5",
-    "first_match": [
+    "first_match_bound_a": [
      "E5"
     ],
-    "minimal_rule_sets": [
+    "first_match_bound_b": [
      "E5"
     ],
-    "n_rules": 1,
-    "e12_source": [
-     "not_recorded"
+    "minimal_rule_sets_bound_a": [
+     "E5"
     ],
+    "n_rules_bound_a": 1,
+    "minimal_rule_sets_bound_b": [
+     "E5"
+    ],
+    "n_rules_bound_b": 1,
+    "e12_status_of_objects": [
+     "inactive"
+    ],
+    "bounds_differ": false,
     "note": ""
    },
    {
     "study": "Study-075",
     "missed_id": "10",
-    "first_match": [
+    "first_match_bound_a": [
      "E25"
     ],
-    "minimal_rule_sets": [
+    "first_match_bound_b": [
+     "E25"
+    ],
+    "minimal_rule_sets_bound_a": [
      "E25+E13+E22"
     ],
-    "n_rules": 3,
-    "e12_source": [
-     "from_production_first_match"
+    "n_rules_bound_a": 3,
+    "minimal_rule_sets_bound_b": [
+     "E25+E13+E22"
     ],
+    "n_rules_bound_b": 3,
+    "e12_status_of_objects": [
+     "known_false"
+    ],
+    "bounds_differ": false,
     "note": ""
    },
    {
     "study": "Study-077",
     "missed_id": "1",
-    "first_match": [
+    "first_match_bound_a": [
      "E1"
     ],
-    "minimal_rule_sets": [
+    "first_match_bound_b": [
      "E1"
     ],
-    "n_rules": 1,
-    "e12_source": [
-     "not_recorded"
+    "minimal_rule_sets_bound_a": [
+     "E1"
     ],
+    "n_rules_bound_a": 1,
+    "minimal_rule_sets_bound_b": [
+     "E1"
+    ],
+    "n_rules_bound_b": 1,
+    "e12_status_of_objects": [
+     "inactive"
+    ],
+    "bounds_differ": false,
     "note": ""
    },
    {
     "study": "Study-093",
     "missed_id": "3",
-    "first_match": [
+    "first_match_bound_a": [
      "E15"
     ],
-    "minimal_rule_sets": [
+    "first_match_bound_b": [
+     "E15"
+    ],
+    "minimal_rule_sets_bound_a": [
      "E15+E17+E19+E21+E7"
     ],
-    "n_rules": 5,
-    "e12_source": [
-     "from_production_first_match"
+    "n_rules_bound_a": 5,
+    "minimal_rule_sets_bound_b": [
+     "E15+E12+E17+E19+E21+E7"
     ],
+    "n_rules_bound_b": 6,
+    "e12_status_of_objects": [
+     "unknown"
+    ],
+    "bounds_differ": true,
     "note": ""
    },
    {
     "study": "Study-093",
     "missed_id": "4",
-    "first_match": [
+    "first_match_bound_a": [
      "E15"
     ],
-    "minimal_rule_sets": [
+    "first_match_bound_b": [
+     "E15"
+    ],
+    "minimal_rule_sets_bound_a": [
      "E15+E17+E19+E21+E7"
     ],
-    "n_rules": 5,
-    "e12_source": [
-     "from_production_first_match"
+    "n_rules_bound_a": 5,
+    "minimal_rule_sets_bound_b": [
+     "E15+E12+E17+E19+E21+E7"
     ],
+    "n_rules_bound_b": 6,
+    "e12_status_of_objects": [
+     "unknown"
+    ],
+    "bounds_differ": true,
     "note": ""
    },
    {
     "study": "Study-109",
     "missed_id": "1",
-    "first_match": [
+    "first_match_bound_a": [
      "E15"
     ],
-    "minimal_rule_sets": [
+    "first_match_bound_b": [
+     "E15"
+    ],
+    "minimal_rule_sets_bound_a": [
      "E15+E17+E20+E19+E21+E7"
     ],
-    "n_rules": 6,
-    "e12_source": [
-     "from_production_first_match"
+    "n_rules_bound_a": 6,
+    "minimal_rule_sets_bound_b": [
+     "E15+E12+E17+E20+E19+E21+E7"
     ],
+    "n_rules_bound_b": 7,
+    "e12_status_of_objects": [
+     "unknown"
+    ],
+    "bounds_differ": true,
     "note": ""
    },
    {
     "study": "Study-109",
     "missed_id": "2",
-    "first_match": [
+    "first_match_bound_a": [
      "E15"
     ],
-    "minimal_rule_sets": [
+    "first_match_bound_b": [
+     "E15"
+    ],
+    "minimal_rule_sets_bound_a": [
      "E15+E17+E20+E19+E21+E7"
     ],
-    "n_rules": 6,
-    "e12_source": [
-     "from_production_first_match"
+    "n_rules_bound_a": 6,
+    "minimal_rule_sets_bound_b": [
+     "E15+E12+E17+E20+E19+E21+E7"
     ],
+    "n_rules_bound_b": 7,
+    "e12_status_of_objects": [
+     "unknown"
+    ],
+    "bounds_differ": true,
     "note": ""
    },
    {
     "study": "Study-109",
     "missed_id": "3",
-    "first_match": [
+    "first_match_bound_a": [
      "E15"
     ],
-    "minimal_rule_sets": [
+    "first_match_bound_b": [
+     "E15"
+    ],
+    "minimal_rule_sets_bound_a": [
      "E15+E17+E20+E19+E21+E7"
     ],
-    "n_rules": 6,
-    "e12_source": [
-     "from_production_first_match"
+    "n_rules_bound_a": 6,
+    "minimal_rule_sets_bound_b": [
+     "E15+E12+E17+E20+E19+E21+E7"
     ],
+    "n_rules_bound_b": 7,
+    "e12_status_of_objects": [
+     "unknown"
+    ],
+    "bounds_differ": true,
     "note": ""
    },
    {
     "study": "Study-121",
     "missed_id": "1",
-    "first_match": [
+    "first_match_bound_a": [
      "E17",
      "E25"
     ],
-    "minimal_rule_sets": [
+    "first_match_bound_b": [
+     "E17",
+     "E25"
+    ],
+    "minimal_rule_sets_bound_a": [
      "E25+E13"
     ],
-    "n_rules": 2,
-    "e12_source": [
-     "from_production_first_match"
+    "n_rules_bound_a": 2,
+    "minimal_rule_sets_bound_b": [
+     "E25+E13"
     ],
+    "n_rules_bound_b": 2,
+    "e12_status_of_objects": [
+     "known_false"
+    ],
+    "bounds_differ": false,
     "note": ""
    },
    {
     "study": "Study-122",
     "missed_id": "3",
-    "first_match": [
+    "first_match_bound_a": [
      "E15"
     ],
-    "minimal_rule_sets": [
+    "first_match_bound_b": [
+     "E15"
+    ],
+    "minimal_rule_sets_bound_a": [
      "E15+E20+E21+E18"
     ],
-    "n_rules": 4,
-    "e12_source": [
-     "from_production_first_match"
+    "n_rules_bound_a": 4,
+    "minimal_rule_sets_bound_b": [
+     "E15+E12+E20+E21+E18"
     ],
+    "n_rules_bound_b": 5,
+    "e12_status_of_objects": [
+     "unknown"
+    ],
+    "bounds_differ": true,
     "note": ""
    },
    {
     "study": "Study-122",
     "missed_id": "4",
-    "first_match": [
+    "first_match_bound_a": [
      "E15",
      "E17",
      "E6"
     ],
-    "minimal_rule_sets": [
+    "first_match_bound_b": [
+     "E15",
+     "E17",
      "E6"
     ],
-    "n_rules": 1,
-    "e12_source": [
-     "from_production_first_match"
+    "minimal_rule_sets_bound_a": [
+     "E6"
     ],
+    "n_rules_bound_a": 1,
+    "minimal_rule_sets_bound_b": [
+     "E6"
+    ],
+    "n_rules_bound_b": 1,
+    "e12_status_of_objects": [
+     "known_false",
+     "unknown"
+    ],
+    "bounds_differ": false,
     "note": ""
    },
    {
     "study": "Study-122",
     "missed_id": "5",
-    "first_match": [
+    "first_match_bound_a": [
      "E15",
      "E17",
      "E6"
     ],
-    "minimal_rule_sets": [
+    "first_match_bound_b": [
+     "E15",
+     "E17",
      "E6"
     ],
-    "n_rules": 1,
-    "e12_source": [
-     "from_production_first_match"
+    "minimal_rule_sets_bound_a": [
+     "E6"
     ],
+    "n_rules_bound_a": 1,
+    "minimal_rule_sets_bound_b": [
+     "E6"
+    ],
+    "n_rules_bound_b": 1,
+    "e12_status_of_objects": [
+     "known_false",
+     "unknown"
+    ],
+    "bounds_differ": false,
     "note": ""
    },
    {
     "study": "Study-122",
     "missed_id": "6",
-    "first_match": [
+    "first_match_bound_a": [
      "E15",
      "E17",
      "E6"
     ],
-    "minimal_rule_sets": [
+    "first_match_bound_b": [
+     "E15",
+     "E17",
      "E6"
     ],
-    "n_rules": 1,
-    "e12_source": [
-     "from_production_first_match"
+    "minimal_rule_sets_bound_a": [
+     "E6"
     ],
+    "n_rules_bound_a": 1,
+    "minimal_rule_sets_bound_b": [
+     "E6"
+    ],
+    "n_rules_bound_b": 1,
+    "e12_status_of_objects": [
+     "known_false",
+     "unknown"
+    ],
+    "bounds_differ": false,
     "note": ""
    }
   ],
-  "e12_note": "E12's input (_band) is unrecorded: an arm-B object fires E12 iff the production excluded object it overlaps most has the recorded first-match rule E12; elsewhere E12 counts as not firing"
+  "marks_whose_minimal_rule_sets_differ": [
+   "Study-060 #3",
+   "Study-060 #4",
+   "Study-093 #3",
+   "Study-093 #4",
+   "Study-109 #1",
+   "Study-109 #2",
+   "Study-109 #3",
+   "Study-122 #3"
+  ],
+  "gate_split_bounds": {
+   "a_unknown_not_firing": {
+    "hard_drop_G0_G4": 1,
+    "recovered_by_softening_alone": 6,
+    "softened_then_removed_by_rule": 3
+   },
+   "b_unknown_firing": {
+    "hard_drop_G0_G4": 1,
+    "recovered_by_softening_alone": 4,
+    "softened_then_removed_by_rule": 5
+   }
+  },
+  "any_result_differs": {
+   "T3": true,
+   "T4": true,
+   "T5": true
+  }
+ },
+ "T3_rule_groups": {
+  "a_unknown_not_firing": {
+   "groups": {
+    "extracerebral": {
+     "rules": [
+      "E12",
+      "E15",
+      "E17",
+      "E19",
+      "E20",
+      "E21"
+     ],
+     "group_off_others_on": {
+      "marks_recovered": 0,
+      "extra_objects": 11,
+      "extra_objects_per_study": 0.42,
+      "extra_per_study_ci95": [
+       0.1538,
+       0.7692
+      ],
+      "marks_per_100_extra_objects": 0.0,
+      "marks_per_100_ci95": [
+       0.0,
+       0.0
+      ]
+     },
+     "only_group_on_others_off": {
+      "marks_recovered": 7,
+      "extra_objects": 735,
+      "extra_objects_per_study": 28.27,
+      "extra_per_study_ci95": [
+       24.0385,
+       32.3846
+      ],
+      "marks_per_100_extra_objects": 0.95,
+      "marks_per_100_ci95": [
+       0.1657,
+       1.9324
+      ]
+     }
+    },
+    "midline": {
+     "rules": [
+      "E13",
+      "E22",
+      "E25"
+     ],
+     "group_off_others_on": {
+      "marks_recovered": 2,
+      "extra_objects": 67,
+      "extra_objects_per_study": 2.58,
+      "extra_per_study_ci95": [
+       1.6538,
+       3.5769
+      ],
+      "marks_per_100_extra_objects": 2.99,
+      "marks_per_100_ci95": [
+       0.0,
+       6.6667
+      ]
+     },
+     "only_group_on_others_off": {
+      "marks_recovered": 13,
+      "extra_objects": 1174,
+      "extra_objects_per_study": 45.15,
+      "extra_per_study_ci95": [
+       38.2683,
+       51.9615
+      ],
+      "marks_per_100_extra_objects": 1.11,
+      "marks_per_100_ci95": [
+       0.3333,
+       1.9934
+      ]
+     }
+    },
+    "skull_base": {
+     "rules": [
+      "E3",
+      "E8",
+      "E14",
+      "E24"
+     ],
+     "group_off_others_on": {
+      "marks_recovered": 0,
+      "extra_objects": 129,
+      "extra_objects_per_study": 4.96,
+      "extra_per_study_ci95": [
+       3.3846,
+       6.7308
+      ],
+      "marks_per_100_extra_objects": 0.0,
+      "marks_per_100_ci95": [
+       0.0,
+       0.0
+      ]
+     },
+     "only_group_on_others_off": {
+      "marks_recovered": 14,
+      "extra_objects": 837,
+      "extra_objects_per_study": 32.19,
+      "extra_per_study_ci95": [
+       28.0,
+       36.2317
+      ],
+      "marks_per_100_extra_objects": 1.67,
+      "marks_per_100_ci95": [
+       0.6408,
+       2.9586
+      ]
+     }
+    },
+    "vascular": {
+     "rules": [
+      "E5",
+      "E6",
+      "E7"
+     ],
+     "group_off_others_on": {
+      "marks_recovered": 4,
+      "extra_objects": 90,
+      "extra_objects_per_study": 3.46,
+      "extra_per_study_ci95": [
+       1.6923,
+       5.5385
+      ],
+      "marks_per_100_extra_objects": 4.44,
+      "marks_per_100_ci95": [
+       0.0,
+       15.7895
+      ]
+     },
+     "only_group_on_others_off": {
+      "marks_recovered": 9,
+      "extra_objects": 597,
+      "extra_objects_per_study": 22.96,
+      "extra_per_study_ci95": [
+       18.9606,
+       27.0385
+      ],
+      "marks_per_100_extra_objects": 1.51,
+      "marks_per_100_ci95": [
+       0.3311,
+       3.1935
+      ]
+     }
+    },
+    "faint": {
+     "rules": [
+      "E9",
+      "E18"
+     ],
+     "group_off_others_on": {
+      "marks_recovered": 0,
+      "extra_objects": 25,
+      "extra_objects_per_study": 0.96,
+      "extra_per_study_ci95": [
+       0.4231,
+       1.6154
+      ],
+      "marks_per_100_extra_objects": 0.0,
+      "marks_per_100_ci95": [
+       0.0,
+       0.0
+      ]
+     },
+     "only_group_on_others_off": {
+      "marks_recovered": 12,
+      "extra_objects": 1067,
+      "extra_objects_per_study": 41.04,
+      "extra_per_study_ci95": [
+       34.3077,
+       47.3865
+      ],
+      "marks_per_100_extra_objects": 1.12,
+      "marks_per_100_ci95": [
+       0.3807,
+       2.0126
+      ]
+     }
+    },
+    "sylvian": {
+     "rules": [
+      "E27"
+     ],
+     "group_off_others_on": {
+      "marks_recovered": 0,
+      "extra_objects": 19,
+      "extra_objects_per_study": 0.73,
+      "extra_per_study_ci95": [
+       0.3462,
+       1.1538
+      ],
+      "marks_per_100_extra_objects": 0.0,
+      "marks_per_100_ci95": [
+       0.0,
+       0.0
+      ]
+     },
+     "only_group_on_others_off": {
+      "marks_recovered": 15,
+      "extra_objects": 1427,
+      "extra_objects_per_study": 54.88,
+      "extra_per_study_ci95": [
+       45.999,
+       63.8077
+      ],
+      "marks_per_100_extra_objects": 1.05,
+      "marks_per_100_ci95": [
+       0.4112,
+       1.7834
+      ]
+     }
+    },
+    "size": {
+     "rules": [
+      "E4"
+     ],
+     "group_off_others_on": {
+      "marks_recovered": 0,
+      "extra_objects": 1,
+      "extra_objects_per_study": 0.04,
+      "extra_per_study_ci95": [
+       0.0,
+       0.1154
+      ],
+      "marks_per_100_extra_objects": 0.0,
+      "marks_per_100_ci95": [
+       0.0,
+       0.0
+      ]
+     },
+     "only_group_on_others_off": {
+      "marks_recovered": 15,
+      "extra_objects": 1451,
+      "extra_objects_per_study": 55.81,
+      "extra_per_study_ci95": [
+       46.8067,
+       64.6933
+      ],
+      "marks_per_100_extra_objects": 1.03,
+      "marks_per_100_ci95": [
+       0.4029,
+       1.7598
+      ]
+     }
+    },
+    "definitional": {
+     "rules": [
+      "E1",
+      "E2",
+      "E16"
+     ],
+     "group_off_others_on": {
+      "marks_recovered": 1,
+      "extra_objects": 67,
+      "extra_objects_per_study": 2.58,
+      "extra_per_study_ci95": [
+       1.1538,
+       4.2692
+      ],
+      "marks_per_100_extra_objects": 1.49,
+      "marks_per_100_ci95": [
+       0.0,
+       4.1096
+      ]
+     },
+     "only_group_on_others_off": {
+      "marks_recovered": 14,
+      "extra_objects": 1144,
+      "extra_objects_per_study": 44.0,
+      "extra_per_study_ci95": [
+       35.4231,
+       51.8077
+      ],
+      "marks_per_100_extra_objects": 1.22,
+      "marks_per_100_ci95": [
+       0.4363,
+       2.1681
+      ]
+     }
+    },
+    "learned": {
+     "rules": [
+      "E30"
+     ],
+     "group_off_others_on": {
+      "marks_recovered": 0,
+      "extra_objects": 0,
+      "extra_objects_per_study": 0.0,
+      "extra_per_study_ci95": [
+       0.0,
+       0.0
+      ],
+      "marks_per_100_extra_objects": null,
+      "marks_per_100_ci95": [
+       null,
+       null
+      ]
+     },
+     "only_group_on_others_off": {
+      "marks_recovered": 15,
+      "extra_objects": 1454,
+      "extra_objects_per_study": 55.92,
+      "extra_per_study_ci95": [
+       46.9221,
+       64.7712
+      ],
+      "marks_per_100_extra_objects": 1.03,
+      "marks_per_100_ci95": [
+       0.4027,
+       1.7544
+      ]
+     }
+    }
+   },
+   "all_rules_off": {
+    "marks_recovered": 15,
+    "extra_objects": 1454,
+    "extra_objects_per_study": 55.92,
+    "extra_per_study_ci95": [
+     46.9221,
+     64.7712
+    ],
+    "marks_per_100_extra_objects": 1.03,
+    "marks_per_100_ci95": [
+     0.4027,
+     1.7544
+    ]
+   },
+   "ungrouped_rules_firing": {},
+   "shapley_marks_recovered": {
+    "extracerebral": 4.25,
+    "midline": 2.0,
+    "skull_base": 0.417,
+    "vascular": 5.583,
+    "faint": 1.75,
+    "sylvian": 0.0,
+    "size": 0.0,
+    "definitional": 1.0,
+    "learned": 0.0
+   },
+   "shapley_extra_objects": {
+    "extracerebral": 277.483,
+    "midline": 145.983,
+    "skull_base": 313.817,
+    "vascular": 383.783,
+    "faint": 151.633,
+    "sylvian": 22.417,
+    "size": 1.667,
+    "definitional": 157.217,
+    "learned": 0.0
+   },
+   "shapley_note": "exact enumeration over the 2^9 group subsets; value = marks recovered (of the 48 marks not reaching a shown object) / extra objects when the groups in the subset are off and all other rules + all gates stay on",
+   "minimal_rule_sets": [
+    {
+     "study": "Study-060",
+     "missed_id": "3",
+     "first_match": [
+      "E3"
+     ],
+     "minimal_rule_sets": [
+      "E3+E15+E20+E21+E18+E9"
+     ],
+     "n_rules": 6,
+     "e12_source": [
+      "unknown"
+     ],
+     "note": "",
+     "e12_status_of_objects": [
+      "unknown"
+     ]
+    },
+    {
+     "study": "Study-060",
+     "missed_id": "4",
+     "first_match": [
+      "E15",
+      "E3"
+     ],
+     "minimal_rule_sets": [
+      "E3+E15+E20+E21+E18+E9"
+     ],
+     "n_rules": 6,
+     "e12_source": [
+      "unknown"
+     ],
+     "note": "",
+     "e12_status_of_objects": [
+      "unknown"
+     ]
+    },
+    {
+     "study": "Study-066",
+     "missed_id": "5",
+     "first_match": [
+      "E5"
+     ],
+     "minimal_rule_sets": [
+      "E5"
+     ],
+     "n_rules": 1,
+     "e12_source": [
+      "inactive"
+     ],
+     "note": "",
+     "e12_status_of_objects": [
+      "inactive"
+     ]
+    },
+    {
+     "study": "Study-075",
+     "missed_id": "10",
+     "first_match": [
+      "E25"
+     ],
+     "minimal_rule_sets": [
+      "E25+E13+E22"
+     ],
+     "n_rules": 3,
+     "e12_source": [
+      "known_false"
+     ],
+     "note": "",
+     "e12_status_of_objects": [
+      "known_false"
+     ]
+    },
+    {
+     "study": "Study-077",
+     "missed_id": "1",
+     "first_match": [
+      "E1"
+     ],
+     "minimal_rule_sets": [
+      "E1"
+     ],
+     "n_rules": 1,
+     "e12_source": [
+      "inactive"
+     ],
+     "note": "",
+     "e12_status_of_objects": [
+      "inactive"
+     ]
+    },
+    {
+     "study": "Study-093",
+     "missed_id": "3",
+     "first_match": [
+      "E15"
+     ],
+     "minimal_rule_sets": [
+      "E15+E17+E19+E21+E7"
+     ],
+     "n_rules": 5,
+     "e12_source": [
+      "unknown"
+     ],
+     "note": "",
+     "e12_status_of_objects": [
+      "unknown"
+     ]
+    },
+    {
+     "study": "Study-093",
+     "missed_id": "4",
+     "first_match": [
+      "E15"
+     ],
+     "minimal_rule_sets": [
+      "E15+E17+E19+E21+E7"
+     ],
+     "n_rules": 5,
+     "e12_source": [
+      "unknown"
+     ],
+     "note": "",
+     "e12_status_of_objects": [
+      "unknown"
+     ]
+    },
+    {
+     "study": "Study-109",
+     "missed_id": "1",
+     "first_match": [
+      "E15"
+     ],
+     "minimal_rule_sets": [
+      "E15+E17+E20+E19+E21+E7"
+     ],
+     "n_rules": 6,
+     "e12_source": [
+      "unknown"
+     ],
+     "note": "",
+     "e12_status_of_objects": [
+      "unknown"
+     ]
+    },
+    {
+     "study": "Study-109",
+     "missed_id": "2",
+     "first_match": [
+      "E15"
+     ],
+     "minimal_rule_sets": [
+      "E15+E17+E20+E19+E21+E7"
+     ],
+     "n_rules": 6,
+     "e12_source": [
+      "unknown"
+     ],
+     "note": "",
+     "e12_status_of_objects": [
+      "unknown"
+     ]
+    },
+    {
+     "study": "Study-109",
+     "missed_id": "3",
+     "first_match": [
+      "E15"
+     ],
+     "minimal_rule_sets": [
+      "E15+E17+E20+E19+E21+E7"
+     ],
+     "n_rules": 6,
+     "e12_source": [
+      "unknown"
+     ],
+     "note": "",
+     "e12_status_of_objects": [
+      "unknown"
+     ]
+    },
+    {
+     "study": "Study-121",
+     "missed_id": "1",
+     "first_match": [
+      "E17",
+      "E25"
+     ],
+     "minimal_rule_sets": [
+      "E25+E13"
+     ],
+     "n_rules": 2,
+     "e12_source": [
+      "known_false"
+     ],
+     "note": "",
+     "e12_status_of_objects": [
+      "known_false"
+     ]
+    },
+    {
+     "study": "Study-122",
+     "missed_id": "3",
+     "first_match": [
+      "E15"
+     ],
+     "minimal_rule_sets": [
+      "E15+E20+E21+E18"
+     ],
+     "n_rules": 4,
+     "e12_source": [
+      "unknown"
+     ],
+     "note": "",
+     "e12_status_of_objects": [
+      "unknown"
+     ]
+    },
+    {
+     "study": "Study-122",
+     "missed_id": "4",
+     "first_match": [
+      "E15",
+      "E17",
+      "E6"
+     ],
+     "minimal_rule_sets": [
+      "E6"
+     ],
+     "n_rules": 1,
+     "e12_source": [
+      "known_false",
+      "unknown"
+     ],
+     "note": "",
+     "e12_status_of_objects": [
+      "known_false",
+      "unknown"
+     ]
+    },
+    {
+     "study": "Study-122",
+     "missed_id": "5",
+     "first_match": [
+      "E15",
+      "E17",
+      "E6"
+     ],
+     "minimal_rule_sets": [
+      "E6"
+     ],
+     "n_rules": 1,
+     "e12_source": [
+      "known_false",
+      "unknown"
+     ],
+     "note": "",
+     "e12_status_of_objects": [
+      "known_false",
+      "unknown"
+     ]
+    },
+    {
+     "study": "Study-122",
+     "missed_id": "6",
+     "first_match": [
+      "E15",
+      "E17",
+      "E6"
+     ],
+     "minimal_rule_sets": [
+      "E6"
+     ],
+     "n_rules": 1,
+     "e12_source": [
+      "known_false",
+      "unknown"
+     ],
+     "note": "",
+     "e12_status_of_objects": [
+      "known_false",
+      "unknown"
+     ]
+    }
+   ]
+  },
+  "b_unknown_firing": {
+   "groups": {
+    "extracerebral": {
+     "rules": [
+      "E12",
+      "E15",
+      "E17",
+      "E19",
+      "E20",
+      "E21"
+     ],
+     "group_off_others_on": {
+      "marks_recovered": 0,
+      "extra_objects": 11,
+      "extra_objects_per_study": 0.42,
+      "extra_per_study_ci95": [
+       0.1538,
+       0.7692
+      ],
+      "marks_per_100_extra_objects": 0.0,
+      "marks_per_100_ci95": [
+       0.0,
+       0.0
+      ]
+     },
+     "only_group_on_others_off": {
+      "marks_recovered": 7,
+      "extra_objects": 495,
+      "extra_objects_per_study": 19.04,
+      "extra_per_study_ci95": [
+       16.0385,
+       21.9615
+      ],
+      "marks_per_100_extra_objects": 1.41,
+      "marks_per_100_ci95": [
+       0.259,
+       2.8143
+      ]
+     }
+    },
+    "midline": {
+     "rules": [
+      "E13",
+      "E22",
+      "E25"
+     ],
+     "group_off_others_on": {
+      "marks_recovered": 2,
+      "extra_objects": 67,
+      "extra_objects_per_study": 2.58,
+      "extra_per_study_ci95": [
+       1.6538,
+       3.5769
+      ],
+      "marks_per_100_extra_objects": 2.99,
+      "marks_per_100_ci95": [
+       0.0,
+       6.6667
+      ]
+     },
+     "only_group_on_others_off": {
+      "marks_recovered": 13,
+      "extra_objects": 1174,
+      "extra_objects_per_study": 45.15,
+      "extra_per_study_ci95": [
+       38.2683,
+       51.9615
+      ],
+      "marks_per_100_extra_objects": 1.11,
+      "marks_per_100_ci95": [
+       0.3333,
+       1.9934
+      ]
+     }
+    },
+    "skull_base": {
+     "rules": [
+      "E3",
+      "E8",
+      "E14",
+      "E24"
+     ],
+     "group_off_others_on": {
+      "marks_recovered": 0,
+      "extra_objects": 82,
+      "extra_objects_per_study": 3.15,
+      "extra_per_study_ci95": [
+       2.0769,
+       4.2308
+      ],
+      "marks_per_100_extra_objects": 0.0,
+      "marks_per_100_ci95": [
+       0.0,
+       0.0
+      ]
+     },
+     "only_group_on_others_off": {
+      "marks_recovered": 14,
+      "extra_objects": 837,
+      "extra_objects_per_study": 32.19,
+      "extra_per_study_ci95": [
+       28.0,
+       36.2317
+      ],
+      "marks_per_100_extra_objects": 1.67,
+      "marks_per_100_ci95": [
+       0.6408,
+       2.9586
+      ]
+     }
+    },
+    "vascular": {
+     "rules": [
+      "E5",
+      "E6",
+      "E7"
+     ],
+     "group_off_others_on": {
+      "marks_recovered": 4,
+      "extra_objects": 90,
+      "extra_objects_per_study": 3.46,
+      "extra_per_study_ci95": [
+       1.6923,
+       5.5385
+      ],
+      "marks_per_100_extra_objects": 4.44,
+      "marks_per_100_ci95": [
+       0.0,
+       15.7895
+      ]
+     },
+     "only_group_on_others_off": {
+      "marks_recovered": 9,
+      "extra_objects": 597,
+      "extra_objects_per_study": 22.96,
+      "extra_per_study_ci95": [
+       18.9606,
+       27.0385
+      ],
+      "marks_per_100_extra_objects": 1.51,
+      "marks_per_100_ci95": [
+       0.3311,
+       3.1935
+      ]
+     }
+    },
+    "faint": {
+     "rules": [
+      "E9",
+      "E18"
+     ],
+     "group_off_others_on": {
+      "marks_recovered": 0,
+      "extra_objects": 25,
+      "extra_objects_per_study": 0.96,
+      "extra_per_study_ci95": [
+       0.4231,
+       1.6154
+      ],
+      "marks_per_100_extra_objects": 0.0,
+      "marks_per_100_ci95": [
+       0.0,
+       0.0
+      ]
+     },
+     "only_group_on_others_off": {
+      "marks_recovered": 12,
+      "extra_objects": 1067,
+      "extra_objects_per_study": 41.04,
+      "extra_per_study_ci95": [
+       34.3077,
+       47.3865
+      ],
+      "marks_per_100_extra_objects": 1.12,
+      "marks_per_100_ci95": [
+       0.3807,
+       2.0126
+      ]
+     }
+    },
+    "sylvian": {
+     "rules": [
+      "E27"
+     ],
+     "group_off_others_on": {
+      "marks_recovered": 0,
+      "extra_objects": 19,
+      "extra_objects_per_study": 0.73,
+      "extra_per_study_ci95": [
+       0.3462,
+       1.1538
+      ],
+      "marks_per_100_extra_objects": 0.0,
+      "marks_per_100_ci95": [
+       0.0,
+       0.0
+      ]
+     },
+     "only_group_on_others_off": {
+      "marks_recovered": 15,
+      "extra_objects": 1427,
+      "extra_objects_per_study": 54.88,
+      "extra_per_study_ci95": [
+       45.999,
+       63.8077
+      ],
+      "marks_per_100_extra_objects": 1.05,
+      "marks_per_100_ci95": [
+       0.4112,
+       1.7834
+      ]
+     }
+    },
+    "size": {
+     "rules": [
+      "E4"
+     ],
+     "group_off_others_on": {
+      "marks_recovered": 0,
+      "extra_objects": 0,
+      "extra_objects_per_study": 0.0,
+      "extra_per_study_ci95": [
+       0.0,
+       0.0
+      ],
+      "marks_per_100_extra_objects": null,
+      "marks_per_100_ci95": [
+       null,
+       null
+      ]
+     },
+     "only_group_on_others_off": {
+      "marks_recovered": 15,
+      "extra_objects": 1451,
+      "extra_objects_per_study": 55.81,
+      "extra_per_study_ci95": [
+       46.8067,
+       64.6933
+      ],
+      "marks_per_100_extra_objects": 1.03,
+      "marks_per_100_ci95": [
+       0.4029,
+       1.7598
+      ]
+     }
+    },
+    "definitional": {
+     "rules": [
+      "E1",
+      "E2",
+      "E16"
+     ],
+     "group_off_others_on": {
+      "marks_recovered": 1,
+      "extra_objects": 51,
+      "extra_objects_per_study": 1.96,
+      "extra_per_study_ci95": [
+       0.5385,
+       3.7702
+      ],
+      "marks_per_100_extra_objects": 1.96,
+      "marks_per_100_ci95": [
+       0.0,
+       5.3829
+      ]
+     },
+     "only_group_on_others_off": {
+      "marks_recovered": 14,
+      "extra_objects": 1144,
+      "extra_objects_per_study": 44.0,
+      "extra_per_study_ci95": [
+       35.4231,
+       51.8077
+      ],
+      "marks_per_100_extra_objects": 1.22,
+      "marks_per_100_ci95": [
+       0.4363,
+       2.1681
+      ]
+     }
+    },
+    "learned": {
+     "rules": [
+      "E30"
+     ],
+     "group_off_others_on": {
+      "marks_recovered": 0,
+      "extra_objects": 0,
+      "extra_objects_per_study": 0.0,
+      "extra_per_study_ci95": [
+       0.0,
+       0.0
+      ],
+      "marks_per_100_extra_objects": null,
+      "marks_per_100_ci95": [
+       null,
+       null
+      ]
+     },
+     "only_group_on_others_off": {
+      "marks_recovered": 15,
+      "extra_objects": 1454,
+      "extra_objects_per_study": 55.92,
+      "extra_per_study_ci95": [
+       46.9221,
+       64.7712
+      ],
+      "marks_per_100_extra_objects": 1.03,
+      "marks_per_100_ci95": [
+       0.4027,
+       1.7544
+      ]
+     }
+    }
+   },
+   "all_rules_off": {
+    "marks_recovered": 15,
+    "extra_objects": 1454,
+    "extra_objects_per_study": 55.92,
+    "extra_per_study_ci95": [
+     46.9221,
+     64.7712
+    ],
+    "marks_per_100_extra_objects": 1.03,
+    "marks_per_100_ci95": [
+     0.4027,
+     1.7544
+    ]
+   },
+   "ungrouped_rules_firing": {},
+   "shapley_marks_recovered": {
+    "extracerebral": 4.25,
+    "midline": 2.0,
+    "skull_base": 0.417,
+    "vascular": 5.583,
+    "faint": 1.75,
+    "sylvian": 0.0,
+    "size": 0.0,
+    "definitional": 1.0,
+    "learned": 0.0
+   },
+   "shapley_extra_objects": {
+    "extracerebral": 363.6,
+    "midline": 142.933,
+    "skull_base": 268.017,
+    "vascular": 379.4,
+    "faint": 146.467,
+    "sylvian": 22.083,
+    "size": 1.0,
+    "definitional": 130.5,
+    "learned": 0.0
+   },
+   "shapley_note": "exact enumeration over the 2^9 group subsets; value = marks recovered (of the 48 marks not reaching a shown object) / extra objects when the groups in the subset are off and all other rules + all gates stay on",
+   "minimal_rule_sets": [
+    {
+     "study": "Study-060",
+     "missed_id": "3",
+     "first_match": [
+      "E3"
+     ],
+     "minimal_rule_sets": [
+      "E3+E15+E12+E20+E21+E18+E9"
+     ],
+     "n_rules": 7,
+     "e12_source": [
+      "unknown"
+     ],
+     "note": "",
+     "e12_status_of_objects": [
+      "unknown"
+     ]
+    },
+    {
+     "study": "Study-060",
+     "missed_id": "4",
+     "first_match": [
+      "E15",
+      "E3"
+     ],
+     "minimal_rule_sets": [
+      "E3+E15+E12+E20+E21+E18+E9"
+     ],
+     "n_rules": 7,
+     "e12_source": [
+      "unknown"
+     ],
+     "note": "",
+     "e12_status_of_objects": [
+      "unknown"
+     ]
+    },
+    {
+     "study": "Study-066",
+     "missed_id": "5",
+     "first_match": [
+      "E5"
+     ],
+     "minimal_rule_sets": [
+      "E5"
+     ],
+     "n_rules": 1,
+     "e12_source": [
+      "inactive"
+     ],
+     "note": "",
+     "e12_status_of_objects": [
+      "inactive"
+     ]
+    },
+    {
+     "study": "Study-075",
+     "missed_id": "10",
+     "first_match": [
+      "E25"
+     ],
+     "minimal_rule_sets": [
+      "E25+E13+E22"
+     ],
+     "n_rules": 3,
+     "e12_source": [
+      "known_false"
+     ],
+     "note": "",
+     "e12_status_of_objects": [
+      "known_false"
+     ]
+    },
+    {
+     "study": "Study-077",
+     "missed_id": "1",
+     "first_match": [
+      "E1"
+     ],
+     "minimal_rule_sets": [
+      "E1"
+     ],
+     "n_rules": 1,
+     "e12_source": [
+      "inactive"
+     ],
+     "note": "",
+     "e12_status_of_objects": [
+      "inactive"
+     ]
+    },
+    {
+     "study": "Study-093",
+     "missed_id": "3",
+     "first_match": [
+      "E15"
+     ],
+     "minimal_rule_sets": [
+      "E15+E12+E17+E19+E21+E7"
+     ],
+     "n_rules": 6,
+     "e12_source": [
+      "unknown"
+     ],
+     "note": "",
+     "e12_status_of_objects": [
+      "unknown"
+     ]
+    },
+    {
+     "study": "Study-093",
+     "missed_id": "4",
+     "first_match": [
+      "E15"
+     ],
+     "minimal_rule_sets": [
+      "E15+E12+E17+E19+E21+E7"
+     ],
+     "n_rules": 6,
+     "e12_source": [
+      "unknown"
+     ],
+     "note": "",
+     "e12_status_of_objects": [
+      "unknown"
+     ]
+    },
+    {
+     "study": "Study-109",
+     "missed_id": "1",
+     "first_match": [
+      "E15"
+     ],
+     "minimal_rule_sets": [
+      "E15+E12+E17+E20+E19+E21+E7"
+     ],
+     "n_rules": 7,
+     "e12_source": [
+      "unknown"
+     ],
+     "note": "",
+     "e12_status_of_objects": [
+      "unknown"
+     ]
+    },
+    {
+     "study": "Study-109",
+     "missed_id": "2",
+     "first_match": [
+      "E15"
+     ],
+     "minimal_rule_sets": [
+      "E15+E12+E17+E20+E19+E21+E7"
+     ],
+     "n_rules": 7,
+     "e12_source": [
+      "unknown"
+     ],
+     "note": "",
+     "e12_status_of_objects": [
+      "unknown"
+     ]
+    },
+    {
+     "study": "Study-109",
+     "missed_id": "3",
+     "first_match": [
+      "E15"
+     ],
+     "minimal_rule_sets": [
+      "E15+E12+E17+E20+E19+E21+E7"
+     ],
+     "n_rules": 7,
+     "e12_source": [
+      "unknown"
+     ],
+     "note": "",
+     "e12_status_of_objects": [
+      "unknown"
+     ]
+    },
+    {
+     "study": "Study-121",
+     "missed_id": "1",
+     "first_match": [
+      "E17",
+      "E25"
+     ],
+     "minimal_rule_sets": [
+      "E25+E13"
+     ],
+     "n_rules": 2,
+     "e12_source": [
+      "known_false"
+     ],
+     "note": "",
+     "e12_status_of_objects": [
+      "known_false"
+     ]
+    },
+    {
+     "study": "Study-122",
+     "missed_id": "3",
+     "first_match": [
+      "E15"
+     ],
+     "minimal_rule_sets": [
+      "E15+E12+E20+E21+E18"
+     ],
+     "n_rules": 5,
+     "e12_source": [
+      "unknown"
+     ],
+     "note": "",
+     "e12_status_of_objects": [
+      "unknown"
+     ]
+    },
+    {
+     "study": "Study-122",
+     "missed_id": "4",
+     "first_match": [
+      "E15",
+      "E17",
+      "E6"
+     ],
+     "minimal_rule_sets": [
+      "E6"
+     ],
+     "n_rules": 1,
+     "e12_source": [
+      "known_false",
+      "unknown"
+     ],
+     "note": "",
+     "e12_status_of_objects": [
+      "known_false",
+      "unknown"
+     ]
+    },
+    {
+     "study": "Study-122",
+     "missed_id": "5",
+     "first_match": [
+      "E15",
+      "E17",
+      "E6"
+     ],
+     "minimal_rule_sets": [
+      "E6"
+     ],
+     "n_rules": 1,
+     "e12_source": [
+      "known_false",
+      "unknown"
+     ],
+     "note": "",
+     "e12_status_of_objects": [
+      "known_false",
+      "unknown"
+     ]
+    },
+    {
+     "study": "Study-122",
+     "missed_id": "6",
+     "first_match": [
+      "E15",
+      "E17",
+      "E6"
+     ],
+     "minimal_rule_sets": [
+      "E6"
+     ],
+     "n_rules": 1,
+     "e12_source": [
+      "known_false",
+      "unknown"
+     ],
+     "note": "",
+     "e12_status_of_objects": [
+      "known_false",
+      "unknown"
+     ]
+    }
+   ]
+  }
  },
  "T4_gates": {
-  "gate_only_split": {
-   "hard_drop_G0_G4": 1,
-   "recovered_by_softening_alone": 6,
-   "softened_then_removed_by_rule": 3
-  },
-  "per_mark": [
-   {
-    "study": "Study-027",
-    "missed_id": "3",
-    "split": "softened_then_removed_by_rule",
-    "detail": "E25+E13",
-    "production_gates": [
-     "G1_volume"
-    ]
+  "a_unknown_not_firing": {
+   "gate_only_split": {
+    "hard_drop_G0_G4": 1,
+    "recovered_by_softening_alone": 6,
+    "softened_then_removed_by_rule": 3
    },
-   {
-    "study": "Study-030",
-    "missed_id": "4",
-    "split": "recovered_by_softening_alone",
-    "detail": "",
-    "production_gates": [
-     "G1_volume"
-    ]
+   "per_mark": [
+    {
+     "study": "Study-027",
+     "missed_id": "3",
+     "split": "softened_then_removed_by_rule",
+     "detail": "E25+E13",
+     "production_gates": [
+      "G1_volume"
+     ]
+    },
+    {
+     "study": "Study-030",
+     "missed_id": "4",
+     "split": "recovered_by_softening_alone",
+     "detail": "",
+     "production_gates": [
+      "G1_volume"
+     ]
+    },
+    {
+     "study": "Study-059",
+     "missed_id": "1",
+     "split": "softened_then_removed_by_rule",
+     "detail": "E4",
+     "production_gates": [
+      "G1_volume"
+     ]
+    },
+    {
+     "study": "Study-066",
+     "missed_id": "2",
+     "split": "recovered_by_softening_alone",
+     "detail": "",
+     "production_gates": [
+      "G3_elongation"
+     ]
+    },
+    {
+     "study": "Study-066",
+     "missed_id": "7",
+     "split": "recovered_by_softening_alone",
+     "detail": "",
+     "production_gates": [
+      "G3_elongation"
+     ]
+    },
+    {
+     "study": "Study-066",
+     "missed_id": "8",
+     "split": "recovered_by_softening_alone",
+     "detail": "",
+     "production_gates": [
+      "G3_elongation"
+     ]
+    },
+    {
+     "study": "Study-066",
+     "missed_id": "9",
+     "split": "recovered_by_softening_alone",
+     "detail": "",
+     "production_gates": [
+      "G3_elongation"
+     ]
+    },
+    {
+     "study": "Study-082",
+     "missed_id": "1",
+     "split": "softened_then_removed_by_rule",
+     "detail": "E4",
+     "production_gates": [
+      "G1_volume"
+     ]
+    },
+    {
+     "study": "Study-082",
+     "missed_id": "2",
+     "split": "hard_drop_G0_G4",
+     "detail": "G0_tiny",
+     "production_gates": [
+      "G1_volume"
+     ]
+    },
+    {
+     "study": "Study-093",
+     "missed_id": "1",
+     "split": "recovered_by_softening_alone",
+     "detail": "",
+     "production_gates": [
+      "G1_volume"
+     ]
+    }
+   ],
+   "gates_softened_arm": {
+    "marks_recovered": 6,
+    "from_class": {
+     "gate_only": 6
+    },
+    "cost": {
+     "marks_recovered": 6,
+     "extra_objects": 343,
+     "extra_objects_per_study": 13.19,
+     "extra_per_study_ci95": [
+      7.8077,
+      18.8846
+     ],
+     "marks_per_100_extra_objects": 1.75,
+     "marks_per_100_ci95": [
+      0.0,
+      4.1813
+     ]
+    },
+    "rule": "a mark is recovered when one of its arm-B objects failed only a soft gate (G1-G3) and no rule fires on it"
    },
-   {
-    "study": "Study-059",
-    "missed_id": "1",
-    "split": "softened_then_removed_by_rule",
-    "detail": "E4",
-    "production_gates": [
-     "G1_volume"
-    ]
-   },
-   {
-    "study": "Study-066",
-    "missed_id": "2",
-    "split": "recovered_by_softening_alone",
-    "detail": "",
-    "production_gates": [
-     "G3_elongation"
-    ]
-   },
-   {
-    "study": "Study-066",
-    "missed_id": "7",
-    "split": "recovered_by_softening_alone",
-    "detail": "",
-    "production_gates": [
-     "G3_elongation"
-    ]
-   },
-   {
-    "study": "Study-066",
-    "missed_id": "8",
-    "split": "recovered_by_softening_alone",
-    "detail": "",
-    "production_gates": [
-     "G3_elongation"
-    ]
-   },
-   {
-    "study": "Study-066",
-    "missed_id": "9",
-    "split": "recovered_by_softening_alone",
-    "detail": "",
-    "production_gates": [
-     "G3_elongation"
-    ]
-   },
-   {
-    "study": "Study-082",
-    "missed_id": "1",
-    "split": "softened_then_removed_by_rule",
-    "detail": "E4",
-    "production_gates": [
-     "G1_volume"
-    ]
-   },
-   {
-    "study": "Study-082",
-    "missed_id": "2",
-    "split": "hard_drop_G0_G4",
-    "detail": "G0_tiny",
-    "production_gates": [
-     "G1_volume"
-    ]
-   },
-   {
-    "study": "Study-093",
-    "missed_id": "1",
-    "split": "recovered_by_softening_alone",
-    "detail": "",
-    "production_gates": [
-     "G1_volume"
-    ]
+   "both_off_arm": {
+    "marks_recovered": 24,
+    "from_class": {
+     "gate_only": 9,
+     "rule_only": 15
+    },
+    "not_recovered": {
+     "gate_only (hard G0_tiny)": 1,
+     "not_generated": 23
+    }
    }
-  ],
-  "gates_softened_arm": {
-   "marks_recovered": 6,
-   "from_class": {
-    "gate_only": 6
-   },
-   "rule": "a mark is recovered when one of its arm-B objects failed only a soft gate (G1-G3) and no rule fires on it"
   },
-  "both_off_arm": {
-   "marks_recovered": 24,
-   "from_class": {
-    "gate_only": 9,
-    "rule_only": 15
+  "b_unknown_firing": {
+   "gate_only_split": {
+    "hard_drop_G0_G4": 1,
+    "recovered_by_softening_alone": 4,
+    "softened_then_removed_by_rule": 5
    },
-   "not_recovered": {
-    "gate_only (hard G0_tiny)": 1,
-    "not_generated": 23
+   "per_mark": [
+    {
+     "study": "Study-027",
+     "missed_id": "3",
+     "split": "softened_then_removed_by_rule",
+     "detail": "E12+E25+E13",
+     "production_gates": [
+      "G1_volume"
+     ]
+    },
+    {
+     "study": "Study-030",
+     "missed_id": "4",
+     "split": "softened_then_removed_by_rule",
+     "detail": "E12",
+     "production_gates": [
+      "G1_volume"
+     ]
+    },
+    {
+     "study": "Study-059",
+     "missed_id": "1",
+     "split": "softened_then_removed_by_rule",
+     "detail": "E4+E12",
+     "production_gates": [
+      "G1_volume"
+     ]
+    },
+    {
+     "study": "Study-066",
+     "missed_id": "2",
+     "split": "recovered_by_softening_alone",
+     "detail": "",
+     "production_gates": [
+      "G3_elongation"
+     ]
+    },
+    {
+     "study": "Study-066",
+     "missed_id": "7",
+     "split": "recovered_by_softening_alone",
+     "detail": "",
+     "production_gates": [
+      "G3_elongation"
+     ]
+    },
+    {
+     "study": "Study-066",
+     "missed_id": "8",
+     "split": "recovered_by_softening_alone",
+     "detail": "",
+     "production_gates": [
+      "G3_elongation"
+     ]
+    },
+    {
+     "study": "Study-066",
+     "missed_id": "9",
+     "split": "recovered_by_softening_alone",
+     "detail": "",
+     "production_gates": [
+      "G3_elongation"
+     ]
+    },
+    {
+     "study": "Study-082",
+     "missed_id": "1",
+     "split": "softened_then_removed_by_rule",
+     "detail": "E4+E12",
+     "production_gates": [
+      "G1_volume"
+     ]
+    },
+    {
+     "study": "Study-082",
+     "missed_id": "2",
+     "split": "hard_drop_G0_G4",
+     "detail": "G0_tiny",
+     "production_gates": [
+      "G1_volume"
+     ]
+    },
+    {
+     "study": "Study-093",
+     "missed_id": "1",
+     "split": "softened_then_removed_by_rule",
+     "detail": "E12",
+     "production_gates": [
+      "G1_volume"
+     ]
+    }
+   ],
+   "gates_softened_arm": {
+    "marks_recovered": 4,
+    "from_class": {
+     "gate_only": 4
+    },
+    "cost": {
+     "marks_recovered": 4,
+     "extra_objects": 194,
+     "extra_objects_per_study": 7.46,
+     "extra_per_study_ci95": [
+      2.3462,
+      13.6163
+     ],
+     "marks_per_100_extra_objects": 2.06,
+     "marks_per_100_ci95": [
+      0.0,
+      6.0332
+     ]
+    },
+    "rule": "a mark is recovered when one of its arm-B objects failed only a soft gate (G1-G3) and no rule fires on it"
+   },
+   "both_off_arm": {
+    "marks_recovered": 24,
+    "from_class": {
+     "gate_only": 9,
+     "rule_only": 15
+    },
+    "not_recovered": {
+     "gate_only (hard G0_tiny)": 1,
+     "not_generated": 23
+    }
    }
   }
  },
  "T5_e1_e5_e6": {
-  "recovered": [
-   {
-    "rule": "E6",
-    "study": "Study-122",
-    "missed_id": "4",
-    "object": "3",
-    "vessel_wm_mm": 19.9,
-    "wm_margin_mm": 15.9,
-    "axis_normal": 0.68,
-    "axis_margin": 0.18,
-    "tram_frac": 0.26,
-    "tram_rule": "< 0.4"
-   },
-   {
-    "rule": "E6",
-    "study": "Study-122",
-    "missed_id": "5",
-    "object": "3",
-    "vessel_wm_mm": 19.9,
-    "wm_margin_mm": 15.9,
-    "axis_normal": 0.68,
-    "axis_margin": 0.18,
-    "tram_frac": 0.26,
-    "tram_rule": "< 0.4"
-   },
-   {
-    "rule": "E6",
-    "study": "Study-122",
-    "missed_id": "6",
-    "object": "3",
-    "vessel_wm_mm": 19.9,
-    "wm_margin_mm": 15.9,
-    "axis_normal": 0.68,
-    "axis_margin": 0.18,
-    "tram_frac": 0.26,
-    "tram_rule": "< 0.4"
-   },
-   {
-    "rule": "E1",
-    "study": "Study-077",
-    "missed_id": "1",
-    "object": "16",
-    "infra_frac": 0.52,
-    "threshold": ">= 0.5",
-    "margin": 0.02,
-    "infratentorial_flag": "0",
-    "fraction_of_object_inside_infratentorial_labels": 0.016
-   },
-   {
-    "rule": "E5",
-    "study": "Study-066",
-    "missed_id": "5",
-    "object": "54",
-    "pial_dist_mm": 0.86,
-    "pial_margin_mm": 0.36,
-    "tube_ratio": 0.5,
-    "tube_margin": 0.05,
-    "tram_frac": 0.0,
-    "tram_rule": "< 0.2 (no tram-track)"
-   }
-  ],
-  "studies_per_rule": {
-   "E6": [
-    "Study-122"
-   ],
-   "E1": [
-    "Study-077"
-   ],
-   "E5": [
-    "Study-066"
-   ]
-  },
-  "e1_all_first_match_objects": {
-   "n": 270,
-   "infra_frac_0_3_to_0_6": 48,
-   "infra_frac_ge_0_6": 222,
-   "below_0_3_flag_only": 0,
-   "note": "infra_frac = share of the object's voxels within 5 mm of the infratentorial labels (detect_css INFRA_MM)",
-   "by_route": {
-    "T1_threshold_0_3": {
-     "n": 205,
-     "in_band": 44,
-     "band": "[0.3, 0.6)"
+  "a_unknown_not_firing": {
+   "recovered": [
+    {
+     "rule": "E6",
+     "study": "Study-122",
+     "missed_id": "4",
+     "object": "3",
+     "vessel_wm_mm": 19.9,
+     "wm_margin_mm": 15.9,
+     "axis_normal": 0.68,
+     "axis_margin": 0.18,
+     "tram_frac": 0.26,
+     "tram_rule": "< 0.4"
     },
-    "SWI_only_threshold_0_5": {
-     "n": 65,
-     "in_band": 4,
-     "band": "[0.5, 0.6)"
+    {
+     "rule": "E6",
+     "study": "Study-122",
+     "missed_id": "5",
+     "object": "3",
+     "vessel_wm_mm": 19.9,
+     "wm_margin_mm": 15.9,
+     "axis_normal": 0.68,
+     "axis_margin": 0.18,
+     "tram_frac": 0.26,
+     "tram_rule": "< 0.4"
     },
-    "n_studies": {
-     "T1": 20,
-     "SWI_only": 6
+    {
+     "rule": "E6",
+     "study": "Study-122",
+     "missed_id": "6",
+     "object": "3",
+     "vessel_wm_mm": 19.9,
+     "wm_margin_mm": 15.9,
+     "axis_normal": 0.68,
+     "axis_margin": 0.18,
+     "tram_frac": 0.26,
+     "tram_rule": "< 0.4"
+    },
+    {
+     "rule": "E1",
+     "study": "Study-077",
+     "missed_id": "1",
+     "object": "16",
+     "infra_frac": 0.52,
+     "threshold": ">= 0.5",
+     "margin": 0.02,
+     "infratentorial_flag": "0",
+     "fraction_of_object_inside_infratentorial_labels": 0.016
+    },
+    {
+     "rule": "E5",
+     "study": "Study-066",
+     "missed_id": "5",
+     "object": "54",
+     "pial_dist_mm": 0.86,
+     "pial_margin_mm": 0.36,
+     "tube_ratio": 0.5,
+     "tube_margin": 0.05,
+     "tram_frac": 0.0,
+     "tram_rule": "< 0.2 (no tram-track)"
+    }
+   ],
+   "studies_per_rule": {
+    "E6": [
+     "Study-122"
+    ],
+    "E1": [
+     "Study-077"
+    ],
+    "E5": [
+     "Study-066"
+    ]
+   },
+   "e1_all_first_match_objects": {
+    "n": 270,
+    "infra_frac_0_3_to_0_6": 48,
+    "infra_frac_ge_0_6": 222,
+    "below_0_3_flag_only": 0,
+    "note": "infra_frac = share of the object's voxels within 5 mm of the infratentorial labels (detect_css INFRA_MM)",
+    "by_route": {
+     "T1_threshold_0_3": {
+      "n": 205,
+      "in_band": 44,
+      "band": "[0.3, 0.6)"
+     },
+     "SWI_only_threshold_0_5": {
+      "n": 65,
+      "in_band": 4,
+      "band": "[0.5, 0.6)"
+     },
+     "n_studies": {
+      "T1": 20,
+      "SWI_only": 6
+     }
+    }
+   },
+   "cost_single_rule": {
+    "E6": {
+     "marks_recovered": 3,
+     "extra_objects": 5,
+     "extra_objects_per_study": 0.19,
+     "extra_per_study_ci95": [
+      0.0385,
+      0.3462
+     ],
+     "marks_per_100_extra_objects": 60.0,
+     "marks_per_100_ci95": [
+      0.0,
+      200.0
+     ]
+    },
+    "E1": {
+     "marks_recovered": 1,
+     "extra_objects": 63,
+     "extra_objects_per_study": 2.42,
+     "extra_per_study_ci95": [
+      1.0,
+      4.1163
+     ],
+     "marks_per_100_extra_objects": 1.59,
+     "marks_per_100_ci95": [
+      0.0,
+      4.2857
+     ]
+    },
+    "E5": {
+     "marks_recovered": 1,
+     "extra_objects": 77,
+     "extra_objects_per_study": 2.96,
+     "extra_per_study_ci95": [
+      1.1923,
+      5.0394
+     ],
+     "marks_per_100_extra_objects": 1.3,
+     "marks_per_100_ci95": [
+      0.0,
+      4.5455
+     ]
     }
    }
   },
-  "cost_single_rule": {
-   "E6": {
-    "marks_recovered": 3,
-    "extra_objects": 5,
-    "extra_objects_per_study": 0.19,
-    "extra_per_study_ci95": [
-     0.0385,
-     0.3462
+  "b_unknown_firing": {
+   "recovered": [
+    {
+     "rule": "E6",
+     "study": "Study-122",
+     "missed_id": "4",
+     "object": "3",
+     "vessel_wm_mm": 19.9,
+     "wm_margin_mm": 15.9,
+     "axis_normal": 0.68,
+     "axis_margin": 0.18,
+     "tram_frac": 0.26,
+     "tram_rule": "< 0.4"
+    },
+    {
+     "rule": "E6",
+     "study": "Study-122",
+     "missed_id": "5",
+     "object": "3",
+     "vessel_wm_mm": 19.9,
+     "wm_margin_mm": 15.9,
+     "axis_normal": 0.68,
+     "axis_margin": 0.18,
+     "tram_frac": 0.26,
+     "tram_rule": "< 0.4"
+    },
+    {
+     "rule": "E6",
+     "study": "Study-122",
+     "missed_id": "6",
+     "object": "3",
+     "vessel_wm_mm": 19.9,
+     "wm_margin_mm": 15.9,
+     "axis_normal": 0.68,
+     "axis_margin": 0.18,
+     "tram_frac": 0.26,
+     "tram_rule": "< 0.4"
+    },
+    {
+     "rule": "E1",
+     "study": "Study-077",
+     "missed_id": "1",
+     "object": "16",
+     "infra_frac": 0.52,
+     "threshold": ">= 0.5",
+     "margin": 0.02,
+     "infratentorial_flag": "0",
+     "fraction_of_object_inside_infratentorial_labels": 0.016
+    },
+    {
+     "rule": "E5",
+     "study": "Study-066",
+     "missed_id": "5",
+     "object": "54",
+     "pial_dist_mm": 0.86,
+     "pial_margin_mm": 0.36,
+     "tube_ratio": 0.5,
+     "tube_margin": 0.05,
+     "tram_frac": 0.0,
+     "tram_rule": "< 0.2 (no tram-track)"
+    }
+   ],
+   "studies_per_rule": {
+    "E6": [
+     "Study-122"
     ],
-    "marks_per_100_extra_objects": 60.0,
-    "marks_per_100_ci95": [
-     0.0,
-     200.0
+    "E1": [
+     "Study-077"
+    ],
+    "E5": [
+     "Study-066"
     ]
    },
-   "E1": {
-    "marks_recovered": 1,
-    "extra_objects": 63,
-    "extra_objects_per_study": 2.42,
-    "extra_per_study_ci95": [
-     1.0,
-     4.1163
-    ],
-    "marks_per_100_extra_objects": 1.59,
-    "marks_per_100_ci95": [
-     0.0,
-     4.2857
-    ]
+   "e1_all_first_match_objects": {
+    "n": 270,
+    "infra_frac_0_3_to_0_6": 48,
+    "infra_frac_ge_0_6": 222,
+    "below_0_3_flag_only": 0,
+    "note": "infra_frac = share of the object's voxels within 5 mm of the infratentorial labels (detect_css INFRA_MM)",
+    "by_route": {
+     "T1_threshold_0_3": {
+      "n": 205,
+      "in_band": 44,
+      "band": "[0.3, 0.6)"
+     },
+     "SWI_only_threshold_0_5": {
+      "n": 65,
+      "in_band": 4,
+      "band": "[0.5, 0.6)"
+     },
+     "n_studies": {
+      "T1": 20,
+      "SWI_only": 6
+     }
+    }
    },
-   "E5": {
-    "marks_recovered": 1,
-    "extra_objects": 77,
-    "extra_objects_per_study": 2.96,
-    "extra_per_study_ci95": [
-     1.1923,
-     5.0394
-    ],
-    "marks_per_100_extra_objects": 1.3,
-    "marks_per_100_ci95": [
-     0.0,
-     4.5455
-    ]
+   "cost_single_rule": {
+    "E6": {
+     "marks_recovered": 3,
+     "extra_objects": 5,
+     "extra_objects_per_study": 0.19,
+     "extra_per_study_ci95": [
+      0.0385,
+      0.3462
+     ],
+     "marks_per_100_extra_objects": 60.0,
+     "marks_per_100_ci95": [
+      0.0,
+      200.0
+     ]
+    },
+    "E1": {
+     "marks_recovered": 1,
+     "extra_objects": 51,
+     "extra_objects_per_study": 1.96,
+     "extra_per_study_ci95": [
+      0.5385,
+      3.7702
+     ],
+     "marks_per_100_extra_objects": 1.96,
+     "marks_per_100_ci95": [
+      0.0,
+      5.3829
+     ]
+    },
+    "E5": {
+     "marks_recovered": 1,
+     "extra_objects": 77,
+     "extra_objects_per_study": 2.96,
+     "extra_per_study_ci95": [
+      1.1923,
+      5.0394
+     ],
+     "marks_per_100_extra_objects": 1.3,
+     "marks_per_100_ci95": [
+      0.0,
+      4.5455
+     ]
+    }
    }
   }
  },

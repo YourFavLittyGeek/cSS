@@ -411,7 +411,7 @@ Files, all in `audit/p0_results/`:
 | File | Content |
 |---|---|
 | `shown_core_crosstab.json` | T1 |
-| `clone_mark_level_v3.json` | T2–T5 |
+| `clone_mark_level_v3.json` | T2–T5 (since Addendum C: T3–T5 under both E12 bounds) |
 | `provenance_q3.json` | T8 (blocked note) |
 
 - Tool: `reference_audit/tools/mark_attribution.py`, with 4 tests.
@@ -496,7 +496,7 @@ How to read the table:
 
 So 10 of the 15 rule_only marks need 2–6 rules across 2–4 groups switched off together. That is why single-rule leave-one-out recovers only 5.
 
-**E12:** its input is unrecorded. An arm-B object counts as E12-firing if and only if the production excluded object it overlaps most has the recorded first-match rule E12. Elsewhere, E12 counts as not firing.
+**E12:** its input is unrecorded. The table above is bound a (unknown E12 = not firing). **Addendum C gives both bounds; it replaces this paragraph.**
 
 ### B4. Gate arithmetic (T4)
 
@@ -588,3 +588,102 @@ The marks remain an incidental, candidate-anchored floor from one reader, not a 
 3. a joint vascular and extracerebral review (15).
 
 All three read-only, on clones.
+
+## Addendum C (2026-12-03): E12 treated as unknown where it cannot be known; results given as bounds
+
+Addendum B imputed E12 as "not firing" wherever the production object was not excluded by E12. That hid an assumption. E12's input (`_band`) is not recorded, so for many arm-B objects E12 cannot be known.
+
+**Rule** (production evaluation order: E1, E2, E3, E4, E15, **E12**, E16 …). For each arm-B object, the production object (shown or excluded) it overlaps most decides:
+
+| E12 status | When |
+|---|---|
+| Known true | that object's production first-match rule is E12 |
+| Known false | that object was shown, or was excluded by a rule evaluated after E12 |
+| Unknown | that object's first-match rule is evaluated before E12 (E1–E4, E15), or the arm-B object has no production counterpart (soft-gate objects) |
+
+Every rule-dependent result (T3 groups, Shapley values and minimal rule sets; T4 gates; T5 single rules) is computed twice: **bound a** = unknown treated as not firing (the Addendum B figures), **bound b** = unknown treated as firing. T1 and T2 do not use rules and are unchanged.
+
+### C1. How much is unknown
+
+| Arm-B objects (26 studies) | n |
+|---|---|
+| Total | 3,503 |
+| E12 not active (study context) | 999 |
+| Known false | 810 |
+| Known true | 9 |
+| **Unknown** | **1,685** |
+| – soft-gate objects, no production counterpart | 993 |
+| – production first match before E12 | 692 (E15 302, E1 205, E3 143, E2 40, E4 2) |
+| – non-soft, no overlapping production object | 0 |
+
+- In no object did the largest overlap disagree with another overlapping production object's status.
+- **Marks touching an unknown object: 30 of 88.** 16 of them are among the 48 misses: 11 rule_only and 5 gate_only. The other 14 are 11 shown_core and 3 extent.
+
+### C2. Extracerebral group and Shapley values, both bounds
+
+| Extracerebral {E12, E15, E17, E19–E21} | Bound a | Bound b |
+|---|---|---|
+| Group off: marks recovered | 0 | 0 |
+| Group off: extra objects per study (CI) | 0.42 (0.15–0.77) | 0.42 (0.15–0.77) |
+| Only group on: marks recovered | 7 | 7 |
+| Only group on: extra objects per study (CI) | 28.3 (24.0–32.4) | 19.0 (16.0–22.0) |
+| Only group on: marks per 100 extra objects (CI) | 0.95 (0.17–1.93) | 1.41 (0.26–2.81) |
+| Shapley, marks | 4.25 | 4.25 |
+| Shapley, extra objects | 277.5 | 363.6 |
+
+| Group | Shapley marks (a = b) | Shapley objects, a | Shapley objects, b |
+|---|---|---|---|
+| vascular | 5.58 | 383.8 | 379.4 |
+| extracerebral | 4.25 | 277.5 | 363.6 |
+| midline | 2.00 | 146.0 | 142.9 |
+| faint | 1.75 | 151.6 | 146.5 |
+| definitional | 1.00 | 157.2 | 130.5 |
+| skull_base | 0.42 | 313.8 | 268.0 |
+| sylvian / size / learned | 0 | 22.4 / 1.7 / 0 | 22.1 / 1.0 / 0 |
+
+- **The mark attribution does not depend on E12:** all marks recovered, in every group arm and in the Shapley values, are the same under both bounds. E12 sits in the extracerebral group with E15 and E17–E21, which already fire on the same objects.
+- The object costs move. Under bound b, objects move from other groups to extracerebral. "All rules off" is unchanged (15 marks, 55.9 objects per study).
+
+### C3. Minimal rule sets: bounds differ for 8 marks
+
+| Mark | Bound a | Bound b |
+|---|---|---|
+| Study-060 #3, #4 | 6: E3+E15+E20+E21+E18+E9 | 7: + E12 |
+| Study-093 #3, #4 | 5: E15+E17+E19+E21+E7 | 6: + E12 |
+| Study-109 #1, #2, #3 | 6: E15+E17+E20+E19+E21+E7 | 7: + E12 |
+| Study-122 #3 | 4: E15+E20+E21+E18 | 5: + E12 |
+| The other 7 (E6 ×3, E5, E1, E25+E13, E25+E13+E22) | same | same |
+
+In all 8, E12 adds one rule but no new group. The count "10 of 15 need 2–6 rules off" becomes "2–7 rules" under bound b.
+
+### C4. Gates, both bounds
+
+| | Bound a | Bound b |
+|---|---|---|
+| Recovered by softening alone | 6 | **4** (Study-030 #4 and Study-093 #1 become "softened, then removed by E12") |
+| Softened, then removed by a rule | 3 | 5 |
+| Hard G0 | 1 | 1 |
+| Gates-softened arm: extra objects per study (CI) | 13.2 (7.8–18.9) | 7.5 (2.3–13.6) |
+| Rules and gates off: marks recovered | 24 | 24 |
+
+So the statement "gates softened recovers 6" becomes **4 to 6**.
+
+### C5. E6, E1, E5
+
+The recovered marks are unchanged: E6 3 (Study-122), E1 1 (Study-077), E5 1 (Study-066). The only cost that changes is E1 off: 63 objects (bound a), 51 (bound b). E6 (5) and E5 (77) are the same in both.
+
+### C6. Arm-B cache
+
+- Path: `~/PERCIVAL_P0_RUNS/armB_cache` (26 studies, 35 MB of MRI-derived label volumes and tables).
+- It is on the Mac's local disk, in the home-folder root (a real folder, not a link). iCloud Drive syncs only Desktop and Documents, not this folder. There is no Dropbox folder and `~/Library/CloudStorage` is empty.
+- **It is deleted after this addendum is committed,** at the owner's instruction. A later re-run regenerates it with the drive mounted (about 26 detector runs).
+
+### C7. Conclusions changed by this addendum
+
+| Statement (B9) | Now |
+|---|---|
+| Rule losses: vascular and extracerebral Shapley 5.6 + 4.3 of 15 | **Unchanged under both bounds.** |
+| 10 of 15 rule_only marks need 2–6 rules off | 2–6 (bound a) to 2–7 (bound b); same groups. |
+| Gates: 6 recoverable by softening | **4–6**; 3–5 are then removed by a rule. |
+| Gates-softened cost +13 objects per study | 7.5–13.2 per study. |
+| E6, E1 | Unchanged; E1 cost 51–63 objects. |

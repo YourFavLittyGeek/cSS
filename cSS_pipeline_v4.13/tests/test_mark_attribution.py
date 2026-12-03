@@ -22,6 +22,16 @@ class TestMarkAttribution(unittest.TestCase):
         sh = MA.shapley(list(w), lambda S: float(sum(w[x] for x in S)))
         self.assertEqual(sh, {"A": 3.0, "B": 1.0, "C": 0.0})
 
+    def test_e12_status(self):
+        # production evaluation order: E1-E4, E15 come before E12; E16 ... E30 after
+        self.assertEqual(MA.E12_BEFORE, ["E1", "E2", "E3", "E4", "E15"])
+        self.assertEqual(MA.e12_status("excl", "E12")[0], "known_true")
+        self.assertEqual(MA.e12_status("shown", "")[0], "known_false")
+        for rid in ("E16", "E13", "E5", "E30"):
+            self.assertEqual(MA.e12_status("excl", rid)[0], "known_false", rid)
+        for rid in ("E1", "E2", "E3", "E4", "E15", "", "E99"):
+            self.assertEqual(MA.e12_status("excl", rid)[0], "unknown", rid)
+
     def test_sessions(self):
         t0 = datetime(2026, 11, 26, 1, 0)
         times = [t0, t0 + timedelta(minutes=10), t0 + timedelta(minutes=20), t0 + timedelta(hours=5)]

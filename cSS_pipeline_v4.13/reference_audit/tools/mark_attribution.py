@@ -5,8 +5,13 @@ READ-ONLY for the live project. Uses clone_reconcile.py (MATCH_RULE, production 
 (CSS_KEEP_ALL=1 + CSS_SOFT_GATES=1, pinned detector) is run once per study into a local cache OUTSIDE the project
 (--cache); later runs reuse it. review/ and work/ are fingerprinted (sha256) before and after.
 
-E12 input (_band) is not recorded: for an arm-B object E12 is taken from the recorded production first-match rule of the
-production excluded object it overlaps most (E12 fires iff that rule is E12); otherwise E12 is treated as not firing.
+E12 input (_band) is not recorded. For an arm-B object, take the production object (shown or excluded) it overlaps most:
+  KNOWN TRUE   its production first-match rule is E12;
+  KNOWN FALSE  it was shown, or excluded by a rule evaluated after E12;
+  UNKNOWN      its first-match rule is evaluated before E12 (E1-E4, E15), or the arm-B object has no production counterpart
+               (soft-gate objects, or no overlap with any production object).
+Every rule-dependent result (T3 groups + Shapley + minimal rule sets, T4 gates, T5 single rules) is computed twice:
+bound a = UNKNOWN treated as not firing, bound b = UNKNOWN treated as firing.
 
 Marks are an incidental, candidate-anchored floor drawn during candidate review by one reader - not a reference standard.
 
@@ -78,31 +83,66 @@ def ensure_arm_b(B, sid, cache, work, py, det, pensieve, timeout):
 
 
 # ------------------------------------------------------------------------------------------------ per study
+E12_BEFORE = AR.ORDER[:AR.ORDER.index("E12")]
+E12_AFTER = AR.ORDER[AR.ORDER.index("E12") + 1:]
+BOUNDS = ("a_unknown_not_firing", "b_unknown_firing")
+
+
+def e12_status(kind, rid):
+    """E12 status implied by ONE production object: kind 'shown' | 'excl', rid = its recorded first-match rule"""
+    if kind == "shown":
+        return "known_false", "production_shown"
+    if rid == "E12":
+        return "known_true", "production_first_match_E12"
+    if rid in E12_AFTER:
+        return "known_false", "production_first_match_after_E12:" + rid
+    if rid in E12_BEFORE:
+        return "unknown", "production_first_match_before_E12:" + rid
+    return "unknown", "production_rule_unrecorded:" + (rid or "?")
+
+
 def arm_b_table(grid, d, sid, ctx, P):
-    """arm-B objects with every firing rule; E12 from the overlapping production excluded object's recorded rule"""
+    """arm-B objects with every firing rule, E12 classified known_true / known_false / unknown from the production object
+    (shown or excluded) with the largest overlap; fired / prod given for both bounds"""
     lab = grid.load(os.path.join(d, "review", f"{sid}_candidates.nii.gz"))
     act = AR.active_rules(ctx)
-    prod_excl = P["excl"]
     objs = {}
     for r in CR.rows(os.path.join(d, "review", f"{sid}_candidates.csv")):
         cid = str(r.get("cand_id"))
         P_ = AR.predicates(r, ctx)
-        fired = {x for x in act if P_.get(x)}
-        e12 = "not_recorded"
-        if "E12" in act and P_.get("E12") is None:
-            m = lab == int(cid) if lab is not None else None
-            if m is not None and prod_excl is not None and m.any():
-                ov = prod_excl[m]
-                ov = ov[ov > 0]
-                if len(ov):
-                    pid = str(int(np.bincount(ov).argmax()))
-                    rid = CR.rule_id(P["excl_rows"].get(pid, {}))
-                    e12 = "from_production_first_match"
-                    if rid == "E12":
-                        fired.add("E12")
+        base = {x for x in act if P_.get(x)}
         soft = str(r.get("soft_gate_fail") or "")
-        prod = "SOFT:" + soft if soft else (AR.first_match(dict(r, _band="True" if "E12" in fired else "False"), ctx) or "")
-        objs[cid] = dict(id=cid, soft=soft, fired=fired, prod=prod, e12=e12, row=r)
+        conflict = False
+        if "E12" not in act:
+            st, why = "inactive", "E12 not active for this study"
+        elif P_.get("E12") is not None:
+            st, why = ("known_true" if P_["E12"] else "known_false"), "recorded"
+        elif soft:
+            st, why = "unknown", "soft_gate_object_no_production_counterpart"
+        else:
+            m = lab == int(cid) if lab is not None else None
+            ov = []
+            for kind, L, R in (("shown", P["shown"], P["shown_rows"]), ("excl", P["excl"], P["excl_rows"])):
+                if m is None or L is None or not m.any():
+                    continue
+                v = L[m]
+                v = v[v > 0]
+                for pid, n in zip(*np.unique(v, return_counts=True)):
+                    ov.append((int(n), kind, e12_status(kind, CR.rule_id(R.get(str(int(pid)), {})) if kind == "excl" else "")))
+            if not ov:
+                st, why = "unknown", "no_production_counterpart"
+            else:
+                ov.sort(key=lambda x: -x[0])
+                st, why = ov[0][2]
+                conflict = len({x[2][0] for x in ov}) > 1
+        lo = base | ({"E12"} if st == "known_true" else set())
+        hi = lo | ({"E12"} if st == "unknown" else set())
+        o = dict(id=cid, soft=soft, e12=st, e12_reason=why, e12_overlap_conflict=conflict, row=r)
+        for b, f in zip(BOUNDS, (lo, hi)):
+            o["fired_" + b] = f
+            o["prod_" + b] = "SOFT:" + soft if soft else (AR.first_match(dict(r, _band="True" if "E12" in f else "False"), ctx) or "")
+        o["fired"], o["prod"] = o["fired_" + BOUNDS[0]], o["prod_" + BOUNDS[0]]
+        objs[cid] = o
     hard = grid.load(os.path.join(d, "work", f"{sid}_dropped.nii.gz"))
     hard_rows = {str(r.get("drop_id")): r for r in CR.rows(os.path.join(d, "work", f"{sid}_dropped.csv"))}
     return dict(lab=lab, objs=objs, hard=hard, hard_rows=hard_rows, cent=CR.label_centroids(lab, grid) if lab is not None else {},
@@ -325,135 +365,186 @@ def main(argv=None):
         ci95=boot(units, lambda L: (sum(u["cls"].count("rule_only") + u["cls"].count("gate_only") for u in L) /
                                     max(1, sum(sum(1 for x in u["cls"] if x in MISS) for u in L)))))
 
-    # ---------------------------------------------------------------- T3 groups
-    grouped = set().union(*GROUPS.values())
-    stray = {}
-    for s in included:
-        for o in S_objs[s]["objs"].values():
-            for r_ in o["fired"] - grouped:
-                stray[r_] = stray.get(r_, 0) + 1
-    G = dict(GROUPS)
-    if stray:
-        G["other_ungrouped"] = sorted(stray)
-    miss = [r for r in M if r["cls"] in MISS]
+    def rule_results(bound):
+        for s_ in included:
+            for o_ in S_objs[s_]["objs"].values():
+                o_["fired"], o_["prod"] = o_["fired_" + bound], o_["prod_" + bound]
+        # ---------------------------------------------------------------- T3 groups
+        grouped = set().union(*GROUPS.values())
+        stray = {}
+        for s in included:
+            for o in S_objs[s]["objs"].values():
+                for r_ in o["fired"] - grouped:
+                    stray[r_] = stray.get(r_, 0) + 1
+        G = dict(GROUPS)
+        if stray:
+            G["other_ungrouped"] = sorted(stray)
+        miss = [r for r in M if r["cls"] in MISS]
 
-    def returns(o, off_rules, gates_soft=False):
-        if not o["prod"]:
-            return False
-        if o["soft"] and not gates_soft:
-            return False
-        return o["fired"] <= off_rules
-    def study_stats(s, off_rules, gates_soft=False):
-        objs = [o for o in S_objs[s]["objs"].values() if o["prod"]]
-        return dict(extra=sum(1 for o in objs if returns(o, off_rules, gates_soft)),
-                    rec=sum(1 for r in miss if r["study"] == s and any(returns(o, off_rules, gates_soft) for o in r["hits"])))
-    allr = set(AR.ORDER)
-    def arm(off_rules, gates_soft=False):
-        ps = [study_stats(s, off_rules, gates_soft) for s in included]
-        n = max(1, len(included))
-        return dict(marks_recovered=sum(x["rec"] for x in ps), extra_objects=sum(x["extra"] for x in ps),
-                    extra_objects_per_study=round(sum(x["extra"] for x in ps) / n, 2),
-                    extra_per_study_ci95=boot(ps, lambda L: sum(x["extra"] for x in L) / len(L)),
-                    marks_per_100_extra_objects=None if rate(ps) is None else round(rate(ps), 2), marks_per_100_ci95=boot(ps, rate))
-    T3 = dict(groups={g: dict(rules=rs, group_off_others_on=arm(set(rs)), only_group_on_others_off=arm(allr - set(rs))) for g, rs in G.items()},
-              all_rules_off=arm(allr), ungrouped_rules_firing=stray)
-    gl = list(G)
-    def v_marks(Sset):
-        off = set().union(*[set(G[g]) for g in Sset]) if Sset else set()
-        return sum(1 for r in miss if any(returns(o, off) for o in r["hits"]))
-    def v_objs(Sset):
-        off = set().union(*[set(G[g]) for g in Sset]) if Sset else set()
-        return sum(1 for s in included for o in S_objs[s]["objs"].values() if returns(o, off))
-    T3["shapley_marks_recovered"] = shapley(gl, v_marks)
-    T3["shapley_extra_objects"] = shapley(gl, v_objs)
-    T3["shapley_note"] = (f"exact enumeration over the 2^{len(gl)} group subsets; value = marks recovered (of the {len(miss)} marks not reaching a "
-                          "shown object) / extra objects when the groups in the subset are off and all other rules + all gates stay on")
-    mins = []
-    for r in [x for x in M if x["cls"] == "rule_only"]:
-        cand = [o for o in r["hits"] if o["prod"] and not o["soft"]]
-        best = min((len(o["fired"]) for o in cand), default=None)
-        sets = sorted({"+".join(sorted(o["fired"], key=AR.ORDER.index)) for o in cand if len(o["fired"]) == best}) if best else []
-        mins.append(dict(study=r["study"], missed_id=r["missed_id"], first_match=sorted({o["prod"] for o in cand}), minimal_rule_sets=sets,
-                         n_rules=best, e12_source=sorted({o["e12"] for o in cand}),
-                         note="" if cand else "no non-soft arm-B object at the mark (production rule object not reproduced in arm B)"))
-    T3["minimal_rule_sets"] = mins
-    T3["e12_note"] = ("E12's input (_band) is unrecorded: an arm-B object fires E12 iff the production excluded object it overlaps most has the "
-                      "recorded first-match rule E12; elsewhere E12 counts as not firing")
+        def returns(o, off_rules, gates_soft=False):
+            if not o["prod"]:
+                return False
+            if o["soft"] and not gates_soft:
+                return False
+            return o["fired"] <= off_rules
+        def study_stats(s, off_rules, gates_soft=False):
+            objs = [o for o in S_objs[s]["objs"].values() if o["prod"]]
+            return dict(extra=sum(1 for o in objs if returns(o, off_rules, gates_soft)),
+                        rec=sum(1 for r in miss if r["study"] == s and any(returns(o, off_rules, gates_soft) for o in r["hits"])))
+        allr = set(AR.ORDER)
+        def arm(off_rules, gates_soft=False):
+            ps = [study_stats(s, off_rules, gates_soft) for s in included]
+            n = max(1, len(included))
+            return dict(marks_recovered=sum(x["rec"] for x in ps), extra_objects=sum(x["extra"] for x in ps),
+                        extra_objects_per_study=round(sum(x["extra"] for x in ps) / n, 2),
+                        extra_per_study_ci95=boot(ps, lambda L: sum(x["extra"] for x in L) / len(L)),
+                        marks_per_100_extra_objects=None if rate(ps) is None else round(rate(ps), 2), marks_per_100_ci95=boot(ps, rate))
+        T3 = dict(groups={g: dict(rules=rs, group_off_others_on=arm(set(rs)), only_group_on_others_off=arm(allr - set(rs))) for g, rs in G.items()},
+                  all_rules_off=arm(allr), ungrouped_rules_firing=stray)
+        gl = list(G)
+        def v_marks(Sset):
+            off = set().union(*[set(G[g]) for g in Sset]) if Sset else set()
+            return sum(1 for r in miss if any(returns(o, off) for o in r["hits"]))
+        def v_objs(Sset):
+            off = set().union(*[set(G[g]) for g in Sset]) if Sset else set()
+            return sum(1 for s in included for o in S_objs[s]["objs"].values() if returns(o, off))
+        T3["shapley_marks_recovered"] = shapley(gl, v_marks)
+        T3["shapley_extra_objects"] = shapley(gl, v_objs)
+        T3["shapley_note"] = (f"exact enumeration over the 2^{len(gl)} group subsets; value = marks recovered (of the {len(miss)} marks not reaching a "
+                              "shown object) / extra objects when the groups in the subset are off and all other rules + all gates stay on")
+        mins = []
+        for r in [x for x in M if x["cls"] == "rule_only"]:
+            cand = [o for o in r["hits"] if o["prod"] and not o["soft"]]
+            best = min((len(o["fired"]) for o in cand), default=None)
+            sets = sorted({"+".join(sorted(o["fired"], key=AR.ORDER.index)) for o in cand if len(o["fired"]) == best}) if best else []
+            mins.append(dict(study=r["study"], missed_id=r["missed_id"], first_match=sorted({o["prod"] for o in cand}), minimal_rule_sets=sets,
+                             n_rules=best, e12_source=sorted({o["e12"] for o in cand}),
+                             note="" if cand else "no non-soft arm-B object at the mark (production rule object not reproduced in arm B)"))
+        T3["minimal_rule_sets"] = mins
+        for x in mins:
+            cand = [o for o in next(r for r in M if r["study"] == x["study"] and r["missed_id"] == x["missed_id"])["hits"] if not o["soft"]]
+            x["e12_status_of_objects"] = sorted({o["e12"] for o in cand})
 
-    # ---------------------------------------------------------------- T4 gate arithmetic
-    def gate_split(r):
-        soft = [o for o in r["hits"] if o["soft"]]
-        if any(not o["fired"] for o in soft):
-            return "recovered_by_softening_alone", ""
-        if soft:
-            return "softened_then_removed_by_rule", "+".join(sorted(set().union(*[o["fired"] for o in soft]), key=AR.ORDER.index))
-        if any(g[:2] in ("G0", "G4") for g in r["hard"]):
-            return "hard_drop_G0_G4", "|".join(sorted(set(r["hard"])))
-        return "other", "no arm-B object; hard gates: " + ("|".join(r["hard"]) or "none")
-    gsplit = []
-    for r in [x for x in M if x["cls"] == "gate_only"]:
-        k, why = gate_split(r)
-        gsplit.append(dict(study=r["study"], missed_id=r["missed_id"], split=k, detail=why, production_gates=r["P"]["gates"]))
-    soft_alone_marks = [r for r in miss if any(o["soft"] and not o["fired"] for o in r["hits"])]
-    any_back = [r for r in miss if any(o["prod"] for o in r["hits"])]
-    T4 = dict(gate_only_split=cnt(gsplit, lambda x: x["split"]), per_mark=gsplit,
-              gates_softened_arm=dict(marks_recovered=len(soft_alone_marks), from_class=cnt(soft_alone_marks, lambda r: r["cls"]),
-                                      rule="a mark is recovered when one of its arm-B objects failed only a soft gate (G1-G3) and no rule fires on it"),
-              both_off_arm=dict(marks_recovered=len(any_back), from_class=cnt(any_back, lambda r: r["cls"]),
-                                not_recovered=cnt([r for r in miss if r not in any_back], lambda r: r["cls"] + (" (hard " + "|".join(sorted(set(r["hard"]))) + ")" if r["hard"] else ""))))
+        # ---------------------------------------------------------------- T4 gate arithmetic
+        def gate_split(r):
+            soft = [o for o in r["hits"] if o["soft"]]
+            if any(not o["fired"] for o in soft):
+                return "recovered_by_softening_alone", ""
+            if soft:
+                return "softened_then_removed_by_rule", "+".join(sorted(set().union(*[o["fired"] for o in soft]), key=AR.ORDER.index))
+            if any(g[:2] in ("G0", "G4") for g in r["hard"]):
+                return "hard_drop_G0_G4", "|".join(sorted(set(r["hard"])))
+            return "other", "no arm-B object; hard gates: " + ("|".join(r["hard"]) or "none")
+        gsplit = []
+        for r in [x for x in M if x["cls"] == "gate_only"]:
+            k, why = gate_split(r)
+            gsplit.append(dict(study=r["study"], missed_id=r["missed_id"], split=k, detail=why, production_gates=r["P"]["gates"]))
+        soft_alone_marks = [r for r in miss if any(o["soft"] and not o["fired"] for o in r["hits"])]
+        any_back = [r for r in miss if any(o["prod"] for o in r["hits"])]
+        T4 = dict(gate_only_split=cnt(gsplit, lambda x: x["split"]), per_mark=gsplit,
+                  gates_softened_arm=dict(marks_recovered=len(soft_alone_marks), from_class=cnt(soft_alone_marks, lambda r: r["cls"]), cost=arm(set(), True),
+                                          rule="a mark is recovered when one of its arm-B objects failed only a soft gate (G1-G3) and no rule fires on it"),
+                  both_off_arm=dict(marks_recovered=len(any_back), from_class=cnt(any_back, lambda r: r["cls"]),
+                                    not_recovered=cnt([r for r in miss if r not in any_back], lambda r: r["cls"] + (" (hard " + "|".join(sorted(set(r["hard"]))) + ")" if r["hard"] else ""))))
 
-    # ---------------------------------------------------------------- T5 E1 / E5 / E6 detail
-    def margins(rule, row, ctx_t1):
-        g = lambda k: AR._g(row, k)  # noqa: E731
-        if rule == "E1":
-            thr = 0.3 if ctx_t1 else 0.5
-            return dict(infra_frac=g("infra_frac"), threshold=f">= {thr}", margin=round(g("infra_frac") - thr, 3), infratentorial_flag=row.get("infratentorial"))
-        if rule == "E5":
-            return dict(pial_dist_mm=g("pial_dist_mm"), pial_margin_mm=round(g("pial_dist_mm") - 0.5, 3), tube_ratio=g("tube_ratio"),
-                        tube_margin=round(g("tube_ratio") - 0.45, 3), tram_frac=g("tram_frac"), tram_rule="< 0.2 (no tram-track)")
-        if rule == "E6":
-            return dict(vessel_wm_mm=g("vessel_wm_mm"), wm_margin_mm=round(g("vessel_wm_mm") - AR.VES_EXCL_WM_MM, 3), axis_normal=g("axis_normal"),
-                        axis_margin=round(g("axis_normal") - AR.VES_EXCL_AXIS, 3), tram_frac=g("tram_frac"), tram_rule="< 0.4")
-        return {}
-    det = []
-    for rule in ("E6", "E1", "E5"):
-        for r in miss:
-            objs = [o for o in r["hits"] if returns(o, {rule})]
-            for o in objs:
-                s = r["study"]
-                man = CR.jread(os.path.join(rv, f"{s}_manifest.json")) or {}
-                t1 = ((man.get("detect") or {}).get("anatomy") == "T1")
-                row = dict(rule=rule, study=s, missed_id=r["missed_id"], object=o["id"], **margins(rule, o["row"], t1))
-                if rule == "E1":
-                    swi = os.path.join(B, "data", f"{s}_swi.nii")
-                    gr = CR.Grid(swi if os.path.exists(swi) else os.path.join(paths["cache"], s, "data", f"{s}_swi.nii")); gr.sid = s
-                    row["fraction_of_object_inside_infratentorial_labels"] = infra_inside_frac(gr, os.path.join(paths["cache"], s), B, s, S_objs[s]["lab"], o["id"])
-                det.append(row)
-    e1_all = [o for s in included for o in S_objs[s]["objs"].values() if o["prod"] == "E1"]
-    e1v = [AR._g(o["row"], "infra_frac") for o in e1_all]
-    anat = {s: ((CR.jread(os.path.join(rv, f"{s}_manifest.json")) or {}).get("detect") or {}).get("anatomy") for s in included}
-    def e1_band(route, lo, hi):
-        L = [AR._g(o["row"], "infra_frac") for s in included if (anat[s] == "T1") == (route == "T1") for o in S_objs[s]["objs"].values() if o["prod"] == "E1"]
-        return dict(n=len(L), in_band=sum(1 for v in L if v == v and lo <= v < hi), band=f"[{lo}, {hi})")
-    T5 = dict(recovered=det,
-              studies_per_rule={k: sorted({x["study"] for x in det if x["rule"] == k}) for k in ("E6", "E1", "E5")},
-              e1_all_first_match_objects=dict(n=len(e1_all), infra_frac_0_3_to_0_6=sum(1 for v in e1v if v == v and 0.3 <= v < 0.6),
-                                              infra_frac_ge_0_6=sum(1 for v in e1v if v == v and v >= 0.6),
-                                              below_0_3_flag_only=sum(1 for v in e1v if v == v and v < 0.3),
-                                              note="infra_frac = share of the object's voxels within 5 mm of the infratentorial labels (detect_css INFRA_MM)",
-                                              by_route=dict(T1_threshold_0_3=e1_band("T1", 0.3, 0.6), SWI_only_threshold_0_5=e1_band("SWI", 0.5, 0.6),
-                                                            n_studies=dict(T1=sum(1 for s in included if anat[s] == "T1"), SWI_only=sum(1 for s in included if anat[s] != "T1")))),
-              cost_single_rule={k: arm({k}) for k in ("E6", "E1", "E5")})
-    out = dict(tool="mark_attribution/1.0", run_at=time.strftime("%Y-%m-%d %H:%M:%S"), match_rule=CR.MATCH_RULE, bootstrap=dict(n=CR.N_BOOT, seed=CR.SEED, unit="study"),
+        # ---------------------------------------------------------------- T5 E1 / E5 / E6 detail
+        def margins(rule, row, ctx_t1):
+            g = lambda k: AR._g(row, k)  # noqa: E731
+            if rule == "E1":
+                thr = 0.3 if ctx_t1 else 0.5
+                return dict(infra_frac=g("infra_frac"), threshold=f">= {thr}", margin=round(g("infra_frac") - thr, 3), infratentorial_flag=row.get("infratentorial"))
+            if rule == "E5":
+                return dict(pial_dist_mm=g("pial_dist_mm"), pial_margin_mm=round(g("pial_dist_mm") - 0.5, 3), tube_ratio=g("tube_ratio"),
+                            tube_margin=round(g("tube_ratio") - 0.45, 3), tram_frac=g("tram_frac"), tram_rule="< 0.2 (no tram-track)")
+            if rule == "E6":
+                return dict(vessel_wm_mm=g("vessel_wm_mm"), wm_margin_mm=round(g("vessel_wm_mm") - AR.VES_EXCL_WM_MM, 3), axis_normal=g("axis_normal"),
+                            axis_margin=round(g("axis_normal") - AR.VES_EXCL_AXIS, 3), tram_frac=g("tram_frac"), tram_rule="< 0.4")
+            return {}
+        det = []
+        for rule in ("E6", "E1", "E5"):
+            for r in miss:
+                objs = [o for o in r["hits"] if returns(o, {rule})]
+                for o in objs:
+                    s = r["study"]
+                    man = CR.jread(os.path.join(rv, f"{s}_manifest.json")) or {}
+                    t1 = ((man.get("detect") or {}).get("anatomy") == "T1")
+                    row = dict(rule=rule, study=s, missed_id=r["missed_id"], object=o["id"], **margins(rule, o["row"], t1))
+                    if rule == "E1":
+                        swi = os.path.join(B, "data", f"{s}_swi.nii")
+                        gr = CR.Grid(swi if os.path.exists(swi) else os.path.join(paths["cache"], s, "data", f"{s}_swi.nii")); gr.sid = s
+                        row["fraction_of_object_inside_infratentorial_labels"] = infra_inside_frac(gr, os.path.join(paths["cache"], s), B, s, S_objs[s]["lab"], o["id"])
+                    det.append(row)
+        e1_all = [o for s in included for o in S_objs[s]["objs"].values() if o["prod"] == "E1"]
+        e1v = [AR._g(o["row"], "infra_frac") for o in e1_all]
+        anat = {s: ((CR.jread(os.path.join(rv, f"{s}_manifest.json")) or {}).get("detect") or {}).get("anatomy") for s in included}
+        def e1_band(route, lo, hi):
+            L = [AR._g(o["row"], "infra_frac") for s in included if (anat[s] == "T1") == (route == "T1") for o in S_objs[s]["objs"].values() if o["prod"] == "E1"]
+            return dict(n=len(L), in_band=sum(1 for v in L if v == v and lo <= v < hi), band=f"[{lo}, {hi})")
+        T5 = dict(recovered=det,
+                  studies_per_rule={k: sorted({x["study"] for x in det if x["rule"] == k}) for k in ("E6", "E1", "E5")},
+                  e1_all_first_match_objects=dict(n=len(e1_all), infra_frac_0_3_to_0_6=sum(1 for v in e1v if v == v and 0.3 <= v < 0.6),
+                                                  infra_frac_ge_0_6=sum(1 for v in e1v if v == v and v >= 0.6),
+                                                  below_0_3_flag_only=sum(1 for v in e1v if v == v and v < 0.3),
+                                                  note="infra_frac = share of the object's voxels within 5 mm of the infratentorial labels (detect_css INFRA_MM)",
+                                                  by_route=dict(T1_threshold_0_3=e1_band("T1", 0.3, 0.6), SWI_only_threshold_0_5=e1_band("SWI", 0.5, 0.6),
+                                                                n_studies=dict(T1=sum(1 for s in included if anat[s] == "T1"), SWI_only=sum(1 for s in included if anat[s] != "T1")))),
+                  cost_single_rule={k: arm({k}) for k in ("E6", "E1", "E5")})
+        return T3, T4, T5
+
+    RES = {bd: rule_results(bd) for bd in BOUNDS}
+
+    # ---------------------------------------------------------------- E12 status, bounds comparison
+    allo = [(s_, o) for s_ in included for o in S_objs[s_]["objs"].values()]
+    unk = [(s_, o) for s_, o in allo if o["e12"] == "unknown"]
+    unk_ids = {(s_, o["id"]) for s_, o in unk}
+    touch = [r for r in M if any((r["study"], o["id"]) in unk_ids for o in r["hits"])]
+    a_, b_ = BOUNDS
+    m_a = {(x["study"], x["missed_id"]): x for x in RES[a_][0]["minimal_rule_sets"]}
+    m_b = {(x["study"], x["missed_id"]): x for x in RES[b_][0]["minimal_rule_sets"]}
+    mins_both = []
+    for k in m_a:
+        xa, xb = m_a[k], m_b[k]
+        same = (xa["minimal_rule_sets"], xa["n_rules"]) == (xb["minimal_rule_sets"], xb["n_rules"])
+        mins_both.append(dict(study=k[0], missed_id=k[1], first_match_bound_a=xa["first_match"], first_match_bound_b=xb["first_match"],
+                              minimal_rule_sets_bound_a=xa["minimal_rule_sets"], n_rules_bound_a=xa["n_rules"],
+                              minimal_rule_sets_bound_b=xb["minimal_rule_sets"], n_rules_bound_b=xb["n_rules"],
+                              e12_status_of_objects=xa["e12_status_of_objects"], bounds_differ=not same, note=xa["note"]))
+    def xc(T3_):
+        g = T3_["groups"]["extracerebral"]
+        return dict(group_off_others_on=g["group_off_others_on"], only_group_on_others_off=g["only_group_on_others_off"],
+                    shapley_marks=T3_["shapley_marks_recovered"]["extracerebral"], shapley_objects=T3_["shapley_extra_objects"]["extracerebral"])
+    E12 = dict(rule=("per arm-B object, the production object (shown or excluded) with the largest overlap decides: first match E12 -> known_true; "
+                     "shown, or first match after E12 -> known_false; first match before E12 (" + ", ".join(E12_BEFORE) + ") or no production "
+                     "counterpart (soft-gate objects, no overlap) -> unknown"),
+               objects=dict(total=len(allo), by_status=cnt(allo, lambda x: x[1]["e12"]),
+                            unknown_by_reason=cnt(unk, lambda x: x[1]["e12_reason"].split(":")[0]),
+                            unknown_first_match_before_e12=cnt([x for x in unk if x[1]["e12_reason"].startswith("production_first_match_before")],
+                                                               lambda x: x[1]["e12_reason"].split(":")[1]),
+                            unknown_in_rule_firing_objects=sum(1 for _, o in unk if o["prod_" + b_]),
+                            largest_overlap_disagrees_with_other_overlaps=sum(1 for _, o in allo if o["e12_overlap_conflict"])),
+               marks_touching_unknown=dict(all_marks=len(touch), by_class=cnt(touch, lambda r: r["cls"]),
+                                           of_the_misses=sum(1 for r in touch if r["cls"] in MISS)),
+               extracerebral_bounds={bd: xc(RES[bd][0]) for bd in BOUNDS},
+               shapley_marks_bounds={bd: RES[bd][0]["shapley_marks_recovered"] for bd in BOUNDS},
+               shapley_objects_bounds={bd: RES[bd][0]["shapley_extra_objects"] for bd in BOUNDS},
+               minimal_rule_sets_both_bounds=mins_both,
+               marks_whose_minimal_rule_sets_differ=[f'{x["study"]} #{x["missed_id"]}' for x in mins_both if x["bounds_differ"]],
+               gate_split_bounds={bd: RES[bd][1]["gate_only_split"] for bd in BOUNDS},
+               any_result_differs={k: RES[a_][i] != RES[b_][i] for i, k in enumerate(("T3", "T4", "T5"))})
+
+    out = dict(tool="mark_attribution/1.1", run_at=time.strftime("%Y-%m-%d %H:%M:%S"), match_rule=CR.MATCH_RULE, bootstrap=dict(n=CR.N_BOOT, seed=CR.SEED, unit="study"),
                reference="expert missed-cSS marks: incidental, candidate-anchored floor drawn during candidate review by one reader - NOT a reference standard",
                studies_included=included, studies_blocked=blocked, arm_b_runs=runs, n_marks=len(M),
-               T2_two_denominators=T2, T3_rule_groups=T3, T4_gates=T4, T5_e1_e5_e6=T5,
+               T2_two_denominators=T2, E12_unknown_bounds=E12,
+               T3_rule_groups={bd: RES[bd][0] for bd in BOUNDS}, T4_gates={bd: RES[bd][1] for bd in BOUNDS},
+               T5_e1_e5_e6={bd: RES[bd][2] for bd in BOUNDS},
                live_fingerprint=dict(files=len(fp0), changed=len(changed), changed_files=changed[:20]))
     with open(os.path.join(paths["out"], "clone_mark_level_v3.json"), "w") as f:
         json.dump(out, f, indent=1, default=lambda o: sorted(o) if isinstance(o, set) else str(o))
     with open(os.path.join(paths["out"], "shown_core_crosstab.json"), "w") as f:
-        json.dump(dict(tool="mark_attribution/1.0", T1=T1, studies_included=included, live_fingerprint=dict(files=len(fp0), changed=len(changed))), f, indent=1, default=str)
-    print(json.dumps(dict(T1=T1["classification"], T2=T2["b_marks_not_reaching_a_shown_object"]["classes"], gates=T4["gate_only_split"],
+        json.dump(dict(tool="mark_attribution/1.1", T1=T1, studies_included=included, live_fingerprint=dict(files=len(fp0), changed=len(changed))), f, indent=1, default=str)
+    print(json.dumps(dict(T1=T1["classification"], T2=T2["b_marks_not_reaching_a_shown_object"]["classes"], E12_objects=E12["objects"],
+                          E12_marks=E12["marks_touching_unknown"], differ=E12["any_result_differs"], mins_differ=E12["marks_whose_minimal_rule_sets_differ"],
                           live_files_changed=len(changed)), indent=1, default=str))
     return 4 if changed else 0
 
