@@ -59,6 +59,17 @@ class TestD2(unittest.TestCase):
         a = MT.acceptance(m, None)
         self.assertFalse(a["passed"])                        # no promotion path from a D2 cycle without an independent cohort
 
+    def test_acceptance_reason_under_d2(self):
+        with mock.patch.dict(os.environ, {MT.D2_ENV: "1"}):
+            m = MT.train_cycle(self.rows, "v983", cnn_epochs=0, nested=False)
+        a = MT.acceptance(m, None)
+        self.assertFalse(a["passed"])                         # never a candidate: registered experimental, activation needs an override
+        self.assertIn("D2: no independent test evaluation in training cycles; acceptance needs a sealed lockbox evaluation or a recorded "
+                      "owner override", a["reasons"])
+        self.assertFalse(any("too few test candidates" in r for r in a["reasons"]))
+        old = dict(m, test=dict(n=0))                         # a cycle that did evaluate but had no AUC keeps the old reason
+        self.assertTrue(any("too few test candidates" in r for r in MT.acceptance(old, None)["reasons"]))
+
     def test_lockbox_rows_are_refused_not_read(self):
         from uengine.percival import lockbox as LB
         with mock.patch.dict(os.environ, {MT.D2_ENV: "1"}), \

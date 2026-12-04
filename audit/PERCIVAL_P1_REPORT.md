@@ -381,6 +381,22 @@ Full list of changed files, defaults and rollbacks: `audit/PERCIVAL_MERGE_CHECKL
   - the marks are one reader's incidental floors, not a reference standard;
   - development data only; no validation claim.
 
+### Merge review follow-up (extents, D2 acceptance)
+
+**Extent effect of soft rules** (`reference_audit/tools/p1_extent_verify.py`; fresh clones, 26 exams; refine albus-extent/1.1 run on the outputs of (a) production flags and (b) the new defaults):
+- Excluded objects are growth barriers. Under soft rules most of them become competing candidates: barrier voxels fall from 981,432 to 80,785.
+- 532 production objects compared:
+  - extent Dice median 1.00, 5th percentile 0.74, minimum 0.45;
+  - 318 identical; 102 below 0.95; 42 below 0.80;
+  - volume change: 187 smaller (as low as −71 %), 26 larger (up to +24 %); total −5.6 %.
+- No marked lesion changes class because of extents.
+- **Material:** stated in the checklist under "User-visible changes".
+
+**Acceptance under D2.** When the test block is `not_evaluated`, `meta.acceptance` gives "D2: no independent test evaluation in training cycles; acceptance needs a sealed lockbox evaluation or a recorded owner override". It no longer says "too few test candidates".
+- Every new model is therefore registered as experimental.
+- Activation needs an explicit override with a reason.
+- Test: `test_p1_d2.test_acceptance_reason_under_d2`.
+
 ### Full isolated suite (final code)
 
 - 840 tests: 0 failures, 0 errors, 0 skipped.

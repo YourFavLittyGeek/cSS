@@ -709,6 +709,8 @@ D2_NOTE = ("not evaluated: D2 is on - a training cycle never reads the internal-
 INTERNAL_CHECK_BASIS = ("development cohort only, patient-grouped cross-validation (nested when recorded); NOT independent; "
                         "no validation claim")
 HISTORICAL_TEST_LABEL = "historical, not independent"
+D2_ACCEPTANCE = ("D2: no independent test evaluation in training cycles; acceptance needs a sealed lockbox evaluation or a recorded "
+                 "owner override")
 
 
 def d2_enabled():
@@ -1008,7 +1010,8 @@ def evaluate_test(model, test, n_missed=0, extra_pos=()):
 def acceptance(model, active):
     t = model.get("test", {}); pc = t.get("percival", {}); mt = t.get("math", {}); reasons = []
     if not model.get("ready"): reasons.append("below the minimum data")
-    if pc.get("auc") is None: reasons.append("no locked-test evaluation possible yet (too few test candidates)")
+    if t.get("not_evaluated"): reasons.append(D2_ACCEPTANCE)              # P1 D2: never "too few test candidates" when no test evaluation was run
+    elif pc.get("auc") is None: reasons.append("no locked-test evaluation possible yet (too few test candidates)")
     else:
         ms_ = t.get("math_same") or mt                                   # 2026-11-28: ALBUS on the SAME candidates PERCIVAL scored
         if ms_.get("auc") is not None and pc["auc"] + 1e-9 < ms_["auc"]: reasons.append(f"test AUC {pc['auc']:.3f} below ALBUS alone {ms_['auc']:.3f} (same candidates)")

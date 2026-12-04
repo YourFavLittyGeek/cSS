@@ -1242,5 +1242,328 @@
     "NEW": 33.0
    }
   }
- ]
+ ],
+ "extent": {
+  "tool": "p1_extent_verify/1.0",
+  "refine_version": "albus-extent/1.1",
+  "run_at": "2026-12-03 22:44:24",
+  "base_is_live_project_read_only": true,
+  "production_detector_sha256": "c15b29f69af7af29",
+  "branch_detector_sha256": "c2add88672b20978",
+  "studies_requested": 26,
+  "studies_completed": 26,
+  "blocked": [],
+  "failed": [],
+  "live_unchanged_every_run": true,
+  "live_fingerprint_unchanged_overall": true,
+  "production_objects": 532,
+  "matched_in_b": 532,
+  "dice": {
+   "median": 1.0,
+   "p5": 0.7373,
+   "min": 0.4481,
+   "mean": 0.9587,
+   "identical": 318,
+   "below_0_95": 102,
+   "below_0_80": 42
+  },
+  "volume_change_mm3": {
+   "median": 0.0,
+   "p5": -261.222,
+   "p95": 0.0,
+   "min": -3065.96,
+   "max": 100.44,
+   "smaller": 187,
+   "larger": 26,
+   "unchanged": 319,
+   "total_a_mm3": 501182.6,
+   "total_b_mm3": 473198.5
+  },
+  "volume_change_pct": {
+   "median": 0.0,
+   "p5": -41.6155,
+   "p95": 0.0,
+   "min": -71.13,
+   "max": 24.37
+  },
+  "per_study_below_0_95": {
+   "Study-010": 5,
+   "Study-026": 4,
+   "Study-027": 1,
+   "Study-029": 23,
+   "Study-030": 0,
+   "Study-036": 4,
+   "Study-040": 3,
+   "Study-041": 1,
+   "Study-042": 5,
+   "Study-048": 7,
+   "Study-058": 0,
+   "Study-059": 4,
+   "Study-060": 1,
+   "Study-066": 1,
+   "Study-068": 0,
+   "Study-075": 4,
+   "Study-077": 1,
+   "Study-082": 0,
+   "Study-089": 1,
+   "Study-090": 2,
+   "Study-093": 13,
+   "Study-107": 10,
+   "Study-109": 3,
+   "Study-114": 3,
+   "Study-121": 1,
+   "Study-122": 5
+  },
+  "lesions": {
+   "n": 50,
+   "touch_production_extent_a": 21,
+   "touch_production_extent_b": 21,
+   "touch_any_extent_b": 27,
+   "class_changes_because_of_extents": 0,
+   "changed": []
+  },
+  "definitions": {
+   "dice": "2|Ea & Eb| / (|Ea| + |Eb|) of one production object's extent under (a) and the same core's extent under (b)",
+   "class_change": "a marked lesion touches a production object's extent (MATCH_RULE) in (a) but not in (b), or the reverse"
+  },
+  "note": "development data, no validation claim; marks are one reader's incidental floors, not a reference standard",
+  "per_study": [
+   {
+    "study": "Study-010",
+    "objects": 56,
+    "dice_below_0_95": 5,
+    "dice_min": 0.8914,
+    "dvol_mm3_sum": -550.9,
+    "barrier_voxels_a": 1219,
+    "barrier_voxels_b": 588
+   },
+   {
+    "study": "Study-026",
+    "objects": 30,
+    "dice_below_0_95": 4,
+    "dice_min": 0.7964,
+    "dvol_mm3_sum": -887.1,
+    "barrier_voxels_a": 1583,
+    "barrier_voxels_b": 0
+   },
+   {
+    "study": "Study-027",
+    "objects": 5,
+    "dice_below_0_95": 1,
+    "dice_min": 0.5676,
+    "dvol_mm3_sum": -187.1,
+    "barrier_voxels_a": 35284,
+    "barrier_voxels_b": 16440
+   },
+   {
+    "study": "Study-029",
+    "objects": 24,
+    "dice_below_0_95": 23,
+    "dice_min": 0.4481,
+    "dvol_mm3_sum": -9625.7,
+    "barrier_voxels_a": 185730,
+    "barrier_voxels_b": 1593
+   },
+   {
+    "study": "Study-030",
+    "objects": 1,
+    "dice_below_0_95": 0,
+    "dice_min": 1.0,
+    "dvol_mm3_sum": 0.0,
+    "barrier_voxels_a": 12690,
+    "barrier_voxels_b": 5228
+   },
+   {
+    "study": "Study-036",
+    "objects": 10,
+    "dice_below_0_95": 4,
+    "dice_min": 0.5079,
+    "dvol_mm3_sum": -586.0,
+    "barrier_voxels_a": 27776,
+    "barrier_voxels_b": 2819
+   },
+   {
+    "study": "Study-040",
+    "objects": 4,
+    "dice_below_0_95": 3,
+    "dice_min": 0.6927,
+    "dvol_mm3_sum": -876.8,
+    "barrier_voxels_a": 139536,
+    "barrier_voxels_b": 2303
+   },
+   {
+    "study": "Study-041",
+    "objects": 3,
+    "dice_below_0_95": 1,
+    "dice_min": 0.8558,
+    "dvol_mm3_sum": -448.6,
+    "barrier_voxels_a": 175467,
+    "barrier_voxels_b": 3748
+   },
+   {
+    "study": "Study-042",
+    "objects": 17,
+    "dice_below_0_95": 5,
+    "dice_min": 0.8448,
+    "dvol_mm3_sum": -1399.6,
+    "barrier_voxels_a": 40500,
+    "barrier_voxels_b": 1059
+   },
+   {
+    "study": "Study-048",
+    "objects": 11,
+    "dice_below_0_95": 7,
+    "dice_min": 0.5483,
+    "dvol_mm3_sum": -1138.6,
+    "barrier_voxels_a": 72058,
+    "barrier_voxels_b": 4624
+   },
+   {
+    "study": "Study-058",
+    "objects": 2,
+    "dice_below_0_95": 0,
+    "dice_min": 0.994,
+    "dvol_mm3_sum": -51.7,
+    "barrier_voxels_a": 4547,
+    "barrier_voxels_b": 200
+   },
+   {
+    "study": "Study-059",
+    "objects": 11,
+    "dice_below_0_95": 4,
+    "dice_min": 0.877,
+    "dvol_mm3_sum": -1099.5,
+    "barrier_voxels_a": 12337,
+    "barrier_voxels_b": 4299
+   },
+   {
+    "study": "Study-060",
+    "objects": 4,
+    "dice_below_0_95": 1,
+    "dice_min": 0.6531,
+    "dvol_mm3_sum": -312.4,
+    "barrier_voxels_a": 21143,
+    "barrier_voxels_b": 3850
+   },
+   {
+    "study": "Study-066",
+    "objects": 68,
+    "dice_below_0_95": 1,
+    "dice_min": 0.7748,
+    "dvol_mm3_sum": -1178.8,
+    "barrier_voxels_a": 2588,
+    "barrier_voxels_b": 2010
+   },
+   {
+    "study": "Study-068",
+    "objects": 2,
+    "dice_below_0_95": 0,
+    "dice_min": 0.9955,
+    "dvol_mm3_sum": -9.7,
+    "barrier_voxels_a": 24277,
+    "barrier_voxels_b": 4105
+   },
+   {
+    "study": "Study-075",
+    "objects": 21,
+    "dice_below_0_95": 4,
+    "dice_min": 0.8388,
+    "dvol_mm3_sum": -992.8,
+    "barrier_voxels_a": 27084,
+    "barrier_voxels_b": 1055
+   },
+   {
+    "study": "Study-077",
+    "objects": 52,
+    "dice_below_0_95": 1,
+    "dice_min": 0.8116,
+    "dvol_mm3_sum": -214.2,
+    "barrier_voxels_a": 3223,
+    "barrier_voxels_b": 2726
+   },
+   {
+    "study": "Study-082",
+    "objects": 2,
+    "dice_below_0_95": 0,
+    "dice_min": 1.0,
+    "dvol_mm3_sum": 0.0,
+    "barrier_voxels_a": 32391,
+    "barrier_voxels_b": 1726
+   },
+   {
+    "study": "Study-089",
+    "objects": 52,
+    "dice_below_0_95": 1,
+    "dice_min": 0.9392,
+    "dvol_mm3_sum": -488.9,
+    "barrier_voxels_a": 2362,
+    "barrier_voxels_b": 1824
+   },
+   {
+    "study": "Study-090",
+    "objects": 77,
+    "dice_below_0_95": 2,
+    "dice_min": 0.834,
+    "dvol_mm3_sum": -485.9,
+    "barrier_voxels_a": 2173,
+    "barrier_voxels_b": 1310
+   },
+   {
+    "study": "Study-093",
+    "objects": 24,
+    "dice_below_0_95": 13,
+    "dice_min": 0.7303,
+    "dvol_mm3_sum": -2039.0,
+    "barrier_voxels_a": 16282,
+    "barrier_voxels_b": 2206
+   },
+   {
+    "study": "Study-107",
+    "objects": 21,
+    "dice_below_0_95": 10,
+    "dice_min": 0.5882,
+    "dvol_mm3_sum": -1341.5,
+    "barrier_voxels_a": 21694,
+    "barrier_voxels_b": 3009
+   },
+   {
+    "study": "Study-109",
+    "objects": 14,
+    "dice_below_0_95": 3,
+    "dice_min": 0.8571,
+    "dvol_mm3_sum": -1414.2,
+    "barrier_voxels_a": 28981,
+    "barrier_voxels_b": 2737
+   },
+   {
+    "study": "Study-114",
+    "objects": 4,
+    "dice_below_0_95": 3,
+    "dice_min": 0.5455,
+    "dvol_mm3_sum": -634.5,
+    "barrier_voxels_a": 27027,
+    "barrier_voxels_b": 2431
+   },
+   {
+    "study": "Study-121",
+    "objects": 5,
+    "dice_below_0_95": 1,
+    "dice_min": 0.8659,
+    "dvol_mm3_sum": -314.8,
+    "barrier_voxels_a": 13255,
+    "barrier_voxels_b": 3089
+   },
+   {
+    "study": "Study-122",
+    "objects": 12,
+    "dice_below_0_95": 5,
+    "dice_min": 0.6797,
+    "dvol_mm3_sum": -1706.0,
+    "barrier_voxels_a": 50225,
+    "barrier_voxels_b": 5806
+   }
+  ],
+  "material": true,
+  "statement": "extents change materially under the new defaults: 102 of 532 production objects have extent Dice < 0.95 (42 < 0.80, min 0.45); 187 smaller, 26 larger; total extent volume -5.6 %. No marked lesion changes class because of extents."
+ }
 }

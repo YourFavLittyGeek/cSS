@@ -14,6 +14,33 @@
   - no flag marks (old lists have no soft-rule columns);
   - no display budget (the budget applies only to soft-rule lists).
 
+## User-visible changes
+
+These apply to newly processed exams only. Details and rollbacks are in section 2.
+
+**Outlines (extents) change materially under the new defaults.**
+- Why: refine.py (albus-extent/1.1) treats excluded objects as growth barriers. With soft rules most excluded objects become candidates and compete for voxels. On the 26 exams the barrier voxels fell from 981,432 to 80,785.
+- Measured on fresh clones of the 26 marked exams, for the 532 production objects, (a) production flags vs (b) new defaults:
+  - 102 of 532 have extent Dice below 0.95 (19 %);
+  - 42 have Dice below 0.80;
+  - lowest Dice 0.45; median 1.00; 318 are identical;
+  - 187 extents are smaller (by up to 71 %, 3,066 mm³) and 26 are larger (by up to 24 %, 100 mm³);
+  - total extent volume 501,183 → 473,199 mm³ (−5.6 %).
+- **No marked lesion changes class** because of extents: 21 of 50 lesions touch a production object's extent in both (a) and (b).
+- Where the user sees it:
+  - the reviewer's outline and its mm³ value;
+  - `score_css --outline extent` grading;
+  - the Percival/NOX extent measures.
+- The 117 existing extents are not recomputed.
+- Rollback: setting `"pipeline_defaults": "production"` restores production barriers for new exams.
+- Data: `audit/p1_results/p1_merge_verify.json` → `extent`.
+
+**With D2 on, every new model is registered as experimental; making one active requires an explicit override.**
+- Acceptance gives the reason "D2: no independent test evaluation in training cycles; acceptance needs a sealed lockbox evaluation or a recorded owner override".
+- Model Center refuses activation without an override and a reason.
+
+**Lists, reviewer and training:** see section 2, items 3, 4 and 6.
+
 ## 2. Defaults that change for the user, and how to roll each back
 
 All of these affect newly processed exams only.
@@ -60,7 +87,8 @@ All of these affect newly processed exams only.
 - What the user sees:
   - training no longer reports metrics on the locked test group; it reports an internal development-only check;
   - stored test blocks are labelled "historical, not independent";
-  - the LUMOS second-look gate reads "not ready" without a held-out check.
+  - the LUMOS second-look gate reads "not ready" without a held-out check;
+  - every new model fails acceptance with the D2 reason, so it is registered as experimental and activation needs an explicit override with a reason.
 - Rollback: environment `CSS_PERCIVAL_D2=0`.
 
 **7. Registry v1.1**
@@ -121,7 +149,7 @@ All of these affect newly processed exams only.
 - `tools/lockbox_evaluate.py` (A).
 
 **Audit tools** (read-only on the project): `reference_audit/tools/`
-- `clone_reconcile.py`, `mark_attribution.py`, `p1_analysis.py`, `p1_clone_runs.py`, `p1_merge_verify.py`, `registry_icc.py`, `rule_counterfactual.py`, `rule_parity.py`, `vault_m_overlap.py`
+- `clone_reconcile.py`, `mark_attribution.py`, `p1_analysis.py`, `p1_clone_runs.py`, `p1_merge_verify.py`, `p1_extent_verify.py`, `registry_icc.py`, `rule_counterfactual.py`, `rule_parity.py`, `vault_m_overlap.py`
 - all added.
 
 **Reference standard and recovery**
@@ -152,6 +180,11 @@ All of these affect newly processed exams only.
 - 0 lesions lost (18/18 production-shown lesions still shown).
 - 7 lesions added: 6 within K = 50, all through flagged objects.
 - 532/532 production objects identical.
+
+**Extents (refine, albus-extent/1.1), (a) production flags vs (b) new defaults:**
+- 102 of 532 objects have Dice below 0.95 (42 below 0.80, lowest 0.45).
+- Total extent volume −5.6 %.
+- 0 lesion class changes.
 
 **E22 data**
 - (a) = 1 marked lesion would be removed;
