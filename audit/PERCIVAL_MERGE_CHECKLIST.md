@@ -18,21 +18,6 @@
 
 These apply to newly processed exams only. Details and rollbacks are in section 2.
 
-**Outlines (extents) of non-flagged objects: fixed in albus-extent/1.2. Verification is complete on 24 of 26 exams; 2 are pending.**
-- **Reason for the change:** under refine 1.1, excluded objects were growth barriers, and soft-rule flagged objects competed for voxels instead. On the 26 marked exams, 102 of 532 production objects changed outline: Dice below 0.95, 42 below 0.80, lowest 0.45, total −5.6 %. No lesion changed class. This is recorded in `p1_merge_verify.json` → `extent_v11`.
-- **1.2 rule:**
-  - flagged objects are barriers for the non-flagged ones, exactly like excluded objects in production;
-  - each flagged object then gets its own outline under the same rule;
-  - its walls are the non-flagged cores and outlines plus the excluded objects;
-  - with no flagged objects the output is byte-identical to 1.1.
-- **Result, (a) production flags vs (b) new defaults:**
-  - 24 exams: all **515 of 515** production objects have Dice = 1.0 and identical volume;
-  - 1,074 flagged objects got their own outline (17 keep only their core, enclosed by production outlines);
-  - flagged outlines overlap production outlines in 0 voxels;
-  - 0 lesion class changes.
-- **Pending:** Study-121 and Study-122 (17 production objects) were blocked because the Pensieve drive was not mounted. They must be run before this item can be removed.
-- **Existing extents:** stored 1.1 extents stay current for lists without flagged objects, so the 117 existing extents are not recomputed.
-
 **With D2 on, every new model is registered as experimental; making one active requires an explicit override.**
 - Acceptance gives the reason "D2: no independent test evaluation in training cycles; acceptance needs a sealed lockbox evaluation or a recorded owner override".
 - Model Center refuses activation without an override and a reason.
@@ -181,9 +166,13 @@ All of these affect newly processed exams only.
 - 532/532 production objects identical.
 
 **Extents, (a) production flags vs (b) new defaults:**
-- 1.1: 102 of 532 objects changed (the reason for 1.2).
-- 1.2: 515 of 515 identical on 24 exams; Study-121 and Study-122 pending (Pensieve drive not mounted).
-- Flagged outlines never overlap production outlines.
+- 1.1: under refine 1.1 the flagged objects competed for voxels, so 102 of 532 production objects changed outline (Dice below 0.95; 42 below 0.80;
+  lowest 0.45; total -5.6 %). That is the reason for albus-extent/1.2: flagged objects are barriers for the non-flagged ones, then grow
+  their own outline walled by the non-flagged cores and outlines and the excluded objects; with no flagged objects 1.2 is byte-identical to 1.1.
+- 1.2: **532 of 532** production objects on 26 of 26 exams have Dice = 1.0 and identical volume (Study-121/122 from Pensieve, sha256-verified).
+- 1,196 flagged objects got their own outline (17 keep only their core, enclosed by production outlines); 0 voxels of overlap with production outlines.
+- 0 lesion class changes. Soft rules therefore do not change any outline of a non-flagged object: not a user-visible change.
+- Stored 1.1 extents stay current for lists without flagged objects, so the 117 existing extents are not recomputed.
 
 **E22 data**
 - (a) = 1 marked lesion would be removed;

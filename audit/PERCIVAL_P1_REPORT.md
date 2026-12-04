@@ -408,10 +408,10 @@ Focused tests: `tests/test_extent_v12.py` (6):
 - `run()` and `current()` handle the flags.
 
 Re-run on fresh clones:
-- 24 of 26 exams: 515 of 515 production objects have Dice 1.0 and identical volume.
-- 1,074 flagged outlines (17 core-only), with 0 voxels of overlap with production outlines.
+- 26 of 26 exams: 532 of 532 production objects have Dice 1.0 and identical volume (24 exams on 2026-12-03; Study-121/122 from the
+  sha256-verified Pensieve copy on 2026-12-04, after the merge, same tool and code).
+- 1,196 flagged outlines (17 core-only), with 0 voxels of overlap with production outlines.
 - 0 lesion class changes.
-- Study-121 and Study-122 are blocked: the Pensieve drive was not mounted.
 
 ### Full isolated suite (final code)
 
