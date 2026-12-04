@@ -138,6 +138,7 @@ class TestLearning(unittest.TestCase):
         cm = [dict(m, char={k: float(rng.normal(shift)) + (8.0 if reveal and k == "darkness_z" else 0.0) for k in MT.CHAR}) for m in marks]
         return rows, marks, cm
 
+    @mock.patch.dict(os.environ, {"CSS_PERCIVAL_D2": "0"})               # legacy test-partition evaluation = the D2 rollback path (P1: D2 on by default)
     def test_nox_and_percival_learn_and_score(self):
         rows, marks, cm = self.marks()
         m = MT.train_cycle(rows, "v960", cnn_epochs=0, nested=False, image_extra=marks, char_extra=cm)

@@ -1,0 +1,3426 @@
+{
+ "tool": "p1_analysis/1.0",
+ "run_at": "2026-12-03 19:52:37",
+ "reference": "expert missed-cSS marks: incidental, candidate-anchored floor drawn during candidate review by one reader (R1, who also set the thresholds) - NOT a reference standard; all 117 exams are development data; no validation claim",
+ "studies": [
+  "Study-010",
+  "Study-026",
+  "Study-027",
+  "Study-029",
+  "Study-030",
+  "Study-036",
+  "Study-040",
+  "Study-041",
+  "Study-042",
+  "Study-048",
+  "Study-058",
+  "Study-059",
+  "Study-060",
+  "Study-066",
+  "Study-068",
+  "Study-075",
+  "Study-077",
+  "Study-082",
+  "Study-089",
+  "Study-090",
+  "Study-093",
+  "Study-107",
+  "Study-109",
+  "Study-114",
+  "Study-121",
+  "Study-122"
+ ],
+ "studies_blocked": {},
+ "arm_b_cache": "P1 clone run (p1_clone_runs.py): CSS_KEEP_ALL=1 CSS_SOFT_GATES=1 + production flags + CSS_E12_INPUTS=1 + CSS_SOFT_RULES=1",
+ "data_status": "all 117 exams are development data; no validation claim",
+ "per_study": [
+  {
+   "study": "Study-010",
+   "n_prod": 56,
+   "n_soft": 70,
+   "n_soft_gates": 146,
+   "K": {
+    "10": {
+     "production": {
+      "marks": 1,
+      "lesions": 1,
+      "reviewed": 10,
+      "extra_vs_production": 0
+     },
+     "soft_rules": {
+      "marks": 1,
+      "lesions": 1,
+      "reviewed": 10,
+      "extra_vs_production": 0
+     },
+     "soft_rules_then_gates": {
+      "marks": 1,
+      "lesions": 1,
+      "reviewed": 10,
+      "extra_vs_production": 0
+     }
+    },
+    "20": {
+     "production": {
+      "marks": 1,
+      "lesions": 1,
+      "reviewed": 20,
+      "extra_vs_production": 0
+     },
+     "soft_rules": {
+      "marks": 1,
+      "lesions": 1,
+      "reviewed": 20,
+      "extra_vs_production": 0
+     },
+     "soft_rules_then_gates": {
+      "marks": 1,
+      "lesions": 1,
+      "reviewed": 20,
+      "extra_vs_production": 0
+     }
+    },
+    "30": {
+     "production": {
+      "marks": 1,
+      "lesions": 1,
+      "reviewed": 30,
+      "extra_vs_production": 0
+     },
+     "soft_rules": {
+      "marks": 1,
+      "lesions": 1,
+      "reviewed": 30,
+      "extra_vs_production": 0
+     },
+     "soft_rules_then_gates": {
+      "marks": 1,
+      "lesions": 1,
+      "reviewed": 30,
+      "extra_vs_production": 0
+     }
+    },
+    "50": {
+     "production": {
+      "marks": 1,
+      "lesions": 1,
+      "reviewed": 50,
+      "extra_vs_production": 0
+     },
+     "soft_rules": {
+      "marks": 1,
+      "lesions": 1,
+      "reviewed": 50,
+      "extra_vs_production": 0
+     },
+     "soft_rules_then_gates": {
+      "marks": 1,
+      "lesions": 1,
+      "reviewed": 50,
+      "extra_vs_production": 0
+     }
+    },
+    "100": {
+     "production": {
+      "marks": 1,
+      "lesions": 1,
+      "reviewed": 56,
+      "extra_vs_production": 0
+     },
+     "soft_rules": {
+      "marks": 1,
+      "lesions": 1,
+      "reviewed": 70,
+      "extra_vs_production": 14
+     },
+     "soft_rules_then_gates": {
+      "marks": 1,
+      "lesions": 1,
+      "reviewed": 100,
+      "extra_vs_production": 44
+     }
+    }
+   },
+   "n_marks": 1,
+   "n_lesions": 1,
+   "all_soft": {
+    "marks": 1,
+    "lesions": 1
+   }
+  },
+  {
+   "study": "Study-026",
+   "n_prod": 30,
+   "n_soft": 37,
+   "n_soft_gates": 93,
+   "K": {
+    "10": {
+     "production": {
+      "marks": 2,
+      "lesions": 1,
+      "reviewed": 10,
+      "extra_vs_production": 0
+     },
+     "soft_rules": {
+      "marks": 2,
+      "lesions": 1,
+      "reviewed": 10,
+      "extra_vs_production": 0
+     },
+     "soft_rules_then_gates": {
+      "marks": 2,
+      "lesions": 1,
+      "reviewed": 10,
+      "extra_vs_production": 0
+     }
+    },
+    "20": {
+     "production": {
+      "marks": 2,
+      "lesions": 1,
+      "reviewed": 20,
+      "extra_vs_production": 0
+     },
+     "soft_rules": {
+      "marks": 2,
+      "lesions": 1,
+      "reviewed": 20,
+      "extra_vs_production": 0
+     },
+     "soft_rules_then_gates": {
+      "marks": 2,
+      "lesions": 1,
+      "reviewed": 20,
+      "extra_vs_production": 0
+     }
+    },
+    "30": {
+     "production": {
+      "marks": 2,
+      "lesions": 1,
+      "reviewed": 30,
+      "extra_vs_production": 0
+     },
+     "soft_rules": {
+      "marks": 2,
+      "lesions": 1,
+      "reviewed": 30,
+      "extra_vs_production": 0
+     },
+     "soft_rules_then_gates": {
+      "marks": 2,
+      "lesions": 1,
+      "reviewed": 30,
+      "extra_vs_production": 0
+     }
+    },
+    "50": {
+     "production": {
+      "marks": 2,
+      "lesions": 1,
+      "reviewed": 30,
+      "extra_vs_production": 0
+     },
+     "soft_rules": {
+      "marks": 2,
+      "lesions": 1,
+      "reviewed": 37,
+      "extra_vs_production": 7
+     },
+     "soft_rules_then_gates": {
+      "marks": 2,
+      "lesions": 1,
+      "reviewed": 50,
+      "extra_vs_production": 20
+     }
+    },
+    "100": {
+     "production": {
+      "marks": 2,
+      "lesions": 1,
+      "reviewed": 30,
+      "extra_vs_production": 0
+     },
+     "soft_rules": {
+      "marks": 2,
+      "lesions": 1,
+      "reviewed": 37,
+      "extra_vs_production": 7
+     },
+     "soft_rules_then_gates": {
+      "marks": 2,
+      "lesions": 1,
+      "reviewed": 93,
+      "extra_vs_production": 63
+     }
+    }
+   },
+   "n_marks": 2,
+   "n_lesions": 1,
+   "all_soft": {
+    "marks": 2,
+    "lesions": 1
+   }
+  },
+  {
+   "study": "Study-027",
+   "n_prod": 5,
+   "n_soft": 26,
+   "n_soft_gates": 66,
+   "K": {
+    "10": {
+     "production": {
+      "marks": 6,
+      "lesions": 1,
+      "reviewed": 5,
+      "extra_vs_production": 0
+     },
+     "soft_rules": {
+      "marks": 6,
+      "lesions": 1,
+      "reviewed": 10,
+      "extra_vs_production": 5
+     },
+     "soft_rules_then_gates": {
+      "marks": 6,
+      "lesions": 1,
+      "reviewed": 10,
+      "extra_vs_production": 5
+     }
+    },
+    "20": {
+     "production": {
+      "marks": 6,
+      "lesions": 1,
+      "reviewed": 5,
+      "extra_vs_production": 0
+     },
+     "soft_rules": {
+      "marks": 6,
+      "lesions": 1,
+      "reviewed": 20,
+      "extra_vs_production": 15
+     },
+     "soft_rules_then_gates": {
+      "marks": 6,
+      "lesions": 1,
+      "reviewed": 20,
+      "extra_vs_production": 15
+     }
+    },
+    "30": {
+     "production": {
+      "marks": 6,
+      "lesions": 1,
+      "reviewed": 5,
+      "extra_vs_production": 0
+     },
+     "soft_rules": {
+      "marks": 6,
+      "lesions": 1,
+      "reviewed": 26,
+      "extra_vs_production": 21
+     },
+     "soft_rules_then_gates": {
+      "marks": 6,
+      "lesions": 1,
+      "reviewed": 30,
+      "extra_vs_production": 25
+     }
+    },
+    "50": {
+     "production": {
+      "marks": 6,
+      "lesions": 1,
+      "reviewed": 5,
+      "extra_vs_production": 0
+     },
+     "soft_rules": {
+      "marks": 6,
+      "lesions": 1,
+      "reviewed": 26,
+      "extra_vs_production": 21
+     },
+     "soft_rules_then_gates": {
+      "marks": 8,
+      "lesions": 2,
+      "reviewed": 50,
+      "extra_vs_production": 45
+     }
+    },
+    "100": {
+     "production": {
+      "marks": 6,
+      "lesions": 1,
+      "reviewed": 5,
+      "extra_vs_production": 0
+     },
+     "soft_rules": {
+      "marks": 6,
+      "lesions": 1,
+      "reviewed": 26,
+      "extra_vs_production": 21
+     },
+     "soft_rules_then_gates": {
+      "marks": 8,
+      "lesions": 2,
+      "reviewed": 66,
+      "extra_vs_production": 61
+     }
+    }
+   },
+   "n_marks": 11,
+   "n_lesions": 5,
+   "all_soft": {
+    "marks": 6,
+    "lesions": 1
+   }
+  },
+  {
+   "study": "Study-029",
+   "n_prod": 24,
+   "n_soft": 76,
+   "n_soft_gates": 242,
+   "K": {
+    "10": {
+     "production": {
+      "marks": 0,
+      "lesions": 0,
+      "reviewed": 10,
+      "extra_vs_production": 0
+     },
+     "soft_rules": {
+      "marks": 0,
+      "lesions": 0,
+      "reviewed": 10,
+      "extra_vs_production": 0
+     },
+     "soft_rules_then_gates": {
+      "marks": 0,
+      "lesions": 0,
+      "reviewed": 10,
+      "extra_vs_production": 0
+     }
+    },
+    "20": {
+     "production": {
+      "marks": 3,
+      "lesions": 1,
+      "reviewed": 20,
+      "extra_vs_production": 0
+     },
+     "soft_rules": {
+      "marks": 3,
+      "lesions": 1,
+      "reviewed": 20,
+      "extra_vs_production": 0
+     },
+     "soft_rules_then_gates": {
+      "marks": 3,
+      "lesions": 1,
+      "reviewed": 20,
+      "extra_vs_production": 0
+     }
+    },
+    "30": {
+     "production": {
+      "marks": 3,
+      "lesions": 1,
+      "reviewed": 24,
+      "extra_vs_production": 0
+     },
+     "soft_rules": {
+      "marks": 3,
+      "lesions": 1,
+      "reviewed": 30,
+      "extra_vs_production": 6
+     },
+     "soft_rules_then_gates": {
+      "marks": 3,
+      "lesions": 1,
+      "reviewed": 30,
+      "extra_vs_production": 6
+     }
+    },
+    "50": {
+     "production": {
+      "marks": 3,
+      "lesions": 1,
+      "reviewed": 24,
+      "extra_vs_production": 0
+     },
+     "soft_rules": {
+      "marks": 4,
+      "lesions": 1,
+      "reviewed": 50,
+      "extra_vs_production": 26
+     },
+     "soft_rules_then_gates": {
+      "marks": 4,
+      "lesions": 1,
+      "reviewed": 50,
+      "extra_vs_production": 26
+     }
+    },
+    "100": {
+     "production": {
+      "marks": 3,
+      "lesions": 1,
+      "reviewed": 24,
+      "extra_vs_production": 0
+     },
+     "soft_rules": {
+      "marks": 4,
+      "lesions": 1,
+      "reviewed": 76,
+      "extra_vs_production": 52
+     },
+     "soft_rules_then_gates": {
+      "marks": 4,
+      "lesions": 1,
+      "reviewed": 100,
+      "extra_vs_production": 76
+     }
+    }
+   },
+   "n_marks": 4,
+   "n_lesions": 1,
+   "all_soft": {
+    "marks": 4,
+    "lesions": 1
+   }
+  },
+  {
+   "study": "Study-030",
+   "n_prod": 1,
+   "n_soft": 61,
+   "n_soft_gates": 91,
+   "K": {
+    "10": {
+     "production": {
+      "marks": 0,
+      "lesions": 0,
+      "reviewed": 1,
+      "extra_vs_production": 0
+     },
+     "soft_rules": {
+      "marks": 0,
+      "lesions": 0,
+      "reviewed": 10,
+      "extra_vs_production": 9
+     },
+     "soft_rules_then_gates": {
+      "marks": 0,
+      "lesions": 0,
+      "reviewed": 10,
+      "extra_vs_production": 9
+     }
+    },
+    "20": {
+     "production": {
+      "marks": 0,
+      "lesions": 0,
+      "reviewed": 1,
+      "extra_vs_production": 0
+     },
+     "soft_rules": {
+      "marks": 0,
+      "lesions": 0,
+      "reviewed": 20,
+      "extra_vs_production": 19
+     },
+     "soft_rules_then_gates": {
+      "marks": 0,
+      "lesions": 0,
+      "reviewed": 20,
+      "extra_vs_production": 19
+     }
+    },
+    "30": {
+     "production": {
+      "marks": 0,
+      "lesions": 0,
+      "reviewed": 1,
+      "extra_vs_production": 0
+     },
+     "soft_rules": {
+      "marks": 0,
+      "lesions": 0,
+      "reviewed": 30,
+      "extra_vs_production": 29
+     },
+     "soft_rules_then_gates": {
+      "marks": 0,
+      "lesions": 0,
+      "reviewed": 30,
+      "extra_vs_production": 29
+     }
+    },
+    "50": {
+     "production": {
+      "marks": 0,
+      "lesions": 0,
+      "reviewed": 1,
+      "extra_vs_production": 0
+     },
+     "soft_rules": {
+      "marks": 0,
+      "lesions": 0,
+      "reviewed": 50,
+      "extra_vs_production": 49
+     },
+     "soft_rules_then_gates": {
+      "marks": 0,
+      "lesions": 0,
+      "reviewed": 50,
+      "extra_vs_production": 49
+     }
+    },
+    "100": {
+     "production": {
+      "marks": 0,
+      "lesions": 0,
+      "reviewed": 1,
+      "extra_vs_production": 0
+     },
+     "soft_rules": {
+      "marks": 0,
+      "lesions": 0,
+      "reviewed": 61,
+      "extra_vs_production": 60
+     },
+     "soft_rules_then_gates": {
+      "marks": 1,
+      "lesions": 1,
+      "reviewed": 91,
+      "extra_vs_production": 90
+     }
+    }
+   },
+   "n_marks": 5,
+   "n_lesions": 5,
+   "all_soft": {
+    "marks": 0,
+    "lesions": 0
+   }
+  },
+  {
+   "study": "Study-036",
+   "n_prod": 10,
+   "n_soft": 66,
+   "n_soft_gates": 89,
+   "K": {
+    "10": {
+     "production": {
+      "marks": 1,
+      "lesions": 1,
+      "reviewed": 10,
+      "extra_vs_production": 0
+     },
+     "soft_rules": {
+      "marks": 1,
+      "lesions": 1,
+      "reviewed": 10,
+      "extra_vs_production": 0
+     },
+     "soft_rules_then_gates": {
+      "marks": 1,
+      "lesions": 1,
+      "reviewed": 10,
+      "extra_vs_production": 0
+     }
+    },
+    "20": {
+     "production": {
+      "marks": 1,
+      "lesions": 1,
+      "reviewed": 10,
+      "extra_vs_production": 0
+     },
+     "soft_rules": {
+      "marks": 1,
+      "lesions": 1,
+      "reviewed": 20,
+      "extra_vs_production": 10
+     },
+     "soft_rules_then_gates": {
+      "marks": 1,
+      "lesions": 1,
+      "reviewed": 20,
+      "extra_vs_production": 10
+     }
+    },
+    "30": {
+     "production": {
+      "marks": 1,
+      "lesions": 1,
+      "reviewed": 10,
+      "extra_vs_production": 0
+     },
+     "soft_rules": {
+      "marks": 1,
+      "lesions": 1,
+      "reviewed": 30,
+      "extra_vs_production": 20
+     },
+     "soft_rules_then_gates": {
+      "marks": 1,
+      "lesions": 1,
+      "reviewed": 30,
+      "extra_vs_production": 20
+     }
+    },
+    "50": {
+     "production": {
+      "marks": 1,
+      "lesions": 1,
+      "reviewed": 10,
+      "extra_vs_production": 0
+     },
+     "soft_rules": {
+      "marks": 1,
+      "lesions": 1,
+      "reviewed": 50,
+      "extra_vs_production": 40
+     },
+     "soft_rules_then_gates": {
+      "marks": 1,
+      "lesions": 1,
+      "reviewed": 50,
+      "extra_vs_production": 40
+     }
+    },
+    "100": {
+     "production": {
+      "marks": 1,
+      "lesions": 1,
+      "reviewed": 10,
+      "extra_vs_production": 0
+     },
+     "soft_rules": {
+      "marks": 1,
+      "lesions": 1,
+      "reviewed": 66,
+      "extra_vs_production": 56
+     },
+     "soft_rules_then_gates": {
+      "marks": 1,
+      "lesions": 1,
+      "reviewed": 89,
+      "extra_vs_production": 79
+     }
+    }
+   },
+   "n_marks": 1,
+   "n_lesions": 1,
+   "all_soft": {
+    "marks": 1,
+    "lesions": 1
+   }
+  },
+  {
+   "study": "Study-040",
+   "n_prod": 4,
+   "n_soft": 50,
+   "n_soft_gates": 172,
+   "K": {
+    "10": {
+     "production": {
+      "marks": 0,
+      "lesions": 0,
+      "reviewed": 4,
+      "extra_vs_production": 0
+     },
+     "soft_rules": {
+      "marks": 0,
+      "lesions": 0,
+      "reviewed": 10,
+      "extra_vs_production": 6
+     },
+     "soft_rules_then_gates": {
+      "marks": 0,
+      "lesions": 0,
+      "reviewed": 10,
+      "extra_vs_production": 6
+     }
+    },
+    "20": {
+     "production": {
+      "marks": 0,
+      "lesions": 0,
+      "reviewed": 4,
+      "extra_vs_production": 0
+     },
+     "soft_rules": {
+      "marks": 0,
+      "lesions": 0,
+      "reviewed": 20,
+      "extra_vs_production": 16
+     },
+     "soft_rules_then_gates": {
+      "marks": 0,
+      "lesions": 0,
+      "reviewed": 20,
+      "extra_vs_production": 16
+     }
+    },
+    "30": {
+     "production": {
+      "marks": 0,
+      "lesions": 0,
+      "reviewed": 4,
+      "extra_vs_production": 0
+     },
+     "soft_rules": {
+      "marks": 0,
+      "lesions": 0,
+      "reviewed": 30,
+      "extra_vs_production": 26
+     },
+     "soft_rules_then_gates": {
+      "marks": 0,
+      "lesions": 0,
+      "reviewed": 30,
+      "extra_vs_production": 26
+     }
+    },
+    "50": {
+     "production": {
+      "marks": 0,
+      "lesions": 0,
+      "reviewed": 4,
+      "extra_vs_production": 0
+     },
+     "soft_rules": {
+      "marks": 0,
+      "lesions": 0,
+      "reviewed": 50,
+      "extra_vs_production": 46
+     },
+     "soft_rules_then_gates": {
+      "marks": 0,
+      "lesions": 0,
+      "reviewed": 50,
+      "extra_vs_production": 46
+     }
+    },
+    "100": {
+     "production": {
+      "marks": 0,
+      "lesions": 0,
+      "reviewed": 4,
+      "extra_vs_production": 0
+     },
+     "soft_rules": {
+      "marks": 0,
+      "lesions": 0,
+      "reviewed": 50,
+      "extra_vs_production": 46
+     },
+     "soft_rules_then_gates": {
+      "marks": 0,
+      "lesions": 0,
+      "reviewed": 100,
+      "extra_vs_production": 96
+     }
+    }
+   },
+   "n_marks": 2,
+   "n_lesions": 1,
+   "all_soft": {
+    "marks": 0,
+    "lesions": 0
+   }
+  },
+  {
+   "study": "Study-041",
+   "n_prod": 3,
+   "n_soft": 33,
+   "n_soft_gates": 74,
+   "K": {
+    "10": {
+     "production": {
+      "marks": 3,
+      "lesions": 1,
+      "reviewed": 3,
+      "extra_vs_production": 0
+     },
+     "soft_rules": {
+      "marks": 3,
+      "lesions": 1,
+      "reviewed": 10,
+      "extra_vs_production": 7
+     },
+     "soft_rules_then_gates": {
+      "marks": 3,
+      "lesions": 1,
+      "reviewed": 10,
+      "extra_vs_production": 7
+     }
+    },
+    "20": {
+     "production": {
+      "marks": 3,
+      "lesions": 1,
+      "reviewed": 3,
+      "extra_vs_production": 0
+     },
+     "soft_rules": {
+      "marks": 3,
+      "lesions": 1,
+      "reviewed": 20,
+      "extra_vs_production": 17
+     },
+     "soft_rules_then_gates": {
+      "marks": 3,
+      "lesions": 1,
+      "reviewed": 20,
+      "extra_vs_production": 17
+     }
+    },
+    "30": {
+     "production": {
+      "marks": 3,
+      "lesions": 1,
+      "reviewed": 3,
+      "extra_vs_production": 0
+     },
+     "soft_rules": {
+      "marks": 3,
+      "lesions": 1,
+      "reviewed": 30,
+      "extra_vs_production": 27
+     },
+     "soft_rules_then_gates": {
+      "marks": 3,
+      "lesions": 1,
+      "reviewed": 30,
+      "extra_vs_production": 27
+     }
+    },
+    "50": {
+     "production": {
+      "marks": 3,
+      "lesions": 1,
+      "reviewed": 3,
+      "extra_vs_production": 0
+     },
+     "soft_rules": {
+      "marks": 3,
+      "lesions": 1,
+      "reviewed": 33,
+      "extra_vs_production": 30
+     },
+     "soft_rules_then_gates": {
+      "marks": 3,
+      "lesions": 1,
+      "reviewed": 50,
+      "extra_vs_production": 47
+     }
+    },
+    "100": {
+     "production": {
+      "marks": 3,
+      "lesions": 1,
+      "reviewed": 3,
+      "extra_vs_production": 0
+     },
+     "soft_rules": {
+      "marks": 3,
+      "lesions": 1,
+      "reviewed": 33,
+      "extra_vs_production": 30
+     },
+     "soft_rules_then_gates": {
+      "marks": 3,
+      "lesions": 1,
+      "reviewed": 74,
+      "extra_vs_production": 71
+     }
+    }
+   },
+   "n_marks": 3,
+   "n_lesions": 1,
+   "all_soft": {
+    "marks": 3,
+    "lesions": 1
+   }
+  },
+  {
+   "study": "Study-042",
+   "n_prod": 17,
+   "n_soft": 61,
+   "n_soft_gates": 98,
+   "K": {
+    "10": {
+     "production": {
+      "marks": 1,
+      "lesions": 1,
+      "reviewed": 10,
+      "extra_vs_production": 0
+     },
+     "soft_rules": {
+      "marks": 1,
+      "lesions": 1,
+      "reviewed": 10,
+      "extra_vs_production": 0
+     },
+     "soft_rules_then_gates": {
+      "marks": 1,
+      "lesions": 1,
+      "reviewed": 10,
+      "extra_vs_production": 0
+     }
+    },
+    "20": {
+     "production": {
+      "marks": 1,
+      "lesions": 1,
+      "reviewed": 17,
+      "extra_vs_production": 0
+     },
+     "soft_rules": {
+      "marks": 1,
+      "lesions": 1,
+      "reviewed": 20,
+      "extra_vs_production": 3
+     },
+     "soft_rules_then_gates": {
+      "marks": 1,
+      "lesions": 1,
+      "reviewed": 20,
+      "extra_vs_production": 3
+     }
+    },
+    "30": {
+     "production": {
+      "marks": 1,
+      "lesions": 1,
+      "reviewed": 17,
+      "extra_vs_production": 0
+     },
+     "soft_rules": {
+      "marks": 1,
+      "lesions": 1,
+      "reviewed": 30,
+      "extra_vs_production": 13
+     },
+     "soft_rules_then_gates": {
+      "marks": 1,
+      "lesions": 1,
+      "reviewed": 30,
+      "extra_vs_production": 13
+     }
+    },
+    "50": {
+     "production": {
+      "marks": 1,
+      "lesions": 1,
+      "reviewed": 17,
+      "extra_vs_production": 0
+     },
+     "soft_rules": {
+      "marks": 1,
+      "lesions": 1,
+      "reviewed": 50,
+      "extra_vs_production": 33
+     },
+     "soft_rules_then_gates": {
+      "marks": 1,
+      "lesions": 1,
+      "reviewed": 50,
+      "extra_vs_production": 33
+     }
+    },
+    "100": {
+     "production": {
+      "marks": 1,
+      "lesions": 1,
+      "reviewed": 17,
+      "extra_vs_production": 0
+     },
+     "soft_rules": {
+      "marks": 1,
+      "lesions": 1,
+      "reviewed": 61,
+      "extra_vs_production": 44
+     },
+     "soft_rules_then_gates": {
+      "marks": 1,
+      "lesions": 1,
+      "reviewed": 98,
+      "extra_vs_production": 81
+     }
+    }
+   },
+   "n_marks": 1,
+   "n_lesions": 1,
+   "all_soft": {
+    "marks": 1,
+    "lesions": 1
+   }
+  },
+  {
+   "study": "Study-048",
+   "n_prod": 11,
+   "n_soft": 81,
+   "n_soft_gates": 137,
+   "K": {
+    "10": {
+     "production": {
+      "marks": 2,
+      "lesions": 1,
+      "reviewed": 10,
+      "extra_vs_production": 0
+     },
+     "soft_rules": {
+      "marks": 2,
+      "lesions": 1,
+      "reviewed": 10,
+      "extra_vs_production": 0
+     },
+     "soft_rules_then_gates": {
+      "marks": 2,
+      "lesions": 1,
+      "reviewed": 10,
+      "extra_vs_production": 0
+     }
+    },
+    "20": {
+     "production": {
+      "marks": 2,
+      "lesions": 1,
+      "reviewed": 11,
+      "extra_vs_production": 0
+     },
+     "soft_rules": {
+      "marks": 2,
+      "lesions": 1,
+      "reviewed": 20,
+      "extra_vs_production": 9
+     },
+     "soft_rules_then_gates": {
+      "marks": 2,
+      "lesions": 1,
+      "reviewed": 20,
+      "extra_vs_production": 9
+     }
+    },
+    "30": {
+     "production": {
+      "marks": 2,
+      "lesions": 1,
+      "reviewed": 11,
+      "extra_vs_production": 0
+     },
+     "soft_rules": {
+      "marks": 2,
+      "lesions": 1,
+      "reviewed": 30,
+      "extra_vs_production": 19
+     },
+     "soft_rules_then_gates": {
+      "marks": 2,
+      "lesions": 1,
+      "reviewed": 30,
+      "extra_vs_production": 19
+     }
+    },
+    "50": {
+     "production": {
+      "marks": 2,
+      "lesions": 1,
+      "reviewed": 11,
+      "extra_vs_production": 0
+     },
+     "soft_rules": {
+      "marks": 2,
+      "lesions": 1,
+      "reviewed": 50,
+      "extra_vs_production": 39
+     },
+     "soft_rules_then_gates": {
+      "marks": 2,
+      "lesions": 1,
+      "reviewed": 50,
+      "extra_vs_production": 39
+     }
+    },
+    "100": {
+     "production": {
+      "marks": 2,
+      "lesions": 1,
+      "reviewed": 11,
+      "extra_vs_production": 0
+     },
+     "soft_rules": {
+      "marks": 2,
+      "lesions": 1,
+      "reviewed": 81,
+      "extra_vs_production": 70
+     },
+     "soft_rules_then_gates": {
+      "marks": 2,
+      "lesions": 1,
+      "reviewed": 100,
+      "extra_vs_production": 89
+     }
+    }
+   },
+   "n_marks": 2,
+   "n_lesions": 1,
+   "all_soft": {
+    "marks": 2,
+    "lesions": 1
+   }
+  },
+  {
+   "study": "Study-058",
+   "n_prod": 1,
+   "n_soft": 42,
+   "n_soft_gates": 42,
+   "K": {
+    "10": {
+     "production": {
+      "marks": 0,
+      "lesions": 0,
+      "reviewed": 1,
+      "extra_vs_production": 0
+     },
+     "soft_rules": {
+      "marks": 0,
+      "lesions": 0,
+      "reviewed": 10,
+      "extra_vs_production": 9
+     },
+     "soft_rules_then_gates": {
+      "marks": 0,
+      "lesions": 0,
+      "reviewed": 10,
+      "extra_vs_production": 9
+     }
+    },
+    "20": {
+     "production": {
+      "marks": 0,
+      "lesions": 0,
+      "reviewed": 1,
+      "extra_vs_production": 0
+     },
+     "soft_rules": {
+      "marks": 0,
+      "lesions": 0,
+      "reviewed": 20,
+      "extra_vs_production": 19
+     },
+     "soft_rules_then_gates": {
+      "marks": 0,
+      "lesions": 0,
+      "reviewed": 20,
+      "extra_vs_production": 19
+     }
+    },
+    "30": {
+     "production": {
+      "marks": 0,
+      "lesions": 0,
+      "reviewed": 1,
+      "extra_vs_production": 0
+     },
+     "soft_rules": {
+      "marks": 0,
+      "lesions": 0,
+      "reviewed": 30,
+      "extra_vs_production": 29
+     },
+     "soft_rules_then_gates": {
+      "marks": 0,
+      "lesions": 0,
+      "reviewed": 30,
+      "extra_vs_production": 29
+     }
+    },
+    "50": {
+     "production": {
+      "marks": 0,
+      "lesions": 0,
+      "reviewed": 1,
+      "extra_vs_production": 0
+     },
+     "soft_rules": {
+      "marks": 0,
+      "lesions": 0,
+      "reviewed": 42,
+      "extra_vs_production": 41
+     },
+     "soft_rules_then_gates": {
+      "marks": 0,
+      "lesions": 0,
+      "reviewed": 42,
+      "extra_vs_production": 41
+     }
+    },
+    "100": {
+     "production": {
+      "marks": 0,
+      "lesions": 0,
+      "reviewed": 1,
+      "extra_vs_production": 0
+     },
+     "soft_rules": {
+      "marks": 0,
+      "lesions": 0,
+      "reviewed": 42,
+      "extra_vs_production": 41
+     },
+     "soft_rules_then_gates": {
+      "marks": 0,
+      "lesions": 0,
+      "reviewed": 42,
+      "extra_vs_production": 41
+     }
+    }
+   },
+   "n_marks": 1,
+   "n_lesions": 1,
+   "all_soft": {
+    "marks": 0,
+    "lesions": 0
+   }
+  },
+  {
+   "study": "Study-059",
+   "n_prod": 11,
+   "n_soft": 78,
+   "n_soft_gates": 96,
+   "K": {
+    "10": {
+     "production": {
+      "marks": 0,
+      "lesions": 0,
+      "reviewed": 10,
+      "extra_vs_production": 0
+     },
+     "soft_rules": {
+      "marks": 0,
+      "lesions": 0,
+      "reviewed": 10,
+      "extra_vs_production": 0
+     },
+     "soft_rules_then_gates": {
+      "marks": 0,
+      "lesions": 0,
+      "reviewed": 10,
+      "extra_vs_production": 0
+     }
+    },
+    "20": {
+     "production": {
+      "marks": 2,
+      "lesions": 1,
+      "reviewed": 11,
+      "extra_vs_production": 0
+     },
+     "soft_rules": {
+      "marks": 2,
+      "lesions": 1,
+      "reviewed": 20,
+      "extra_vs_production": 9
+     },
+     "soft_rules_then_gates": {
+      "marks": 2,
+      "lesions": 1,
+      "reviewed": 20,
+      "extra_vs_production": 9
+     }
+    },
+    "30": {
+     "production": {
+      "marks": 2,
+      "lesions": 1,
+      "reviewed": 11,
+      "extra_vs_production": 0
+     },
+     "soft_rules": {
+      "marks": 2,
+      "lesions": 1,
+      "reviewed": 30,
+      "extra_vs_production": 19
+     },
+     "soft_rules_then_gates": {
+      "marks": 2,
+      "lesions": 1,
+      "reviewed": 30,
+      "extra_vs_production": 19
+     }
+    },
+    "50": {
+     "production": {
+      "marks": 2,
+      "lesions": 1,
+      "reviewed": 11,
+      "extra_vs_production": 0
+     },
+     "soft_rules": {
+      "marks": 2,
+      "lesions": 1,
+      "reviewed": 50,
+      "extra_vs_production": 39
+     },
+     "soft_rules_then_gates": {
+      "marks": 2,
+      "lesions": 1,
+      "reviewed": 50,
+      "extra_vs_production": 39
+     }
+    },
+    "100": {
+     "production": {
+      "marks": 2,
+      "lesions": 1,
+      "reviewed": 11,
+      "extra_vs_production": 0
+     },
+     "soft_rules": {
+      "marks": 2,
+      "lesions": 1,
+      "reviewed": 78,
+      "extra_vs_production": 67
+     },
+     "soft_rules_then_gates": {
+      "marks": 4,
+      "lesions": 2,
+      "reviewed": 96,
+      "extra_vs_production": 85
+     }
+    }
+   },
+   "n_marks": 4,
+   "n_lesions": 2,
+   "all_soft": {
+    "marks": 2,
+    "lesions": 1
+   }
+  },
+  {
+   "study": "Study-060",
+   "n_prod": 4,
+   "n_soft": 62,
+   "n_soft_gates": 97,
+   "K": {
+    "10": {
+     "production": {
+      "marks": 0,
+      "lesions": 0,
+      "reviewed": 4,
+      "extra_vs_production": 0
+     },
+     "soft_rules": {
+      "marks": 0,
+      "lesions": 0,
+      "reviewed": 10,
+      "extra_vs_production": 6
+     },
+     "soft_rules_then_gates": {
+      "marks": 0,
+      "lesions": 0,
+      "reviewed": 10,
+      "extra_vs_production": 6
+     }
+    },
+    "20": {
+     "production": {
+      "marks": 0,
+      "lesions": 0,
+      "reviewed": 4,
+      "extra_vs_production": 0
+     },
+     "soft_rules": {
+      "marks": 0,
+      "lesions": 0,
+      "reviewed": 20,
+      "extra_vs_production": 16
+     },
+     "soft_rules_then_gates": {
+      "marks": 0,
+      "lesions": 0,
+      "reviewed": 20,
+      "extra_vs_production": 16
+     }
+    },
+    "30": {
+     "production": {
+      "marks": 0,
+      "lesions": 0,
+      "reviewed": 4,
+      "extra_vs_production": 0
+     },
+     "soft_rules": {
+      "marks": 0,
+      "lesions": 0,
+      "reviewed": 30,
+      "extra_vs_production": 26
+     },
+     "soft_rules_then_gates": {
+      "marks": 0,
+      "lesions": 0,
+      "reviewed": 30,
+      "extra_vs_production": 26
+     }
+    },
+    "50": {
+     "production": {
+      "marks": 0,
+      "lesions": 0,
+      "reviewed": 4,
+      "extra_vs_production": 0
+     },
+     "soft_rules": {
+      "marks": 2,
+      "lesions": 1,
+      "reviewed": 50,
+      "extra_vs_production": 46
+     },
+     "soft_rules_then_gates": {
+      "marks": 2,
+      "lesions": 1,
+      "reviewed": 50,
+      "extra_vs_production": 46
+     }
+    },
+    "100": {
+     "production": {
+      "marks": 0,
+      "lesions": 0,
+      "reviewed": 4,
+      "extra_vs_production": 0
+     },
+     "soft_rules": {
+      "marks": 2,
+      "lesions": 1,
+      "reviewed": 62,
+      "extra_vs_production": 58
+     },
+     "soft_rules_then_gates": {
+      "marks": 2,
+      "lesions": 1,
+      "reviewed": 97,
+      "extra_vs_production": 93
+     }
+    }
+   },
+   "n_marks": 4,
+   "n_lesions": 2,
+   "all_soft": {
+    "marks": 2,
+    "lesions": 1
+   }
+  },
+  {
+   "study": "Study-066",
+   "n_prod": 68,
+   "n_soft": 78,
+   "n_soft_gates": 152,
+   "K": {
+    "10": {
+     "production": {
+      "marks": 0,
+      "lesions": 0,
+      "reviewed": 10,
+      "extra_vs_production": 0
+     },
+     "soft_rules": {
+      "marks": 0,
+      "lesions": 0,
+      "reviewed": 10,
+      "extra_vs_production": 0
+     },
+     "soft_rules_then_gates": {
+      "marks": 0,
+      "lesions": 0,
+      "reviewed": 10,
+      "extra_vs_production": 0
+     }
+    },
+    "20": {
+     "production": {
+      "marks": 0,
+      "lesions": 0,
+      "reviewed": 20,
+      "extra_vs_production": 0
+     },
+     "soft_rules": {
+      "marks": 0,
+      "lesions": 0,
+      "reviewed": 20,
+      "extra_vs_production": 0
+     },
+     "soft_rules_then_gates": {
+      "marks": 0,
+      "lesions": 0,
+      "reviewed": 20,
+      "extra_vs_production": 0
+     }
+    },
+    "30": {
+     "production": {
+      "marks": 0,
+      "lesions": 0,
+      "reviewed": 30,
+      "extra_vs_production": 0
+     },
+     "soft_rules": {
+      "marks": 0,
+      "lesions": 0,
+      "reviewed": 30,
+      "extra_vs_production": 0
+     },
+     "soft_rules_then_gates": {
+      "marks": 0,
+      "lesions": 0,
+      "reviewed": 30,
+      "extra_vs_production": 0
+     }
+    },
+    "50": {
+     "production": {
+      "marks": 1,
+      "lesions": 1,
+      "reviewed": 50,
+      "extra_vs_production": 0
+     },
+     "soft_rules": {
+      "marks": 1,
+      "lesions": 1,
+      "reviewed": 50,
+      "extra_vs_production": 0
+     },
+     "soft_rules_then_gates": {
+      "marks": 1,
+      "lesions": 1,
+      "reviewed": 50,
+      "extra_vs_production": 0
+     }
+    },
+    "100": {
+     "production": {
+      "marks": 1,
+      "lesions": 1,
+      "reviewed": 68,
+      "extra_vs_production": 0
+     },
+     "soft_rules": {
+      "marks": 2,
+      "lesions": 2,
+      "reviewed": 78,
+      "extra_vs_production": 10
+     },
+     "soft_rules_then_gates": {
+      "marks": 8,
+      "lesions": 3,
+      "reviewed": 100,
+      "extra_vs_production": 32
+     }
+    }
+   },
+   "n_marks": 10,
+   "n_lesions": 3,
+   "all_soft": {
+    "marks": 2,
+    "lesions": 2
+   }
+  },
+  {
+   "study": "Study-068",
+   "n_prod": 2,
+   "n_soft": 73,
+   "n_soft_gates": 93,
+   "K": {
+    "10": {
+     "production": {
+      "marks": 1,
+      "lesions": 1,
+      "reviewed": 2,
+      "extra_vs_production": 0
+     },
+     "soft_rules": {
+      "marks": 1,
+      "lesions": 1,
+      "reviewed": 10,
+      "extra_vs_production": 8
+     },
+     "soft_rules_then_gates": {
+      "marks": 1,
+      "lesions": 1,
+      "reviewed": 10,
+      "extra_vs_production": 8
+     }
+    },
+    "20": {
+     "production": {
+      "marks": 1,
+      "lesions": 1,
+      "reviewed": 2,
+      "extra_vs_production": 0
+     },
+     "soft_rules": {
+      "marks": 1,
+      "lesions": 1,
+      "reviewed": 20,
+      "extra_vs_production": 18
+     },
+     "soft_rules_then_gates": {
+      "marks": 1,
+      "lesions": 1,
+      "reviewed": 20,
+      "extra_vs_production": 18
+     }
+    },
+    "30": {
+     "production": {
+      "marks": 1,
+      "lesions": 1,
+      "reviewed": 2,
+      "extra_vs_production": 0
+     },
+     "soft_rules": {
+      "marks": 1,
+      "lesions": 1,
+      "reviewed": 30,
+      "extra_vs_production": 28
+     },
+     "soft_rules_then_gates": {
+      "marks": 1,
+      "lesions": 1,
+      "reviewed": 30,
+      "extra_vs_production": 28
+     }
+    },
+    "50": {
+     "production": {
+      "marks": 1,
+      "lesions": 1,
+      "reviewed": 2,
+      "extra_vs_production": 0
+     },
+     "soft_rules": {
+      "marks": 1,
+      "lesions": 1,
+      "reviewed": 50,
+      "extra_vs_production": 48
+     },
+     "soft_rules_then_gates": {
+      "marks": 1,
+      "lesions": 1,
+      "reviewed": 50,
+      "extra_vs_production": 48
+     }
+    },
+    "100": {
+     "production": {
+      "marks": 1,
+      "lesions": 1,
+      "reviewed": 2,
+      "extra_vs_production": 0
+     },
+     "soft_rules": {
+      "marks": 1,
+      "lesions": 1,
+      "reviewed": 73,
+      "extra_vs_production": 71
+     },
+     "soft_rules_then_gates": {
+      "marks": 1,
+      "lesions": 1,
+      "reviewed": 93,
+      "extra_vs_production": 91
+     }
+    }
+   },
+   "n_marks": 1,
+   "n_lesions": 1,
+   "all_soft": {
+    "marks": 1,
+    "lesions": 1
+   }
+  },
+  {
+   "study": "Study-075",
+   "n_prod": 21,
+   "n_soft": 67,
+   "n_soft_gates": 97,
+   "K": {
+    "10": {
+     "production": {
+      "marks": 6,
+      "lesions": 4,
+      "reviewed": 10,
+      "extra_vs_production": 0
+     },
+     "soft_rules": {
+      "marks": 6,
+      "lesions": 4,
+      "reviewed": 10,
+      "extra_vs_production": 0
+     },
+     "soft_rules_then_gates": {
+      "marks": 6,
+      "lesions": 4,
+      "reviewed": 10,
+      "extra_vs_production": 0
+     }
+    },
+    "20": {
+     "production": {
+      "marks": 8,
+      "lesions": 5,
+      "reviewed": 20,
+      "extra_vs_production": 0
+     },
+     "soft_rules": {
+      "marks": 8,
+      "lesions": 5,
+      "reviewed": 20,
+      "extra_vs_production": 0
+     },
+     "soft_rules_then_gates": {
+      "marks": 8,
+      "lesions": 5,
+      "reviewed": 20,
+      "extra_vs_production": 0
+     }
+    },
+    "30": {
+     "production": {
+      "marks": 8,
+      "lesions": 5,
+      "reviewed": 21,
+      "extra_vs_production": 0
+     },
+     "soft_rules": {
+      "marks": 9,
+      "lesions": 6,
+      "reviewed": 30,
+      "extra_vs_production": 9
+     },
+     "soft_rules_then_gates": {
+      "marks": 9,
+      "lesions": 6,
+      "reviewed": 30,
+      "extra_vs_production": 9
+     }
+    },
+    "50": {
+     "production": {
+      "marks": 8,
+      "lesions": 5,
+      "reviewed": 21,
+      "extra_vs_production": 0
+     },
+     "soft_rules": {
+      "marks": 9,
+      "lesions": 6,
+      "reviewed": 50,
+      "extra_vs_production": 29
+     },
+     "soft_rules_then_gates": {
+      "marks": 9,
+      "lesions": 6,
+      "reviewed": 50,
+      "extra_vs_production": 29
+     }
+    },
+    "100": {
+     "production": {
+      "marks": 8,
+      "lesions": 5,
+      "reviewed": 21,
+      "extra_vs_production": 0
+     },
+     "soft_rules": {
+      "marks": 9,
+      "lesions": 6,
+      "reviewed": 67,
+      "extra_vs_production": 46
+     },
+     "soft_rules_then_gates": {
+      "marks": 9,
+      "lesions": 6,
+      "reviewed": 97,
+      "extra_vs_production": 76
+     }
+    }
+   },
+   "n_marks": 11,
+   "n_lesions": 8,
+   "all_soft": {
+    "marks": 9,
+    "lesions": 6
+   }
+  },
+  {
+   "study": "Study-077",
+   "n_prod": 52,
+   "n_soft": 63,
+   "n_soft_gates": 138,
+   "K": {
+    "10": {
+     "production": {
+      "marks": 0,
+      "lesions": 0,
+      "reviewed": 10,
+      "extra_vs_production": 0
+     },
+     "soft_rules": {
+      "marks": 0,
+      "lesions": 0,
+      "reviewed": 10,
+      "extra_vs_production": 0
+     },
+     "soft_rules_then_gates": {
+      "marks": 0,
+      "lesions": 0,
+      "reviewed": 10,
+      "extra_vs_production": 0
+     }
+    },
+    "20": {
+     "production": {
+      "marks": 0,
+      "lesions": 0,
+      "reviewed": 20,
+      "extra_vs_production": 0
+     },
+     "soft_rules": {
+      "marks": 0,
+      "lesions": 0,
+      "reviewed": 20,
+      "extra_vs_production": 0
+     },
+     "soft_rules_then_gates": {
+      "marks": 0,
+      "lesions": 0,
+      "reviewed": 20,
+      "extra_vs_production": 0
+     }
+    },
+    "30": {
+     "production": {
+      "marks": 0,
+      "lesions": 0,
+      "reviewed": 30,
+      "extra_vs_production": 0
+     },
+     "soft_rules": {
+      "marks": 0,
+      "lesions": 0,
+      "reviewed": 30,
+      "extra_vs_production": 0
+     },
+     "soft_rules_then_gates": {
+      "marks": 0,
+      "lesions": 0,
+      "reviewed": 30,
+      "extra_vs_production": 0
+     }
+    },
+    "50": {
+     "production": {
+      "marks": 0,
+      "lesions": 0,
+      "reviewed": 50,
+      "extra_vs_production": 0
+     },
+     "soft_rules": {
+      "marks": 0,
+      "lesions": 0,
+      "reviewed": 50,
+      "extra_vs_production": 0
+     },
+     "soft_rules_then_gates": {
+      "marks": 0,
+      "lesions": 0,
+      "reviewed": 50,
+      "extra_vs_production": 0
+     }
+    },
+    "100": {
+     "production": {
+      "marks": 0,
+      "lesions": 0,
+      "reviewed": 52,
+      "extra_vs_production": 0
+     },
+     "soft_rules": {
+      "marks": 0,
+      "lesions": 0,
+      "reviewed": 63,
+      "extra_vs_production": 11
+     },
+     "soft_rules_then_gates": {
+      "marks": 0,
+      "lesions": 0,
+      "reviewed": 100,
+      "extra_vs_production": 48
+     }
+    }
+   },
+   "n_marks": 2,
+   "n_lesions": 2,
+   "all_soft": {
+    "marks": 0,
+    "lesions": 0
+   }
+  },
+  {
+   "study": "Study-082",
+   "n_prod": 2,
+   "n_soft": 57,
+   "n_soft_gates": 82,
+   "K": {
+    "10": {
+     "production": {
+      "marks": 0,
+      "lesions": 0,
+      "reviewed": 2,
+      "extra_vs_production": 0
+     },
+     "soft_rules": {
+      "marks": 0,
+      "lesions": 0,
+      "reviewed": 10,
+      "extra_vs_production": 8
+     },
+     "soft_rules_then_gates": {
+      "marks": 0,
+      "lesions": 0,
+      "reviewed": 10,
+      "extra_vs_production": 8
+     }
+    },
+    "20": {
+     "production": {
+      "marks": 0,
+      "lesions": 0,
+      "reviewed": 2,
+      "extra_vs_production": 0
+     },
+     "soft_rules": {
+      "marks": 0,
+      "lesions": 0,
+      "reviewed": 20,
+      "extra_vs_production": 18
+     },
+     "soft_rules_then_gates": {
+      "marks": 0,
+      "lesions": 0,
+      "reviewed": 20,
+      "extra_vs_production": 18
+     }
+    },
+    "30": {
+     "production": {
+      "marks": 0,
+      "lesions": 0,
+      "reviewed": 2,
+      "extra_vs_production": 0
+     },
+     "soft_rules": {
+      "marks": 0,
+      "lesions": 0,
+      "reviewed": 30,
+      "extra_vs_production": 28
+     },
+     "soft_rules_then_gates": {
+      "marks": 0,
+      "lesions": 0,
+      "reviewed": 30,
+      "extra_vs_production": 28
+     }
+    },
+    "50": {
+     "production": {
+      "marks": 0,
+      "lesions": 0,
+      "reviewed": 2,
+      "extra_vs_production": 0
+     },
+     "soft_rules": {
+      "marks": 0,
+      "lesions": 0,
+      "reviewed": 50,
+      "extra_vs_production": 48
+     },
+     "soft_rules_then_gates": {
+      "marks": 0,
+      "lesions": 0,
+      "reviewed": 50,
+      "extra_vs_production": 48
+     }
+    },
+    "100": {
+     "production": {
+      "marks": 0,
+      "lesions": 0,
+      "reviewed": 2,
+      "extra_vs_production": 0
+     },
+     "soft_rules": {
+      "marks": 0,
+      "lesions": 0,
+      "reviewed": 57,
+      "extra_vs_production": 55
+     },
+     "soft_rules_then_gates": {
+      "marks": 1,
+      "lesions": 1,
+      "reviewed": 82,
+      "extra_vs_production": 80
+     }
+    }
+   },
+   "n_marks": 2,
+   "n_lesions": 2,
+   "all_soft": {
+    "marks": 0,
+    "lesions": 0
+   }
+  },
+  {
+   "study": "Study-089",
+   "n_prod": 52,
+   "n_soft": 65,
+   "n_soft_gates": 147,
+   "K": {
+    "10": {
+     "production": {
+      "marks": 0,
+      "lesions": 0,
+      "reviewed": 10,
+      "extra_vs_production": 0
+     },
+     "soft_rules": {
+      "marks": 0,
+      "lesions": 0,
+      "reviewed": 10,
+      "extra_vs_production": 0
+     },
+     "soft_rules_then_gates": {
+      "marks": 0,
+      "lesions": 0,
+      "reviewed": 10,
+      "extra_vs_production": 0
+     }
+    },
+    "20": {
+     "production": {
+      "marks": 0,
+      "lesions": 0,
+      "reviewed": 20,
+      "extra_vs_production": 0
+     },
+     "soft_rules": {
+      "marks": 0,
+      "lesions": 0,
+      "reviewed": 20,
+      "extra_vs_production": 0
+     },
+     "soft_rules_then_gates": {
+      "marks": 0,
+      "lesions": 0,
+      "reviewed": 20,
+      "extra_vs_production": 0
+     }
+    },
+    "30": {
+     "production": {
+      "marks": 0,
+      "lesions": 0,
+      "reviewed": 30,
+      "extra_vs_production": 0
+     },
+     "soft_rules": {
+      "marks": 0,
+      "lesions": 0,
+      "reviewed": 30,
+      "extra_vs_production": 0
+     },
+     "soft_rules_then_gates": {
+      "marks": 0,
+      "lesions": 0,
+      "reviewed": 30,
+      "extra_vs_production": 0
+     }
+    },
+    "50": {
+     "production": {
+      "marks": 0,
+      "lesions": 0,
+      "reviewed": 50,
+      "extra_vs_production": 0
+     },
+     "soft_rules": {
+      "marks": 0,
+      "lesions": 0,
+      "reviewed": 50,
+      "extra_vs_production": 0
+     },
+     "soft_rules_then_gates": {
+      "marks": 0,
+      "lesions": 0,
+      "reviewed": 50,
+      "extra_vs_production": 0
+     }
+    },
+    "100": {
+     "production": {
+      "marks": 0,
+      "lesions": 0,
+      "reviewed": 52,
+      "extra_vs_production": 0
+     },
+     "soft_rules": {
+      "marks": 0,
+      "lesions": 0,
+      "reviewed": 65,
+      "extra_vs_production": 13
+     },
+     "soft_rules_then_gates": {
+      "marks": 0,
+      "lesions": 0,
+      "reviewed": 100,
+      "extra_vs_production": 48
+     }
+    }
+   },
+   "n_marks": 2,
+   "n_lesions": 2,
+   "all_soft": {
+    "marks": 0,
+    "lesions": 0
+   }
+  },
+  {
+   "study": "Study-090",
+   "n_prod": 77,
+   "n_soft": 96,
+   "n_soft_gates": 195,
+   "K": {
+    "10": {
+     "production": {
+      "marks": 2,
+      "lesions": 1,
+      "reviewed": 10,
+      "extra_vs_production": 0
+     },
+     "soft_rules": {
+      "marks": 2,
+      "lesions": 1,
+      "reviewed": 10,
+      "extra_vs_production": 0
+     },
+     "soft_rules_then_gates": {
+      "marks": 2,
+      "lesions": 1,
+      "reviewed": 10,
+      "extra_vs_production": 0
+     }
+    },
+    "20": {
+     "production": {
+      "marks": 2,
+      "lesions": 1,
+      "reviewed": 20,
+      "extra_vs_production": 0
+     },
+     "soft_rules": {
+      "marks": 2,
+      "lesions": 1,
+      "reviewed": 20,
+      "extra_vs_production": 0
+     },
+     "soft_rules_then_gates": {
+      "marks": 2,
+      "lesions": 1,
+      "reviewed": 20,
+      "extra_vs_production": 0
+     }
+    },
+    "30": {
+     "production": {
+      "marks": 2,
+      "lesions": 1,
+      "reviewed": 30,
+      "extra_vs_production": 0
+     },
+     "soft_rules": {
+      "marks": 2,
+      "lesions": 1,
+      "reviewed": 30,
+      "extra_vs_production": 0
+     },
+     "soft_rules_then_gates": {
+      "marks": 2,
+      "lesions": 1,
+      "reviewed": 30,
+      "extra_vs_production": 0
+     }
+    },
+    "50": {
+     "production": {
+      "marks": 2,
+      "lesions": 1,
+      "reviewed": 50,
+      "extra_vs_production": 0
+     },
+     "soft_rules": {
+      "marks": 2,
+      "lesions": 1,
+      "reviewed": 50,
+      "extra_vs_production": 0
+     },
+     "soft_rules_then_gates": {
+      "marks": 2,
+      "lesions": 1,
+      "reviewed": 50,
+      "extra_vs_production": 0
+     }
+    },
+    "100": {
+     "production": {
+      "marks": 2,
+      "lesions": 1,
+      "reviewed": 77,
+      "extra_vs_production": 0
+     },
+     "soft_rules": {
+      "marks": 2,
+      "lesions": 1,
+      "reviewed": 96,
+      "extra_vs_production": 19
+     },
+     "soft_rules_then_gates": {
+      "marks": 2,
+      "lesions": 1,
+      "reviewed": 100,
+      "extra_vs_production": 23
+     }
+    }
+   },
+   "n_marks": 2,
+   "n_lesions": 1,
+   "all_soft": {
+    "marks": 2,
+    "lesions": 1
+   }
+  },
+  {
+   "study": "Study-093",
+   "n_prod": 24,
+   "n_soft": 105,
+   "n_soft_gates": 132,
+   "K": {
+    "10": {
+     "production": {
+      "marks": 0,
+      "lesions": 0,
+      "reviewed": 10,
+      "extra_vs_production": 0
+     },
+     "soft_rules": {
+      "marks": 0,
+      "lesions": 0,
+      "reviewed": 10,
+      "extra_vs_production": 0
+     },
+     "soft_rules_then_gates": {
+      "marks": 0,
+      "lesions": 0,
+      "reviewed": 10,
+      "extra_vs_production": 0
+     }
+    },
+    "20": {
+     "production": {
+      "marks": 0,
+      "lesions": 0,
+      "reviewed": 20,
+      "extra_vs_production": 0
+     },
+     "soft_rules": {
+      "marks": 0,
+      "lesions": 0,
+      "reviewed": 20,
+      "extra_vs_production": 0
+     },
+     "soft_rules_then_gates": {
+      "marks": 0,
+      "lesions": 0,
+      "reviewed": 20,
+      "extra_vs_production": 0
+     }
+    },
+    "30": {
+     "production": {
+      "marks": 0,
+      "lesions": 0,
+      "reviewed": 24,
+      "extra_vs_production": 0
+     },
+     "soft_rules": {
+      "marks": 0,
+      "lesions": 0,
+      "reviewed": 30,
+      "extra_vs_production": 6
+     },
+     "soft_rules_then_gates": {
+      "marks": 0,
+      "lesions": 0,
+      "reviewed": 30,
+      "extra_vs_production": 6
+     }
+    },
+    "50": {
+     "production": {
+      "marks": 0,
+      "lesions": 0,
+      "reviewed": 24,
+      "extra_vs_production": 0
+     },
+     "soft_rules": {
+      "marks": 3,
+      "lesions": 1,
+      "reviewed": 50,
+      "extra_vs_production": 26
+     },
+     "soft_rules_then_gates": {
+      "marks": 3,
+      "lesions": 1,
+      "reviewed": 50,
+      "extra_vs_production": 26
+     }
+    },
+    "100": {
+     "production": {
+      "marks": 0,
+      "lesions": 0,
+      "reviewed": 24,
+      "extra_vs_production": 0
+     },
+     "soft_rules": {
+      "marks": 3,
+      "lesions": 1,
+      "reviewed": 100,
+      "extra_vs_production": 76
+     },
+     "soft_rules_then_gates": {
+      "marks": 3,
+      "lesions": 1,
+      "reviewed": 100,
+      "extra_vs_production": 76
+     }
+    }
+   },
+   "n_marks": 4,
+   "n_lesions": 1,
+   "all_soft": {
+    "marks": 3,
+    "lesions": 1
+   }
+  },
+  {
+   "study": "Study-107",
+   "n_prod": 21,
+   "n_soft": 96,
+   "n_soft_gates": 127,
+   "K": {
+    "10": {
+     "production": {
+      "marks": 0,
+      "lesions": 0,
+      "reviewed": 10,
+      "extra_vs_production": 0
+     },
+     "soft_rules": {
+      "marks": 0,
+      "lesions": 0,
+      "reviewed": 10,
+      "extra_vs_production": 0
+     },
+     "soft_rules_then_gates": {
+      "marks": 0,
+      "lesions": 0,
+      "reviewed": 10,
+      "extra_vs_production": 0
+     }
+    },
+    "20": {
+     "production": {
+      "marks": 0,
+      "lesions": 0,
+      "reviewed": 20,
+      "extra_vs_production": 0
+     },
+     "soft_rules": {
+      "marks": 0,
+      "lesions": 0,
+      "reviewed": 20,
+      "extra_vs_production": 0
+     },
+     "soft_rules_then_gates": {
+      "marks": 0,
+      "lesions": 0,
+      "reviewed": 20,
+      "extra_vs_production": 0
+     }
+    },
+    "30": {
+     "production": {
+      "marks": 0,
+      "lesions": 0,
+      "reviewed": 21,
+      "extra_vs_production": 0
+     },
+     "soft_rules": {
+      "marks": 0,
+      "lesions": 0,
+      "reviewed": 30,
+      "extra_vs_production": 9
+     },
+     "soft_rules_then_gates": {
+      "marks": 0,
+      "lesions": 0,
+      "reviewed": 30,
+      "extra_vs_production": 9
+     }
+    },
+    "50": {
+     "production": {
+      "marks": 0,
+      "lesions": 0,
+      "reviewed": 21,
+      "extra_vs_production": 0
+     },
+     "soft_rules": {
+      "marks": 0,
+      "lesions": 0,
+      "reviewed": 50,
+      "extra_vs_production": 29
+     },
+     "soft_rules_then_gates": {
+      "marks": 0,
+      "lesions": 0,
+      "reviewed": 50,
+      "extra_vs_production": 29
+     }
+    },
+    "100": {
+     "production": {
+      "marks": 0,
+      "lesions": 0,
+      "reviewed": 21,
+      "extra_vs_production": 0
+     },
+     "soft_rules": {
+      "marks": 0,
+      "lesions": 0,
+      "reviewed": 96,
+      "extra_vs_production": 75
+     },
+     "soft_rules_then_gates": {
+      "marks": 0,
+      "lesions": 0,
+      "reviewed": 100,
+      "extra_vs_production": 79
+     }
+    }
+   },
+   "n_marks": 2,
+   "n_lesions": 1,
+   "all_soft": {
+    "marks": 0,
+    "lesions": 0
+   }
+  },
+  {
+   "study": "Study-109",
+   "n_prod": 14,
+   "n_soft": 71,
+   "n_soft_gates": 98,
+   "K": {
+    "10": {
+     "production": {
+      "marks": 0,
+      "lesions": 0,
+      "reviewed": 10,
+      "extra_vs_production": 0
+     },
+     "soft_rules": {
+      "marks": 0,
+      "lesions": 0,
+      "reviewed": 10,
+      "extra_vs_production": 0
+     },
+     "soft_rules_then_gates": {
+      "marks": 0,
+      "lesions": 0,
+      "reviewed": 10,
+      "extra_vs_production": 0
+     }
+    },
+    "20": {
+     "production": {
+      "marks": 0,
+      "lesions": 0,
+      "reviewed": 14,
+      "extra_vs_production": 0
+     },
+     "soft_rules": {
+      "marks": 0,
+      "lesions": 0,
+      "reviewed": 20,
+      "extra_vs_production": 6
+     },
+     "soft_rules_then_gates": {
+      "marks": 0,
+      "lesions": 0,
+      "reviewed": 20,
+      "extra_vs_production": 6
+     }
+    },
+    "30": {
+     "production": {
+      "marks": 0,
+      "lesions": 0,
+      "reviewed": 14,
+      "extra_vs_production": 0
+     },
+     "soft_rules": {
+      "marks": 0,
+      "lesions": 0,
+      "reviewed": 30,
+      "extra_vs_production": 16
+     },
+     "soft_rules_then_gates": {
+      "marks": 0,
+      "lesions": 0,
+      "reviewed": 30,
+      "extra_vs_production": 16
+     }
+    },
+    "50": {
+     "production": {
+      "marks": 0,
+      "lesions": 0,
+      "reviewed": 14,
+      "extra_vs_production": 0
+     },
+     "soft_rules": {
+      "marks": 3,
+      "lesions": 1,
+      "reviewed": 50,
+      "extra_vs_production": 36
+     },
+     "soft_rules_then_gates": {
+      "marks": 3,
+      "lesions": 1,
+      "reviewed": 50,
+      "extra_vs_production": 36
+     }
+    },
+    "100": {
+     "production": {
+      "marks": 0,
+      "lesions": 0,
+      "reviewed": 14,
+      "extra_vs_production": 0
+     },
+     "soft_rules": {
+      "marks": 3,
+      "lesions": 1,
+      "reviewed": 71,
+      "extra_vs_production": 57
+     },
+     "soft_rules_then_gates": {
+      "marks": 3,
+      "lesions": 1,
+      "reviewed": 98,
+      "extra_vs_production": 84
+     }
+    }
+   },
+   "n_marks": 3,
+   "n_lesions": 1,
+   "all_soft": {
+    "marks": 3,
+    "lesions": 1
+   }
+  },
+  {
+   "study": "Study-114",
+   "n_prod": 4,
+   "n_soft": 61,
+   "n_soft_gates": 89,
+   "K": {
+    "10": {
+     "production": {
+      "marks": 0,
+      "lesions": 0,
+      "reviewed": 4,
+      "extra_vs_production": 0
+     },
+     "soft_rules": {
+      "marks": 0,
+      "lesions": 0,
+      "reviewed": 10,
+      "extra_vs_production": 6
+     },
+     "soft_rules_then_gates": {
+      "marks": 0,
+      "lesions": 0,
+      "reviewed": 10,
+      "extra_vs_production": 6
+     }
+    },
+    "20": {
+     "production": {
+      "marks": 0,
+      "lesions": 0,
+      "reviewed": 4,
+      "extra_vs_production": 0
+     },
+     "soft_rules": {
+      "marks": 0,
+      "lesions": 0,
+      "reviewed": 20,
+      "extra_vs_production": 16
+     },
+     "soft_rules_then_gates": {
+      "marks": 0,
+      "lesions": 0,
+      "reviewed": 20,
+      "extra_vs_production": 16
+     }
+    },
+    "30": {
+     "production": {
+      "marks": 0,
+      "lesions": 0,
+      "reviewed": 4,
+      "extra_vs_production": 0
+     },
+     "soft_rules": {
+      "marks": 0,
+      "lesions": 0,
+      "reviewed": 30,
+      "extra_vs_production": 26
+     },
+     "soft_rules_then_gates": {
+      "marks": 0,
+      "lesions": 0,
+      "reviewed": 30,
+      "extra_vs_production": 26
+     }
+    },
+    "50": {
+     "production": {
+      "marks": 0,
+      "lesions": 0,
+      "reviewed": 4,
+      "extra_vs_production": 0
+     },
+     "soft_rules": {
+      "marks": 0,
+      "lesions": 0,
+      "reviewed": 50,
+      "extra_vs_production": 46
+     },
+     "soft_rules_then_gates": {
+      "marks": 0,
+      "lesions": 0,
+      "reviewed": 50,
+      "extra_vs_production": 46
+     }
+    },
+    "100": {
+     "production": {
+      "marks": 0,
+      "lesions": 0,
+      "reviewed": 4,
+      "extra_vs_production": 0
+     },
+     "soft_rules": {
+      "marks": 0,
+      "lesions": 0,
+      "reviewed": 61,
+      "extra_vs_production": 57
+     },
+     "soft_rules_then_gates": {
+      "marks": 0,
+      "lesions": 0,
+      "reviewed": 89,
+      "extra_vs_production": 85
+     }
+    }
+   },
+   "n_marks": 1,
+   "n_lesions": 1,
+   "all_soft": {
+    "marks": 0,
+    "lesions": 0
+   }
+  },
+  {
+   "study": "Study-121",
+   "n_prod": 5,
+   "n_soft": 73,
+   "n_soft_gates": 112,
+   "K": {
+    "10": {
+     "production": {
+      "marks": 0,
+      "lesions": 0,
+      "reviewed": 5,
+      "extra_vs_production": 0
+     },
+     "soft_rules": {
+      "marks": 1,
+      "lesions": 1,
+      "reviewed": 10,
+      "extra_vs_production": 5
+     },
+     "soft_rules_then_gates": {
+      "marks": 1,
+      "lesions": 1,
+      "reviewed": 10,
+      "extra_vs_production": 5
+     }
+    },
+    "20": {
+     "production": {
+      "marks": 0,
+      "lesions": 0,
+      "reviewed": 5,
+      "extra_vs_production": 0
+     },
+     "soft_rules": {
+      "marks": 1,
+      "lesions": 1,
+      "reviewed": 20,
+      "extra_vs_production": 15
+     },
+     "soft_rules_then_gates": {
+      "marks": 1,
+      "lesions": 1,
+      "reviewed": 20,
+      "extra_vs_production": 15
+     }
+    },
+    "30": {
+     "production": {
+      "marks": 0,
+      "lesions": 0,
+      "reviewed": 5,
+      "extra_vs_production": 0
+     },
+     "soft_rules": {
+      "marks": 1,
+      "lesions": 1,
+      "reviewed": 30,
+      "extra_vs_production": 25
+     },
+     "soft_rules_then_gates": {
+      "marks": 1,
+      "lesions": 1,
+      "reviewed": 30,
+      "extra_vs_production": 25
+     }
+    },
+    "50": {
+     "production": {
+      "marks": 0,
+      "lesions": 0,
+      "reviewed": 5,
+      "extra_vs_production": 0
+     },
+     "soft_rules": {
+      "marks": 1,
+      "lesions": 1,
+      "reviewed": 50,
+      "extra_vs_production": 45
+     },
+     "soft_rules_then_gates": {
+      "marks": 1,
+      "lesions": 1,
+      "reviewed": 50,
+      "extra_vs_production": 45
+     }
+    },
+    "100": {
+     "production": {
+      "marks": 0,
+      "lesions": 0,
+      "reviewed": 5,
+      "extra_vs_production": 0
+     },
+     "soft_rules": {
+      "marks": 1,
+      "lesions": 1,
+      "reviewed": 73,
+      "extra_vs_production": 68
+     },
+     "soft_rules_then_gates": {
+      "marks": 1,
+      "lesions": 1,
+      "reviewed": 100,
+      "extra_vs_production": 95
+     }
+    }
+   },
+   "n_marks": 1,
+   "n_lesions": 1,
+   "all_soft": {
+    "marks": 1,
+    "lesions": 1
+   }
+  },
+  {
+   "study": "Study-122",
+   "n_prod": 12,
+   "n_soft": 66,
+   "n_soft_gates": 109,
+   "K": {
+    "10": {
+     "production": {
+      "marks": 1,
+      "lesions": 1,
+      "reviewed": 10,
+      "extra_vs_production": 0
+     },
+     "soft_rules": {
+      "marks": 1,
+      "lesions": 1,
+      "reviewed": 10,
+      "extra_vs_production": 0
+     },
+     "soft_rules_then_gates": {
+      "marks": 1,
+      "lesions": 1,
+      "reviewed": 10,
+      "extra_vs_production": 0
+     }
+    },
+    "20": {
+     "production": {
+      "marks": 1,
+      "lesions": 1,
+      "reviewed": 12,
+      "extra_vs_production": 0
+     },
+     "soft_rules": {
+      "marks": 4,
+      "lesions": 2,
+      "reviewed": 20,
+      "extra_vs_production": 8
+     },
+     "soft_rules_then_gates": {
+      "marks": 4,
+      "lesions": 2,
+      "reviewed": 20,
+      "extra_vs_production": 8
+     }
+    },
+    "30": {
+     "production": {
+      "marks": 1,
+      "lesions": 1,
+      "reviewed": 12,
+      "extra_vs_production": 0
+     },
+     "soft_rules": {
+      "marks": 4,
+      "lesions": 2,
+      "reviewed": 30,
+      "extra_vs_production": 18
+     },
+     "soft_rules_then_gates": {
+      "marks": 4,
+      "lesions": 2,
+      "reviewed": 30,
+      "extra_vs_production": 18
+     }
+    },
+    "50": {
+     "production": {
+      "marks": 1,
+      "lesions": 1,
+      "reviewed": 12,
+      "extra_vs_production": 0
+     },
+     "soft_rules": {
+      "marks": 5,
+      "lesions": 2,
+      "reviewed": 50,
+      "extra_vs_production": 38
+     },
+     "soft_rules_then_gates": {
+      "marks": 5,
+      "lesions": 2,
+      "reviewed": 50,
+      "extra_vs_production": 38
+     }
+    },
+    "100": {
+     "production": {
+      "marks": 1,
+      "lesions": 1,
+      "reviewed": 12,
+      "extra_vs_production": 0
+     },
+     "soft_rules": {
+      "marks": 5,
+      "lesions": 2,
+      "reviewed": 66,
+      "extra_vs_production": 54
+     },
+     "soft_rules_then_gates": {
+      "marks": 5,
+      "lesions": 2,
+      "reviewed": 100,
+      "extra_vs_production": 88
+     }
+    }
+   },
+   "n_marks": 6,
+   "n_lesions": 3,
+   "all_soft": {
+    "marks": 5,
+    "lesions": 2
+   }
+  }
+ ],
+ "table": {
+  "10": {
+   "lesions_production": {
+    "recovered": 14,
+    "of": 50,
+    "share": 0.28,
+    "ci95": [
+     0.1475,
+     0.4211
+    ]
+   },
+   "lesions_soft_rules": {
+    "recovered": 15,
+    "of": 50,
+    "share": 0.3,
+    "ci95": [
+     0.1591,
+     0.451
+    ]
+   },
+   "lesions_soft_rules_then_gates": {
+    "recovered": 15,
+    "of": 50,
+    "share": 0.3,
+    "ci95": [
+     0.1591,
+     0.451
+    ]
+   },
+   "lesions_gain_soft_minus_production": {
+    "n": 1,
+    "ci95": [
+     0.0,
+     0.0732
+    ]
+   },
+   "marks_production": {
+    "recovered": 26,
+    "of": 88,
+    "share": 0.2955,
+    "ci95": [
+     0.146,
+     0.446
+    ]
+   },
+   "marks_soft_rules": {
+    "recovered": 27,
+    "of": 88,
+    "share": 0.3068,
+    "ci95": [
+     0.1578,
+     0.4626
+    ]
+   },
+   "marks_soft_rules_then_gates": {
+    "recovered": 27,
+    "of": 88,
+    "share": 0.3068,
+    "ci95": [
+     0.1578,
+     0.4626
+    ]
+   },
+   "marks_gain_soft_minus_production": {
+    "n": 1,
+    "ci95": [
+     0.0,
+     0.0411
+    ]
+   },
+   "objects_reviewed_production": 191,
+   "extra_objects_vs_production_production": 0,
+   "objects_reviewed_soft_rules": 260,
+   "extra_objects_vs_production_soft_rules": 69,
+   "objects_reviewed_soft_rules_then_gates": 260,
+   "extra_objects_vs_production_soft_rules_then_gates": 69,
+   "extra_objects_per_study_soft_rules": 2.65,
+   "extra_objects_per_study_ci95": [
+    1.3452,
+    4.0385
+   ]
+  },
+  "20": {
+   "lesions_production": {
+    "recovered": 17,
+    "of": 50,
+    "share": 0.34,
+    "ci95": [
+     0.1837,
+     0.5002
+    ]
+   },
+   "lesions_soft_rules": {
+    "recovered": 19,
+    "of": 50,
+    "share": 0.38,
+    "ci95": [
+     0.2222,
+     0.5577
+    ]
+   },
+   "lesions_soft_rules_then_gates": {
+    "recovered": 19,
+    "of": 50,
+    "share": 0.38,
+    "ci95": [
+     0.2222,
+     0.5577
+    ]
+   },
+   "lesions_gain_soft_minus_production": {
+    "n": 2,
+    "ci95": [
+     0.0,
+     0.1053
+    ]
+   },
+   "marks_production": {
+    "recovered": 33,
+    "of": 88,
+    "share": 0.375,
+    "ci95": [
+     0.2083,
+     0.5455
+    ]
+   },
+   "marks_soft_rules": {
+    "recovered": 37,
+    "of": 88,
+    "share": 0.4205,
+    "ci95": [
+     0.2432,
+     0.5934
+    ]
+   },
+   "marks_soft_rules_then_gates": {
+    "recovered": 37,
+    "of": 88,
+    "share": 0.4205,
+    "ci95": [
+     0.2432,
+     0.5934
+    ]
+   },
+   "marks_gain_soft_minus_production": {
+    "n": 4,
+    "ci95": [
+     0.0,
+     0.1235
+    ]
+   },
+   "objects_reviewed_production": 306,
+   "extra_objects_vs_production_production": 0,
+   "objects_reviewed_soft_rules": 520,
+   "extra_objects_vs_production_soft_rules": 214,
+   "objects_reviewed_soft_rules_then_gates": 520,
+   "extra_objects_vs_production_soft_rules_then_gates": 214,
+   "extra_objects_per_study_soft_rules": 8.23,
+   "extra_objects_per_study_ci95": [
+    5.2692,
+    11.1154
+   ]
+  },
+  "30": {
+   "lesions_production": {
+    "recovered": 17,
+    "of": 50,
+    "share": 0.34,
+    "ci95": [
+     0.1837,
+     0.5002
+    ]
+   },
+   "lesions_soft_rules": {
+    "recovered": 20,
+    "of": 50,
+    "share": 0.4,
+    "ci95": [
+     0.2241,
+     0.5883
+    ]
+   },
+   "lesions_soft_rules_then_gates": {
+    "recovered": 20,
+    "of": 50,
+    "share": 0.4,
+    "ci95": [
+     0.2241,
+     0.5883
+    ]
+   },
+   "lesions_gain_soft_minus_production": {
+    "n": 3,
+    "ci95": [
+     0.0,
+     0.1228
+    ]
+   },
+   "marks_production": {
+    "recovered": 33,
+    "of": 88,
+    "share": 0.375,
+    "ci95": [
+     0.2083,
+     0.5455
+    ]
+   },
+   "marks_soft_rules": {
+    "recovered": 38,
+    "of": 88,
+    "share": 0.4318,
+    "ci95": [
+     0.2471,
+     0.6186
+    ]
+   },
+   "marks_soft_rules_then_gates": {
+    "recovered": 38,
+    "of": 88,
+    "share": 0.4318,
+    "ci95": [
+     0.2471,
+     0.6186
+    ]
+   },
+   "marks_gain_soft_minus_production": {
+    "n": 5,
+    "ci95": [
+     0.0,
+     0.1348
+    ]
+   },
+   "objects_reviewed_production": 376,
+   "extra_objects_vs_production_production": 0,
+   "objects_reviewed_soft_rules": 776,
+   "extra_objects_vs_production_soft_rules": 400,
+   "objects_reviewed_soft_rules_then_gates": 780,
+   "extra_objects_vs_production_soft_rules_then_gates": 404,
+   "extra_objects_per_study_soft_rules": 15.38,
+   "extra_objects_per_study_ci95": [
+    11.1154,
+    19.501
+   ]
+  },
+  "50": {
+   "lesions_production": {
+    "recovered": 18,
+    "of": 50,
+    "share": 0.36,
+    "ci95": [
+     0.2083,
+     0.5192
+    ]
+   },
+   "lesions_soft_rules": {
+    "recovered": 24,
+    "of": 50,
+    "share": 0.48,
+    "ci95": [
+     0.3158,
+     0.6596
+    ]
+   },
+   "lesions_soft_rules_then_gates": {
+    "recovered": 25,
+    "of": 50,
+    "share": 0.5,
+    "ci95": [
+     0.3333,
+     0.6667
+    ]
+   },
+   "lesions_gain_soft_minus_production": {
+    "n": 6,
+    "ci95": [
+     0.0448,
+     0.2222
+    ]
+   },
+   "marks_production": {
+    "recovered": 34,
+    "of": 88,
+    "share": 0.3864,
+    "ci95": [
+     0.2307,
+     0.5488
+    ]
+   },
+   "marks_soft_rules": {
+    "recovered": 49,
+    "of": 88,
+    "share": 0.5568,
+    "ci95": [
+     0.3864,
+     0.7204
+    ]
+   },
+   "marks_soft_rules_then_gates": {
+    "recovered": 51,
+    "of": 88,
+    "share": 0.5795,
+    "ci95": [
+     0.3974,
+     0.7385
+    ]
+   },
+   "marks_gain_soft_minus_production": {
+    "n": 15,
+    "ci95": [
+     0.0581,
+     0.3103
+    ]
+   },
+   "objects_reviewed_production": 476,
+   "extra_objects_vs_production_production": 0,
+   "objects_reviewed_soft_rules": 1238,
+   "extra_objects_vs_production_soft_rules": 762,
+   "objects_reviewed_soft_rules_then_gates": 1292,
+   "extra_objects_vs_production_soft_rules_then_gates": 816,
+   "extra_objects_per_study_soft_rules": 29.31,
+   "extra_objects_per_study_ci95": [
+    22.3067,
+    35.7308
+   ]
+  },
+  "100": {
+   "lesions_production": {
+    "recovered": 18,
+    "of": 50,
+    "share": 0.36,
+    "ci95": [
+     0.2083,
+     0.5192
+    ]
+   },
+   "lesions_soft_rules": {
+    "recovered": 25,
+    "of": 50,
+    "share": 0.5,
+    "ci95": [
+     0.322,
+     0.6818
+    ]
+   },
+   "lesions_soft_rules_then_gates": {
+    "recovered": 30,
+    "of": 50,
+    "share": 0.6,
+    "ci95": [
+     0.4407,
+     0.7609
+    ]
+   },
+   "lesions_gain_soft_minus_production": {
+    "n": 7,
+    "ci95": [
+     0.0588,
+     0.2424
+    ]
+   },
+   "marks_production": {
+    "recovered": 34,
+    "of": 88,
+    "share": 0.3864,
+    "ci95": [
+     0.2307,
+     0.5488
+    ]
+   },
+   "marks_soft_rules": {
+    "recovered": 50,
+    "of": 88,
+    "share": 0.5682,
+    "ci95": [
+     0.411,
+     0.7238
+    ]
+   },
+   "marks_soft_rules_then_gates": {
+    "recovered": 62,
+    "of": 88,
+    "share": 0.7045,
+    "ci95": [
+     0.5682,
+     0.8108
+    ]
+   },
+   "marks_gain_soft_minus_production": {
+    "n": 16,
+    "ci95": [
+     0.0769,
+     0.3134
+    ]
+   },
+   "objects_reviewed_production": 531,
+   "extra_objects_vs_production_production": 0,
+   "objects_reviewed_soft_rules": 1709,
+   "extra_objects_vs_production_soft_rules": 1178,
+   "objects_reviewed_soft_rules_then_gates": 2405,
+   "extra_objects_vs_production_soft_rules_then_gates": 1874,
+   "extra_objects_per_study_soft_rules": 45.31,
+   "extra_objects_per_study_ci95": [
+    36.6144,
+    53.5798
+   ]
+  }
+ },
+ "no_budget": {
+  "lesions_production": 18,
+  "lesions_any_soft_rule_object": 25,
+  "marks_any_soft_rule_object": 50
+ },
+ "definitions": {
+  "production": "arm-B objects that production shows (no rule fires in production order, no generation gate), by score",
+  "soft_rules": "CSS_SOFT_RULES=1 + ordering option: objects without any rule flag by score, then rule-flagged objects by score; objects firing a hard rule (E1, E16) and gate-dropped objects are not listed (gates unchanged)",
+  "soft_rules_then_gates": "soft_rules, then gate-dropped (soft-gate) objects by score - the 'below budget' list",
+  "recovered": "a mark / lesion counts as recovered within K when an object in the top K matches it (MATCH_RULE)",
+  "extra": "objects in the top K that production does not show (review workload), not false positives: never read",
+  "ci": "study-clustered bootstrap (2000, seed 20261203), percentile 95 %"
+ },
+ "live_fingerprint": {
+  "files": 5349,
+  "changed": 0
+ }
+}

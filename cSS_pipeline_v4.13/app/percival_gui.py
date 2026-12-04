@@ -1252,6 +1252,15 @@ def set_status(v, status, by="app user", why=""):
     _set_status(v, status, by, why or "restored"); return dict(ok=True, version=v, status=status)
 
 
+def _d2_labels(M):
+    """P1 D2 (on by default; CSS_PERCIVAL_D2=0 = production output): label a stored test block 'historical, not independent' and show
+    the development-only internal check"""
+    from uengine.percival import meta as MT
+    if not MT.d2_enabled(): return {}
+    tb = MT.test_block(M)
+    return dict(test_label=tb.get("label") or ("not evaluated (D2)" if tb.get("not_evaluated") else None), internal_check=M.get("internal_check"))
+
+
 def registry():
     """one entry per model version and per component inside it (identity, component, version, architecture, dataset, configuration,
     feature schema, metrics, validation report, artifact location, status)"""
@@ -1270,7 +1279,7 @@ def registry():
                         feature_schema=D.get("feature_schema"), patch_spec=D.get("patch_spec"), code_version=D.get("code_version"),
                         configuration=dict(seed=M.get("seed", 0), cnn_epochs=M.get("cnn_epochs"), minimum=M.get("minimum"), reason=M.get("reason")),
                         metrics=dict(test_auc=(t.get("percival") or {}).get("auc"), test_brier=(t.get("percival") or {}).get("brier"),
-                                     test_math_auc=(t.get("math") or {}).get("auc"), dev=(M.get("discovery") or {}).get("results", {}).get((M.get("discovery") or {}).get("chosen"))),
+                                     test_math_auc=(t.get("math") or {}).get("auc"), **_d2_labels(M), dev=(M.get("discovery") or {}).get("results", {}).get((M.get("discovery") or {}).get("chosen"))),
                         validation=M.get("acceptance"), artifact=os.path.relpath(P("registry", v, "model.json"), B()), components=comps,
                         run=M.get("run_id")))
     return out

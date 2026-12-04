@@ -122,6 +122,24 @@ def load_final(sid, reviewer):
     return None
 
 
+# P1 soft-rule ordering (CSS_SOFT_RULES=1 lists): the detector ranks rule-flagged objects below unflagged ones (cand_id = rank) and
+# nothing is deleted except the hard set. The reviewer shows the first REVIEW_BUDGET objects; the rest stay one click away
+# ("below budget"), and every flagged object is visibly marked with the rule production would have applied.
+REVIEW_BUDGET = int(os.environ.get("CSS_REVIEW_BUDGET", "50") or 50)
+
+
+def cand_priority(r, rank, budget=None, blind=False):
+    """-> dict(rank, below_budget, flagged, flag_rule, flags, gate). In a validation (blind) read the order is shuffled and no detector
+    reasoning is shown: no budget and no rule names (flagged stays False)."""
+    budget = REVIEW_BUDGET if budget is None else int(budget)
+    g = lambda k: "" if k not in r or (not isinstance(r[k], str) and pd.isna(r[k])) else str(r[k])
+    if blind:
+        return dict(rank=None, below_budget=False, flagged=False, flag_rule="", flags="", gate="")
+    first = g("soft_rule_first")
+    return dict(rank=int(rank), below_budget=bool(budget > 0 and int(rank) > budget), flagged=bool(first),
+                flag_rule=first.split("@")[0], flags=g("rule_flags"), gate=g("soft_gate_fail"))
+
+
 def ai_opinion(r):
     """candidate row -> dict(score 0-1, band, suspect, reason, source). Rule-based, not validated."""
     f = lambda k, d=np.nan: float(r[k]) if k in r and pd.notna(r[k]) else d
@@ -1097,12 +1115,13 @@ def _meta_full(sid, reviewer, mode, s, blind=False):
     audit = (mode == "validation" or SHOW_EXCL) and bool(reviewer)
     if audit: calls.update(s.load_audit(reviewer))
     cands = []; EXM = s.ext_measures()                                       # 2026-11-28: extent volume per candidate (one unit)
+    bud = REVIEW_BUDGET if "soft_rule_first" in s.df.columns else 0          # P1: the budget applies only to soft-rule lists; production lists display as before
     for _, r in s.df.iterrows():
         i = int(r.cand_id); g = lambda k: (None if pd.isna(r[k]) else (float(r[k]) if not isinstance(r[k], str) else r[k])) if k in r else None
         cands.append(dict(id=i, hemi=r.hemi, region=str(r.region).replace("ctx-lh-", "").replace("ctx-rh-", ""),
                           volume=float(r.volume_mm3), ext_volume=(EXM.get(i) or {}).get("extent_mm3"), ext_leak=bool((EXM.get(i) or {}).get("leak_warning")),
                           centre=s.centre.get(i, [v // 2 for v in s.shape]), vox=s.centre.get(i, [v // 2 for v in s.shape]), ai=ai_opinion(r),
-                          conf=g("confidence_pct"), conf_why=g("confidence_why") or "",
+                          conf=g("confidence_pct"), conf_why=g("confidence_why") or "", prio=cand_priority(r, i, budget=bud, blind=blind or mode == "validation"),
                           feat={k: g(k) for k in ("darkness_z", "pial_dist_mm", "tube_ratio", "tram_frac", "extent_mm", "n_slices",
                                                   "css_evidence", "vein_evidence", "score")}))
     if audit: cands += s.audit_cands(reviewer)
@@ -1110,7 +1129,7 @@ def _meta_full(sid, reviewer, mode, s, blind=False):
     if not blind and not os.path.exists(up): up = f"{B}/unified_engine/percival/scores/{sid}.json"                # v5.22 Percival Score of the app's local model (display only, an AI prediction)
     try: percival = json.load(open(up)) if os.path.exists(up) else None
     except Exception: percival = None
-    return dict(study=sid, studies=IDS, labels={k: STUDY_LABELS[k] for k in IDS if k in STUDY_LABELS}, percival=percival, groups=GROUPS, shape=list(s.shape), vox=s.vox, cands=cands, calls=calls, mode="validation" if audit else "", open_read=OPEN_READ, note=note, qc=s.qc,
+    return dict(study=sid, studies=IDS, labels={k: STUDY_LABELS[k] for k in IDS if k in STUDY_LABELS}, percival=percival, groups=GROUPS, shape=list(s.shape), vox=s.vox, cands=cands, budget=bud, calls=calls, mode="validation" if audit else "", open_read=OPEN_READ, note=note, qc=s.qc,
                 seqs=[dict(key=k, **{a: b for a, b in s.meta_seq.get(k, dict(label=SEQ_NAMES[k])).items()}) for k in s.avail],
                 missing_seqs=[SEQ_NAMES[k] for k in ("flair", "t1", "t2", "phase") if k not in s.avail], ai_score=None if blind else ai_score(s),
                 reader_score=(_score_json(score_path(sid, reviewer)) if calls else None),

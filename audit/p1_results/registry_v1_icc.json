@@ -1,0 +1,501 @@
+{
+ "tool": "registry_icc/1.0",
+ "registry": "nox-registry/1.0",
+ "run_at": "2026-12-03 20:01:09",
+ "studies": {
+  "Study-001": "20 objects",
+  "Study-002": "4 objects",
+  "Study-003": "1 objects",
+  "Study-004": "4 objects",
+  "Study-005": "3 objects",
+  "Study-006": "4 objects",
+  "Study-007": "20 objects",
+  "Study-008": "0 objects",
+  "Study-009": "17 objects",
+  "Study-010": "20 objects",
+  "Study-018": "20 objects",
+  "Study-020": "5 objects",
+  "Study-021": "7 objects",
+  "Study-022": "20 objects",
+  "Study-023": "8 objects",
+  "Study-024": "2 objects",
+  "Study-025": "8 objects",
+  "Study-026": "20 objects",
+  "Study-027": "5 objects",
+  "Study-028": "16 objects",
+  "Study-029": "20 objects",
+  "Study-030": "1 objects",
+  "Study-031": "3 objects",
+  "Study-032": "8 objects"
+ },
+ "n_objects": 236,
+ "conditions": [
+  "baseline",
+  "registration_x-1vox",
+  "registration_x+1vox",
+  "registration_y-1vox",
+  "registration_y+1vox",
+  "registration_z-1vox",
+  "registration_z+1vox",
+  "noise_0.5sd_seed1",
+  "noise_0.5sd_seed2",
+  "threshold_+0.25z",
+  "threshold_-0.25z"
+ ],
+ "icc": "ICC(2,1) two-way random, absolute agreement, single measurement (Shrout & Fleiss); objects x conditions",
+ "ci": "study-clustered bootstrap, 1000, seed 20261203, percentile 95 %",
+ "measurements": {
+  "attenuation_A": {
+   "icc_2_1": 0.866,
+   "ci95": [
+    0.817,
+    0.906
+   ],
+   "n_objects": 236,
+   "n_studies": 23,
+   "n_incomplete": 0,
+   "median_abs_change_over_sd_by_condition": {
+    "registration_x-1vox": 0.0,
+    "registration_x+1vox": 0.0,
+    "registration_y-1vox": 0.0,
+    "registration_y+1vox": 0.0,
+    "registration_z-1vox": 0.0,
+    "registration_z+1vox": 0.0,
+    "noise_0.5sd_seed1": 0.149,
+    "noise_0.5sd_seed2": 0.13,
+    "threshold_+0.25z": 0.285,
+    "threshold_-0.25z": 0.426
+   },
+   "unit": "-",
+   "category": "physics-informed",
+   "label": "apparent"
+  },
+  "darkness_p10": {
+   "icc_2_1": 0.943,
+   "ci95": [
+    0.92,
+    0.958
+   ],
+   "n_objects": 236,
+   "n_studies": 23,
+   "n_incomplete": 0,
+   "median_abs_change_over_sd_by_condition": {
+    "registration_x-1vox": 0.0,
+    "registration_x+1vox": 0.0,
+    "registration_y-1vox": 0.0,
+    "registration_y+1vox": 0.0,
+    "registration_z-1vox": 0.0,
+    "registration_z+1vox": 0.0,
+    "noise_0.5sd_seed1": 0.226,
+    "noise_0.5sd_seed2": 0.208,
+    "threshold_+0.25z": 0.187,
+    "threshold_-0.25z": 0.229
+   },
+   "unit": "noise units",
+   "category": "measured",
+   "label": null
+  },
+  "darkness_median": {
+   "icc_2_1": 0.929,
+   "ci95": [
+    0.901,
+    0.948
+   ],
+   "n_objects": 236,
+   "n_studies": 23,
+   "n_incomplete": 0,
+   "median_abs_change_over_sd_by_condition": {
+    "registration_x-1vox": 0.0,
+    "registration_x+1vox": 0.0,
+    "registration_y-1vox": 0.0,
+    "registration_y+1vox": 0.0,
+    "registration_z-1vox": 0.0,
+    "registration_z+1vox": 0.0,
+    "noise_0.5sd_seed1": 0.259,
+    "noise_0.5sd_seed2": 0.26,
+    "threshold_+0.25z": 0.206,
+    "threshold_-0.25z": 0.302
+   },
+   "unit": "noise units",
+   "category": "measured",
+   "label": null
+  },
+  "x2_core_contrast": {
+   "icc_2_1": 0.185,
+   "ci95": [
+    0.088,
+    0.224
+   ],
+   "n_objects": 236,
+   "n_studies": 23,
+   "n_incomplete": 0,
+   "median_abs_change_over_sd_by_condition": {
+    "registration_x-1vox": 0.0,
+    "registration_x+1vox": 0.0,
+    "registration_y-1vox": 0.0,
+    "registration_y+1vox": 0.0,
+    "registration_z-1vox": 0.005,
+    "registration_z+1vox": 0.0,
+    "noise_0.5sd_seed1": 0.271,
+    "noise_0.5sd_seed2": 0.256,
+    "threshold_+0.25z": 0.275,
+    "threshold_-0.25z": 0.285
+   },
+   "unit": "noise units",
+   "category": "measured",
+   "label": null
+  },
+  "edge_contrast": {
+   "icc_2_1": 0.942,
+   "ci95": [
+    0.921,
+    0.955
+   ],
+   "n_objects": 236,
+   "n_studies": 23,
+   "n_incomplete": 0,
+   "median_abs_change_over_sd_by_condition": {
+    "registration_x-1vox": 0.0,
+    "registration_x+1vox": 0.0,
+    "registration_y-1vox": 0.0,
+    "registration_y+1vox": 0.0,
+    "registration_z-1vox": 0.0,
+    "registration_z+1vox": 0.0,
+    "noise_0.5sd_seed1": 0.193,
+    "noise_0.5sd_seed2": 0.201,
+    "threshold_+0.25z": 0.225,
+    "threshold_-0.25z": 0.298
+   },
+   "unit": "noise units",
+   "category": "measured",
+   "label": null
+  },
+  "pial_distance": {
+   "icc_2_1": 0.524,
+   "ci95": [
+    0.424,
+    0.601
+   ],
+   "n_objects": 236,
+   "n_studies": 23,
+   "n_incomplete": 0,
+   "median_abs_change_over_sd_by_condition": {
+    "registration_x-1vox": 0.288,
+    "registration_x+1vox": 0.303,
+    "registration_y-1vox": 0.157,
+    "registration_y+1vox": 0.166,
+    "registration_z-1vox": 0.488,
+    "registration_z+1vox": 0.534,
+    "noise_0.5sd_seed1": 0.0,
+    "noise_0.5sd_seed2": 0.0,
+    "threshold_+0.25z": 0.665,
+    "threshold_-0.25z": 0.488
+   },
+   "unit": "mm",
+   "category": "measured",
+   "label": null
+  },
+  "bank_share": {
+   "icc_2_1": 0.589,
+   "ci95": [
+    0.51,
+    0.648
+   ],
+   "n_objects": 236,
+   "n_studies": 23,
+   "n_incomplete": 0,
+   "median_abs_change_over_sd_by_condition": {
+    "registration_x-1vox": 0.335,
+    "registration_x+1vox": 0.349,
+    "registration_y-1vox": 0.29,
+    "registration_y+1vox": 0.305,
+    "registration_z-1vox": 0.473,
+    "registration_z+1vox": 0.524,
+    "noise_0.5sd_seed1": 0.0,
+    "noise_0.5sd_seed2": 0.0,
+    "threshold_+0.25z": 0.878,
+    "threshold_-0.25z": 0.78
+   },
+   "unit": "-",
+   "category": "derived",
+   "label": null
+  },
+  "tube_ratio": {
+   "icc_2_1": 0.887,
+   "ci95": [
+    0.844,
+    0.915
+   ],
+   "n_objects": 236,
+   "n_studies": 23,
+   "n_incomplete": 0,
+   "median_abs_change_over_sd_by_condition": {
+    "registration_x-1vox": 0.0,
+    "registration_x+1vox": 0.0,
+    "registration_y-1vox": 0.0,
+    "registration_y+1vox": 0.0,
+    "registration_z-1vox": 0.0,
+    "registration_z+1vox": 0.0,
+    "noise_0.5sd_seed1": 0.113,
+    "noise_0.5sd_seed2": 0.116,
+    "threshold_+0.25z": 0.475,
+    "threshold_-0.25z": 0.521
+   },
+   "unit": "-",
+   "category": "derived",
+   "label": null
+  },
+  "venous_x1": {
+   "icc_2_1": 0.833,
+   "ci95": [
+    0.766,
+    0.877
+   ],
+   "n_objects": 236,
+   "n_studies": 23,
+   "n_incomplete": 0,
+   "median_abs_change_over_sd_by_condition": {
+    "registration_x-1vox": 0.026,
+    "registration_x+1vox": 0.025,
+    "registration_y-1vox": 0.028,
+    "registration_y+1vox": 0.031,
+    "registration_z-1vox": 0.08,
+    "registration_z+1vox": 0.079,
+    "noise_0.5sd_seed1": 0.0,
+    "noise_0.5sd_seed2": 0.0,
+    "threshold_+0.25z": 0.16,
+    "threshold_-0.25z": 0.231
+   },
+   "unit": "mm",
+   "category": "derived",
+   "label": null
+  },
+  "venous_wm_reach": {
+   "icc_2_1": 0.925,
+   "ci95": [
+    0.857,
+    0.971
+   ],
+   "n_objects": 236,
+   "n_studies": 23,
+   "n_incomplete": 0,
+   "median_abs_change_over_sd_by_condition": {
+    "registration_x-1vox": 0.0,
+    "registration_x+1vox": 0.0,
+    "registration_y-1vox": 0.0,
+    "registration_y+1vox": 0.0,
+    "registration_z-1vox": 0.0,
+    "registration_z+1vox": 0.0,
+    "noise_0.5sd_seed1": 0.0,
+    "noise_0.5sd_seed2": 0.0,
+    "threshold_+0.25z": 0.0,
+    "threshold_-0.25z": 0.0
+   },
+   "unit": "mm",
+   "category": "derived",
+   "label": null
+  },
+  "extracerebral_x5": {
+   "icc_2_1": 0.676,
+   "ci95": [
+    0.546,
+    0.805
+   ],
+   "n_objects": 236,
+   "n_studies": 23,
+   "n_incomplete": 0,
+   "median_abs_change_over_sd_by_condition": {
+    "registration_x-1vox": 0.052,
+    "registration_x+1vox": 0.05,
+    "registration_y-1vox": 0.019,
+    "registration_y+1vox": 0.022,
+    "registration_z-1vox": 0.061,
+    "registration_z+1vox": 0.067,
+    "noise_0.5sd_seed1": 0.0,
+    "noise_0.5sd_seed2": 0.0,
+    "threshold_+0.25z": 0.0,
+    "threshold_-0.25z": 0.0
+   },
+   "unit": "mm",
+   "category": "derived",
+   "label": null
+  },
+  "skull_proximity": {
+   "icc_2_1": 0.74,
+   "ci95": [
+    0.65,
+    0.826
+   ],
+   "n_objects": 236,
+   "n_studies": 23,
+   "n_incomplete": 0,
+   "median_abs_change_over_sd_by_condition": {
+    "registration_x-1vox": 0.0,
+    "registration_x+1vox": 0.0,
+    "registration_y-1vox": 0.0,
+    "registration_y+1vox": 0.0,
+    "registration_z-1vox": 0.07,
+    "registration_z+1vox": 0.0,
+    "noise_0.5sd_seed1": 0.0,
+    "noise_0.5sd_seed2": 0.0,
+    "threshold_+0.25z": 0.537,
+    "threshold_-0.25z": 0.587
+   },
+   "unit": "-",
+   "category": "derived",
+   "label": null
+  },
+  "midline_distance": {
+   "icc_2_1": 0.997,
+   "ci95": [
+    0.996,
+    0.998
+   ],
+   "n_objects": 236,
+   "n_studies": 23,
+   "n_incomplete": 0,
+   "median_abs_change_over_sd_by_condition": {
+    "registration_x-1vox": 0.048,
+    "registration_x+1vox": 0.048,
+    "registration_y-1vox": 0.001,
+    "registration_y+1vox": 0.001,
+    "registration_z-1vox": 0.004,
+    "registration_z+1vox": 0.004,
+    "noise_0.5sd_seed1": 0.0,
+    "noise_0.5sd_seed2": 0.0,
+    "threshold_+0.25z": 0.043,
+    "threshold_-0.25z": 0.041
+   },
+   "unit": "mm",
+   "category": "derived",
+   "label": null
+  },
+  "skullbase_share": {
+   "icc_2_1": 0.974,
+   "ci95": [
+    0.931,
+    0.989
+   ],
+   "n_objects": 236,
+   "n_studies": 23,
+   "n_incomplete": 0,
+   "median_abs_change_over_sd_by_condition": {
+    "registration_x-1vox": 0.0,
+    "registration_x+1vox": 0.0,
+    "registration_y-1vox": 0.0,
+    "registration_y+1vox": 0.0,
+    "registration_z-1vox": 0.0,
+    "registration_z+1vox": 0.0,
+    "noise_0.5sd_seed1": 0.0,
+    "noise_0.5sd_seed2": 0.0,
+    "threshold_+0.25z": 0.0,
+    "threshold_-0.25z": 0.0
+   },
+   "unit": "-",
+   "category": "derived",
+   "label": null
+  },
+  "relative_height": {
+   "icc_2_1": 0.997,
+   "ci95": [
+    0.996,
+    0.998
+   ],
+   "n_objects": 236,
+   "n_studies": 23,
+   "n_incomplete": 0,
+   "median_abs_change_over_sd_by_condition": {
+    "registration_x-1vox": 0.002,
+    "registration_x+1vox": 0.002,
+    "registration_y-1vox": 0.008,
+    "registration_y+1vox": 0.008,
+    "registration_z-1vox": 0.068,
+    "registration_z+1vox": 0.068,
+    "noise_0.5sd_seed1": 0.0,
+    "noise_0.5sd_seed2": 0.0,
+    "threshold_+0.25z": 0.051,
+    "threshold_-0.25z": 0.045
+   },
+   "unit": "-",
+   "category": "derived",
+   "label": null
+  },
+  "cos2_b0_apparent": {
+   "icc_2_1": 0.722,
+   "ci95": [
+    0.652,
+    0.792
+   ],
+   "n_objects": 180,
+   "n_studies": 23,
+   "n_incomplete": 56,
+   "median_abs_change_over_sd_by_condition": {
+    "registration_x-1vox": 0.14,
+    "registration_x+1vox": 0.15,
+    "registration_y-1vox": 0.171,
+    "registration_y+1vox": 0.164,
+    "registration_z-1vox": 0.395,
+    "registration_z+1vox": 0.411,
+    "noise_0.5sd_seed1": 0.0,
+    "noise_0.5sd_seed2": 0.0,
+    "threshold_+0.25z": 0.238,
+    "threshold_-0.25z": 0.241
+   },
+   "unit": "-",
+   "category": "physics-informed",
+   "label": "apparent"
+  }
+ },
+ "duplicates": {
+  "darkness": {
+   "members": [
+    "darkness_p10",
+    "darkness_median",
+    "x2_core_contrast"
+   ],
+   "chosen": "darkness_p10",
+   "icc": {
+    "darkness_p10": 0.943,
+    "darkness_median": 0.929,
+    "x2_core_contrast": 0.185
+   },
+   "rule": "highest ICC(2,1) under perturbation; discrimination not used"
+  },
+  "venous": {
+   "members": [
+    "venous_x1",
+    "venous_wm_reach"
+   ],
+   "chosen": "venous_wm_reach",
+   "icc": {
+    "venous_x1": 0.833,
+    "venous_wm_reach": 0.925
+   },
+   "rule": "highest ICC(2,1) under perturbation; discrimination not used"
+  },
+  "extracerebral": {
+   "members": [
+    "extracerebral_x5",
+    "skull_proximity"
+   ],
+   "chosen": "skull_proximity",
+   "icc": {
+    "extracerebral_x5": 0.676,
+    "skull_proximity": 0.74
+   },
+   "rule": "highest ICC(2,1) under perturbation; discrimination not used"
+  }
+ },
+ "not_perturbable": [
+  "tram",
+  "flair_csf_z",
+  "phase_polarity_t",
+  "pial_area_geodesic",
+  "rule_margins"
+ ],
+ "data_status": "development exams, production-shown objects, no labels used; no training, no outcome-based selection",
+ "live_fingerprint": {
+  "files": 5349,
+  "changed": 0
+ }
+}

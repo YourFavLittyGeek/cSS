@@ -1,0 +1,43 @@
+{
+ "n_exams": 117,
+ "by_tier": {
+  "A2": 26,
+  "A1": 35,
+  "A3": 20,
+  "-": 36
+ },
+ "n_required": 35,
+ "n_conditional": 26,
+ "n_sample": 20,
+ "n_phaseA_core": 55,
+ "n_phaseA_if_whole_scan_use": 81,
+ "n_required_mri_not_accessible": 4,
+ "by_tier_partition": {
+  "A1": {
+   "development": 26,
+   "test": 5,
+   "unknown": 4
+  },
+  "A2": {
+   "development": 17,
+   "test": 6,
+   "unknown": 3
+  },
+  "A3": {
+   "development": 16,
+   "test": 0,
+   "unknown": 4
+  },
+  "-": {
+   "development": 26,
+   "test": 3,
+   "unknown": 7
+  }
+ },
+ "sample_seed": "percival-p0-phaseA-sample-v1",
+ "sample_sizes": {
+  "pos": 10,
+  "neg": 10
+ },
+ "note": "planning counts only; no grade values; the reader list is shuffled across tiers so the reader cannot infer why an exam is on it"
+}

@@ -87,7 +87,7 @@ class TestExtentV11(unittest.TestCase):
         finally: shutil.rmtree(B, ignore_errors=True)
 
     def test_version_and_rule(self):
-        self.assertEqual(RF.VERSION, "albus-extent/1.1"); self.assertEqual(RF.GROW_MM, 5.0)                           # the 5 mm rule is not changed
+        self.assertEqual(RF.VERSION, "albus-extent/1.2"); self.assertEqual(RF.GROW_MM, 5.0)                           # the 5 mm rule is not changed
 
 
 if __name__ == "__main__":

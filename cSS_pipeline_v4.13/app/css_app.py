@@ -100,7 +100,20 @@ FAKE = os.environ.get("CSS_APP_FAKE_RUN") == "1"            # tests only: simula
 LOCK = threading.RLock()
 STEPS = ["import", "anatomy", "align", "detect", "qc"]
 DEFAULT_MIN = {"synthseg": dict(import_=2, anatomy=12, align=1, detect=6, qc=1), "recon": dict(import_=2, anatomy=150, align=1, detect=6, qc=1)}
-PIPE_ENV = dict(CSS_V53="1", CSS_ZONE2="1", CSS_CONF="1", NOVIEW="1")          # the flags the current production lists use
+PIPE_ENV_PRODUCTION = dict(CSS_V53="1", CSS_ZONE2="1", CSS_CONF="1", NOVIEW="1")          # production 0722a2c (the 117 lists were made with it)
+# P1 owner decisions (new defaults, newly processed exams only - existing lists are never re-run):
+#   D1  CSS_CONF="0": E30 never excludes; confidence_pct / confidence_why still recorded when review/confidence_model.json exists
+#   D5  CSS_E12_INPUTS="1": E12 inputs recorded (additive columns), shown rows rule_version v4.19
+#   soft rules, ORDERING ONLY: CSS_SOFT_RULES="1" + CSS_SOFT_RULES_ORDER="1" - only the hard set (E1, E16, gates, registration
+#       failure) removes objects; flagged objects are listed below unflagged ones; the reviewer marks them (display budget 50)
+# Rollback: setting "pipeline_defaults": "production" -> PIPE_ENV_PRODUCTION exactly; "d1_conf_off": False -> E30 back on only.
+PIPE_ENV = dict(PIPE_ENV_PRODUCTION, CSS_CONF="0", CSS_E12_INPUTS="1", CSS_SOFT_RULES="1", CSS_SOFT_RULES_ORDER="1")
+def pipe_env(settings=None):
+    s = settings or {}
+    if s.get("pipeline_defaults") == "production": return dict(PIPE_ENV_PRODUCTION)
+    e = dict(PIPE_ENV)
+    if s.get("d1_conf_off") is False: e["CSS_CONF"] = "1"
+    return e
 
 # ------------------------------------------------------------------ persistence
 import safe_json as SJ                                   # 2026-11-28: an unreadable state file is never replaced by an empty default
@@ -672,7 +685,7 @@ def fs_env():
              os.path.expanduser("~/.local/bin"), "/Applications/MRIcroGL.app/Contents/Resources", "/Applications/MRIcroGL.app/Contents/MacOS"]
     have = e.get("PATH", "").split(":")
     e["PATH"] = ":".join([p for p in extra if os.path.isdir(p) and p not in have] + have)
-    e["CSS_BASE"] = B; e["CSS_THREADS"] = str(SET.get("threads", 4)); e.update(PIPE_ENV)
+    e["CSS_BASE"] = B; e["CSS_THREADS"] = str(SET.get("threads", 4)); e.update(pipe_env(SET))
     return e
 def which(x, env): return shutil.which(x, path=env.get("PATH"))
 def license_candidates(fh, e=None):

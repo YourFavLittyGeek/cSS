@@ -82,6 +82,22 @@ r_pct  = float(sys.argv[3]) if len(sys.argv) > 3 else 85
 RIM_MM = float(sys.argv[4]) if len(sys.argv) > 4 else 3.0
 RANK   = os.environ.get("CSS_RANK", "v4")
 RULESET = "v4.18"                        # written to every row as rule_version
+# P1 D5 (opt-in, default OFF = production output byte-identical): CSS_E12_INPUTS=1 records E12's input per object - the largest
+# first-pass object volume among its voxels (e12_first_pass_mm3) and the BAND flag (e12_band) - as columns appended at the end
+# of candidates.csv and excluded.csv. No rule, gate or order changes. Owner decision (P1, D5): with the inputs recorded the
+# rule_version of shown rows becomes v4.19 (the rule ids/versions of excluded rows are unchanged); lists written as v4.18 stay
+# readable as v4.18 and are never re-run. Off = production v4.18, byte-identical.
+E12_INPUTS = os.environ.get("CSS_E12_INPUTS", "") == "1"
+if E12_INPUTS: RULESET = "v4.19"
+DETECTOR_VERSION = RULESET
+E12_COLS = ["e12_first_pass_mm3", "e12_band"]
+# P1 WP3 (opt-in, default OFF): CSS_SOFT_RULES=1 - exclusion rules other than the hard set (albus_rules.SOFT_HARD = E1, E16;
+# generation gates and the registration stop are unchanged) do not remove objects: each object gets rule_flags (every rule that
+# fires), soft_rule_first (the rule production would have applied) and rm_<rule>_<input> margins, and stays in the list.
+# CSS_SOFT_RULES_ORDER=1 (default OFF, needs CSS_SOFT_RULES=1): flagged objects are ranked below unflagged ones (never hidden).
+SOFT_RULES = os.environ.get("CSS_SOFT_RULES", "") == "1"
+SOFT_RULES_ORDER = SOFT_RULES and os.environ.get("CSS_SOFT_RULES_ORDER", "") == "1"
+if SOFT_RULES: DETECTOR_VERSION = DETECTOR_VERSION + "+p1soft"
 Z_LOW, R_PCT_LOW = -2.0, 80           # hysteresis (weak) thresholds
 GROW_Z = -1.5                          # 'dark' map used for region growing at scoring
 MIN_MM3, MIN_SLICES, MIN_ELONG = 25.0, 2, 2.0   # v4: 2.0 (tram-track = two parallel plates, ~2.4;
@@ -407,6 +423,7 @@ lab = np.zeros(I.shape, np.int32); n_raw = 0; nxt = 0; n_seeded = 0; LAB1 = lab
 n_pieces = None; n_before_merge = None     # set by the merge step
 PIECES = None                              # v5.1.1: pre-merge piece labels (None = no merging)
 BAND = np.zeros(I.shape, bool)             # v5.3: single objects larger than any cSS focus (E12), set before pass 2
+VOL1 = None                                # P1 D5: first-pass object volumes (mm3) by first-pass label, kept only with CSS_E12_INPUTS=1
 for side in (hemiL, ~hemiL):
     wl, nw = ndi.label(weak & side, structure=s3)
     n_raw += nw
@@ -460,7 +477,9 @@ if MERGE_GAP_MM > 0 and lab.max() > 0:
     n_joined_v53 = 0
     # E12 extent is judged on the objects of the FIRST pass (one connected dark structure, e.g. the inner skull)
     _vol1 = np.bincount(lab.ravel()) * float(np.prod(vox))
-    BAND = (_vol1 > E12_MM3)[lab] & (lab > 0); del _vol1
+    BAND = (_vol1 > E12_MM3)[lab] & (lab > 0)
+    if E12_INPUTS: VOL1 = _vol1.copy()
+    del _vol1
     LAB1 = lab                     # first-pass objects (before the v5.3 second merge pass rebinds `lab`); E22 per piece
     if V53 and V53_GAP_MM > MERGE_GAP_MM and lab.max() > 0:
         objs = ndi.find_objects(lab); n1 = len(objs); code1 = np.zeros(n1 + 1, np.int32)
@@ -997,6 +1016,8 @@ for p in regionprops(lab, spacing=vox):
     v53 = dict(midline_frac=round(float((dmid[pad][mm] < E13_MID_MM).mean()), 2),
                mask_edge_mm=round(float(np.median(dist_mm[pad][mm])), 1),
                skull_frac=round(float(SKULL[pad][mm].mean()), 2), v53_active=int(V53), _band=bool(BAND[pad][mm].any()),
+               **(dict(e12_first_pass_mm3=(round(float(VOL1[LAB1[pad][mm]].max()), 1) if VOL1 is not None and mm.any() else np.nan),
+                       e12_band=int(BAND[pad][mm].any())) if E12_INPUTS else {}),
                vent_frac=round(float((d_vent[pad][mm] <= E16_MM).mean()), 2),
                out_frac=round(float((pial_sd[pad][mm] > V53_OUT_MM).mean()), 2), **plane_feats(mm, pad), **piece_sheet_feats(mm, pad), **struct_feats(mm, pad), **cont_feats(mm, pad), ich_contact_frac=round(float((ich_dist[pad][mm] <= 2.0).mean()), 2),
                skullbase_frac=round(float(np.isin(NEAR_CX[pad][mm], E24_LABELS).mean()), 2),
@@ -1109,6 +1130,10 @@ V50_COLS = ["mimic_score", "mimic_class", "mimic_reason", "phase_z", "mb_cluster
             "soft_gate_fail", "axis_angle_deg", "sheet3d_med", "sheet3d_overlap", "piece_sheet", "ext_piece_max_mm", "zone2_frac", "sylvian_frac",
             "struct_s1_mm", "struct_s2_mm", "struct_s3_mm", "struct_thick_mm", "struct_cls", "struct_cont", "struct_ctx_frac", "struct_surf_cos", "struct_verdict",
             "dark_cv", "dark_gap_frac", "minip_len_mm", "minip_cont", "ich_contact_frac", "confidence_pct", "confidence_why", "conf_guard", "single_slice"]                                                                    # v5.7 audit branch: "" or the generation gate the object failed (CSS_SOFT_GATES=1)
+if E12_INPUTS: V50_COLS = V50_COLS + E12_COLS          # P1 D5: appended last in both CSVs
+if SOFT_RULES:
+    import albus_rules as _AR
+    V50_COLS = V50_COLS + _AR.SOFT_COLS                    # P1 WP3: appended last in both CSVs
 cols = cols + V50_COLS
 
 # ---- 11. exclusions (v4.8) - each with an explicit, definition-based reason
@@ -1252,8 +1277,22 @@ for r in rows:
     r["confidence_pct"] = np.nan; r["confidence_why"] = ""; r["conf_guard"] = 0
     if CONF_MODEL is not None:
         r["confidence_pct"] = float(css_confidence.confidence(CONF_MODEL, pd.DataFrame([r]))[0]); r["confidence_why"] = css_confidence.explain(CONF_MODEL, r)
+_soft_ctx = None; _soft_mismatch = 0
+if SOFT_RULES:
+    _soft_ctx = _AR.Context(t1_anat=bool(T1_ANAT), full_bottom=bool(FULL_BOTTOM), v53=bool(V53), zone2=bool(ZONE2), struct=bool(STRUCT),
+                            use_mimic=bool(USE_MIMIC), e22_pieces=bool(E22_PIECES), keep_all=bool(KEEP_ALL), conf=bool(CONF),
+                            conf_cut_ok=bool(CONF_CUT_OK), conf_cut_pct=None if CONF_MODEL is None else CONF_MODEL.get("cut_pct"),
+                            zone2_frac_thr=ZONE2_FRAC, sylv_frac_thr=SYLV_FRAC)
 for r in rows:
     rv, r["_excl"] = exclusion(r)
+    if SOFT_RULES:
+        _P = _AR.predicates(r, _soft_ctx)
+        _fl = _AR.rule_flags(r, _soft_ctx, _P)
+        r.update(_AR.margins(r, _soft_ctx)); r["rule_flags"] = ";".join(_fl); r["soft_rule_first"] = ""
+        if (_AR.first_match(r, _soft_ctx, preds=_P) or "") != (rv.split("@")[0] if rv else ""): _soft_mismatch += 1
+        # a hard rule (E1 / E16) firing ANYWHERE in the order keeps the object excluded (with production's first-match reason)
+        if rv and not any(x in _AR.SOFT_HARD for x in _fl) and not r.get("mixed_object_review"):
+            r["soft_rule_first"] = rv; rv, r["_excl"] = "", ""
     r["qc_status"] = QC["status"]
     r["rule_version"] = rv or RULESET
     r["exclusion_confidence"] = ("low" if QC["status"] != "ok" else RULE_CONF[rv.split("@")[0]]) if rv else ""
@@ -1323,7 +1362,11 @@ if SOFT_GATES:
 keep = np.zeros(I.shape, np.int16)
 if rows:
     df = pd.DataFrame(rows); df["_soft"] = (df["soft_gate_fail"].fillna("") != "").astype(int)
-    df = df.sort_values(["_soft", "score"], ascending=[True, False]).reset_index(drop=True).drop(columns="_soft")
+    if SOFT_RULES_ORDER:                   # P1 WP3 ordering option: rule-flagged objects below unflagged ones (never hidden)
+        df["_flag"] = (df["soft_rule_first"].fillna("") != "").astype(int)
+        df = df.sort_values(["_soft", "_flag", "score"], ascending=[True, True, False]).reset_index(drop=True).drop(columns=["_soft", "_flag"])
+    else:
+        df = df.sort_values(["_soft", "score"], ascending=[True, False]).reset_index(drop=True).drop(columns="_soft")
     df.insert(0, "cand_id", np.arange(1, len(df) + 1))
     remap = np.zeros(lab.max() + 1, np.int16)
     remap[df["_lab"].values] = df["cand_id"].values
@@ -1399,6 +1442,8 @@ _inputs = {k: p_ for k, p_ in (("swi", f"{base}/data/{subj}_swi.nii"), ("labels"
            if os.path.exists(p_)}
 update_manifest(base, subj, "detect", dict(
     pipeline_version=RULESET, run_at=pd.Timestamp.now().isoformat(timespec="seconds"), args=sys.argv[1:],
+    **(dict(detector_version=DETECTOR_VERSION, e12_inputs=E12_INPUTS, soft_rules=SOFT_RULES, soft_rules_order=SOFT_RULES_ORDER,
+            soft_rule_parity_mismatches=_soft_mismatch) if (E12_INPUTS or SOFT_RULES) else {}),
     parameters=dict(z_thr=z_thr, ridge_pct=r_pct, rim_mm=RIM_MM, rank=RANK, keep_all=KEEP_ALL,
                     slice_gate="legacy" if SLICE_GATE_LEGACY else f"mm (>= {MIN_SLICES} slices or >= {MIN_SI_MM} mm)", allow_bad_reg=ALLOW_BAD_REG,
                     confidence=dict(model=CONF_MODEL is not None, role=CONF_ROLE, cut_pct=None if CONF_MODEL is None else CONF_MODEL.get("cut_pct"),

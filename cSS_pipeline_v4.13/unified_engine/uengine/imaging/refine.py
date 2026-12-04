@@ -18,7 +18,12 @@ import hashlib, json, os
 import numpy as np
 from scipy import ndimage as ndi
 
-VERSION = "albus-extent/1.1"   # 1.1 (2026-12-02): reach-order assignment, own-core limit, excluded objects as barriers, thickness 2V/A, cap = stopped by the limit, extent_mm +1 voxel
+VERSION = "albus-extent/1.2"   # 1.2 (2026-12-03, P1 merge review): soft-flagged candidates (soft_rule_first) never change a non-flagged extent -
+#   pass 1 grows the non-flagged cores exactly as production (flagged cores are barriers, like excluded objects); pass 2 gives each flagged
+#   object its own extent with the non-flagged cores + extents and the barrier set as walls. No flagged objects -> byte-identical to 1.1.
+#   Reason: under 1.1, 102 of 532 production objects on the 26 marked exams changed extent (Dice < 0.95) when soft rules were on.
+COMPATIBLE = ("albus-extent/1.1",)    # stored 1.1 extents stay current for lists without flagged objects (identical output by construction)
+# 1.1 (2026-12-02): reach-order assignment, own-core limit, excluded objects as barriers, thickness 2V/A, cap = stopped by the limit, extent_mm +1 voxel
 GROW_MM = 5.0                       # = score_css.GROW_MM (the grading mask)
 CAP_WARN = 0.2
 
@@ -43,7 +48,28 @@ def _sheet_thickness(sub, vox):
     return 2.0 * float(sub.sum() * np.prod(vox)) / A if A > 0 else None
 
 
-def refine(lab, dark, swi, vox, grow_mm=GROW_MM, barrier=None):
+def refine(lab, dark, swi, vox, grow_mm=GROW_MM, barrier=None, flagged=None):
+    """1.2: flagged = ids of soft-flagged candidates (soft_rule_first non-empty). None / empty -> the 1.1 rule unchanged (_grow). Otherwise:
+    pass 1 = _grow(non-flagged cores, barrier | flagged cores) - the production input, so non-flagged extents equal production; pass 2 =
+    _grow(flagged cores, barrier | non-flagged cores | pass-1 extents): a flagged object never takes a voxel a non-flagged one gets."""
+    fl = sorted({int(x) for x in (flagged or ())})
+    if not fl:
+        return _grow(lab, dark, swi, vox, grow_mm, barrier)
+    lab = np.ascontiguousarray(lab, dtype=np.int32)
+    isf = np.isin(lab, fl)
+    base_bar = np.zeros(lab.shape, bool) if barrier is None else np.asarray(barrier, bool)
+    labN = np.where(isf, 0, lab)
+    outN, MN = _grow(labN, dark, swi, vox, grow_mm, base_bar | isf)
+    labF = np.where(isf, lab, 0)
+    outF, MF = _grow(labF, dark, swi, vox, grow_mm, base_bar | (labN > 0) | (outN > 0))
+    out = outN.copy(); out[outF > 0] = outF[outF > 0]
+    M = {}
+    for k, v in MN.items(): M[k] = dict(v, flagged=False)
+    for k, v in MF.items(): M[k] = dict(v, flagged=True)
+    return out, dict(sorted(M.items()))
+
+
+def _grow(lab, dark, swi, vox, grow_mm=GROW_MM, barrier=None):
     """lab: int candidate label map (core), dark: bool dark map, swi: float image, vox: voxel size mm, barrier: bool map growth may not
     enter (the detector's EXCLUDED objects) -> (extent label map, {id: measures}).
     1.1 (2026-12-02 ALBUS audit): voxels are given to the core whose growth reaches them first through the dark map (watershed on the
@@ -145,10 +171,12 @@ def run(base, sid, write=True):
     X = None
     if "excl" in p:
         XI = nib.load(p["excl"]); X = np.asarray(XI.dataobj) > 0 if XI.shape[:3] == S.shape[:3] else None
-    ext, M = refine(np.asarray(C.dataobj), np.asarray(D.dataobj) > 0, np.asarray(S.dataobj, np.float32), S.header.get_zooms()[:3], barrier=X)
+    fl = flagged_ids(base, sid)
+    ext, M = refine(np.asarray(C.dataobj), np.asarray(D.dataobj) > 0, np.asarray(S.dataobj, np.float32), S.header.get_zooms()[:3], barrier=X, flagged=fl)
     rec = dict(version=VERSION, study=sid, grow_mm=GROW_MM, inputs={k: _sha(v) for k, v in p.items()},
                rule="6-connected growth of each candidate core through the detector dark map (zone AND z < -1.5), within 5 mm of its own core, excluded objects as barriers; the core whose growth reaches a voxel first keeps it",
                note="derived outline for display and measurement; never a label and never a decision", measures={str(k): v for k, v in M.items()})
+    if fl: rec.update(flagged=fl, flagged_rule="soft-flagged candidates grow second, walled by the non-flagged cores and extents and the excluded objects (1.2)")
     if write:
         rd = os.path.join(base, "review"); out = os.path.join(rd, f"{sid}_candidates_extent.nii.gz")
         nib.save(nib.Nifti1Image(ext, S.affine), out + ".tmp.nii.gz"); os.replace(out + ".tmp.nii.gz", out)
@@ -162,13 +190,22 @@ def run(base, sid, write=True):
     return rec
 
 
+def flagged_ids(base, sid):
+    """ids of soft-flagged candidates (soft_rule_first non-empty) in review/ID_candidates.csv; [] for production lists (no such column)"""
+    import csv
+    p = os.path.join(base, "review", f"{sid}_candidates.csv")
+    if not os.path.exists(p): return []
+    with open(p, newline="") as f:
+        return sorted(int(float(r["cand_id"])) for r in csv.DictReader(f) if (r.get("soft_rule_first") or "").strip())
+
+
 def current(base, sid):
     """the stored extent when its inputs are unchanged, else None (stale outputs are never shown)"""
     jp = os.path.join(base, "review", f"{sid}_extent.json"); xp = os.path.join(base, "review", f"{sid}_candidates_extent.nii.gz")
     if not (os.path.exists(jp) and os.path.exists(xp)): return None
     try:
         rec = json.load(open(jp))
-        if rec.get("version") != VERSION: return None
+        if rec.get("version") != VERSION and not (rec.get("version") in COMPATIBLE and not flagged_ids(base, sid)): return None
         ep = os.path.join(base, "review", f"{sid}_excluded.nii.gz")
         if os.path.exists(ep) != ("excl" in rec["inputs"]): return None                               # excluded objects appeared / vanished
         for k, rel in (("swi", f"data/{sid}_swi.nii"), ("cand", f"review/{sid}_candidates.nii.gz"), ("dark", f"work/{sid}_dark.nii.gz"), ("excl", f"review/{sid}_excluded.nii.gz")):

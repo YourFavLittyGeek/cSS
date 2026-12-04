@@ -1,0 +1,136 @@
+{
+ "question": "Q3: is any patient from the M02-M11 threshold-development set (E12-E25 thresholds) in the Percival internal-validation partition or the planned lockbox?",
+ "date": "2026-12-03",
+ "owner_instruction": "M02-M11 were deliberately removed from the Percival project and must not be used: no M02-M11 data was looked for, restored or opened. The earlier plan (M-series DICOM via audit_provenance.py --m-dicom) is withdrawn.",
+ "T8a_removal_confirmed": {
+  "status": "CONFIRMED (read-only, counts only)",
+  "patients_json": {
+   "file": "app_data/patients.json",
+   "records": 117,
+   "study_codes_matching_M_dd": 0,
+   "cohort_linked": 0
+  },
+  "study_folders_entries_named_M_dd": 0,
+  "files_anywhere_in_project_named_M_dd": 0,
+  "identity_registry": {
+   "file": "app_data/identity/registry.json",
+   "patients": 117,
+   "studies": 117,
+   "strings_naming_M_dd": 0,
+   "linked": 0,
+   "study_source": {
+    "add studies": 117
+   },
+   "identity_basis": {
+    "import:mrn": 117
+   }
+  },
+  "model_files": {
+   "review/confidence_model.json": "absent",
+   "review/ranker_model.json": "absent",
+   "review/production_models.json": "absent"
+  },
+  "excluded_csv": {
+   "files": 117,
+   "E30_reasons": 0
+  }
+ },
+ "T8b_reimport_records": {
+  "status": "No record of the M02-M11 identities was found on the Mac or the drive, and the Percival identity vault cannot hold one (from the code; vault not opened). Patient overlap: confirmed by the owner (2026-12-03); exams not identifiable.",
+  "searched": "file names only, on this Mac (home folder, excluding ~/Library and the code repositories) and on /Volumes/Percival to depth 6 (skipping 'Dicom' and any M-coded folder): patients.json, identity maps, id maps, linkage/crosswalk/key files, vault files",
+  "plaintext_records_of_M02_M11_identities": 0,
+  "found": [
+   {
+    "what": "old projects' app_data/patients.json (~/css_project, ~/Percival_V1_unused_setup)",
+    "records": 0,
+    "M02_M11_records": 0
+   },
+   {
+    "what": "~/Percival_demo/app_data/patients.json (demo project)",
+    "records": 6,
+    "M02_M11_records": 0
+   },
+   {
+    "what": "css_project unified_score/cohort_manifest_*.csv",
+    "content": "study codes and decisions only; no patient-key column",
+    "M02_M11_rows": "present (codes only), not a patient-key record"
+   },
+   {
+    "what": "~/Percival_project/private/identity_vault.local.enc (encrypted, device key)",
+    "opened": false
+   },
+   {
+    "what": "~/Percival_project/private/vault_backups/ (1 file, written 2026-11-28)",
+    "opened": false
+   },
+   {
+    "what": "~/Percival_demo/private/identity_vault.json (demo project's vault)",
+    "opened": false,
+    "note": "demo project, 6 patients, no M-coded record in its patients.json"
+   },
+   {
+    "what": "/Volumes/Percival/PERCIVAL_VAULT/manifest/vault_manifest.json",
+    "note": "study store manifest, not an identity record"
+   }
+  ],
+  "owner_command": {
+   "optional": true,
+   "cwd": "~/Projects/cSS-p0/cSS_pipeline_v4.13",
+   "command": "~/miniforge3/envs/css/bin/python reference_audit/tools/vault_m_overlap.py --base ~/Percival_project --out ~/PERCIVAL_P0_RUNS/provenance_q3",
+   "does": "counts ORPHANED vault entries only (vault patients/studies the registry no longer references; patients in the backup absent from the current vault) and matches their keys against split v002 partitions. It cannot find M02-M11 and cannot detect a re-import. sha256 of the vault, its backups and the registry before and after; exit 6 and nothing written if any changed",
+   "output_fields": [
+    "current_vault.{patients, studies, history, history_entry_types (field / action names only), patients_not_in_registry, studies_not_in_registry, strings_naming_M02_M11, patients_without_key}",
+    "registry.{patients, studies, studies_mapped_to_patients}",
+    "backups[].{patients, studies, patients_absent_from_current, of_which_key_absent_from_current, strings_naming_M02_M11}",
+    "residue.{by_source, distinct_patient_keys, without_key}",
+    "overlap_of_residue_patient_keys.{partition_<name>, planned_lockbox}",
+    "partition_sizes",
+    "verdict",
+    "tool",
+    "split",
+    "counts_only",
+    "file_integrity[].{file, sha256_before, sha256_after} (hashes of the encrypted files)"
+   ]
+  },
+  "why_the_vault_cannot_answer": {
+   "vault_format": "patients {uuid: mrn, name}; studies {uuid: accession, institution, dicom_study_uid, library_rel}; history (audited sensitive edits: field, old, new; purges: action, study_uuid, accession). No study code: codes live only in the plaintext registry (app/identity.py add_patient, add_study, _audit; app/study_admin.py purge_identity)",
+   "backup_format": "identical: app/identity.py _write_local copies the current vault file (shutil.copy2, mtime kept) to private/vault_backups/ before every write; at most 20 kept",
+   "linked_studies": "studies brought in with 'link' (cohort 'linked', the M-series route) are appended to patients.json only (app/css_app.py proc_post 'link'); they never get a registry or vault entry",
+   "reimport": "a re-import would be an ordinary import of the person under a new Study code; nothing in the vault or registry links it to an old M code, so it is invisible"
+  },
+  "timeline_from_plaintext_records": {
+   "safety_backup_2026_11_23_patients_json_records": 0,
+   "registry_created": "2026-11-25T00:13:50",
+   "registry_history": [
+    "2026-11-28T07:23:15 identity_vault_encrypted"
+   ],
+   "purge_retire_or_rename_events_in_registry": 0,
+   "vault_backup": "content = the vault as written 2026-11-28 07:23 (plaintext-to-encrypted migration); copied aside 2026-12-01 11:39:17 when the 36 studies of 2026-12-01 were added",
+   "current_vault_written": "2026-12-01 11:39",
+   "M02_M11_in_app_logs": 0,
+   "removal_date": "not recorded in any plaintext record; M02-M11 were never in this registry (no event since its creation on 2026-11-25) and the project's patients.json was empty on 2026-11-23"
+  }
+ },
+ "thresholds_E12_E25": {
+  "remain_in_detector": true,
+  "note": "removing M02-M11 removed their data, not their influence; Phase 2 (rules become soft features, then re-tuned on independently read development lesions) removes the influence",
+  "status": "development-derived on a removed cohort, tuned on R1's calls; that cohort overlaps the 117 in exams that cannot be identified"
+ },
+ "historical_test_status": "NOT INDEPENDENT (Q3 overlap confirmed; consulted 3 times) - 'not independent; no validation claim'",
+ "counts": {
+  "M02_M11_records_in_project": 0,
+  "plaintext_identity_records_of_M02_M11": 0,
+  "patient_overlap": "confirmed; number of exams unknown"
+ },
+ "threshold_reader_equals_reference_reader": true,
+ "threshold_reader_note": "owner confirmation 2026-12-03: the reader of M02-M11, on whose calls E12-E25 were set, is R1, who reviewed the 117 Percival exams and produced all current labels. detect_css.py:123-124 records that reader as ONE non-expert reader at the M-series read",
+ "patient_overlap_status": "OVERLAP CONFIRMED by owner; exams not identifiable",
+ "patient_overlap_owner_result": "overlap (owner decision 2026-12-03); exams not identifiable and not to be reconstructed",
+ "patient_overlap_note": "owner decision 2026-12-03: M-series patients are among the 117; which exams is unknown and will not be reconstructed; no M-series data is searched for",
+ "Q3": "OVERLAP CONFIRMED by owner; exams not identifiable",
+ "consequence": {
+  "all_117": "development data for any claim",
+  "internal_validation_partition": "unchanged in the project (not edited); results labelled 'not independent; no validation claim'; no performance figure from the 117 is presented as validation",
+  "independent_validation": "only new patients in a sealed lockbox (none exists yet)"
+ }
+}

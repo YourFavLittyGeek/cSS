@@ -10,6 +10,7 @@ import os
 import sys
 import tempfile
 import unittest
+from unittest import mock
 
 HERE = os.path.dirname(os.path.abspath(__file__)); ROOT = os.path.dirname(HERE)
 for p in (os.path.join(ROOT, "app"), os.path.join(ROOT, "unified_engine")):
@@ -54,6 +55,7 @@ class TestBalance(unittest.TestCase):
 
 
 class TestMarksCountAsCss(unittest.TestCase):
+    @mock.patch.dict(os.environ, {"CSS_PERCIVAL_D2": "0"})               # legacy test-partition evaluation = the D2 rollback path (P1: D2 on by default)
     def test_patient_classes_include_marked_patients(self):
         rows, _ = rows_and_marks()
         test = [r for r in rows if r["test"]]; tp = sorted({r["patient"] for r in test})

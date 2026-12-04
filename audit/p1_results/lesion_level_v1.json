@@ -1,0 +1,861 @@
+{
+ "tool": "p1_analysis/1.0",
+ "run_at": "2026-12-03 19:52:37",
+ "reference": "expert missed-cSS marks: incidental, candidate-anchored floor drawn during candidate review by one reader (R1, who also set the thresholds) - NOT a reference standard; all 117 exams are development data; no validation claim",
+ "studies": [
+  "Study-010",
+  "Study-026",
+  "Study-027",
+  "Study-029",
+  "Study-030",
+  "Study-036",
+  "Study-040",
+  "Study-041",
+  "Study-042",
+  "Study-048",
+  "Study-058",
+  "Study-059",
+  "Study-060",
+  "Study-066",
+  "Study-068",
+  "Study-075",
+  "Study-077",
+  "Study-082",
+  "Study-089",
+  "Study-090",
+  "Study-093",
+  "Study-107",
+  "Study-109",
+  "Study-114",
+  "Study-121",
+  "Study-122"
+ ],
+ "studies_blocked": {},
+ "arm_b_cache": "P1 clone run (p1_clone_runs.py): CSS_KEEP_ALL=1 CSS_SOFT_GATES=1 + production flags + CSS_E12_INPUTS=1 + CSS_SOFT_RULES=1",
+ "data_status": "all 117 exams are development data; no validation claim",
+ "n_marks": 88,
+ "n_lesions": 50,
+ "five_class": {
+  "marks": {
+   "shown_core": 34,
+   "gate_only": 10,
+   "generated_extent_incomplete": 6,
+   "not_generated": 23,
+   "rule_only": 15
+  },
+  "lesions": {
+   "shown_core": 18,
+   "gate_only": 4,
+   "not_generated": 18,
+   "generated_extent_incomplete": 3,
+   "rule_only": 7
+  }
+ },
+ "rule_only": {
+  "marks_by_p0_rules": {
+   "E3": 1,
+   "E15|E3": 1,
+   "E5": 1,
+   "E25": 1,
+   "E1": 1,
+   "E15": 6,
+   "E17|E25": 1,
+   "E15|E17|E6": 3
+  },
+  "lesions_by_p0_rules": {
+   "E15|E3+E3": 1,
+   "E5": 1,
+   "E25": 1,
+   "E1": 1,
+   "E15": 1,
+   "E17|E25": 1,
+   "E15+E15|E17|E6": 1
+  },
+  "lesions_by_armb_rules_fired_e12_known": {
+   "E3+E15+E12+E17+E20+E19+E21+E18+E7+E9": 1,
+   "E5": 1,
+   "E25+E13+E22": 1,
+   "E1": 1,
+   "E15+E12+E17+E20+E19+E21+E7": 1,
+   "E17+E25+E13+E7": 1,
+   "E15+E12+E17+E20+E21+E18+E6+E7": 1
+  }
+ },
+ "gate_only": {
+  "marks_by_p0_gates": {
+   "G1_volume": 6,
+   "G3_elongation": 4
+  },
+  "lesions_by_p0_gates": {
+   "G1_volume": 4
+  }
+ },
+ "lesion_size": {
+  "1": 31,
+  "2": 10,
+  "7": 1,
+  "4": 3,
+  "3": 4,
+  "6": 1
+ },
+ "per_lesion": [
+  {
+   "study": "Study-010",
+   "lesion": 1,
+   "n_marks": 1,
+   "five_class": "shown_core",
+   "marks": [
+    "1"
+   ],
+   "territory_source": "dk",
+   "armb_objects": 2,
+   "armb_rules_fired": []
+  },
+  {
+   "study": "Study-026",
+   "lesion": 1,
+   "n_marks": 2,
+   "five_class": "shown_core",
+   "marks": [
+    "2",
+    "3"
+   ],
+   "territory_source": "dk",
+   "armb_objects": 1,
+   "armb_rules_fired": []
+  },
+  {
+   "study": "Study-027",
+   "lesion": 1,
+   "n_marks": 7,
+   "five_class": "shown_core",
+   "marks": [
+    "1",
+    "2",
+    "4",
+    "5",
+    "6",
+    "7",
+    "8"
+   ],
+   "territory_source": "destrieux",
+   "armb_objects": 5,
+   "armb_rules_fired": [
+    "E15",
+    "E17",
+    "E21",
+    "E18",
+    "E25",
+    "E13",
+    "E7",
+    "E9"
+   ]
+  },
+  {
+   "study": "Study-027",
+   "lesion": 2,
+   "n_marks": 1,
+   "five_class": "gate_only",
+   "marks": [
+    "3"
+   ],
+   "territory_source": "destrieux",
+   "armb_objects": 1,
+   "armb_rules_fired": [
+    "E25",
+    "E13"
+   ]
+  },
+  {
+   "study": "Study-027",
+   "lesion": 3,
+   "n_marks": 1,
+   "five_class": "not_generated",
+   "marks": [
+    "9"
+   ],
+   "territory_source": "destrieux",
+   "armb_objects": 0,
+   "armb_rules_fired": []
+  },
+  {
+   "study": "Study-027",
+   "lesion": 4,
+   "n_marks": 1,
+   "five_class": "not_generated",
+   "marks": [
+    "10"
+   ],
+   "territory_source": "destrieux",
+   "armb_objects": 0,
+   "armb_rules_fired": []
+  },
+  {
+   "study": "Study-027",
+   "lesion": 5,
+   "n_marks": 1,
+   "five_class": "not_generated",
+   "marks": [
+    "11"
+   ],
+   "territory_source": "destrieux",
+   "armb_objects": 0,
+   "armb_rules_fired": []
+  },
+  {
+   "study": "Study-029",
+   "lesion": 1,
+   "n_marks": 4,
+   "five_class": "shown_core",
+   "marks": [
+    "1",
+    "2",
+    "3",
+    "4"
+   ],
+   "territory_source": "dk",
+   "armb_objects": 7,
+   "armb_rules_fired": [
+    "E4",
+    "E15",
+    "E12",
+    "E17",
+    "E20",
+    "E21",
+    "E18",
+    "E5",
+    "E7",
+    "E9"
+   ]
+  },
+  {
+   "study": "Study-030",
+   "lesion": 1,
+   "n_marks": 1,
+   "five_class": "not_generated",
+   "marks": [
+    "1"
+   ],
+   "territory_source": "dk",
+   "armb_objects": 0,
+   "armb_rules_fired": []
+  },
+  {
+   "study": "Study-030",
+   "lesion": 2,
+   "n_marks": 1,
+   "five_class": "not_generated",
+   "marks": [
+    "2"
+   ],
+   "territory_source": "dk",
+   "armb_objects": 0,
+   "armb_rules_fired": []
+  },
+  {
+   "study": "Study-030",
+   "lesion": 3,
+   "n_marks": 1,
+   "five_class": "not_generated",
+   "marks": [
+    "3"
+   ],
+   "territory_source": "dk",
+   "armb_objects": 0,
+   "armb_rules_fired": []
+  },
+  {
+   "study": "Study-030",
+   "lesion": 4,
+   "n_marks": 1,
+   "five_class": "gate_only",
+   "marks": [
+    "4"
+   ],
+   "territory_source": "dk",
+   "armb_objects": 1,
+   "armb_rules_fired": []
+  },
+  {
+   "study": "Study-030",
+   "lesion": 5,
+   "n_marks": 1,
+   "five_class": "not_generated",
+   "marks": [
+    "5"
+   ],
+   "territory_source": "dk",
+   "armb_objects": 0,
+   "armb_rules_fired": []
+  },
+  {
+   "study": "Study-036",
+   "lesion": 1,
+   "n_marks": 1,
+   "five_class": "shown_core",
+   "marks": [
+    "1"
+   ],
+   "territory_source": "dk",
+   "armb_objects": 3,
+   "armb_rules_fired": [
+    "E15",
+    "E12",
+    "E17",
+    "E20",
+    "E19",
+    "E21",
+    "E7"
+   ]
+  },
+  {
+   "study": "Study-040",
+   "lesion": 1,
+   "n_marks": 2,
+   "five_class": "not_generated",
+   "marks": [
+    "1",
+    "2"
+   ],
+   "territory_source": "dk",
+   "armb_objects": 0,
+   "armb_rules_fired": []
+  },
+  {
+   "study": "Study-041",
+   "lesion": 1,
+   "n_marks": 3,
+   "five_class": "shown_core",
+   "marks": [
+    "1",
+    "2",
+    "3"
+   ],
+   "territory_source": "dk",
+   "armb_objects": 1,
+   "armb_rules_fired": []
+  },
+  {
+   "study": "Study-042",
+   "lesion": 1,
+   "n_marks": 1,
+   "five_class": "shown_core",
+   "marks": [
+    "1"
+   ],
+   "territory_source": "dk",
+   "armb_objects": 2,
+   "armb_rules_fired": [
+    "E17",
+    "E7"
+   ]
+  },
+  {
+   "study": "Study-048",
+   "lesion": 1,
+   "n_marks": 2,
+   "five_class": "shown_core",
+   "marks": [
+    "1",
+    "2"
+   ],
+   "territory_source": "dk",
+   "armb_objects": 2,
+   "armb_rules_fired": [
+    "E15",
+    "E12",
+    "E17",
+    "E20",
+    "E19",
+    "E21",
+    "E7"
+   ]
+  },
+  {
+   "study": "Study-058",
+   "lesion": 1,
+   "n_marks": 1,
+   "five_class": "not_generated",
+   "marks": [
+    "1"
+   ],
+   "territory_source": "dk",
+   "armb_objects": 0,
+   "armb_rules_fired": []
+  },
+  {
+   "study": "Study-059",
+   "lesion": 1,
+   "n_marks": 2,
+   "five_class": "generated_extent_incomplete",
+   "marks": [
+    "1",
+    "2"
+   ],
+   "territory_source": "dk",
+   "armb_objects": 1,
+   "armb_rules_fired": [
+    "E4"
+   ]
+  },
+  {
+   "study": "Study-059",
+   "lesion": 2,
+   "n_marks": 2,
+   "five_class": "shown_core",
+   "marks": [
+    "3",
+    "4"
+   ],
+   "territory_source": "dk",
+   "armb_objects": 2,
+   "armb_rules_fired": [
+    "E27"
+   ]
+  },
+  {
+   "study": "Study-060",
+   "lesion": 1,
+   "n_marks": 2,
+   "five_class": "not_generated",
+   "marks": [
+    "1",
+    "2"
+   ],
+   "territory_source": "dk",
+   "armb_objects": 0,
+   "armb_rules_fired": []
+  },
+  {
+   "study": "Study-060",
+   "lesion": 2,
+   "n_marks": 2,
+   "five_class": "rule_only",
+   "marks": [
+    "3",
+    "4"
+   ],
+   "territory_source": "dk",
+   "armb_objects": 2,
+   "armb_rules_fired": [
+    "E3",
+    "E15",
+    "E12",
+    "E17",
+    "E20",
+    "E19",
+    "E21",
+    "E18",
+    "E7",
+    "E9"
+   ]
+  },
+  {
+   "study": "Study-066",
+   "lesion": 1,
+   "n_marks": 6,
+   "five_class": "generated_extent_incomplete",
+   "marks": [
+    "1",
+    "2",
+    "7",
+    "8",
+    "9",
+    "10"
+   ],
+   "territory_source": "dk",
+   "armb_objects": 1,
+   "armb_rules_fired": []
+  },
+  {
+   "study": "Study-066",
+   "lesion": 2,
+   "n_marks": 3,
+   "five_class": "shown_core",
+   "marks": [
+    "3",
+    "4",
+    "6"
+   ],
+   "territory_source": "dk",
+   "armb_objects": 1,
+   "armb_rules_fired": []
+  },
+  {
+   "study": "Study-066",
+   "lesion": 3,
+   "n_marks": 1,
+   "five_class": "rule_only",
+   "marks": [
+    "5"
+   ],
+   "territory_source": "dk",
+   "armb_objects": 1,
+   "armb_rules_fired": [
+    "E5"
+   ]
+  },
+  {
+   "study": "Study-068",
+   "lesion": 1,
+   "n_marks": 1,
+   "five_class": "shown_core",
+   "marks": [
+    "1"
+   ],
+   "territory_source": "dk",
+   "armb_objects": 1,
+   "armb_rules_fired": []
+  },
+  {
+   "study": "Study-075",
+   "lesion": 1,
+   "n_marks": 3,
+   "five_class": "shown_core",
+   "marks": [
+    "1",
+    "2",
+    "8"
+   ],
+   "territory_source": "dk",
+   "armb_objects": 4,
+   "armb_rules_fired": [
+    "E17",
+    "E5",
+    "E7"
+   ]
+  },
+  {
+   "study": "Study-075",
+   "lesion": 2,
+   "n_marks": 1,
+   "five_class": "shown_core",
+   "marks": [
+    "3"
+   ],
+   "territory_source": "dk",
+   "armb_objects": 2,
+   "armb_rules_fired": [
+    "E13"
+   ]
+  },
+  {
+   "study": "Study-075",
+   "lesion": 3,
+   "n_marks": 1,
+   "five_class": "shown_core",
+   "marks": [
+    "4"
+   ],
+   "territory_source": "dk",
+   "armb_objects": 2,
+   "armb_rules_fired": []
+  },
+  {
+   "study": "Study-075",
+   "lesion": 4,
+   "n_marks": 1,
+   "five_class": "not_generated",
+   "marks": [
+    "5"
+   ],
+   "territory_source": "dk",
+   "armb_objects": 0,
+   "armb_rules_fired": []
+  },
+  {
+   "study": "Study-075",
+   "lesion": 5,
+   "n_marks": 2,
+   "five_class": "shown_core",
+   "marks": [
+    "6",
+    "11"
+   ],
+   "territory_source": "dk",
+   "armb_objects": 3,
+   "armb_rules_fired": [
+    "E15",
+    "E12",
+    "E17",
+    "E20",
+    "E21",
+    "E7"
+   ]
+  },
+  {
+   "study": "Study-075",
+   "lesion": 6,
+   "n_marks": 1,
+   "five_class": "not_generated",
+   "marks": [
+    "7"
+   ],
+   "territory_source": "dk",
+   "armb_objects": 0,
+   "armb_rules_fired": []
+  },
+  {
+   "study": "Study-075",
+   "lesion": 7,
+   "n_marks": 1,
+   "five_class": "shown_core",
+   "marks": [
+    "9"
+   ],
+   "territory_source": "dk",
+   "armb_objects": 1,
+   "armb_rules_fired": []
+  },
+  {
+   "study": "Study-075",
+   "lesion": 8,
+   "n_marks": 1,
+   "five_class": "rule_only",
+   "marks": [
+    "10"
+   ],
+   "territory_source": "dk",
+   "armb_objects": 1,
+   "armb_rules_fired": [
+    "E25",
+    "E13",
+    "E22"
+   ]
+  },
+  {
+   "study": "Study-077",
+   "lesion": 1,
+   "n_marks": 1,
+   "five_class": "rule_only",
+   "marks": [
+    "1"
+   ],
+   "territory_source": "dk",
+   "armb_objects": 1,
+   "armb_rules_fired": [
+    "E1"
+   ]
+  },
+  {
+   "study": "Study-077",
+   "lesion": 2,
+   "n_marks": 1,
+   "five_class": "not_generated",
+   "marks": [
+    "2"
+   ],
+   "territory_source": "dk",
+   "armb_objects": 0,
+   "armb_rules_fired": []
+  },
+  {
+   "study": "Study-082",
+   "lesion": 1,
+   "n_marks": 1,
+   "five_class": "gate_only",
+   "marks": [
+    "1"
+   ],
+   "territory_source": "dk",
+   "armb_objects": 1,
+   "armb_rules_fired": [
+    "E4"
+   ]
+  },
+  {
+   "study": "Study-082",
+   "lesion": 2,
+   "n_marks": 1,
+   "five_class": "gate_only",
+   "marks": [
+    "2"
+   ],
+   "territory_source": "dk",
+   "armb_objects": 0,
+   "armb_rules_fired": []
+  },
+  {
+   "study": "Study-089",
+   "lesion": 1,
+   "n_marks": 1,
+   "five_class": "not_generated",
+   "marks": [
+    "1"
+   ],
+   "territory_source": "dk",
+   "armb_objects": 0,
+   "armb_rules_fired": []
+  },
+  {
+   "study": "Study-089",
+   "lesion": 2,
+   "n_marks": 1,
+   "five_class": "not_generated",
+   "marks": [
+    "2"
+   ],
+   "territory_source": "dk",
+   "armb_objects": 0,
+   "armb_rules_fired": []
+  },
+  {
+   "study": "Study-090",
+   "lesion": 1,
+   "n_marks": 2,
+   "five_class": "shown_core",
+   "marks": [
+    "1",
+    "2"
+   ],
+   "territory_source": "dk",
+   "armb_objects": 3,
+   "armb_rules_fired": []
+  },
+  {
+   "study": "Study-093",
+   "lesion": 1,
+   "n_marks": 4,
+   "five_class": "generated_extent_incomplete",
+   "marks": [
+    "1",
+    "2",
+    "3",
+    "4"
+   ],
+   "territory_source": "dk",
+   "armb_objects": 2,
+   "armb_rules_fired": [
+    "E15",
+    "E17",
+    "E19",
+    "E21",
+    "E7"
+   ]
+  },
+  {
+   "study": "Study-107",
+   "lesion": 1,
+   "n_marks": 2,
+   "five_class": "not_generated",
+   "marks": [
+    "1",
+    "2"
+   ],
+   "territory_source": "dk",
+   "armb_objects": 0,
+   "armb_rules_fired": []
+  },
+  {
+   "study": "Study-109",
+   "lesion": 1,
+   "n_marks": 3,
+   "five_class": "rule_only",
+   "marks": [
+    "1",
+    "2",
+    "3"
+   ],
+   "territory_source": "dk",
+   "armb_objects": 1,
+   "armb_rules_fired": [
+    "E15",
+    "E12",
+    "E17",
+    "E20",
+    "E19",
+    "E21",
+    "E7"
+   ]
+  },
+  {
+   "study": "Study-114",
+   "lesion": 1,
+   "n_marks": 1,
+   "five_class": "not_generated",
+   "marks": [
+    "1"
+   ],
+   "territory_source": "dk",
+   "armb_objects": 0,
+   "armb_rules_fired": []
+  },
+  {
+   "study": "Study-121",
+   "lesion": 1,
+   "n_marks": 1,
+   "five_class": "rule_only",
+   "marks": [
+    "1"
+   ],
+   "territory_source": "dk",
+   "armb_objects": 2,
+   "armb_rules_fired": [
+    "E17",
+    "E25",
+    "E13",
+    "E7"
+   ]
+  },
+  {
+   "study": "Study-122",
+   "lesion": 1,
+   "n_marks": 1,
+   "five_class": "not_generated",
+   "marks": [
+    "1"
+   ],
+   "territory_source": "dk",
+   "armb_objects": 0,
+   "armb_rules_fired": []
+  },
+  {
+   "study": "Study-122",
+   "lesion": 2,
+   "n_marks": 1,
+   "five_class": "shown_core",
+   "marks": [
+    "2"
+   ],
+   "territory_source": "dk",
+   "armb_objects": 1,
+   "armb_rules_fired": []
+  },
+  {
+   "study": "Study-122",
+   "lesion": 3,
+   "n_marks": 4,
+   "five_class": "rule_only",
+   "marks": [
+    "3",
+    "4",
+    "5",
+    "6"
+   ],
+   "territory_source": "dk",
+   "armb_objects": 4,
+   "armb_rules_fired": [
+    "E15",
+    "E12",
+    "E17",
+    "E20",
+    "E21",
+    "E18",
+    "E6",
+    "E7"
+   ]
+  }
+ ],
+ "grouping": "same arm-B object (MATCH_RULE) OR footprints touching after one dilation in the same sulcal territory (Destrieux label of the nearest cortex within 3 mm; DK when no Destrieux map); transitive",
+ "lesion_class_rule": "a lesion takes the best class of its marks: shown_core > generated_extent_incomplete > rule_only > gate_only > not_generated",
+ "adjudication": {
+  "n": 2,
+  "study_029": 2,
+  "microbleed_conflicts": 2,
+  "list": "Mac-local only (reader files are not named); no relabelling"
+ },
+ "live_fingerprint": {
+  "files": 5349,
+  "changed": 0
+ }
+}
