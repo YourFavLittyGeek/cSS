@@ -350,3 +350,47 @@ def evaluate(row: dict, ctx: Context, unknown: str = "false") -> dict:
     r = first_match(row, ctx, unknown=unknown, preds=P)
     return dict(first=r, rule_version=rule_version(r), reason=reason_text(r, row, ctx) if r else "",
                 fired=[k for k in act if P.get(k)], unknown=[k for k in act if P.get(k) is None])
+
+
+# ---- P1 WP3: rule margins (soft rules). Signed distance of each rule input to its threshold, in the input's units:
+# > 0 = on the side where that condition fires, < 0 = on the safe side, NaN = input not recorded. A rule fires when ALL of
+# its conditions fire (for E22 in piece mode the predicate is piece_sheet == 1; its merged-object margins are recorded as
+# a description only). Recorded only - nothing here decides.
+SOFT_HARD = ("E1", "E16")          # hard set with CSS_SOFT_RULES=1 (plus generation gates G0 / G4 and registration failure,
+                                   # which are not exclusion rules and are unchanged)
+MARGIN_SPEC = [
+    ("E1", "infra_frac", ">=", None), ("E2", "basal_frac", ">=", 0.3), ("E3", "rel_height", "<", 0.2),
+    ("E4", "extent_mm", "<", MIN_EXTENT_MM), ("E15", "skull_frac", ">=", E15_SKULL), ("E15", "pial_dist_mm", ">", 0.0),
+    ("E12", "e12_first_pass_mm3", ">", E12_MM3), ("E16", "vent_frac", ">=", E16_FRAC),
+    ("E17", "out_frac", ">=", E17_FRAC), ("E17", "cortex_frac", "<", E17_CTX), ("E17", "tram_frac", "<", 0.2),
+    ("E20", "volume_mm3", ">", E20_VOL), ("E20", "skull_frac", ">=", E19_SKULL),
+    ("E19", "darkness_z", ">", E19_DARK), ("E19", "skull_frac", ">=", E19_SKULL),
+    ("E21", "cortex_frac", "<", E21_CTX), ("E21", "skull_frac", ">=", E19_SKULL),
+    ("E18", "edge_contrast", "<", E18_EDGE), ("E25", "dual_contact_frac", ">=", E25_FRAC),
+    ("E13", "midline_frac", ">=", E13_FRAC_V533),
+    ("E22", "plane_dist_mm", "<=", E22_PLANE_MM), ("E22", "cos_plane", ">=", E22_COS), ("E22", "ext_major_mm", ">=", E22_EXT_MM),
+    ("E24", "skullbase_frac", ">=", E24_FRAC), ("E14", "mask_edge_mm", "<", E14_EDGE_MM),
+    ("E5", "pial_dist_mm", ">", 0.5), ("E5", "tube_ratio", ">", 0.45), ("E5", "tram_frac", "<", 0.2),
+    ("E6", "vessel_wm_mm", ">=", VES_EXCL_WM_MM), ("E6", "axis_normal", ">=", VES_EXCL_AXIS), ("E6", "tram_frac", "<", 0.4),
+    ("E7", "cortex_frac", "<", OFF_CTX_FRAC), ("E7", "pial_dist_mm", ">", OFF_PIAL_MM), ("E7", "tram_frac", "<", 0.2),
+    ("E8", "rel_height", "<", 0.4), ("E9", "edge_contrast", "<", MIN_EDGE_SD),
+]
+MARGIN_COLS = [f"rm_{r}_{f}" for r, f, _, _ in MARGIN_SPEC]
+SOFT_COLS = ["rule_flags", "soft_rule_first"] + MARGIN_COLS
+
+
+def margins(row: dict, ctx: Context) -> dict:
+    out = {}
+    for r, f, op, thr in MARGIN_SPEC:
+        t = (0.3 if ctx.t1_anat else 0.5) if thr is None else thr
+        v = _g(row, f)
+        m = (v - t) if op in (">", ">=") else (t - v)
+        out[f"rm_{r}_{f}"] = round(m, 4) if fin(m) else math.nan
+    return out
+
+
+def rule_flags(row: dict, ctx: Context, preds: dict | None = None) -> list:
+    """every active rule whose condition fires on this object, in production order (not only the first match)"""
+    P = preds if preds is not None else predicates(row, ctx)
+    c = Context(**{**ctx.__dict__, "keep_all": False})
+    return [r for r in active_rules(c) if P.get(r)]

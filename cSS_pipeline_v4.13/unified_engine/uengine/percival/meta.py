@@ -702,10 +702,53 @@ def module_report(comp_metrics, families, previous=None):
     return out
 
 
+# ------------------------------------------------------------------ P1 D2 (default off = production behaviour)
+D2_ENV = "CSS_PERCIVAL_D2"
+D2_NOTE = ("not evaluated: D2 is on - a training cycle never reads the internal-validation (locked test) or lockbox partitions; "
+           "see internal_check (development only, cross-validated, not independent)")
+INTERNAL_CHECK_BASIS = ("development cohort only, patient-grouped cross-validation (nested when recorded); NOT independent; "
+                        "no validation claim")
+HISTORICAL_TEST_LABEL = "historical, not independent"
+
+
+def d2_enabled():
+    import os
+    return os.environ.get(D2_ENV) == "1"
+
+
+def internal_check(model, comp_metrics=None):
+    """P1 D2: development-only cross-validated metrics (the nested estimate when it exists, else the single-level out-of-fold
+    figures, which are optimistic). Never computed from the internal-validation or lockbox partitions."""
+    ns = model.get("nested") or {}
+    pn = ns.get("percival") or {}
+    out = dict(basis=INTERNAL_CHECK_BASIS, label="internal check (development only; not independent; no validation claim)",
+               nested=dict(auc=pn.get("auc"), fold_auc=pn.get("fold_auc"), auc_ci=pn.get("auc_ci"), brier=pn.get("brier"),
+                           support=ns.get("support")) if ns else None,
+               single_level_oof=dict(components={k: dict(auc=(v or {}).get("auc"), n=(v or {}).get("n")) for k, v in (comp_metrics or {}).items()},
+                                     note="single-level patient-grouped out-of-fold after selection on the same folds: optimistic"),
+               studies=(model.get("data") or {}).get("dev_studies"), candidates=(model.get("data") or {}).get("dev_candidates"))
+    return out
+
+
+def test_block(model):
+    """P1 D2: the test block of a stored model, read-only, labelled. Models trained before D2 keep their block; it is
+    'historical, not independent' (the 117 exams are all development data)."""
+    t = dict((model or {}).get("test") or {})
+    if t and not t.get("not_evaluated"):
+        t["label"] = HISTORICAL_TEST_LABEL
+    return t
+
+
 def train_cycle(rows, version, seed=0, cnn_epochs=30, progress=None, mins=None, nested=True, features=None, frozen=None, previous=None, image_extra=None,
                 char_extra=None, test_css_patients=None):
     """one complete, reproducible training cycle -> model dict (components + meta + calibration + thresholds + full report)"""
     mins = mins or dict(studies=MIN_STUDIES, candidates=MIN_CANDIDATES, per_class=MIN_PER_CLASS)
+    d2 = d2_enabled()
+    if d2:                                                             # P1 D2: the internal-validation partition is dropped before anything
+        rows = [r for r in rows if not r.get("test")]                  # reads it - only the partition marker is looked at
+        char_extra = [r for r in (char_extra or []) if not r.get("test")]
+        image_extra = [r for r in (image_extra or []) if not r.get("test")]
+        test_css_patients = None
     check_partitions(rows)
     from . import lockbox as LB                                       # P0.5: inert unless a lockbox is sealed (percival/lockbox/sealed.json)
     LB.assert_no_lockbox(list(rows) + list(image_extra or []) + list(char_extra or []), "train_cycle")
@@ -815,9 +858,16 @@ def train_cycle(rows, version, seed=0, cnn_epochs=30, progress=None, mins=None, 
         from . import nested as NS
         model["nested"], _ = NS.nested_crossfit(dev, seed=seed, cnn_epochs=cnn_epochs, progress=lambda m, p: say(m, 0.72 + 0.12 * p), char_cols=CC, kinds=kinds,
                                                 image_extra=XI, char_extra=XC)
-    say("evaluation on the locked test cohort", 0.85)
     model["informative"] = bool(D.get("informative"))
     model["validation_method"] = V.METHOD_VERSION
+    if d2:                                                             # P1 D2: no test evaluation inside a training cycle
+        model["test"] = dict(n=0, not_evaluated=True, note=D2_NOTE)
+        model["internal_check"] = internal_check(model, comp_metrics)
+        model["model_hash"] = AN.model_hash(model)
+        model["model_hash_basis"] = ("sha256 of the trained parts (components, meta-model, ensemble, calibration, thresholds, discovery, feature list, "
+                                     "component configuration); retraining on the same dataset with the same seed must reproduce it")
+        return model
+    say("evaluation on the locked test cohort", 0.85)
     model["test"] = evaluate_test(model, test, n_missed=len(TM), extra_pos=test_css_patients or ())
     model["test"]["missed_lesions"] = evaluate_marks(model, TM)
     pc = model["test"].get("patient_classes")

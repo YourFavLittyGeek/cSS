@@ -101,6 +101,12 @@ LOCK = threading.RLock()
 STEPS = ["import", "anatomy", "align", "detect", "qc"]
 DEFAULT_MIN = {"synthseg": dict(import_=2, anatomy=12, align=1, detect=6, qc=1), "recon": dict(import_=2, anatomy=150, align=1, detect=6, qc=1)}
 PIPE_ENV = dict(CSS_V53="1", CSS_ZONE2="1", CSS_CONF="1", NOVIEW="1")          # the flags the current production lists use
+# P1 D1 (built, not deployed): setting "d1_conf_off" (default False = production) runs the detector with CSS_CONF="0" - E30 never
+# excludes an object; confidence_pct / confidence_why are still recorded whenever review/confidence_model.json exists.
+def pipe_env(settings=None):
+    e = dict(PIPE_ENV)
+    if (settings or {}).get("d1_conf_off") is True: e["CSS_CONF"] = "0"
+    return e
 
 # ------------------------------------------------------------------ persistence
 import safe_json as SJ                                   # 2026-11-28: an unreadable state file is never replaced by an empty default
@@ -672,7 +678,7 @@ def fs_env():
              os.path.expanduser("~/.local/bin"), "/Applications/MRIcroGL.app/Contents/Resources", "/Applications/MRIcroGL.app/Contents/MacOS"]
     have = e.get("PATH", "").split(":")
     e["PATH"] = ":".join([p for p in extra if os.path.isdir(p) and p not in have] + have)
-    e["CSS_BASE"] = B; e["CSS_THREADS"] = str(SET.get("threads", 4)); e.update(PIPE_ENV)
+    e["CSS_BASE"] = B; e["CSS_THREADS"] = str(SET.get("threads", 4)); e.update(pipe_env(SET))
     return e
 def which(x, env): return shutil.which(x, path=env.get("PATH"))
 def license_candidates(fh, e=None):

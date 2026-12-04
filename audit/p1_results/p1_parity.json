@@ -1,0 +1,224 @@
+{
+ "tool": "p1_clone_runs/1.0",
+ "production_detector": "scripts extracted from 0722a2c, detect_css.py sha256 c15b29f69af7af29",
+ "runs": {
+  "project_exams": {
+   "tool": "p1_clone_runs/1.0",
+   "run_at": "2026-12-03 19:46:37",
+   "base_is_live_project_read_only": true,
+   "studies_requested": 26,
+   "studies_completed": 24,
+   "blocked": [
+    {
+     "study": "Study-121",
+     "status": "blocked: SWI not on this Mac"
+    },
+    {
+     "study": "Study-122",
+     "status": "blocked: SWI not on this Mac"
+    }
+   ],
+   "failed": [],
+   "live_unchanged_every_run": true,
+   "flags_off_byte_identical": {
+    "studies": 24,
+    "of": 24
+   },
+   "d1_conf_off": {
+    "byte_identical_to_A": 24,
+    "of": 24,
+    "e30_rows": 0
+   },
+   "d5": {
+    "production_columns_identical": 24,
+    "of": 24,
+    "labels_identical": 24,
+    "rows": 1836,
+    "rows_parity_ok": 1836,
+    "band_consistent": 1836,
+    "e12_rows": 9,
+    "e12_recomputed": 9,
+    "e12_by_reason_text": 0,
+    "mismatches": 0
+   },
+   "production_A_equals_live": {
+    "byte_identical_all_four": 0,
+    "excluded_and_labels_byte_identical": 21,
+    "candidates_equal_on_detector_columns": 0,
+    "of": 24,
+    "note": "the reviewer appends columns to the live candidates.csv; compared on the detector's columns"
+   }
+  },
+  "pensieve_exams": {
+   "tool": "p1_clone_runs/1.0",
+   "run_at": "2026-12-03 19:51:46",
+   "base_is_live_project_read_only": true,
+   "studies_requested": 2,
+   "studies_completed": 2,
+   "blocked": [],
+   "failed": [],
+   "live_unchanged_every_run": true,
+   "flags_off_byte_identical": {
+    "studies": 2,
+    "of": 2
+   },
+   "d1_conf_off": {
+    "byte_identical_to_A": 2,
+    "of": 2,
+    "e30_rows": 0
+   },
+   "d5": {
+    "production_columns_identical": 2,
+    "of": 2,
+    "labels_identical": 2,
+    "rows": 164,
+    "rows_parity_ok": 164,
+    "band_consistent": 164,
+    "e12_rows": 0,
+    "e12_recomputed": 0,
+    "e12_by_reason_text": 0,
+    "mismatches": 0
+   },
+   "production_A_equals_live": {
+    "byte_identical_all_four": 0,
+    "excluded_and_labels_byte_identical": 2,
+    "candidates_equal_on_detector_columns": 0,
+    "of": 2,
+    "note": "the reviewer appends columns to the live candidates.csv; compared on the detector's columns"
+   }
+  }
+ },
+ "combined": {
+  "exams": 26,
+  "flags_off_byte_identical": 26,
+  "d1_byte_identical": 26,
+  "e30_rows": 0,
+  "d5_rows": 2000,
+  "d5_rows_parity_ok": 2000,
+  "e12_rows": 9,
+  "e12_recomputed": 9,
+  "e12_by_reason_text": 0,
+  "live_unchanged_every_run": true
+ },
+ "recheck": {
+  "tool": "p1_clone_runs/1.0",
+  "mode": "recheck_b",
+  "run_at": "2026-12-03 20:09:25",
+  "branch_detector_sha256": "16610136dea7382e",
+  "studies": 26,
+  "byte_identical": 26,
+  "live_unchanged_every_run": true
+ },
+ "recheck_per_study": [
+  {
+   "study": "Study-010",
+   "byte_identical": true
+  },
+  {
+   "study": "Study-026",
+   "byte_identical": true
+  },
+  {
+   "study": "Study-027",
+   "byte_identical": true
+  },
+  {
+   "study": "Study-029",
+   "byte_identical": true
+  },
+  {
+   "study": "Study-030",
+   "byte_identical": true
+  },
+  {
+   "study": "Study-036",
+   "byte_identical": true
+  },
+  {
+   "study": "Study-040",
+   "byte_identical": true
+  },
+  {
+   "study": "Study-041",
+   "byte_identical": true
+  },
+  {
+   "study": "Study-042",
+   "byte_identical": true
+  },
+  {
+   "study": "Study-048",
+   "byte_identical": true
+  },
+  {
+   "study": "Study-058",
+   "byte_identical": true
+  },
+  {
+   "study": "Study-059",
+   "byte_identical": true
+  },
+  {
+   "study": "Study-060",
+   "byte_identical": true
+  },
+  {
+   "study": "Study-066",
+   "byte_identical": true
+  },
+  {
+   "study": "Study-068",
+   "byte_identical": true
+  },
+  {
+   "study": "Study-075",
+   "byte_identical": true
+  },
+  {
+   "study": "Study-077",
+   "byte_identical": true
+  },
+  {
+   "study": "Study-082",
+   "byte_identical": true
+  },
+  {
+   "study": "Study-089",
+   "byte_identical": true
+  },
+  {
+   "study": "Study-090",
+   "byte_identical": true
+  },
+  {
+   "study": "Study-093",
+   "byte_identical": true
+  },
+  {
+   "study": "Study-107",
+   "byte_identical": true
+  },
+  {
+   "study": "Study-109",
+   "byte_identical": true
+  },
+  {
+   "study": "Study-114",
+   "byte_identical": true
+  },
+  {
+   "study": "Study-121",
+   "byte_identical": true
+  },
+  {
+   "study": "Study-122",
+   "byte_identical": true
+  }
+ ],
+ "arm_b_cache": {
+  "path": "~/PERCIVAL_P1_RUNS/armB_cache",
+  "exams": 26,
+  "soft_rule_parity_mismatches": 0
+ },
+ "note": "first pass: branch detector was edited during the pass (soft-rule hard-flag fix, flag-off paths unchanged); the recheck repeats B with the final detector"
+}
