@@ -1,4 +1,4 @@
-"""P1 WP2 D2: with CSS_PERCIVAL_D2=1 a training cycle never reads the internal-validation (locked test) or lockbox partitions,
+"""P1 WP2 D2 (owner decision: on by default; CSS_PERCIVAL_D2=0 = production): with D2 on a training cycle never reads the internal-validation (locked test) or lockbox partitions,
 records a development-only internal check, and stored test blocks are labelled 'historical, not independent'. With the flag off
 (production) train_cycle still evaluates the locked test cohort exactly as before. Synthetic rows only. Isolated."""
 import os as _o, sys as _s; _s.path.insert(0, _o.path.dirname(_o.path.abspath(__file__))); import _isolation; _isolation.activate()  # Phase 0: test isolation (must stay first)
@@ -30,8 +30,15 @@ class TestD2(unittest.TestCase):
     def setUp(self):
         self.rows, self.marks = rows_and_marks()
 
-    def test_flag_off_is_production(self):
+    def test_default_is_on(self):
+        env = {k: v for k, v in os.environ.items() if k != MT.D2_ENV}
+        with mock.patch.dict(os.environ, env, clear=True):
+            self.assertTrue(MT.d2_enabled())
         with mock.patch.dict(os.environ, {MT.D2_ENV: ""}):
+            self.assertTrue(MT.d2_enabled())                  # only an explicit "0" switches it off
+
+    def test_flag_off_is_production(self):
+        with mock.patch.dict(os.environ, {MT.D2_ENV: "0"}):
             self.assertFalse(MT.d2_enabled())
             m = MT.train_cycle(self.rows, "v980", cnn_epochs=0, nested=False)
         self.assertGreater(m["test"].get("n", 0), 0)
@@ -68,7 +75,7 @@ class TestD2(unittest.TestCase):
         self.assertEqual(old["test"].get("label"), None)                # read-only: the stored block is not changed
         self.assertNotIn("label", MT.test_block(dict(test=dict(n=0, not_evaluated=True))))
         import percival_gui as PG
-        with mock.patch.dict(os.environ, {MT.D2_ENV: ""}):
+        with mock.patch.dict(os.environ, {MT.D2_ENV: "0"}):
             self.assertEqual(PG._d2_labels(old), {})
         with mock.patch.dict(os.environ, {MT.D2_ENV: "1"}):
             self.assertEqual(PG._d2_labels(old)["test_label"], "historical, not independent")

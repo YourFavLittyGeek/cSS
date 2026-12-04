@@ -106,7 +106,7 @@ def e12_recompute(clone, sid):
             rec = r.get("rule_version") or ""
             if rec.startswith("E12@"):
                 res["e12_rows"] += 1; res["e12_recomputed"] += 1
-            if (AR.rule_version(got) or AR.RULESET) == rec:
+            if (AR.rule_version(got) == rec) if got else (rec in AR.READABLE_RULESETS):
                 res["ok"] += 1
             else:
                 res["mismatches"].append(dict(list=lst, id=r.get("cand_id") or r.get("excl_id"), production=rec, module=AR.rule_version(got)))

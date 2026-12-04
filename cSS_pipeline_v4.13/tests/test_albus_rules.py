@@ -6,7 +6,7 @@ Checks, without executing or changing detect_css.py:
   * each rule fires on a minimal synthetic row and the cascade is first-match;
   * context gating (T1 / V53 / ZONE2 / KEEP_ALL / E30 conditions) matches the documented production semantics;
   * counterfactual helpers (disabled / only) behave as specified;
-  * detect_css.py is byte-identical to the pinned production detector (sha256 prefix c15b29f6).
+  * detect_css.py is byte-identical to the pinned detector (P1 re-pin; production 0722a2c = c15b29f6, flags-off parity verified).
 Real-data parity (117 studies) is a read-only tool: reference_audit/tools/rule_parity.py (tests never read live projects).
 """
 import os as _o, sys as _s; _s.path.insert(0, _o.path.dirname(_o.path.abspath(__file__))); import _isolation; _isolation.activate()  # Phase 0: test isolation (must stay first)
@@ -23,7 +23,7 @@ sys.path.insert(0, os.path.join(ROOT, "scripts"))
 import albus_rules as AR  # noqa: E402
 
 DETECT = os.path.join(ROOT, "scripts", "detect_css.py")
-PINNED_SHA_PREFIX = "16610136dea7382e"   # P1 (D5 + soft-rule switches, default off): 26/26 marked exams byte-identical to 0722a2c with flags off (audit/p1_results/p1_parity.json); production c15b29f69af7af29
+PINNED_SHA_PREFIX = "c2add88672b20978"   # P1 re-pin (D5 additive columns + v4.19 + soft-rule ordering; parity-verified): flags off byte-identical to 0722a2c on the 26 marked exams (audit/p1_results/p1_merge_verify.json); production c15b29f69af7af29
 
 
 def _detect_constants():

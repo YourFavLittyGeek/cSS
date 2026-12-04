@@ -25,6 +25,8 @@ from dataclasses import dataclass, field
 
 MODULE_VERSION = "albus-rules/1.0 (parity target: detect_css.py v4.18 @ 0722a2c)"
 RULESET = "v4.18"
+RULESET_D5 = "v4.19"                       # P1 owner decision D5: shown rows of lists written with CSS_E12_INPUTS=1
+READABLE_RULESETS = (RULESET, RULESET_D5)  # both read as "shown"; v4.18 lists are never rewritten
 
 # ---- constants (each one is checked against detect_css.py by tests/test_albus_rules.py, by AST, without running it)
 MIN_EXTENT_MM = 6.0

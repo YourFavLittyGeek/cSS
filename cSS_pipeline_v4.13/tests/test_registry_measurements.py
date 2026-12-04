@@ -38,7 +38,7 @@ def ctx(kind="sheet", dark=300.0, base=1000.0, seed=0):
 
 class TestRegistry(unittest.TestCase):
     def test_entries_complete(self):
-        need = {"id", "version", "formula", "source_maps", "unit", "category", "acquisition_dependence", "reliability_rule", "implementation", "test"}
+        need = {"status", "registration_sensitive", "id", "version", "formula", "source_maps", "unit", "category", "acquisition_dependence", "reliability_rule", "implementation", "test"}
         self.assertGreaterEqual(len([m for m in RM.MEASUREMENTS if m["fn"] is not None]), 14)
         for m in RM.describe():
             self.assertTrue(need <= set(m), m["id"])
@@ -122,8 +122,18 @@ class TestRegistry(unittest.TestCase):
         self.assertTrue(np.isnan(m["rm_E16_vent_frac"]))
         self.assertEqual(AR.rule_flags(dict(extent_mm="4", skull_frac="0.8", pial_dist_mm="1"), c)[:2], ["E4", "E15"])
 
+    def test_owner_decisions(self):
+        self.assertEqual(RM.REGISTRY_VERSION, "nox-registry/1.1")
+        self.assertEqual(RM.ACCEPTED, {"darkness": "darkness_p10", "venous": "venous_wm_reach", "extracerebral": "skull_proximity"})
+        self.assertEqual(RM.BY_ID["x2_core_contrast"]["status"], "dropped"); self.assertNotIn("x2_core_contrast", RM.compute(ctx()))
+        for i in RM.ACCEPTED.values(): self.assertEqual(RM.BY_ID[i]["status"], "accepted")
+        self.assertEqual({m["id"] for m in RM.MEASUREMENTS if m["registration_sensitive"]}, {"pial_distance", "bank_share"})
+        self.assertIn("E5, E7 and E15", RM.BY_ID["pial_distance"]["status_reason"])
+        r = RM.choose_representatives({"darkness_p10": 0.94})
+        self.assertEqual(r["darkness"]["accepted_by_owner"], "darkness_p10")
+
     def test_compute_and_icc(self):
-        v = RM.compute(ctx()); self.assertEqual(set(v), {m["id"] for m in RM.MEASUREMENTS if m["fn"] is not None})
+        v = RM.compute(ctx()); self.assertEqual(set(v), {m["id"] for m in RM.MEASUREMENTS if m["fn"] is not None and m["status"] != "dropped"})
         rng = np.random.default_rng(1); t = rng.normal(0, 1, 50)
         Y = np.c_[t, t, t]; self.assertAlmostEqual(RM.icc_2_1(Y), 1.0)
         Yn = np.c_[t, t + rng.normal(0, 1, 50), t + rng.normal(0, 1, 50)]

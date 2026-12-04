@@ -1253,7 +1253,7 @@ def set_status(v, status, by="app user", why=""):
 
 
 def _d2_labels(M):
-    """P1 D2 (CSS_PERCIVAL_D2=1 only; off = production output): label a stored test block 'historical, not independent' and show
+    """P1 D2 (on by default; CSS_PERCIVAL_D2=0 = production output): label a stored test block 'historical, not independent' and show
     the development-only internal check"""
     from uengine.percival import meta as MT
     if not MT.d2_enabled(): return {}

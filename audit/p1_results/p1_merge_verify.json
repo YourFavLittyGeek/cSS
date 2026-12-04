@@ -1,0 +1,1246 @@
+{
+ "tool": "p1_merge_verify/1.0",
+ "run_at": "2026-12-03 21:46:04",
+ "base_is_live_project_read_only": true,
+ "production_detector_sha256": "c15b29f69af7af29",
+ "branch_detector_sha256": "c2add88672b20978",
+ "new_defaults": {
+  "CSS_V53": "1",
+  "CSS_ZONE2": "1",
+  "CSS_CONF": "0",
+  "NOVIEW": "1",
+  "CSS_E12_INPUTS": "1",
+  "CSS_SOFT_RULES": "1",
+  "CSS_SOFT_RULES_ORDER": "1"
+ },
+ "studies_requested": 26,
+ "studies_completed": 26,
+ "blocked": [],
+ "failed": [],
+ "live_unchanged_every_run": true,
+ "live_fingerprint_unchanged_overall": true,
+ "flags_off": {
+  "byte_identical_studies": 26,
+  "of": 26
+ },
+ "new_defaults_lesions": {
+  "lesions": 50,
+  "shown_production": 18,
+  "shown_new": 25,
+  "lost": 0,
+  "added": 7,
+  "added_within_budget": 6,
+  "added_only_via_flagged": 7,
+  "by_five_class": {
+   "gate_only": {
+    "n": 4,
+    "shown_A": 0,
+    "shown_NEW": 0
+   },
+   "generated_extent_incomplete": {
+    "n": 3,
+    "shown_A": 0,
+    "shown_NEW": 1
+   },
+   "not_generated": {
+    "n": 18,
+    "shown_A": 0,
+    "shown_NEW": 0
+   },
+   "rule_only": {
+    "n": 7,
+    "shown_A": 0,
+    "shown_NEW": 6
+   },
+   "shown_core": {
+    "n": 18,
+    "shown_A": 18,
+    "shown_NEW": 18
+   }
+  },
+  "marks_missing": 0
+ },
+ "new_defaults_objects": {
+  "production_objects": 532,
+  "preserved_identically": 532,
+  "new_list_objects": 1728,
+  "flagged": 1196,
+  "below_budget": 482,
+  "soft_rule_parity_mismatches": 0,
+  "rule_version_shown": [
+   "v4.19"
+  ]
+ },
+ "e22": {
+  "a_marked_lesions_removed": 1,
+  "b_objects_removed": 58,
+  "b_per_exam": 2.23,
+  "e22_first_match_objects": 0,
+  "rule": "hard only if (a) == 0 and (b) >= 1 per exam on average",
+  "decision": "soft",
+  "a_lesions": [
+   {
+    "study": "Study-075",
+    "lesion": 8,
+    "five_class": "rule_only"
+   }
+  ],
+  "decision_text": "E22 stays SOFT: (a) = 1 marked lesion would be removed (owner rule needs (a) = 0), although (b) = 2.23 objects per exam >= 1"
+ },
+ "match_rule": "All geometry in the reviewer's canonical grid (nibabel as_closest_canonical of data/<ID>_swi.nii; mark points are stored in that grid). Footprint F: rect = every voxel of the box spanned by the two corner points (floor / ceil); pen with >= 3 points = the closed polyline rasterised at 1/2-voxel steps plus its hole-filled inside on the drawn slice; otherwise the points. D = F dilated once with the 6-connected structuring element. An object O matches the mark if |O & D| >= 1 voxel OR the distance between the world-mm centroids of O and F is <= 5 mm. No subsampling.",
+ "note": "marks are incidental candidate-anchored floors by one reader, not a reference standard; development data, no validation claim",
+ "per_study": [
+  {
+   "study": "Study-010",
+   "input_source": "project",
+   "flags_off_byte_identical": true,
+   "objects": {
+    "A_shown": 56,
+    "NEW_shown": 70,
+    "A_objects_in_NEW": 56
+   },
+   "new_list": {
+    "n": 70,
+    "flagged": 14,
+    "below_budget": 20,
+    "e22_flagged_objects": 0,
+    "e22_first": 0,
+    "rule_version_shown": [
+     "v4.19"
+    ]
+   },
+   "lesions": [
+    {
+     "lesion": 1,
+     "five_class": "shown_core",
+     "shown_A": true,
+     "shown_NEW": true,
+     "NEW_within_budget": true,
+     "NEW_only_flagged": false,
+     "NEW_only_e22": false
+    }
+   ],
+   "seconds": {
+    "A": 28.1,
+    "OFF": 28.2,
+    "NEW": 28.4
+   }
+  },
+  {
+   "study": "Study-026",
+   "input_source": "project",
+   "flags_off_byte_identical": true,
+   "objects": {
+    "A_shown": 30,
+    "NEW_shown": 37,
+    "A_objects_in_NEW": 30
+   },
+   "new_list": {
+    "n": 37,
+    "flagged": 7,
+    "below_budget": 0,
+    "e22_flagged_objects": 0,
+    "e22_first": 0,
+    "rule_version_shown": [
+     "v4.19"
+    ]
+   },
+   "lesions": [
+    {
+     "lesion": 1,
+     "five_class": "shown_core",
+     "shown_A": true,
+     "shown_NEW": true,
+     "NEW_within_budget": true,
+     "NEW_only_flagged": false,
+     "NEW_only_e22": false
+    }
+   ],
+   "seconds": {
+    "A": 70.6,
+    "OFF": 74.2,
+    "NEW": 73.0
+   }
+  },
+  {
+   "study": "Study-027",
+   "input_source": "project",
+   "flags_off_byte_identical": true,
+   "objects": {
+    "A_shown": 5,
+    "NEW_shown": 26,
+    "A_objects_in_NEW": 5
+   },
+   "new_list": {
+    "n": 26,
+    "flagged": 21,
+    "below_budget": 0,
+    "e22_flagged_objects": 0,
+    "e22_first": 0,
+    "rule_version_shown": [
+     "v4.19"
+    ]
+   },
+   "lesions": [
+    {
+     "lesion": 1,
+     "five_class": "shown_core",
+     "shown_A": true,
+     "shown_NEW": true,
+     "NEW_within_budget": true,
+     "NEW_only_flagged": false,
+     "NEW_only_e22": false
+    },
+    {
+     "lesion": 2,
+     "five_class": "gate_only",
+     "shown_A": false,
+     "shown_NEW": false,
+     "NEW_within_budget": false,
+     "NEW_only_flagged": false,
+     "NEW_only_e22": false
+    },
+    {
+     "lesion": 3,
+     "five_class": "not_generated",
+     "shown_A": false,
+     "shown_NEW": false,
+     "NEW_within_budget": false,
+     "NEW_only_flagged": false,
+     "NEW_only_e22": false
+    },
+    {
+     "lesion": 4,
+     "five_class": "not_generated",
+     "shown_A": false,
+     "shown_NEW": false,
+     "NEW_within_budget": false,
+     "NEW_only_flagged": false,
+     "NEW_only_e22": false
+    },
+    {
+     "lesion": 5,
+     "five_class": "not_generated",
+     "shown_A": false,
+     "shown_NEW": false,
+     "NEW_within_budget": false,
+     "NEW_only_flagged": false,
+     "NEW_only_e22": false
+    }
+   ],
+   "seconds": {
+    "A": 94.2,
+    "OFF": 94.7,
+    "NEW": 94.8
+   }
+  },
+  {
+   "study": "Study-029",
+   "input_source": "project",
+   "flags_off_byte_identical": true,
+   "objects": {
+    "A_shown": 24,
+    "NEW_shown": 76,
+    "A_objects_in_NEW": 24
+   },
+   "new_list": {
+    "n": 76,
+    "flagged": 52,
+    "below_budget": 26,
+    "e22_flagged_objects": 3,
+    "e22_first": 0,
+    "rule_version_shown": [
+     "v4.19"
+    ]
+   },
+   "lesions": [
+    {
+     "lesion": 1,
+     "five_class": "shown_core",
+     "shown_A": true,
+     "shown_NEW": true,
+     "NEW_within_budget": true,
+     "NEW_only_flagged": false,
+     "NEW_only_e22": false
+    }
+   ],
+   "seconds": {
+    "A": 131.5,
+    "OFF": 131.2,
+    "NEW": 132.0
+   }
+  },
+  {
+   "study": "Study-030",
+   "input_source": "project",
+   "flags_off_byte_identical": true,
+   "objects": {
+    "A_shown": 1,
+    "NEW_shown": 61,
+    "A_objects_in_NEW": 1
+   },
+   "new_list": {
+    "n": 61,
+    "flagged": 60,
+    "below_budget": 11,
+    "e22_flagged_objects": 3,
+    "e22_first": 0,
+    "rule_version_shown": [
+     "v4.19"
+    ]
+   },
+   "lesions": [
+    {
+     "lesion": 1,
+     "five_class": "not_generated",
+     "shown_A": false,
+     "shown_NEW": false,
+     "NEW_within_budget": false,
+     "NEW_only_flagged": false,
+     "NEW_only_e22": false
+    },
+    {
+     "lesion": 2,
+     "five_class": "not_generated",
+     "shown_A": false,
+     "shown_NEW": false,
+     "NEW_within_budget": false,
+     "NEW_only_flagged": false,
+     "NEW_only_e22": false
+    },
+    {
+     "lesion": 3,
+     "five_class": "not_generated",
+     "shown_A": false,
+     "shown_NEW": false,
+     "NEW_within_budget": false,
+     "NEW_only_flagged": false,
+     "NEW_only_e22": false
+    },
+    {
+     "lesion": 4,
+     "five_class": "gate_only",
+     "shown_A": false,
+     "shown_NEW": false,
+     "NEW_within_budget": false,
+     "NEW_only_flagged": false,
+     "NEW_only_e22": false
+    },
+    {
+     "lesion": 5,
+     "five_class": "not_generated",
+     "shown_A": false,
+     "shown_NEW": false,
+     "NEW_within_budget": false,
+     "NEW_only_flagged": false,
+     "NEW_only_e22": false
+    }
+   ],
+   "seconds": {
+    "A": 21.3,
+    "OFF": 28.2,
+    "NEW": 21.4
+   }
+  },
+  {
+   "study": "Study-036",
+   "input_source": "project",
+   "flags_off_byte_identical": true,
+   "objects": {
+    "A_shown": 10,
+    "NEW_shown": 66,
+    "A_objects_in_NEW": 10
+   },
+   "new_list": {
+    "n": 66,
+    "flagged": 56,
+    "below_budget": 16,
+    "e22_flagged_objects": 3,
+    "e22_first": 0,
+    "rule_version_shown": [
+     "v4.19"
+    ]
+   },
+   "lesions": [
+    {
+     "lesion": 1,
+     "five_class": "shown_core",
+     "shown_A": true,
+     "shown_NEW": true,
+     "NEW_within_budget": true,
+     "NEW_only_flagged": false,
+     "NEW_only_e22": false
+    }
+   ],
+   "seconds": {
+    "A": 23.9,
+    "OFF": 23.5,
+    "NEW": 23.0
+   }
+  },
+  {
+   "study": "Study-040",
+   "input_source": "project",
+   "flags_off_byte_identical": true,
+   "objects": {
+    "A_shown": 4,
+    "NEW_shown": 50,
+    "A_objects_in_NEW": 4
+   },
+   "new_list": {
+    "n": 50,
+    "flagged": 46,
+    "below_budget": 0,
+    "e22_flagged_objects": 3,
+    "e22_first": 0,
+    "rule_version_shown": [
+     "v4.19"
+    ]
+   },
+   "lesions": [
+    {
+     "lesion": 1,
+     "five_class": "not_generated",
+     "shown_A": false,
+     "shown_NEW": false,
+     "NEW_within_budget": false,
+     "NEW_only_flagged": false,
+     "NEW_only_e22": false
+    }
+   ],
+   "seconds": {
+    "A": 106.0,
+    "OFF": 102.9,
+    "NEW": 102.3
+   }
+  },
+  {
+   "study": "Study-041",
+   "input_source": "project",
+   "flags_off_byte_identical": true,
+   "objects": {
+    "A_shown": 3,
+    "NEW_shown": 33,
+    "A_objects_in_NEW": 3
+   },
+   "new_list": {
+    "n": 33,
+    "flagged": 30,
+    "below_budget": 0,
+    "e22_flagged_objects": 4,
+    "e22_first": 0,
+    "rule_version_shown": [
+     "v4.19"
+    ]
+   },
+   "lesions": [
+    {
+     "lesion": 1,
+     "five_class": "shown_core",
+     "shown_A": true,
+     "shown_NEW": true,
+     "NEW_within_budget": true,
+     "NEW_only_flagged": false,
+     "NEW_only_e22": false
+    }
+   ],
+   "seconds": {
+    "A": 94.5,
+    "OFF": 94.1,
+    "NEW": 94.0
+   }
+  },
+  {
+   "study": "Study-042",
+   "input_source": "project",
+   "flags_off_byte_identical": true,
+   "objects": {
+    "A_shown": 17,
+    "NEW_shown": 61,
+    "A_objects_in_NEW": 17
+   },
+   "new_list": {
+    "n": 61,
+    "flagged": 44,
+    "below_budget": 11,
+    "e22_flagged_objects": 0,
+    "e22_first": 0,
+    "rule_version_shown": [
+     "v4.19"
+    ]
+   },
+   "lesions": [
+    {
+     "lesion": 1,
+     "five_class": "shown_core",
+     "shown_A": true,
+     "shown_NEW": true,
+     "NEW_within_budget": true,
+     "NEW_only_flagged": false,
+     "NEW_only_e22": false
+    }
+   ],
+   "seconds": {
+    "A": 28.0,
+    "OFF": 27.8,
+    "NEW": 28.2
+   }
+  },
+  {
+   "study": "Study-048",
+   "input_source": "project",
+   "flags_off_byte_identical": true,
+   "objects": {
+    "A_shown": 11,
+    "NEW_shown": 81,
+    "A_objects_in_NEW": 11
+   },
+   "new_list": {
+    "n": 81,
+    "flagged": 70,
+    "below_budget": 31,
+    "e22_flagged_objects": 3,
+    "e22_first": 0,
+    "rule_version_shown": [
+     "v4.19"
+    ]
+   },
+   "lesions": [
+    {
+     "lesion": 1,
+     "five_class": "shown_core",
+     "shown_A": true,
+     "shown_NEW": true,
+     "NEW_within_budget": true,
+     "NEW_only_flagged": false,
+     "NEW_only_e22": false
+    }
+   ],
+   "seconds": {
+    "A": 38.0,
+    "OFF": 38.4,
+    "NEW": 39.1
+   }
+  },
+  {
+   "study": "Study-058",
+   "input_source": "project",
+   "flags_off_byte_identical": true,
+   "objects": {
+    "A_shown": 2,
+    "NEW_shown": 56,
+    "A_objects_in_NEW": 2
+   },
+   "new_list": {
+    "n": 56,
+    "flagged": 54,
+    "below_budget": 6,
+    "e22_flagged_objects": 1,
+    "e22_first": 0,
+    "rule_version_shown": [
+     "v4.19"
+    ]
+   },
+   "lesions": [
+    {
+     "lesion": 1,
+     "five_class": "not_generated",
+     "shown_A": false,
+     "shown_NEW": false,
+     "NEW_within_budget": false,
+     "NEW_only_flagged": false,
+     "NEW_only_e22": false
+    }
+   ],
+   "seconds": {
+    "A": 17.9,
+    "OFF": 6.9,
+    "NEW": 6.8
+   }
+  },
+  {
+   "study": "Study-059",
+   "input_source": "project",
+   "flags_off_byte_identical": true,
+   "objects": {
+    "A_shown": 11,
+    "NEW_shown": 78,
+    "A_objects_in_NEW": 11
+   },
+   "new_list": {
+    "n": 78,
+    "flagged": 67,
+    "below_budget": 28,
+    "e22_flagged_objects": 5,
+    "e22_first": 0,
+    "rule_version_shown": [
+     "v4.19"
+    ]
+   },
+   "lesions": [
+    {
+     "lesion": 1,
+     "five_class": "generated_extent_incomplete",
+     "shown_A": false,
+     "shown_NEW": false,
+     "NEW_within_budget": false,
+     "NEW_only_flagged": false,
+     "NEW_only_e22": false
+    },
+    {
+     "lesion": 2,
+     "five_class": "shown_core",
+     "shown_A": true,
+     "shown_NEW": true,
+     "NEW_within_budget": true,
+     "NEW_only_flagged": false,
+     "NEW_only_e22": false
+    }
+   ],
+   "seconds": {
+    "A": 22.4,
+    "OFF": 21.9,
+    "NEW": 22.6
+   }
+  },
+  {
+   "study": "Study-060",
+   "input_source": "project",
+   "flags_off_byte_identical": true,
+   "objects": {
+    "A_shown": 4,
+    "NEW_shown": 62,
+    "A_objects_in_NEW": 4
+   },
+   "new_list": {
+    "n": 62,
+    "flagged": 58,
+    "below_budget": 12,
+    "e22_flagged_objects": 5,
+    "e22_first": 0,
+    "rule_version_shown": [
+     "v4.19"
+    ]
+   },
+   "lesions": [
+    {
+     "lesion": 1,
+     "five_class": "not_generated",
+     "shown_A": false,
+     "shown_NEW": false,
+     "NEW_within_budget": false,
+     "NEW_only_flagged": false,
+     "NEW_only_e22": false
+    },
+    {
+     "lesion": 2,
+     "five_class": "rule_only",
+     "shown_A": false,
+     "shown_NEW": true,
+     "NEW_within_budget": true,
+     "NEW_only_flagged": true,
+     "NEW_only_e22": false
+    }
+   ],
+   "seconds": {
+    "A": 21.7,
+    "OFF": 21.9,
+    "NEW": 22.1
+   }
+  },
+  {
+   "study": "Study-066",
+   "input_source": "project",
+   "flags_off_byte_identical": true,
+   "objects": {
+    "A_shown": 68,
+    "NEW_shown": 78,
+    "A_objects_in_NEW": 68
+   },
+   "new_list": {
+    "n": 78,
+    "flagged": 10,
+    "below_budget": 28,
+    "e22_flagged_objects": 0,
+    "e22_first": 0,
+    "rule_version_shown": [
+     "v4.19"
+    ]
+   },
+   "lesions": [
+    {
+     "lesion": 1,
+     "five_class": "generated_extent_incomplete",
+     "shown_A": false,
+     "shown_NEW": false,
+     "NEW_within_budget": false,
+     "NEW_only_flagged": false,
+     "NEW_only_e22": false
+    },
+    {
+     "lesion": 2,
+     "five_class": "shown_core",
+     "shown_A": true,
+     "shown_NEW": true,
+     "NEW_within_budget": true,
+     "NEW_only_flagged": false,
+     "NEW_only_e22": false
+    },
+    {
+     "lesion": 3,
+     "five_class": "rule_only",
+     "shown_A": false,
+     "shown_NEW": true,
+     "NEW_within_budget": false,
+     "NEW_only_flagged": true,
+     "NEW_only_e22": false
+    }
+   ],
+   "seconds": {
+    "A": 30.0,
+    "OFF": 30.2,
+    "NEW": 29.9
+   }
+  },
+  {
+   "study": "Study-068",
+   "input_source": "project",
+   "flags_off_byte_identical": true,
+   "objects": {
+    "A_shown": 2,
+    "NEW_shown": 73,
+    "A_objects_in_NEW": 2
+   },
+   "new_list": {
+    "n": 73,
+    "flagged": 71,
+    "below_budget": 23,
+    "e22_flagged_objects": 4,
+    "e22_first": 0,
+    "rule_version_shown": [
+     "v4.19"
+    ]
+   },
+   "lesions": [
+    {
+     "lesion": 1,
+     "five_class": "shown_core",
+     "shown_A": true,
+     "shown_NEW": true,
+     "NEW_within_budget": true,
+     "NEW_only_flagged": false,
+     "NEW_only_e22": false
+    }
+   ],
+   "seconds": {
+    "A": 23.0,
+    "OFF": 22.5,
+    "NEW": 23.3
+   }
+  },
+  {
+   "study": "Study-075",
+   "input_source": "project",
+   "flags_off_byte_identical": true,
+   "objects": {
+    "A_shown": 21,
+    "NEW_shown": 67,
+    "A_objects_in_NEW": 21
+   },
+   "new_list": {
+    "n": 67,
+    "flagged": 46,
+    "below_budget": 17,
+    "e22_flagged_objects": 4,
+    "e22_first": 0,
+    "rule_version_shown": [
+     "v4.19"
+    ]
+   },
+   "lesions": [
+    {
+     "lesion": 1,
+     "five_class": "shown_core",
+     "shown_A": true,
+     "shown_NEW": true,
+     "NEW_within_budget": true,
+     "NEW_only_flagged": false,
+     "NEW_only_e22": false
+    },
+    {
+     "lesion": 2,
+     "five_class": "shown_core",
+     "shown_A": true,
+     "shown_NEW": true,
+     "NEW_within_budget": true,
+     "NEW_only_flagged": false,
+     "NEW_only_e22": false
+    },
+    {
+     "lesion": 3,
+     "five_class": "shown_core",
+     "shown_A": true,
+     "shown_NEW": true,
+     "NEW_within_budget": true,
+     "NEW_only_flagged": false,
+     "NEW_only_e22": false
+    },
+    {
+     "lesion": 4,
+     "five_class": "not_generated",
+     "shown_A": false,
+     "shown_NEW": false,
+     "NEW_within_budget": false,
+     "NEW_only_flagged": false,
+     "NEW_only_e22": false
+    },
+    {
+     "lesion": 5,
+     "five_class": "shown_core",
+     "shown_A": true,
+     "shown_NEW": true,
+     "NEW_within_budget": true,
+     "NEW_only_flagged": false,
+     "NEW_only_e22": false
+    },
+    {
+     "lesion": 6,
+     "five_class": "not_generated",
+     "shown_A": false,
+     "shown_NEW": false,
+     "NEW_within_budget": false,
+     "NEW_only_flagged": false,
+     "NEW_only_e22": false
+    },
+    {
+     "lesion": 7,
+     "five_class": "shown_core",
+     "shown_A": true,
+     "shown_NEW": true,
+     "NEW_within_budget": true,
+     "NEW_only_flagged": false,
+     "NEW_only_e22": false
+    },
+    {
+     "lesion": 8,
+     "five_class": "rule_only",
+     "shown_A": false,
+     "shown_NEW": true,
+     "NEW_within_budget": true,
+     "NEW_only_flagged": true,
+     "NEW_only_e22": true
+    }
+   ],
+   "seconds": {
+    "A": 21.2,
+    "OFF": 21.3,
+    "NEW": 22.0
+   }
+  },
+  {
+   "study": "Study-077",
+   "input_source": "project",
+   "flags_off_byte_identical": true,
+   "objects": {
+    "A_shown": 52,
+    "NEW_shown": 63,
+    "A_objects_in_NEW": 52
+   },
+   "new_list": {
+    "n": 63,
+    "flagged": 11,
+    "below_budget": 13,
+    "e22_flagged_objects": 0,
+    "e22_first": 0,
+    "rule_version_shown": [
+     "v4.19"
+    ]
+   },
+   "lesions": [
+    {
+     "lesion": 1,
+     "five_class": "rule_only",
+     "shown_A": false,
+     "shown_NEW": false,
+     "NEW_within_budget": false,
+     "NEW_only_flagged": false,
+     "NEW_only_e22": false
+    },
+    {
+     "lesion": 2,
+     "five_class": "not_generated",
+     "shown_A": false,
+     "shown_NEW": false,
+     "NEW_within_budget": false,
+     "NEW_only_flagged": false,
+     "NEW_only_e22": false
+    }
+   ],
+   "seconds": {
+    "A": 29.4,
+    "OFF": 28.2,
+    "NEW": 29.4
+   }
+  },
+  {
+   "study": "Study-082",
+   "input_source": "project",
+   "flags_off_byte_identical": true,
+   "objects": {
+    "A_shown": 2,
+    "NEW_shown": 57,
+    "A_objects_in_NEW": 2
+   },
+   "new_list": {
+    "n": 57,
+    "flagged": 55,
+    "below_budget": 7,
+    "e22_flagged_objects": 3,
+    "e22_first": 0,
+    "rule_version_shown": [
+     "v4.19"
+    ]
+   },
+   "lesions": [
+    {
+     "lesion": 1,
+     "five_class": "gate_only",
+     "shown_A": false,
+     "shown_NEW": false,
+     "NEW_within_budget": false,
+     "NEW_only_flagged": false,
+     "NEW_only_e22": false
+    },
+    {
+     "lesion": 2,
+     "five_class": "gate_only",
+     "shown_A": false,
+     "shown_NEW": false,
+     "NEW_within_budget": false,
+     "NEW_only_flagged": false,
+     "NEW_only_e22": false
+    }
+   ],
+   "seconds": {
+    "A": 21.9,
+    "OFF": 21.4,
+    "NEW": 22.4
+   }
+  },
+  {
+   "study": "Study-089",
+   "input_source": "project",
+   "flags_off_byte_identical": true,
+   "objects": {
+    "A_shown": 52,
+    "NEW_shown": 65,
+    "A_objects_in_NEW": 52
+   },
+   "new_list": {
+    "n": 65,
+    "flagged": 13,
+    "below_budget": 15,
+    "e22_flagged_objects": 0,
+    "e22_first": 0,
+    "rule_version_shown": [
+     "v4.19"
+    ]
+   },
+   "lesions": [
+    {
+     "lesion": 1,
+     "five_class": "not_generated",
+     "shown_A": false,
+     "shown_NEW": false,
+     "NEW_within_budget": false,
+     "NEW_only_flagged": false,
+     "NEW_only_e22": false
+    },
+    {
+     "lesion": 2,
+     "five_class": "not_generated",
+     "shown_A": false,
+     "shown_NEW": false,
+     "NEW_within_budget": false,
+     "NEW_only_flagged": false,
+     "NEW_only_e22": false
+    }
+   ],
+   "seconds": {
+    "A": 31.6,
+    "OFF": 33.0,
+    "NEW": 32.5
+   }
+  },
+  {
+   "study": "Study-090",
+   "input_source": "project",
+   "flags_off_byte_identical": true,
+   "objects": {
+    "A_shown": 77,
+    "NEW_shown": 96,
+    "A_objects_in_NEW": 77
+   },
+   "new_list": {
+    "n": 96,
+    "flagged": 19,
+    "below_budget": 46,
+    "e22_flagged_objects": 0,
+    "e22_first": 0,
+    "rule_version_shown": [
+     "v4.19"
+    ]
+   },
+   "lesions": [
+    {
+     "lesion": 1,
+     "five_class": "shown_core",
+     "shown_A": true,
+     "shown_NEW": true,
+     "NEW_within_budget": true,
+     "NEW_only_flagged": false,
+     "NEW_only_e22": false
+    }
+   ],
+   "seconds": {
+    "A": 31.0,
+    "OFF": 31.4,
+    "NEW": 30.6
+   }
+  },
+  {
+   "study": "Study-093",
+   "input_source": "project",
+   "flags_off_byte_identical": true,
+   "objects": {
+    "A_shown": 24,
+    "NEW_shown": 105,
+    "A_objects_in_NEW": 24
+   },
+   "new_list": {
+    "n": 105,
+    "flagged": 81,
+    "below_budget": 55,
+    "e22_flagged_objects": 4,
+    "e22_first": 0,
+    "rule_version_shown": [
+     "v4.19"
+    ]
+   },
+   "lesions": [
+    {
+     "lesion": 1,
+     "five_class": "generated_extent_incomplete",
+     "shown_A": false,
+     "shown_NEW": true,
+     "NEW_within_budget": true,
+     "NEW_only_flagged": true,
+     "NEW_only_e22": false
+    }
+   ],
+   "seconds": {
+    "A": 23.8,
+    "OFF": 24.0,
+    "NEW": 24.4
+   }
+  },
+  {
+   "study": "Study-107",
+   "input_source": "project",
+   "flags_off_byte_identical": true,
+   "objects": {
+    "A_shown": 21,
+    "NEW_shown": 96,
+    "A_objects_in_NEW": 21
+   },
+   "new_list": {
+    "n": 96,
+    "flagged": 75,
+    "below_budget": 46,
+    "e22_flagged_objects": 3,
+    "e22_first": 0,
+    "rule_version_shown": [
+     "v4.19"
+    ]
+   },
+   "lesions": [
+    {
+     "lesion": 1,
+     "five_class": "not_generated",
+     "shown_A": false,
+     "shown_NEW": false,
+     "NEW_within_budget": false,
+     "NEW_only_flagged": false,
+     "NEW_only_e22": false
+    }
+   ],
+   "seconds": {
+    "A": 22.3,
+    "OFF": 23.2,
+    "NEW": 23.5
+   }
+  },
+  {
+   "study": "Study-109",
+   "input_source": "project",
+   "flags_off_byte_identical": true,
+   "objects": {
+    "A_shown": 14,
+    "NEW_shown": 71,
+    "A_objects_in_NEW": 14
+   },
+   "new_list": {
+    "n": 71,
+    "flagged": 57,
+    "below_budget": 21,
+    "e22_flagged_objects": 3,
+    "e22_first": 0,
+    "rule_version_shown": [
+     "v4.19"
+    ]
+   },
+   "lesions": [
+    {
+     "lesion": 1,
+     "five_class": "rule_only",
+     "shown_A": false,
+     "shown_NEW": true,
+     "NEW_within_budget": true,
+     "NEW_only_flagged": true,
+     "NEW_only_e22": false
+    }
+   ],
+   "seconds": {
+    "A": 34.1,
+    "OFF": 23.6,
+    "NEW": 24.1
+   }
+  },
+  {
+   "study": "Study-114",
+   "input_source": "project",
+   "flags_off_byte_identical": true,
+   "objects": {
+    "A_shown": 4,
+    "NEW_shown": 61,
+    "A_objects_in_NEW": 4
+   },
+   "new_list": {
+    "n": 61,
+    "flagged": 57,
+    "below_budget": 11,
+    "e22_flagged_objects": 3,
+    "e22_first": 0,
+    "rule_version_shown": [
+     "v4.19"
+    ]
+   },
+   "lesions": [
+    {
+     "lesion": 1,
+     "five_class": "not_generated",
+     "shown_A": false,
+     "shown_NEW": false,
+     "NEW_within_budget": false,
+     "NEW_only_flagged": false,
+     "NEW_only_e22": false
+    }
+   ],
+   "seconds": {
+    "A": 20.2,
+    "OFF": 20.9,
+    "NEW": 20.9
+   }
+  },
+  {
+   "study": "Study-121",
+   "input_source": "pensieve (sha256-verified)",
+   "flags_off_byte_identical": true,
+   "objects": {
+    "A_shown": 5,
+    "NEW_shown": 73,
+    "A_objects_in_NEW": 5
+   },
+   "new_list": {
+    "n": 73,
+    "flagged": 68,
+    "below_budget": 23,
+    "e22_flagged_objects": 0,
+    "e22_first": 0,
+    "rule_version_shown": [
+     "v4.19"
+    ]
+   },
+   "lesions": [
+    {
+     "lesion": 1,
+     "five_class": "rule_only",
+     "shown_A": false,
+     "shown_NEW": true,
+     "NEW_within_budget": true,
+     "NEW_only_flagged": true,
+     "NEW_only_e22": false
+    }
+   ],
+   "seconds": {
+    "A": 21.1,
+    "OFF": 21.2,
+    "NEW": 20.7
+   }
+  },
+  {
+   "study": "Study-122",
+   "input_source": "pensieve (sha256-verified)",
+   "flags_off_byte_identical": true,
+   "objects": {
+    "A_shown": 12,
+    "NEW_shown": 66,
+    "A_objects_in_NEW": 12
+   },
+   "new_list": {
+    "n": 66,
+    "flagged": 54,
+    "below_budget": 16,
+    "e22_flagged_objects": 4,
+    "e22_first": 0,
+    "rule_version_shown": [
+     "v4.19"
+    ]
+   },
+   "lesions": [
+    {
+     "lesion": 1,
+     "five_class": "not_generated",
+     "shown_A": false,
+     "shown_NEW": false,
+     "NEW_within_budget": false,
+     "NEW_only_flagged": false,
+     "NEW_only_e22": false
+    },
+    {
+     "lesion": 2,
+     "five_class": "shown_core",
+     "shown_A": true,
+     "shown_NEW": true,
+     "NEW_within_budget": true,
+     "NEW_only_flagged": false,
+     "NEW_only_e22": false
+    },
+    {
+     "lesion": 3,
+     "five_class": "rule_only",
+     "shown_A": false,
+     "shown_NEW": true,
+     "NEW_within_budget": true,
+     "NEW_only_flagged": true,
+     "NEW_only_e22": false
+    }
+   ],
+   "seconds": {
+    "A": 32.9,
+    "OFF": 33.1,
+    "NEW": 33.0
+   }
+  }
+ ]
+}

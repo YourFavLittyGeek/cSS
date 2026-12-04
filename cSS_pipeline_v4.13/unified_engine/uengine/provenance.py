@@ -12,7 +12,11 @@ ROOT = os.path.dirname(ENGINE)                                                  
 SCRIPTS = os.path.join(ROOT, "scripts")
 UNIFIED = os.path.join(ROOT, "unified_score")
 DETECTOR = os.path.join(SCRIPTS, "detect_css.py")
-DETECTOR_SHA256 = "c15b29f69af7af29aae408810ad859f5ba900b7c85ce9ffb7b2970685aee73bf"
+DETECTOR_SHA256 = "c2add88672b209783012974a764f52b04768f9cc287a29f2c395cd5b9d58cab1"
+# P1 re-pin (owner decision 7). With every new flag off the new detector is byte-identical to production 0722a2c on the 26 marked
+# exams (audit/p1_results/p1_merge_verify.json); the old hash is kept here as the record of what production runs.
+DETECTOR_PIN_HISTORY = [dict(old="c15b29f69af7af29aae408810ad859f5ba900b7c85ce9ffb7b2970685aee73bf", new="c2add88672b209783012974a764f52b04768f9cc287a29f2c395cd5b9d58cab1", reason="D5 additive columns + v4.19 + soft-rule ordering; parity-verified",
+                             branch="claude/percival-p1", evidence="audit/p1_results/p1_merge_verify.json")]
 PINNED = {
     "scripts/detect_css.py": DETECTOR_SHA256,
     "scripts/css_tiers.py": "ae88423bdf3b581fd3ef546771690f85bdbc877dff75d1f1386d21efa08cdc2a",
@@ -51,7 +55,7 @@ def detector_sha_prefix_ok():
 
 
 def provenance_record():
-    return dict(root=ROOT, pinned=PINNED, problems=verify_sources())
+    return dict(root=ROOT, pinned=PINNED, problems=verify_sources(), detector_pin_history=DETECTOR_PIN_HISTORY)
 
 
 _LOADED = {}

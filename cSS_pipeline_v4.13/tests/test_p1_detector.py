@@ -93,8 +93,10 @@ class P1Detector(unittest.TestCase):
         for lst, hdr in (("_cand", "_cand_hdr"), ("_excl", "_excl_hdr")):
             self.assertEqual(d5[hdr][-2:], AR.E12_COLS if hasattr(AR, "E12_COLS") else ["e12_first_pass_mm3", "e12_band"])
             self.assertEqual(d5[hdr][:-2], self.base[hdr])
-            self.assertEqual([{k: r[k] for k in self.base[hdr]} for r in d5[lst]], self.base[lst])
-        self.assertEqual(d5["_man"]["detector_version"], "v4.18.1-p1d5")
+            v419 = lambda r: dict(r, rule_version="v4.18") if r["rule_version"] == "v4.19" else r      # D5: shown rows say v4.19, nothing else changes
+            self.assertEqual([v419({k: r[k] for k in self.base[hdr]}) for r in d5[lst]], self.base[lst])
+        self.assertEqual(d5["_man"]["detector_version"], "v4.19")
+        self.assertTrue(all(r["rule_version"] == "v4.19" for r in d5["_cand"] if not r.get("soft_rule_first")))
         man = dict(detect=d5["_man"]); qc = json.load(open(f"{self.B}/review/PH3_qc.json"))
         ctx = AR.context_from_records(man, qc)
         n = 0
@@ -102,7 +104,7 @@ class P1Detector(unittest.TestCase):
             v = float(r["e12_first_pass_mm3"]); band = v > AR.E12_MM3
             self.assertEqual(int(r["e12_band"]), int(band))
             got = AR.first_match(dict(r, _band=str(band)), ctx, unknown="raise")
-            self.assertEqual(AR.rule_version(got) or "v4.18", r["rule_version"])
+            self.assertEqual(AR.rule_version(got) or "v4.19", r["rule_version"])
             n += 1
         self.assertGreater(n, 0)
 
@@ -110,11 +112,13 @@ class P1Detector(unittest.TestCase):
         sys.path.insert(0, os.path.join(ROOT, "app"))
         src = open(os.path.join(ROOT, "app", "css_app.py")).read()
         ns = {}
-        exec(compile(src[src.index("PIPE_ENV = dict("):src.index("# ------------------------------------------------------------------ persistence")], "css_app", "exec"), ns)
-        self.assertEqual(ns["pipe_env"]({})["CSS_CONF"], "1")
-        self.assertEqual(ns["pipe_env"]({"d1_conf_off": "yes"})["CSS_CONF"], "1")       # only a real True switches it
-        d1 = ns["pipe_env"]({"d1_conf_off": True})
-        self.assertEqual(d1["CSS_CONF"], "0"); self.assertEqual({k: v for k, v in d1.items() if k != "CSS_CONF"}, {k: v for k, v in ns["PIPE_ENV"].items() if k != "CSS_CONF"})
+        exec(compile(src[src.index("PIPE_ENV_PRODUCTION = dict("):src.index("# ------------------------------------------------------------------ persistence")], "css_app", "exec"), ns)
+        d = ns["pipe_env"]({})                                                            # owner decisions P1: the new defaults
+        self.assertEqual((d["CSS_CONF"], d["CSS_E12_INPUTS"], d["CSS_SOFT_RULES"], d["CSS_SOFT_RULES_ORDER"]), ("0", "1", "1", "1"))
+        self.assertEqual(ns["pipe_env"]({"d1_conf_off": False})["CSS_CONF"], "1")       # explicit opt-back-in to E30 (rollback of D1 only)
+        self.assertEqual(ns["pipe_env"]({"d1_conf_off": "no"})["CSS_CONF"], "0")        # only a real False switches it back
+        prod = ns["pipe_env"]({"pipeline_defaults": "production"})                        # full rollback = production 0722a2c environment
+        self.assertEqual(prod, ns["PIPE_ENV_PRODUCTION"]); self.assertEqual(prod, dict(CSS_V53="1", CSS_ZONE2="1", CSS_CONF="1", NOVIEW="1"))
         import css_confidence as CC
         nf = len(CC.FEATURES)                     # a constant model (every weight 0 -> 50 %) with a cut above 100 %: E30 would exclude all
         model = dict(schema=CC.SCHEMA, features=CC.FEATURES, med=[0.0] * nf, mu=[0.0] * nf, sd=[1.0] * nf, w=[0.0] * nf, b=0.0, l2=1.0,

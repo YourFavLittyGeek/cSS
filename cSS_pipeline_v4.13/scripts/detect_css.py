@@ -84,10 +84,12 @@ RANK   = os.environ.get("CSS_RANK", "v4")
 RULESET = "v4.18"                        # written to every row as rule_version
 # P1 D5 (opt-in, default OFF = production output byte-identical): CSS_E12_INPUTS=1 records E12's input per object - the largest
 # first-pass object volume among its voxels (e12_first_pass_mm3) and the BAND flag (e12_band) - as columns appended at the end
-# of candidates.csv and excluded.csv. No rule, gate or order changes. The detector version below is written to the manifest;
-# rule_version (RULESET) is unchanged because no rule changed.
+# of candidates.csv and excluded.csv. No rule, gate or order changes. Owner decision (P1, D5): with the inputs recorded the
+# rule_version of shown rows becomes v4.19 (the rule ids/versions of excluded rows are unchanged); lists written as v4.18 stay
+# readable as v4.18 and are never re-run. Off = production v4.18, byte-identical.
 E12_INPUTS = os.environ.get("CSS_E12_INPUTS", "") == "1"
-DETECTOR_VERSION = "v4.18.1-p1d5" if E12_INPUTS else RULESET
+if E12_INPUTS: RULESET = "v4.19"
+DETECTOR_VERSION = RULESET
 E12_COLS = ["e12_first_pass_mm3", "e12_band"]
 # P1 WP3 (opt-in, default OFF): CSS_SOFT_RULES=1 - exclusion rules other than the hard set (albus_rules.SOFT_HARD = E1, E16;
 # generation gates and the registration stop are unchanged) do not remove objects: each object gets rule_flags (every rule that

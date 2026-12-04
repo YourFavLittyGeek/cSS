@@ -92,6 +92,7 @@ class TestTrainCycle(unittest.TestCase):
                      char={c: float(v + r.normal(0, 0.5)) if j == 0 else float(r.normal()) for j, c in enumerate(MT.CHAR)}, maps=None)
                 for i, (t, p, v) in enumerate(zip(y, g, s))]
 
+    @mock.patch.dict(os.environ, {"CSS_PERCIVAL_D2": "0"})               # legacy test-partition evaluation = the D2 rollback path (P1: D2 on by default)
     def test_signal_informative_and_calibrated(self):
         M = MT.train_cycle(self.rows(2.0), "v900", cnn_epochs=0, nested=False)
         self.assertTrue(M["informative"]); self.assertFalse(M["calibration"]["clamped"]); self.assertGreater(M["calibration"]["b"], 0)

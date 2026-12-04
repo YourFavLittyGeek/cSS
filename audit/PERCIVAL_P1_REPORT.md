@@ -302,7 +302,7 @@ Correction made during the run (reported, not hidden):
 - Detector `vessel_wm_mm` / `skull_frac` / `tram` under perturbation: not possible without a detector change.
 - `p1_clone_runs.py` has no unit test of its own (it is an audit runner, exercised on the 26 real clones).
 
-## Decisions needed before merge
+## Decisions needed before merge (answered: see "Owner decisions applied" below)
 
 1. D5 version: keep `rule_version` = v4.18 and record `detector_version` in the manifest (as built), or bump RULESET (changes every kept row)?
 2. D1: switch `d1_conf_off` on in the app? (No effect today: there is no confidence model.)
@@ -318,3 +318,75 @@ Correction made during the run (reported, not hidden):
 
 - `~/PERCIVAL_P1_RUNS/armB_cache` (MRI-derived) and `~/PERCIVAL_P1_RUNS/clones/_snap` (production and branch lists of the clones) are to be deleted after this commit, as instructed. See the final message for the deletion status.
 - `~/PERCIVAL_P1_RUNS/p1_scratch` holds sha256-checked copies of Study-121/122 label maps from the Pensieve drive; it goes with the cache.
+
+## Owner decisions applied (merge preparation, 2026-12-03)
+
+Full list of changed files, defaults and rollbacks: `audit/PERCIVAL_MERGE_CHECKLIST.md`. Verification data: `audit/p1_results/p1_merge_verify.json`.
+
+### What was decided and applied
+
+1. **D5.** With `CSS_E12_INPUTS=1`:
+   - shown rows get `rule_version` **v4.19**, and the manifest `detector_version` is v4.19;
+   - excluded rows keep their rule ids and versions;
+   - lists already written as v4.18 are still read as v4.18 (`albus_rules.READABLE_RULESETS`);
+   - no exam was re-run.
+2. **D1.** `CSS_CONF="0"` is now the default in the app's `PIPE_ENV`.
+3. **D2.** On by default (`CSS_PERCIVAL_D2=0` switches it off).
+   - A training cycle never evaluates on the test partition.
+   - A stored test block is labelled "historical, not independent".
+   - The LUMOS second-look gate is still recorded. With no held-out check it reads "not ready".
+   - Four older tests that exercise the test-partition evaluation now run explicitly with D2 off, as the rollback path.
+4. **Soft rules, ordering only,** are on by default (`CSS_SOFT_RULES=1`, `CSS_SOFT_RULES_ORDER=1`).
+   - Only the hard set removes objects: E1, E16, the generation gates and a registration failure.
+   - Flagged objects are listed below unflagged ones.
+   - Reviewer screen:
+     - flagged objects carry a flag mark, and the tooltip names the rule production would have applied;
+     - objects ranked above the display budget (K = 50) are hidden behind one "Show N below budget" button;
+     - the Candidates tab has a Priority column;
+     - nothing is shown in a blind or validation read.
+   - The budget applies only to lists made with soft rules. The 117 existing lists display as before; the only visible change is the new Priority column showing "—".
+   - Test: `tests/test_review_priority.py`.
+5. **E22 stays soft.** On the 26 marked exams, with the new defaults:
+   - (a) 1 marked lesion would be removed by an E22 hard rule (Study-075, lesion 8, rule_only);
+   - (b) 58 objects would be removed (2.23 per exam);
+   - E22 was never the first rule to match (0 objects).
+   - The owner's condition for a hard rule was (a) = 0 and (b) ≥ 1 per exam. (a) is not 0, so **E22 stays soft**.
+6. **Registry v1.1.**
+   - Accepted: darkness_p10 (ICC 0.94), venous_wm_reach (0.93), skull_proximity (0.74).
+   - x2_core_contrast is dropped (ICC 0.19; no longer computed).
+   - pial_distance (0.52) and bank_share (0.59) are flagged **registration-sensitive**.
+   - **Note: the E5, E7 and E15 thresholds (0.3–0.5 mm on pial distance) lie within registration error.** Their decisions near the threshold are not reproducible.
+7. **Zone tolerance and surface seed.** Plan only, with no detector change: `audit/PERCIVAL_P2_GENERATION_EXPERIMENTS_PLAN.md`.
+8. **Hash pins moved to the new detector:**
+   - files: `uengine/provenance.py` (`DETECTOR_SHA256` + `DETECTOR_PIN_HISTORY`), `scripts/albus_measure.py`, `scripts/detect_css_ridge3p.py`, and the test pin in `tests/test_albus_rules.py`;
+   - old hash `c15b29f69af7af29aae408810ad859f5ba900b7c85ce9ffb7b2970685aee73bf` (production 0722a2c);
+   - new hash `c2add88672b209783012974a764f52b04768f9cc287a29f2c395cd5b9d58cab1`;
+   - reason: "D5 additive columns + v4.19 + soft-rule ordering; parity-verified".
+9. **Deleted:** `~/PERCIVAL_P0_RUNS/reconcile_clones/` (two small production-work folders; deletion confirmed).
+10. **Study-029, candidate 18:** "pending owner review" in the Mac-local adjudication list. It no longer blocks the merge.
+
+### Verification (fresh clones, 26 marked exams; `reference_audit/tools/p1_merge_verify.py`)
+
+- **Every new flag off:** byte-identical to production 0722a2c on **26/26** exams. Compared: candidates and excluded CSVs, both label volumes, and the dropped list.
+- **New defaults:**
+  - 0 marked lesions lost;
+  - 18 of 18 production-shown lesions still shown;
+  - 7 lesions added (6 of the 7 rule_only lesions and 1 extent-incomplete lesion), 6 of them within K = 50, all through flagged objects;
+  - 532 of 532 production objects present with identical voxels;
+  - list length 20.5 → 66.5 objects per exam (1,196 flagged, 482 below budget);
+  - soft-rule parity mismatches: 0.
+- Study-121 and Study-122 were read from Pensieve, sha256-verified.
+- The live review/ and work/ were unchanged before and after every run and overall.
+- Limits:
+  - the marks are one reader's incidental floors, not a reference standard;
+  - development data only; no validation claim.
+
+### Full isolated suite (final code)
+
+- 840 tests: 0 failures, 0 errors, 0 skipped.
+- Isolation PASS: 0 live files changed.
+- The 3 detector-pin failures from the earlier P1 run now pass.
+
+### Known issue, not caused by P1
+
+`uengine.provenance.verify_sources()` reports that `scripts/css_common.py` and `scripts/train_ranker.py` differ from their pins. The files are byte-identical to production 0722a2c, so this already exists in production; P1 does not change it.

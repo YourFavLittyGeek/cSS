@@ -135,6 +135,8 @@ body.vlock #s3cv,body.vlock #s3body>.mut.sm{display:none}
 #candinfo{flex:1 1 0!important;max-width:none!important;min-width:140px}.top .sp{flex:0 0 0!important}
 @media(max-width:1350px){.top{flex-wrap:wrap}}
 body.thumbs .strip{gap:8px;padding:6px 12px;align-items:stretch}
+.strip .chip.hid{display:none!important}.flagmk{color:#e0a030;font-size:10px;margin-left:2px}.bbmk{color:#8a96a8;font-size:10px;margin-left:2px}
+.strip .chip.flagged{border-style:dashed}.belowbtn{flex:none;font-size:11px;padding:3px 8px;border-radius:6px;border:1px solid var(--line);background:var(--bg);color:var(--text);cursor:pointer;margin-left:6px}
 body.thumbs .strip .chip{display:flex;align-items:center;gap:6px;padding:3px 8px 3px 3px;min-width:84px;height:auto;border-radius:5px}
 body.thumbs .strip .chip img{width:48px;height:48px;border-radius:3px;background:#000;flex:none}
 
@@ -590,7 +592,16 @@ function thumbFor(i){const c=M.cands[i];if(!c||!hasVol()||!panes[0])return null;
   THUMB[key]=cv.toDataURL("image/png");return THUMB[key]}
 function paintThumbs(){document.body.classList.toggle("thumbs",!!thumbs);if(!thumbs||!M)return;let n=0;
   const step=()=>{const e=$$("#strip .chip")[n];if(!e)return;if(!e.querySelector("img")){const u=thumbFor(n);if(u){const im=new Image();im.src=u;im.alt="";e.prepend(im)}}n++;requestAnimationFrame(step)};requestAnimationFrame(step)}
-function buildStrip(){$("#strip").innerHTML=M.cands.map((c,i)=>`<div class="chip" data-i="${i}" title="${c.hemi} ${esc(c.region)}${c.audit&&c.rule?" - EXCLUDED by: "+esc(c.rule):""}" ${c.audit&&c.rule?'style="outline:2px dotted #e0a030;outline-offset:1px"':""}>${did(c)}</div>`).join("")||'<span class="mut">No candidates in this study.</span>';paintLists();setTimeout(paintThumbs,60)}
+// P1 soft-rule ordering: flagged objects are marked (flag + the rule production would have applied); objects beyond the display budget
+// are hidden behind ONE click ("below budget" toggle at the end of the strip) - never removed. No marks in a validation read (prio blank).
+let showBelow=false;
+const prioOf=c=>c.prio||{};
+const prioTip=c=>{const p=prioOf(c);return (p.flagged?`  ·  lower priority: rule ${p.flag_rule} would have excluded this object (flags ${p.flags||p.flag_rule})`:"")+(p.below_budget?`  ·  below the display budget (rank ${p.rank} > ${M.budget})`:"")};
+const prioMark=c=>{const p=prioOf(c);return (p.flagged?`<span class="flagmk" title="rule ${esc(p.flag_rule)} would have excluded this object">⚑</span>`:"")+(p.below_budget?'<span class="bbmk" title="below the display budget">▾</span>':"")};
+function nBelow(){return M.cands.filter(c=>prioOf(c).below_budget).length}
+function toggleBelow(){showBelow=!showBelow;buildStrip()}
+function buildStrip(){const nb=nBelow();$("#strip").innerHTML=(M.cands.map((c,i)=>`<div class="chip${prioOf(c).flagged?" flagged":""}${prioOf(c).below_budget?" bb":""}${prioOf(c).below_budget&&!showBelow?" hid":""}" data-i="${i}" title="${c.hemi} ${esc(c.region)}${c.audit&&c.rule?" - EXCLUDED by: "+esc(c.rule):""}${esc(prioTip(c))}" ${c.audit&&c.rule?'style="outline:2px dotted #e0a030;outline-offset:1px"':""}>${did(c)}${prioMark(c)}</div>`).join("")+(nb?`<button class="belowbtn" id="belowbtn" title="objects ranked below the display budget of ${M.budget} - shown on request, never removed">${showBelow?"Hide":"Show"} ${nb} below budget</button>`:""))||'<span class="mut">No candidates in this study.</span>';
+  const bb=$("#belowbtn");if(bb)bb.onclick=toggleBelow;paintLists();setTimeout(paintThumbs,60)}
 const CATLBL={absent:"No cSS",focal:"Focal (1–3 sulci)",disseminated:"Disseminated / diffuse (> 3 sulci)"};
 function scoreCard(title,sc,note){if(!sc||sc.multifocality_0_4===undefined)return `<div class="card"><div class="h">${title}</div><div class="mut">not scored yet</div></div>`;
   return `<div class="card"><div class="h">${title}</div><div class="big">${sc.multifocality_0_4}<span class="mut" style="font-size:16px"> / 4</span></div><div>Right <b>${sc.R_score}</b> · Left <b>${sc.L_score}</b></div><div><b>${esc(CATLBL[sc.category]||sc.category)}</b></div>
@@ -633,11 +644,13 @@ function paintScores(){const ai=vmode?{}:(M.ai_score||{});const U=vmode?null:M.p
   const pnote=hasP?`${us.n_called} likely (green)${us.n_called_upper!=null&&us.n_called_upper!==us.n_called?` · ${us.n_called_upper} incl. possible (yellow) → ${us.total_upper}/4`:""}${us.n_review?` · ${us.n_review} need expert review (grade is a lower bound)`:""} · model ${esc(U.model)}`:"";
   $("#scorecard").innerHTML=`<div class="sc">${scoreCard("Reviewer",readerScore,finalRec?("final saved "+esc(finalRec.saved)):"press Q to score")}${vmode?'<div class="card"><div class="h">AI</div><div class="mut">hidden in a validation read</div></div>':hasP?scoreCard("Percival (experimental)",{L_score:us.L_score,R_score:us.R_score,multifocality_0_4:us.total},pnote):scoreCard("AI rule meter (not validated)",ai,(ai.n_green||0)+" green-band candidate(s) · no PERCIVAL model has scored this study")}</div>`}
 function paintLists(){let n=0;$$("#strip .chip").forEach((e,i)=>{const c=M.cands[i];if(!c)return;const call=callOf(c);if(call)n++;e.style.background=call?CALLCOL[call]:"";e.style.color=call?"#fff":"";e.style.border=isInh(c)?"2px dashed #fff":"";e.style.opacity=isInh(c)?".75":"";
-    e.title=(isInh(c)?"inherited from the earlier detection - press the same key to confirm  ·  ":"")+c.hemi+" "+c.region;e.classList.toggle("cur",i===ci)});
+    e.title=(isInh(c)?"inherited from the earlier detection - press the same key to confirm  ·  ":"")+c.hemi+" "+c.region+prioTip(c);e.classList.toggle("cur",i===ci);
+    if(i===ci&&prioOf(c).below_budget&&!showBelow){showBelow=true;$$("#strip .chip.hid").forEach(x=>x.classList.remove("hid"));const b=$("#belowbtn");if(b)b.textContent="Hide "+nBelow()+" below budget"}});
   $("#progbar").style.width=(M.cands.length?100*n/M.cands.length:0)+"%";$("#progtxt").textContent=n+" of "+M.cands.length+" read";
   const e=$("#strip .cur");if(e)e.scrollIntoView({block:"nearest",inline:"nearest"});
-  $("#candtable").innerHTML="<tr><th>#</th><th>Side · region</th><th>mm³</th><th>Your call</th></tr>"+M.cands.map((c,i)=>{const call=callOf(c),cm=(calls[c.id]||{}).comment;
-    return `<tr class="r ${i===ci?"cur":""}" data-i="${i}"><td><b>${did(c)}</b></td><td>${c.hemi} · ${esc(c.region)}${cm?` <span class="mut" title="${esc(cm)}">✎</span>`:""}</td><td title="${c.ext_volume!=null?`full extent ${Math.round(c.ext_volume)} mm³ · ridge core ${Math.round(c.volume)} mm³`:"ridge core"}">${Math.round(extMain()&&c.ext_volume!=null?c.ext_volume:c.volume)}${c.ext_leak&&extMain()?' <span class="warn" title="the extent reached the 5 mm limit - it may include a neighbouring vessel">⚠</span>':""}</td><td>${call?pill(CALLLBL[call],CALLCOL[call]):'<span class="mut">—</span>'}</td></tr>`}).join("");
+  $("#candtable").innerHTML="<tr><th>#</th><th>Side · region</th><th>mm³</th><th>Your call</th><th>Priority</th></tr>"+M.cands.map((c,i)=>{const call=callOf(c),cm=(calls[c.id]||{}).comment,pr=prioOf(c);
+    const prio=(pr.flagged?`<span class="flagmk">⚑</span> rule ${esc(pr.flag_rule)}`:"")+(pr.below_budget?`${pr.flagged?" · ":""}<span class="bbmk">▾</span> below budget`:"");
+    return `<tr class="r ${i===ci?"cur":""}${pr.below_budget?" bbrow":""}" data-i="${i}"><td><b>${did(c)}</b></td><td>${c.hemi} · ${esc(c.region)}${cm?` <span class="mut" title="${esc(cm)}">✎</span>`:""}</td><td title="${c.ext_volume!=null?`full extent ${Math.round(c.ext_volume)} mm³ · ridge core ${Math.round(c.volume)} mm³`:"ridge core"}">${Math.round(extMain()&&c.ext_volume!=null?c.ext_volume:c.volume)}${c.ext_leak&&extMain()?' <span class="warn" title="the extent reached the 5 mm limit - it may include a neighbouring vessel">⚠</span>':""}</td><td>${call?pill(CALLLBL[call],CALLCOL[call]):'<span class="mut">—</span>'}</td><td class="sm">${prio||'<span class="mut">—</span>'}</td></tr>`}).join("");
   const T={};["cSS","not cSS","unsure","not read"].forEach(r=>T[r]={green:0,yellow:0,red:0});let ag=0,df=0;
   const rows=M.cands.map((c,i)=>{const call=callOf(c),v=verdict(c),row=!call?"not read":call==="cSS"?"cSS":call==="Unsure"?"unsure":"not cSS";T[row][c.ai.band]++;if(v==="agree")ag++;if(v==="differ")df++;
     if(onlyDiffer&&v!=="differ")return "";const sus=c.ai.band==="green"?"cSS":c.ai.band==="yellow"?"uncertain":c.ai.suspect.replace(/^I suspect /,"").replace(/^Probably not cSS.*/,"not cSS");

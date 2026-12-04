@@ -139,6 +139,7 @@ class TestTraining(unittest.TestCase):
         self.assertEqual((n, len(M2), list(y2), list(g2)), (1, 3, [0.0, 1.0, 1.0], ["P00", "P01", "P00"]))
         self.assertEqual(MT._with_marks(M, y, g, None, {"P00"})[3], 0)
 
+    @mock.patch.dict(os.environ, {"CSS_PERCIVAL_D2": "0"})               # legacy test-partition evaluation = the D2 rollback path (P1: D2 on by default)
     def test_train_cycle_records_and_excludes_test_marks(self):
         rows, marks = rows_and_marks()
         got = {}

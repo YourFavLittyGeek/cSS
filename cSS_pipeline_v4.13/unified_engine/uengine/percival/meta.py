@@ -702,7 +702,7 @@ def module_report(comp_metrics, families, previous=None):
     return out
 
 
-# ------------------------------------------------------------------ P1 D2 (default off = production behaviour)
+# ------------------------------------------------------------------ P1 D2 (owner decision: ON by default; CSS_PERCIVAL_D2=0 = rollback to production)
 D2_ENV = "CSS_PERCIVAL_D2"
 D2_NOTE = ("not evaluated: D2 is on - a training cycle never reads the internal-validation (locked test) or lockbox partitions; "
            "see internal_check (development only, cross-validated, not independent)")
@@ -713,7 +713,7 @@ HISTORICAL_TEST_LABEL = "historical, not independent"
 
 def d2_enabled():
     import os
-    return os.environ.get(D2_ENV) == "1"
+    return os.environ.get(D2_ENV, "1") != "0"
 
 
 def internal_check(model, comp_metrics=None):
@@ -863,6 +863,8 @@ def train_cycle(rows, version, seed=0, cnn_epochs=30, progress=None, mins=None, 
     if d2:                                                             # P1 D2: no test evaluation inside a training cycle
         model["test"] = dict(n=0, not_evaluated=True, note=D2_NOTE)
         model["internal_check"] = internal_check(model, comp_metrics)
+        from . import second_look as SLK                               # the LUMOS activation gate is still recorded: without a held-out check it is "not ready"
+        model["second_look"] = {k: v for k, v in SLK.status(model, {}).items() if k not in ("active", "switched_on")}
         model["model_hash"] = AN.model_hash(model)
         model["model_hash_basis"] = ("sha256 of the trained parts (components, meta-model, ensemble, calibration, thresholds, discovery, feature list, "
                                      "component configuration); retraining on the same dataset with the same seed must reproduce it")

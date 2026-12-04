@@ -14,7 +14,7 @@ ctx (one object, on a local crop of the SWI grid; arrays are never modified):
 import numpy as np
 from scipy import ndimage as ndi
 
-REGISTRY_VERSION = "nox-registry/1.0"
+REGISTRY_VERSION = "nox-registry/1.1"          # 1.1 = owner decisions on v1 (P1): accepted representatives, x2 dropped, registration-sensitive flags
 S26 = np.ones((3, 3, 3), bool)
 E24_LABELS = (1012, 1014, 1032, 1033, 1006, 1019, 2012, 2014, 2032, 2033, 2006, 2019)   # DK codes used by E24 (skull-base cortex)
 WM_DEEP = (2, 41, 10, 11, 12, 13, 49, 50, 51, 52, 17, 53, 18, 54, 26, 58, 28, 60)
@@ -230,6 +230,17 @@ MEASUREMENTS = [
 BY_ID = {m["id"]: m for m in MEASUREMENTS}
 DUPLICATES = {"darkness": ["darkness_p10", "darkness_median", "x2_core_contrast"], "venous": ["venous_x1", "venous_wm_reach"],
               "extracerebral": ["extracerebral_x5", "skull_proximity"]}
+# Owner decisions on registry v1 (P1, from audit/p1_results/registry_v1_icc.json; reproducibility only, no discrimination claim):
+ACCEPTED = {"darkness": "darkness_p10", "venous": "venous_wm_reach", "extracerebral": "skull_proximity"}      # ICC 0.94 / 0.93 / 0.74
+DROPPED = {"x2_core_contrast": "ICC(2,1) 0.19 under perturbation - dropped from the registry (not computed)"}
+REGISTRATION_SENSITIVE = {"pial_distance": 0.52, "bank_share": 0.59}                                         # ICC(2,1) under the registration shifts
+REGISTRATION_NOTE = ("E5, E7 and E15 thresholds (0.3-0.5 mm on pial distance) lie within registration error (pial_distance ICC 0.52 under "
+                     "1-voxel label shifts): their decisions near the threshold are not reproducible")
+for _m_ in MEASUREMENTS:
+    _m_["status"] = "dropped" if _m_["id"] in DROPPED else ("accepted" if _m_["id"] in ACCEPTED.values() else "recorded")
+    _m_["registration_sensitive"] = _m_["id"] in REGISTRATION_SENSITIVE
+    if _m_["id"] in DROPPED: _m_["status_reason"] = DROPPED[_m_["id"]]
+    if _m_["registration_sensitive"]: _m_["status_reason"] = f"registration-sensitive (ICC {REGISTRATION_SENSITIVE[_m_['id']]:.2f}); " + REGISTRATION_NOTE
 
 
 def describe():
@@ -239,7 +250,7 @@ def describe():
 def compute(ctx, ids=None):
     out = {}
     for m in MEASUREMENTS:
-        if m["fn"] is None or (ids is not None and m["id"] not in ids):
+        if m["fn"] is None or m["status"] == "dropped" or (ids is not None and m["id"] not in ids):
             continue
         try:
             v = m["fn"](ctx)
@@ -270,5 +281,5 @@ def choose_representatives(icc):
         cand = [(icc.get(i) if icc.get(i) is not None else -np.inf, -ids.index(i), i) for i in ids]
         best = max(cand)
         out[g] = dict(members=ids, chosen=best[2] if np.isfinite(best[0]) else None, icc={i: icc.get(i) for i in ids},
-                      rule="highest ICC(2,1) under perturbation; discrimination not used")
+                      rule="highest ICC(2,1) under perturbation; discrimination not used", accepted_by_owner=ACCEPTED.get(g))
     return out
