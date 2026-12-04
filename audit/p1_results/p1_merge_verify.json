@@ -1243,7 +1243,7 @@
    }
   }
  ],
- "extent": {
+ "extent_v11": {
   "tool": "p1_extent_verify/1.0",
   "refine_version": "albus-extent/1.1",
   "run_at": "2026-12-03 22:44:24",
@@ -1564,6 +1564,449 @@
    }
   ],
   "material": true,
-  "statement": "extents change materially under the new defaults: 102 of 532 production objects have extent Dice < 0.95 (42 < 0.80, min 0.45); 187 smaller, 26 larger; total extent volume -5.6 %. No marked lesion changes class because of extents."
+  "statement": "extents change materially under the new defaults: 102 of 532 production objects have extent Dice < 0.95 (42 < 0.80, min 0.45); 187 smaller, 26 larger; total extent volume -5.6 %. No marked lesion changes class because of extents.",
+  "superseded_by": "extent_v12",
+  "role": "reason for albus-extent/1.2: under 1.1, 102 of 532 production objects changed extent (Dice < 0.95) with soft rules on"
+ },
+ "extent_v12": {
+  "tool": "p1_extent_verify/1.1",
+  "refine_version": "albus-extent/1.2",
+  "flagged": {
+   "flagged_objects": 1074,
+   "extents": 1074,
+   "core_only": 17,
+   "core_mm3": 932353.9,
+   "extent_mm3": 2775782.5,
+   "overlap_with_production_extents_voxels": 0,
+   "note": "flagged objects grow second, walled by the non-flagged cores + extents and the excluded objects; core_only = enclosed by production extents"
+  },
+  "production_objects_all_dice_1_and_same_volume": true,
+  "run_at": "2026-12-03 23:25:54",
+  "base_is_live_project_read_only": true,
+  "production_detector_sha256": "c15b29f69af7af29",
+  "branch_detector_sha256": "c2add88672b20978",
+  "studies_requested": 26,
+  "studies_completed": 24,
+  "blocked": [
+   {
+    "study": "Study-121",
+    "status": "blocked: inputs not available (blocked: drive not mounted)"
+   },
+   {
+    "study": "Study-122",
+    "status": "blocked: inputs not available (blocked: drive not mounted)"
+   }
+  ],
+  "failed": [],
+  "live_unchanged_every_run": true,
+  "live_fingerprint_unchanged_overall": true,
+  "production_objects": 515,
+  "matched_in_b": 515,
+  "dice": {
+   "median": 1.0,
+   "p5": 1.0,
+   "min": 1.0,
+   "mean": 1.0,
+   "identical": 515,
+   "below_0_95": 0,
+   "below_0_80": 0
+  },
+  "volume_change_mm3": {
+   "median": 0.0,
+   "p5": 0.0,
+   "p95": 0.0,
+   "min": 0.0,
+   "max": 0.0,
+   "smaller": 0,
+   "larger": 0,
+   "unchanged": 515,
+   "total_a_mm3": 486660.0,
+   "total_b_mm3": 486660.0
+  },
+  "volume_change_pct": {
+   "median": 0.0,
+   "p5": 0.0,
+   "p95": 0.0,
+   "min": 0.0,
+   "max": 0.0
+  },
+  "per_study_below_0_95": {
+   "Study-010": 0,
+   "Study-026": 0,
+   "Study-027": 0,
+   "Study-029": 0,
+   "Study-030": 0,
+   "Study-036": 0,
+   "Study-040": 0,
+   "Study-041": 0,
+   "Study-042": 0,
+   "Study-048": 0,
+   "Study-058": 0,
+   "Study-059": 0,
+   "Study-060": 0,
+   "Study-066": 0,
+   "Study-068": 0,
+   "Study-075": 0,
+   "Study-077": 0,
+   "Study-082": 0,
+   "Study-089": 0,
+   "Study-090": 0,
+   "Study-093": 0,
+   "Study-107": 0,
+   "Study-109": 0,
+   "Study-114": 0
+  },
+  "lesions": {
+   "n": 46,
+   "touch_production_extent_a": 20,
+   "touch_production_extent_b": 20,
+   "touch_any_extent_b": 24,
+   "class_changes_because_of_extents": 0,
+   "changed": []
+  },
+  "definitions": {
+   "dice": "2|Ea & Eb| / (|Ea| + |Eb|) of one production object's extent under (a) and the same core's extent under (b)",
+   "class_change": "a marked lesion touches a production object's extent (MATCH_RULE) in (a) but not in (b), or the reverse"
+  },
+  "note": "development data, no validation claim; marks are one reader's incidental floors, not a reference standard",
+  "per_study": [
+   {
+    "study": "Study-010",
+    "status": "done",
+    "objects": 56,
+    "dice_below_1": 0,
+    "dvol_nonzero": 0,
+    "flagged_extents": {
+     "n": 14,
+     "core_only": 0,
+     "core_mm3": 932.1,
+     "extent_mm3": 2428.2
+    },
+    "flagged_vs_production_extent_overlap_voxels": 0
+   },
+   {
+    "study": "Study-026",
+    "status": "done",
+    "objects": 30,
+    "dice_below_1": 0,
+    "dvol_nonzero": 0,
+    "flagged_extents": {
+     "n": 7,
+     "core_only": 1,
+     "core_mm3": 724.5,
+     "extent_mm3": 2149.1
+    },
+    "flagged_vs_production_extent_overlap_voxels": 0
+   },
+   {
+    "study": "Study-027",
+    "status": "done",
+    "objects": 5,
+    "dice_below_1": 0,
+    "dvol_nonzero": 0,
+    "flagged_extents": {
+     "n": 21,
+     "core_only": 0,
+     "core_mm3": 7422.2,
+     "extent_mm3": 21411.7
+    },
+    "flagged_vs_production_extent_overlap_voxels": 0
+   },
+   {
+    "study": "Study-029",
+    "status": "done",
+    "objects": 24,
+    "dice_below_1": 0,
+    "dvol_nonzero": 0,
+    "flagged_extents": {
+     "n": 52,
+     "core_only": 0,
+     "core_mm3": 72528.0,
+     "extent_mm3": 214573.1
+    },
+    "flagged_vs_production_extent_overlap_voxels": 0
+   },
+   {
+    "study": "Study-030",
+    "status": "done",
+    "objects": 1,
+    "dice_below_1": 0,
+    "dvol_nonzero": 0,
+    "flagged_extents": {
+     "n": 60,
+     "core_only": 0,
+     "core_mm3": 18069.6,
+     "extent_mm3": 77671.6
+    },
+    "flagged_vs_production_extent_overlap_voxels": 0
+   },
+   {
+    "study": "Study-036",
+    "status": "done",
+    "objects": 10,
+    "dice_below_1": 0,
+    "dvol_nonzero": 0,
+    "flagged_extents": {
+     "n": 56,
+     "core_only": 0,
+     "core_mm3": 60435.5,
+     "extent_mm3": 165691.0
+    },
+    "flagged_vs_production_extent_overlap_voxels": 0
+   },
+   {
+    "study": "Study-040",
+    "status": "done",
+    "objects": 4,
+    "dice_below_1": 0,
+    "dvol_nonzero": 0,
+    "flagged_extents": {
+     "n": 46,
+     "core_only": 0,
+     "core_mm3": 54053.4,
+     "extent_mm3": 170270.1
+    },
+    "flagged_vs_production_extent_overlap_voxels": 0
+   },
+   {
+    "study": "Study-041",
+    "status": "done",
+    "objects": 3,
+    "dice_below_1": 0,
+    "dvol_nonzero": 0,
+    "flagged_extents": {
+     "n": 30,
+     "core_only": 0,
+     "core_mm3": 67635.8,
+     "extent_mm3": 213710.9
+    },
+    "flagged_vs_production_extent_overlap_voxels": 0
+   },
+   {
+    "study": "Study-042",
+    "status": "done",
+    "objects": 17,
+    "dice_below_1": 0,
+    "dvol_nonzero": 0,
+    "flagged_extents": {
+     "n": 44,
+     "core_only": 0,
+     "core_mm3": 58229.0,
+     "extent_mm3": 136426.3
+    },
+    "flagged_vs_production_extent_overlap_voxels": 0
+   },
+   {
+    "study": "Study-048",
+    "status": "done",
+    "objects": 11,
+    "dice_below_1": 0,
+    "dvol_nonzero": 0,
+    "flagged_extents": {
+     "n": 70,
+     "core_only": 0,
+     "core_mm3": 99585.3,
+     "extent_mm3": 299593.4
+    },
+    "flagged_vs_production_extent_overlap_voxels": 0
+   },
+   {
+    "study": "Study-058",
+    "status": "done",
+    "objects": 2,
+    "dice_below_1": 0,
+    "dvol_nonzero": 0,
+    "flagged_extents": {
+     "n": 54,
+     "core_only": 16,
+     "core_mm3": 37428.4,
+     "extent_mm3": 85997.1
+    },
+    "flagged_vs_production_extent_overlap_voxels": 0
+   },
+   {
+    "study": "Study-059",
+    "status": "done",
+    "objects": 11,
+    "dice_below_1": 0,
+    "dvol_nonzero": 0,
+    "flagged_extents": {
+     "n": 67,
+     "core_only": 0,
+     "core_mm3": 21194.3,
+     "extent_mm3": 88841.7
+    },
+    "flagged_vs_production_extent_overlap_voxels": 0
+   },
+   {
+    "study": "Study-060",
+    "status": "done",
+    "objects": 4,
+    "dice_below_1": 0,
+    "dvol_nonzero": 0,
+    "flagged_extents": {
+     "n": 58,
+     "core_only": 0,
+     "core_mm3": 41876.3,
+     "extent_mm3": 141126.5
+    },
+    "flagged_vs_production_extent_overlap_voxels": 0
+   },
+   {
+    "study": "Study-066",
+    "status": "done",
+    "objects": 68,
+    "dice_below_1": 0,
+    "dvol_nonzero": 0,
+    "flagged_extents": {
+     "n": 10,
+     "core_only": 0,
+     "core_mm3": 853.7,
+     "extent_mm3": 2673.6
+    },
+    "flagged_vs_production_extent_overlap_voxels": 0
+   },
+   {
+    "study": "Study-068",
+    "status": "done",
+    "objects": 2,
+    "dice_below_1": 0,
+    "dvol_nonzero": 0,
+    "flagged_extents": {
+     "n": 71,
+     "core_only": 0,
+     "core_mm3": 48847.9,
+     "extent_mm3": 164809.7
+    },
+    "flagged_vs_production_extent_overlap_voxels": 0
+   },
+   {
+    "study": "Study-075",
+    "status": "done",
+    "objects": 21,
+    "dice_below_1": 0,
+    "dvol_nonzero": 0,
+    "flagged_extents": {
+     "n": 46,
+     "core_only": 0,
+     "core_mm3": 63031.1,
+     "extent_mm3": 159595.8
+    },
+    "flagged_vs_production_extent_overlap_voxels": 0
+   },
+   {
+    "study": "Study-077",
+    "status": "done",
+    "objects": 52,
+    "dice_below_1": 0,
+    "dvol_nonzero": 0,
+    "flagged_extents": {
+     "n": 11,
+     "core_only": 0,
+     "core_mm3": 734.0,
+     "extent_mm3": 3192.0
+    },
+    "flagged_vs_production_extent_overlap_voxels": 0
+   },
+   {
+    "study": "Study-082",
+    "status": "done",
+    "objects": 2,
+    "dice_below_1": 0,
+    "dvol_nonzero": 0,
+    "flagged_extents": {
+     "n": 55,
+     "core_only": 0,
+     "core_mm3": 74257.6,
+     "extent_mm3": 196898.0
+    },
+    "flagged_vs_production_extent_overlap_voxels": 0
+   },
+   {
+    "study": "Study-089",
+    "status": "done",
+    "objects": 52,
+    "dice_below_1": 0,
+    "dvol_nonzero": 0,
+    "flagged_extents": {
+     "n": 13,
+     "core_only": 0,
+     "core_mm3": 794.6,
+     "extent_mm3": 3033.8
+    },
+    "flagged_vs_production_extent_overlap_voxels": 0
+   },
+   {
+    "study": "Study-090",
+    "status": "done",
+    "objects": 77,
+    "dice_below_1": 0,
+    "dvol_nonzero": 0,
+    "flagged_extents": {
+     "n": 19,
+     "core_only": 0,
+     "core_mm3": 1274.5,
+     "extent_mm3": 3664.4
+    },
+    "flagged_vs_production_extent_overlap_voxels": 0
+   },
+   {
+    "study": "Study-093",
+    "status": "done",
+    "objects": 24,
+    "dice_below_1": 0,
+    "dvol_nonzero": 0,
+    "flagged_extents": {
+     "n": 81,
+     "core_only": 0,
+     "core_mm3": 34086.0,
+     "extent_mm3": 116598.7
+    },
+    "flagged_vs_production_extent_overlap_voxels": 0
+   },
+   {
+    "study": "Study-107",
+    "status": "done",
+    "objects": 21,
+    "dice_below_1": 0,
+    "dvol_nonzero": 0,
+    "flagged_extents": {
+     "n": 75,
+     "core_only": 0,
+     "core_mm3": 45247.1,
+     "extent_mm3": 150723.5
+    },
+    "flagged_vs_production_extent_overlap_voxels": 0
+   },
+   {
+    "study": "Study-109",
+    "status": "done",
+    "objects": 14,
+    "dice_below_1": 0,
+    "dvol_nonzero": 0,
+    "flagged_extents": {
+     "n": 57,
+     "core_only": 0,
+     "core_mm3": 63552.0,
+     "extent_mm3": 175782.3
+    },
+    "flagged_vs_production_extent_overlap_voxels": 0
+   },
+   {
+    "study": "Study-114",
+    "status": "done",
+    "objects": 4,
+    "dice_below_1": 0,
+    "dvol_nonzero": 0,
+    "flagged_extents": {
+     "n": 57,
+     "core_only": 0,
+     "core_mm3": 59561.0,
+     "extent_mm3": 178920.0
+    },
+    "flagged_vs_production_extent_overlap_voxels": 0
+   }
+  ],
+  "status": "PASS on 24 of 26 exams (515 of 532 production objects: all Dice 1.0, identical volume); Study-121 and Study-122 BLOCKED - the Pensieve drive was not mounted when the run reached them; the 17 production objects of those two exams are not yet verified"
  }
 }

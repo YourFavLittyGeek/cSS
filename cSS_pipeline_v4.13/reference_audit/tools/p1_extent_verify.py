@@ -32,7 +32,7 @@ import p1_clone_runs as PCR  # noqa: E402
 import p1_merge_verify as PMV  # noqa: E402
 from uengine.imaging import refine as RF  # noqa: E402
 
-TOOL = "p1_extent_verify/1.0"
+TOOL = "p1_extent_verify/1.1"   # 1.1: refine called as refine.run() does (flagged ids from candidates.csv, albus-extent/1.2); flagged extents reported
 DICE_CUT = 0.95
 
 
@@ -43,10 +43,11 @@ def extent_of(clone, sid, swi_path, dest):
     xp = os.path.join(clone, "review", f"{sid}_excluded.nii.gz"); X = None
     if os.path.exists(xp):
         XI = nib.load(xp); X = np.asarray(XI.dataobj) > 0 if XI.shape[:3] == S.shape[:3] else None
-    ext, M = RF.refine(np.asarray(C.dataobj), np.asarray(D.dataobj) > 0, np.asarray(S.dataobj, np.float32), S.header.get_zooms()[:3], barrier=X)
+    fl = RF.flagged_ids(clone, sid)
+    ext, M = RF.refine(np.asarray(C.dataobj), np.asarray(D.dataobj) > 0, np.asarray(S.dataobj, np.float32), S.header.get_zooms()[:3], barrier=X, flagged=fl)
     os.makedirs(dest, exist_ok=True); out = os.path.join(dest, f"{sid}_candidates_extent.nii.gz")
     nib.save(nib.Nifti1Image(ext.astype(np.int16), S.affine), out)
-    return out, float(np.prod(S.header.get_zooms()[:3])), int(X.sum()) if X is not None else 0
+    return out, float(np.prod(S.header.get_zooms()[:3])), int(X.sum()) if X is not None else 0, fl, M
 
 
 def main(argv=None):
@@ -94,7 +95,12 @@ def main(argv=None):
                 rr["status"] = "detector failed"; rr["tail"] = err[-200:]; rec["runs"][name] = rr; break
             dest = os.path.join(W, "_snap", s, name)
             PCR.snap(clone, s, dest)
-            ext[name], vv, rr["barrier_voxels"] = extent_of(clone, s, swi, dest)
+            ext[name], vv, rr["barrier_voxels"], fl_, M_ = extent_of(clone, s, swi, dest)
+            rr["flagged_ids"] = len(fl_)
+            if fl_:
+                fm = [M_[i] for i in fl_ if i in M_]
+                rr["flagged_extents"] = dict(n=len(fm), core_only=sum(1 for m in fm if m["extent_vox"] == m["core_vox"]),
+                                             core_mm3=round(sum(m["core_mm3"] for m in fm), 1), extent_mm3=round(sum(m["extent_mm3"] for m in fm), 1))
             lab[name] = os.path.join(dest, f"{s}_candidates.nii.gz")
             rec["runs"][name] = rr
         if set(ext) == {"a", "b"}:
@@ -112,6 +118,9 @@ def main(argv=None):
                 objs.append(dict(a=ia, b=ib, dice=round(dice, 4), vol_a_mm3=round(len(xa) * vv, 2), vol_b_mm3=round(len(xb) * vv, 2),
                                  dvol_mm3=round((len(xb) - len(xa)) * vv, 2), dvol_pct=round(100 * (len(xb) - len(xa)) / len(xa), 2) if xa else None))
             rec["objects"] = objs
+            fb = set(rr_ for rr_ in ob) - {o["b"] for o in objs}                              # (b) objects that are not production objects
+            prod_ext_a = set().union(*ea.values()) if ea else set()
+            rec["flagged_vs_production_extent_overlap_voxels"] = sum(len(eb.get(i, frozenset()) & prod_ext_a) for i in fb)
             ca, cb = CR.label_centroids(Ea, grid), CR.label_centroids(Eb, grid)
             marks = {str(m.get("missed_id")): m for m in RC.study_marks(rv, s)}
             amap = {o["a"]: o["b"] for o in objs}
@@ -145,7 +154,14 @@ def main(argv=None):
     dv = np.array([o["dvol_mm3"] for o in O_]) if O_ else np.array([np.nan])
     dp = np.array([o["dvol_pct"] for o in O_ if o["dvol_pct"] is not None]) if O_ else np.array([np.nan])
     q = lambda x, p: round(float(np.nanpercentile(x, p)), 4)
-    summ = dict(tool=TOOL, refine_version=RF.VERSION, run_at=time.strftime("%Y-%m-%d %H:%M:%S"), base_is_live_project_read_only=True,
+    FE = [r["runs"]["b"].get("flagged_extents") or {} for r in done]
+    summ_flagged = dict(flagged_objects=sum(r["runs"]["b"].get("flagged_ids", 0) for r in done), extents=sum(x.get("n", 0) for x in FE),
+                        core_only=sum(x.get("core_only", 0) for x in FE), core_mm3=round(sum(x.get("core_mm3", 0) for x in FE), 1),
+                        extent_mm3=round(sum(x.get("extent_mm3", 0) for x in FE), 1),
+                        overlap_with_production_extents_voxels=sum(r.get("flagged_vs_production_extent_overlap_voxels", 0) for r in done),
+                        note="flagged objects grow second, walled by the non-flagged cores + extents and the excluded objects; core_only = enclosed by production extents")
+    summ = dict(tool=TOOL, refine_version=RF.VERSION, flagged=summ_flagged,
+                production_objects_all_dice_1_and_same_volume=bool(O_) and all(o["dice"] == 1.0 and o["dvol_mm3"] == 0 for o in O_), run_at=time.strftime("%Y-%m-%d %H:%M:%S"), base_is_live_project_read_only=True,
                 production_detector_sha256=RC.sha(prod_det)[:16], branch_detector_sha256=RC.sha(br_det)[:16], new_defaults=NEW,
                 studies_requested=len(ids), studies_completed=len(done),
                 blocked=[dict(study=r["study"], status=r.get("status")) for r in per if "runs" not in r],

@@ -397,6 +397,22 @@ Full list of changed files, defaults and rollbacks: `audit/PERCIVAL_MERGE_CHECKL
 - Activation needs an explicit override with a reason.
 - Test: `test_p1_d2.test_acceptance_reason_under_d2`.
 
+### Extents: albus-extent/1.2 (soft rules stay ordering-only)
+
+Under 1.1, 102 of 532 production objects changed outline with soft rules on. Soft rules must be ordering-only, so `refine.py` 1.2 makes flagged objects barriers for the non-flagged ones; each flagged object then grows its own outline, walled by the non-flagged cores and outlines and the excluded objects.
+
+Focused tests: `tests/test_extent_v12.py` (6):
+- non-flagged outlines are identical with or without flagged objects;
+- byte-identical to 1.1 when there are no flagged objects (golden hashes from the 1.1 code);
+- a flagged object never takes a production voxel;
+- `run()` and `current()` handle the flags.
+
+Re-run on fresh clones:
+- 24 of 26 exams: 515 of 515 production objects have Dice 1.0 and identical volume.
+- 1,074 flagged outlines (17 core-only), with 0 voxels of overlap with production outlines.
+- 0 lesion class changes.
+- Study-121 and Study-122 are blocked: the Pensieve drive was not mounted.
+
 ### Full isolated suite (final code)
 
 - 840 tests: 0 failures, 0 errors, 0 skipped.

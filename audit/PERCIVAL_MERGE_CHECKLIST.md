@@ -18,22 +18,20 @@
 
 These apply to newly processed exams only. Details and rollbacks are in section 2.
 
-**Outlines (extents) change materially under the new defaults.**
-- Why: refine.py (albus-extent/1.1) treats excluded objects as growth barriers. With soft rules most excluded objects become candidates and compete for voxels. On the 26 exams the barrier voxels fell from 981,432 to 80,785.
-- Measured on fresh clones of the 26 marked exams, for the 532 production objects, (a) production flags vs (b) new defaults:
-  - 102 of 532 have extent Dice below 0.95 (19 %);
-  - 42 have Dice below 0.80;
-  - lowest Dice 0.45; median 1.00; 318 are identical;
-  - 187 extents are smaller (by up to 71 %, 3,066 mm³) and 26 are larger (by up to 24 %, 100 mm³);
-  - total extent volume 501,183 → 473,199 mm³ (−5.6 %).
-- **No marked lesion changes class** because of extents: 21 of 50 lesions touch a production object's extent in both (a) and (b).
-- Where the user sees it:
-  - the reviewer's outline and its mm³ value;
-  - `score_css --outline extent` grading;
-  - the Percival/NOX extent measures.
-- The 117 existing extents are not recomputed.
-- Rollback: setting `"pipeline_defaults": "production"` restores production barriers for new exams.
-- Data: `audit/p1_results/p1_merge_verify.json` → `extent`.
+**Outlines (extents) of non-flagged objects: fixed in albus-extent/1.2. Verification is complete on 24 of 26 exams; 2 are pending.**
+- **Reason for the change:** under refine 1.1, excluded objects were growth barriers, and soft-rule flagged objects competed for voxels instead. On the 26 marked exams, 102 of 532 production objects changed outline: Dice below 0.95, 42 below 0.80, lowest 0.45, total −5.6 %. No lesion changed class. This is recorded in `p1_merge_verify.json` → `extent_v11`.
+- **1.2 rule:**
+  - flagged objects are barriers for the non-flagged ones, exactly like excluded objects in production;
+  - each flagged object then gets its own outline under the same rule;
+  - its walls are the non-flagged cores and outlines plus the excluded objects;
+  - with no flagged objects the output is byte-identical to 1.1.
+- **Result, (a) production flags vs (b) new defaults:**
+  - 24 exams: all **515 of 515** production objects have Dice = 1.0 and identical volume;
+  - 1,074 flagged objects got their own outline (17 keep only their core, enclosed by production outlines);
+  - flagged outlines overlap production outlines in 0 voxels;
+  - 0 lesion class changes.
+- **Pending:** Study-121 and Study-122 (17 production objects) were blocked because the Pensieve drive was not mounted. They must be run before this item can be removed.
+- **Existing extents:** stored 1.1 extents stay current for lists without flagged objects, so the 117 existing extents are not recomputed.
 
 **With D2 on, every new model is registered as experimental; making one active requires an explicit override.**
 - Acceptance gives the reason "D2: no independent test evaluation in training cycles; acceptance needs a sealed lockbox evaluation or a recorded owner override".
@@ -141,6 +139,7 @@ All of these affect newly processed exams only.
 - `scripts/audit_provenance.py` (A).
 
 **Engine**
+- `unified_engine/uengine/imaging/refine.py` (M): albus-extent/1.2.
 - `unified_engine/uengine/provenance.py` (M): pin + pin history.
 - `unified_engine/uengine/percival/meta.py` (M): D2.
 - `unified_engine/uengine/percival/registry_measurements.py` (A): registry v1.1.
@@ -160,10 +159,10 @@ All of these affect newly processed exams only.
 **Tests, added**
 - `test_albus_rules`, `test_clone_reconcile`, `test_free_read`, `test_lockbox`, `test_mark_attribution`, `test_p0_readonly_tools`
 - `test_p1_analysis`, `test_p1_d2`, `test_p1_detector`, `test_reference_standard`, `test_registry_measurements`
-- `test_review_priority`, `test_rule_counterfactual`, `test_vault_m_overlap`
+- `test_extent_v12`, `test_review_priority`, `test_rule_counterfactual`, `test_vault_m_overlap`
 
 **Tests, modified**
-- `test_albus_redetect`, `test_balanced_test_group`, `test_lumos_missed_marks`, `test_validation_m1`.
+- `test_extent_v11` (version string), `test_albus_redetect`, `test_balanced_test_group`, `test_lumos_missed_marks`, `test_validation_m1`.
 - These now run their legacy test-partition checks with `CSS_PERCIVAL_D2=0`.
 
 **Audit documents and results**
@@ -181,10 +180,10 @@ All of these affect newly processed exams only.
 - 7 lesions added: 6 within K = 50, all through flagged objects.
 - 532/532 production objects identical.
 
-**Extents (refine, albus-extent/1.1), (a) production flags vs (b) new defaults:**
-- 102 of 532 objects have Dice below 0.95 (42 below 0.80, lowest 0.45).
-- Total extent volume −5.6 %.
-- 0 lesion class changes.
+**Extents, (a) production flags vs (b) new defaults:**
+- 1.1: 102 of 532 objects changed (the reason for 1.2).
+- 1.2: 515 of 515 identical on 24 exams; Study-121 and Study-122 pending (Pensieve drive not mounted).
+- Flagged outlines never overlap production outlines.
 
 **E22 data**
 - (a) = 1 marked lesion would be removed;
