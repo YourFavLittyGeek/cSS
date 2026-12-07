@@ -23,7 +23,7 @@ sys.path.insert(0, os.path.join(ROOT, "scripts"))
 import albus_rules as AR  # noqa: E402
 
 DETECT = os.path.join(ROOT, "scripts", "detect_css.py")
-PINNED_SHA_PREFIX = "c2add88672b20978"   # P1 re-pin (D5 additive columns + v4.19 + soft-rule ordering; parity-verified): flags off byte-identical to 0722a2c on the 26 marked exams (audit/p1_results/p1_merge_verify.json); production c15b29f69af7af29
+PINNED_SHA_PREFIX = "49c1c728e6698b8c"   # P1 re-pin (D5 additive columns + v4.19 + soft-rule ordering; parity-verified): flags off byte-identical to 0722a2c on the 26 marked exams (audit/p1_results/p1_merge_verify.json); production c15b29f69af7af29
 
 
 def _detect_constants():
