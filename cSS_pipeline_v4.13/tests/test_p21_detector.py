@@ -159,6 +159,47 @@ class P21Detector(unittest.TestCase):
             else:
                 self.assertEqual(s1, {}, f"{sid}: the cerebellar line must stay hard")
 
+    def score(self, sid, ids, tag):
+        r = subprocess.run([sys.executable, os.path.join(S, "score_css.py"), sid, "--accept-ids", ",".join(map(str, ids)), "--tag", tag],
+                           env=self.env(), capture_output=True, text=True)
+        assert r.returncode == 0, r.stdout[-600:] + r.stderr[-600:]
+        return json.load(open(f"{self.B}/review/{sid}_score_{tag}.json"))
+
+    def _set_col(self, sid, ids, col, val, drop=()):
+        p = f"{self.B}/review/{sid}_candidates.csv"; rr = rows(p); hdr = [c for c in rr[0].keys() if c not in drop]
+        for r in rr:
+            if int(r["cand_id"]) in ids: r[col] = str(val)
+        with open(p, "w", newline="") as f:
+            w = csv.DictWriter(f, fieldnames=hdr, extrasaction="ignore"); w.writeheader(); w.writerows(rr)
+
+    def test_soft_e1_scored(self):
+        """an accepted soft-E1 object counts in the 0-4 score even when its infratentorial flag is 1; a hard-core object never does;
+        lists without the infra_core column keep the old rule (infratentorial == 1 is left out)"""
+        got = self.run_det("PH4C", **SOFT, CSS_SOFT_E1_CORE="1")
+        soft = [int(r["cand_id"]) for r in got["_cand"] if r.get("e1_softened") == "1"]
+        self.assertGreater(len(soft), 0)
+        self.assertTrue(all(r.get("infra_core") == "0" for r in got["_cand"] if int(r["cand_id"]) in soft))
+        self._set_col("PH4C", soft, "infratentorial", 1)                     # the neighbourhood flag that score_css used to drop
+        a = self.score("PH4C", soft, "p21soft")
+        self.assertGreater(a["n_foci_total"], 0, "an accepted soft-E1 object must be scored"); self.assertEqual(a["infratentorial_accepted"], 0)
+        self._set_col("PH4C", soft, "infratentorial", 1, drop=("infra_core_frac", "infra_core", "e1_softened"))   # switches-off list: old rule
+        b = self.score("PH4C", soft, "p21old")
+        self.assertEqual(b["n_foci_total"], 0); self.assertEqual(b["infratentorial_accepted"], len(soft))
+        # hard core: on PH4 the cerebellar line is deleted with the switch; with KEEP_ALL it is listed (infra_core = 1) and never scored
+        k = self.run_det("PH4", **SOFT, CSS_SOFT_E1_CORE="1", CSS_KEEP_ALL="1")
+        core = [int(r["cand_id"]) for r in k["_cand"] if r.get("infra_core") == "1"]
+        self.assertGreater(len(core), 0)
+        c = self.score("PH4", core, "p21core")
+        self.assertEqual(c["n_foci_total"], 0); self.assertEqual(c["infratentorial_accepted"], len(core))
+
+    def test_manifest_switches(self):
+        got = self.run_det(**PROD)
+        sw = got["_man"]["parameters"]["switches"]
+        for k in ("CSS_E12_INPUTS", "CSS_SOFT_RULES", "CSS_SOFT_RULES_ORDER", "CSS_ZONE_WM_MM", "CSS_SOFT_E1_CORE"):
+            self.assertEqual(sw.get(k), "", k)
+        on = self.run_det(**SOFT, CSS_ZONE_WM_MM="4", CSS_SOFT_E1_CORE="1")["_man"]["parameters"]["switches"]
+        self.assertEqual((on["CSS_SOFT_RULES"], on["CSS_ZONE_WM_MM"], on["CSS_SOFT_E1_CORE"]), ("1", "4", "1"))
+
     def test_pipe_env(self):
         src = open(os.path.join(ROOT, "app", "css_app.py")).read()
         ns = {}

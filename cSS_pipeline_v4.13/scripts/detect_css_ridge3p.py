@@ -22,7 +22,7 @@ import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 DETECTOR = os.path.join(HERE, "detect_css.py")
-PINNED = "49c1c728e6698b8c18a8750533f60c62cd5ced4da791feda10d4cb1079141c4b"      # = uengine.provenance.DETECTOR_SHA256 (P1 re-pin from c15b29f6: D5 additive columns + v4.19 + soft-rule ordering; parity-verified)
+PINNED = "7077663dffb1e4d2412bced25813382cb2192c755e1fc94bf3955a45dcf59bd3"      # = uengine.provenance.DETECTOR_SHA256 (P1 re-pin from c15b29f6: D5 additive columns + v4.19 + soft-rule ordering; parity-verified)
 VERSION = "ridge3p-runner/1.1"
 
 PATCHES = [

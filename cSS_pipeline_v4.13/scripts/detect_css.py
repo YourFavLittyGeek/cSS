@@ -1151,6 +1151,7 @@ if E12_INPUTS: V50_COLS = V50_COLS + E12_COLS          # P1 D5: appended last in
 if SOFT_RULES:
     import albus_rules as _AR
     V50_COLS = V50_COLS + _AR.SOFT_COLS                    # P1 WP3: appended last in both CSVs
+if SOFT_E1_CORE: V50_COLS = V50_COLS + ["infra_core_frac", "infra_core", "e1_softened"]   # P2.1: appended last, only with the switch
 cols = cols + V50_COLS
 
 # ---- 11. exclusions (v4.8) - each with an explicit, definition-based reason
@@ -1295,6 +1296,10 @@ for r in rows:
     if CONF_MODEL is not None:
         r["confidence_pct"] = float(css_confidence.confidence(CONF_MODEL, pd.DataFrame([r]))[0]); r["confidence_why"] = css_confidence.explain(CONF_MODEL, r)
 _soft_ctx = None; _soft_mismatch = 0; _e1_softened = 0
+if SOFT_E1_CORE and rows:                          # P2.1: share of the object's own voxels on infratentorial labels (hard core: >= E1_CORE_FRAC)
+    _icf = ndi.mean(np.isin(seg, INFRA).astype(np.float64), labels=lab, index=[r["_lab"] for r in rows])
+    for r, v in zip(rows, np.atleast_1d(_icf)):
+        r["infra_core_frac"] = round(float(v), 3); r["infra_core"] = int(float(v) >= E1_CORE_FRAC); r["e1_softened"] = 0
 if SOFT_RULES:
     _soft_ctx = _AR.Context(t1_anat=bool(T1_ANAT), full_bottom=bool(FULL_BOTTOM), v53=bool(V53), zone2=bool(ZONE2), struct=bool(STRUCT),
                             use_mimic=bool(USE_MIMIC), e22_pieces=bool(E22_PIECES), keep_all=bool(KEEP_ALL), conf=bool(CONF),
@@ -1309,8 +1314,8 @@ for r in rows:
         if (_AR.first_match(r, _soft_ctx, preds=_P) or "") != (rv.split("@")[0] if rv else ""): _soft_mismatch += 1
         # a hard rule (E1 / E16) firing ANYWHERE in the order keeps the object excluded (with production's first-match reason)
         _hard = [x for x in _fl if x in _AR.SOFT_HARD]
-        if SOFT_E1_CORE and "E1" in _hard and float(np.isin(seg[lab == r["_lab"]], INFRA).mean()) < E1_CORE_FRAC:
-            _hard.remove("E1"); _e1_softened += 1      # P2.1: E1 soft outside the infratentorial core
+        if SOFT_E1_CORE and "E1" in _hard and not r["infra_core"]:
+            _hard.remove("E1"); _e1_softened += 1; r["e1_softened"] = 1      # P2.1: E1 soft outside the infratentorial core
         if rv and not _hard and not r.get("mixed_object_review"):
             r["soft_rule_first"] = rv; rv, r["_excl"] = "", ""
     r["qc_status"] = QC["status"]
@@ -1453,7 +1458,9 @@ def frozen_rules():
 def active_switches():
     """every experimental environment switch read by the detector, as set for this run"""
     return {k: os.environ.get(k, "") for k in ("CSS_V53", "CSS_USE_MIMIC", "CSS_MIXED_REVIEW", "CSS_QC_STRICT", "CSS_KEEP_ALL", "CSS_SATO_LEGACY",
-                                              "CSS_RANK", "CSS_ALLOW_ORIENT", "CSS_SURFACE_ZONE", "CSS_SOFT_GATES", "CSS_3D_SEEDS", "CSS_E22_PIECES", "CSS_ZONE2", "CSS_ZONE2_FRAC", "CSS_SYLV_FRAC", "CSS_STRUCT", "CSS_CONF", "CSS_CONF_GUARD", "CSS_SLICE_GATE", "CSS_ALLOW_BAD_REG", "CSS_CONF_ALLOW_OPTIMISTIC")}
+                                              "CSS_RANK", "CSS_ALLOW_ORIENT", "CSS_SURFACE_ZONE", "CSS_SOFT_GATES", "CSS_3D_SEEDS", "CSS_E22_PIECES", "CSS_ZONE2", "CSS_ZONE2_FRAC", "CSS_SYLV_FRAC", "CSS_STRUCT", "CSS_CONF", "CSS_CONF_GUARD", "CSS_SLICE_GATE",
+                                              "CSS_E12_INPUTS", "CSS_SOFT_RULES", "CSS_SOFT_RULES_ORDER", "CSS_ZONE_WM_MM", "CSS_SOFT_E1_CORE",   # P2.1: recorded in every manifest
+                                              "CSS_ALLOW_BAD_REG", "CSS_CONF_ALLOW_OPTIMISTIC")}
 # v4.17 provenance: inputs (sha256), parameters, versions -> review/ID_manifest.json
 _inputs = {k: p_ for k, p_ in (("swi", f"{base}/data/{subj}_swi.nii"), ("labels", f"{base}/work/{subj}_seg_swispace.nii.gz"),
                                ("t1_labels", _t1p), ("destrieux", f"{base}/work/{subj}_a2009s_swispace.nii.gz"),

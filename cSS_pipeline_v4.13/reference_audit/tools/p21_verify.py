@@ -53,6 +53,26 @@ def exam_sets(B):
     return recs, marked
 
 
+def run_score(scripts, s, clone, ids, tag, py):
+    """score_css.py SUBJECT --accept-ids ... --tag TAG on the clone (reader files are never written with --tag) -> parsed JSON or error"""
+    import subprocess
+    env = {k: v for k, v in os.environ.items() if not k.startswith("CSS_")}
+    env.update(CSS_BASE=clone, PYTHONWARNINGS="ignore", PYTHONDONTWRITEBYTECODE="1")
+    if not ids:
+        return dict(skipped="no shown objects")
+    r = subprocess.run(["nice", "-n", "10", py, os.path.join(scripts, "score_css.py"), s, "--accept-ids", ",".join(map(str, ids)), "--tag", tag],
+                       env=env, capture_output=True, text=True, timeout=3600)
+    p = os.path.join(clone, "review", f"{s}_score_{tag}.json")
+    if r.returncode or not os.path.exists(p):
+        return dict(error=(r.stderr or r.stdout)[-200:])
+    d = json.load(open(p)); os.remove(p)
+    return d
+
+
+def strip_tag(d):
+    return {k: v for k, v in d.items() if "tag" not in k.lower() and k not in ("run_at", "scored_at")} if isinstance(d, dict) else d
+
+
 def dice(a, b):
     return 1.0 if not a and not b else 2 * len(a & b) / (len(a) + len(b))
 
@@ -89,7 +109,7 @@ def cmd_run(a):
         arms = [("R0", ref, PCR.PROD_FLAGS), ("OFF0", det, PCR.PROD_FLAGS), ("R1", ref, P1_NEW), ("OFF1", det, P1_NEW), ("N21", det, N21)]
         if s in recs:
             arms.append(("ARMB", det, FA.ARMB_FLAGS))
-        rec = dict(study=s, free_read=s in recs, marked=s in marked, runs={}); snaps = {}; stop = False
+        rec = dict(study=s, free_read=s in recs, marked=s in marked, runs={}); snaps = {}; stop = False; scores = {}
         for name, d_, flags in arms:
             before = PCR.dir_fingerprint(B)
             rc, dt, err = PCR.run(d_, s, args, clone, flags, a.python, a.timeout)
@@ -108,6 +128,16 @@ def cmd_run(a):
                 sh[pat] = PCR.sha(q) if os.path.exists(q) else None
             if name in ("R0", "R1", "N21"):
                 FA.PEV.extent_of(clone, s, swi, dest)
+            if name in ("R0", "OFF0", "R1", "OFF1", "N21"):     # score_css parity (every shown object accepted) and soft-E1 scoring
+                cand = MV.rows(os.path.join(clone, "review", f"{s}_candidates.csv"))
+                ids = [int(r["cand_id"]) for r in cand]
+                sc_dir = os.path.dirname(ref) if name in ("R0", "R1") else os.path.join(ROOT, "scripts")
+                scores[name] = run_score(sc_dir, s, clone, ids, f"p21v{name}", a.python)
+                if name == "N21":
+                    soft = [r for r in cand if str(r.get("e1_softened")) == "1"]
+                    scores["N21_soft_e1"] = dict(objects=len(soft), infratentorial_flag_1=sum(1 for r in soft if str(r.get("infratentorial")) == "1"),
+                                                 infra_core_1=sum(1 for r in soft if str(r.get("infra_core")) == "1"))
+                    scores["N21_soft_only"] = run_score(sc_dir, s, clone, [int(r["cand_id"]) for r in soft], "p21vsoft", a.python)
             m = (RC.jread(os.path.join(dest, f"{s}_manifest.json")) or {}).get("detect") or {}
             rec["runs"][name] = dict(seconds=dt, sha=sh, detector_version=m.get("detector_version"), p21=m.get("p21"))
             snaps[name] = dest
@@ -115,7 +145,28 @@ def cmd_run(a):
             cmp = list(PCR.COMPARED) + list(EXTRA_CMP)
             rec["identical"] = {"OFF0_vs_R0": {k: rec["runs"]["OFF0"]["sha"].get(k) == rec["runs"]["R0"]["sha"].get(k) for k in cmp},
                                 "OFF1_vs_R1": {k: rec["runs"]["OFF1"]["sha"].get(k) == rec["runs"]["R1"]["sha"].get(k) for k in cmp}}
+            def mdiff(x, y):
+                mx, my = ((RC.jread(os.path.join(snaps[k], f"{s}_manifest.json")) or {}).get("detect") or {} for k in (x, y))
+                out = []
+                for k in sorted(set(mx) | set(my)):
+                    if k in ("run_at", "environment", "inputs"):
+                        continue
+                    if k == "parameters":
+                        px, py = dict(mx.get(k) or {}), dict(my.get(k) or {})
+                        sx, sy = px.pop("switches", {}), py.pop("switches", {})
+                        out += [f"parameters.{q}" for q in sorted(set(px) | set(py)) if px.get(q) != py.get(q)]
+                        out += [f"switches.{q}" for q in sorted(set(sx) | set(sy)) if sx.get(q) != sy.get(q)]
+                    elif mx.get(k) != my.get(k):
+                        out.append(k)
+                return out
+            rec["manifest_diff"] = dict(OFF0_vs_R0=mdiff("OFF0", "R0"), OFF1_vs_R1=mdiff("OFF1", "R1"))
             rec.update(analyse(B, rv, s, swi, snaps, recs.get(s), marked.get(s)))
+            rec["score"] = dict(OFF0_vs_R0=strip_tag(scores.get("OFF0")) == strip_tag(scores.get("R0")) and "error" not in (scores.get("R0") or {}),
+                                OFF1_vs_R1=strip_tag(scores.get("OFF1")) == strip_tag(scores.get("R1")) and "error" not in (scores.get("R1") or {}),
+                                errors={k: v.get("error") for k, v in scores.items() if isinstance(v, dict) and v.get("error")},
+                                N21_soft_e1=scores.get("N21_soft_e1"),
+                                N21_soft_only=({k: scores["N21_soft_only"].get(k) for k in ("n_foci_total", "infratentorial_accepted", "multifocality_0_4")}
+                                               if isinstance(scores.get("N21_soft_only"), dict) else None))
         rec["seconds_total"] = round(time.time() - t0, 1)
         json.dump(rec, open(po, "w"), indent=1, default=str)
         shutil.rmtree(clone, ignore_errors=True); shutil.rmtree(os.path.join(Wd, f"_snap_{s}_{os.getpid()}"), ignore_errors=True)
@@ -239,6 +290,16 @@ def cmd_summary(a):
                outlines={blk: {k: o_sum(blk, k) for k in ("objects", "identical_core", "core_changed", "extent_identical", "extent_dice_lt_095")}
                          | dict(extent_dice_min=min((r["outlines"][blk]["extent_dice_min"] for r in done if r["outlines"][blk]["extent_dice_min"] is not None), default=None))
                          for blk in ("R1_vs_N21", "R0_vs_N21")},
+               manifest_diff_keys=dict(Counter(k for r in done for v in r.get("manifest_diff", {}).values() for k in v)),
+               score_parity=dict(OFF0_vs_R0_identical_exams=sum(1 for r in done if r["score"]["OFF0_vs_R0"]), OFF1_vs_R1_identical_exams=sum(1 for r in done if r["score"]["OFF1_vs_R1"]),
+                                 errors=sum(1 for r in done if r["score"]["errors"]), of=len(done),
+                                 note="score_css.py --accept-ids (every shown object) --tag, d631e66 script on R lists vs P2.1 script on OFF lists; JSON compared without tag fields"),
+               soft_e1_scoring=dict(soft_e1_objects=sum((r["score"]["N21_soft_e1"] or {}).get("objects", 0) for r in done),
+                                    with_infratentorial_flag_1=sum((r["score"]["N21_soft_e1"] or {}).get("infratentorial_flag_1", 0) for r in done),
+                                    with_infra_core_1=sum((r["score"]["N21_soft_e1"] or {}).get("infra_core_1", 0) for r in done),
+                                    exams_with_soft_e1=sum(1 for r in done if (r["score"]["N21_soft_e1"] or {}).get("objects")),
+                                    accepted_soft_e1_left_out_of_score=sum((r["score"]["N21_soft_only"] or {}).get("infratentorial_accepted") or 0 for r in done),
+                                    exams_where_accepted_soft_e1_scored=sum(1 for r in done if ((r["score"]["N21_soft_only"] or {}).get("n_foci_total") or 0) > 0)),
                soft_e1_core=dict(objects=e1_summary, free_read_lesions_removed_by_E1_under_R1=e1_les),
                zone_wm_on_exams=sum(1 for r in done if ((r["runs"]["N21"].get("p21") or {}).get("zone_wm") or {}).get("zone_wm_mm") == 4.0),
                soft_e1_core_on_exams=sum(1 for r in done if (r["runs"]["N21"].get("p21") or {}).get("soft_e1_core")),
