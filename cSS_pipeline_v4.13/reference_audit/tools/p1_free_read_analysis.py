@@ -321,9 +321,10 @@ def cmd_analyse(a):
     per_lesion, per_hemi, per_study, r1_units_all, kappa_r1, kappa_rad = [], [], [], [], [], []
     blocked = []
     only = set(a.studies.split(",")) if a.studies else None
+    excl = set(x for x in getattr(a, "exclude", "").split(",") if x)
     for r in sorted(recs, key=lambda x: x["study"]):
         s = r["study"]
-        if only and s not in only:
+        if (only and s not in only) or s in excl:
             continue
         swi = os.path.join(B, "data", f"{s}_swi.nii")
         if not os.path.exists(swi):
@@ -537,7 +538,8 @@ def cmd_analyse(a):
                 lesion_grouping="p1_analysis.group_lesions: same arm-B object, or touching footprints (one dilation) in the same sulcal territory (DK labels)",
                 arms=dict(a="production list as reviewed (live review/ + work/, read only)", b="P1 new defaults on fresh clones (branch detector = d631e66)",
                           c="arm B on fresh clones: every exclusion rule off, generation gates G1-G3 softened (CSS_KEEP_ALL + CSS_SOFT_GATES + CSS_SOFT_RULES)"),
-                note="development data, not a validation result; one free reader (R2); lesions are R2's marks grouped into lesions")
+                note="development data, not a validation result; one free reader (R2); lesions are R2's marks grouped into lesions",
+                excluded_studies=sorted(excl))
     reads = dict(records=len(recs), chain_errors=len(chain), studies=len({r["study"] for r in recs}), readers=dict(Counter(r["reader"] for r in recs)),
                  marks=sum(len(r.get("lesions") or []) for r in recs), lesions=len(per_lesion),
                  lesions_if_grouped_by_footprint_and_territory_only=sum(x["n_lesions_footprint_only_grouping"] for x in per_study),
@@ -572,7 +574,7 @@ def main(argv=None):
     ap.add_argument("cmd", choices=("runs", "analyse"))
     ap.add_argument("--base", default=os.path.expanduser("~/Percival_project"))
     ap.add_argument("--workdir", default=""); ap.add_argument("--cache", required=True)
-    ap.add_argument("--studies", default=""); ap.add_argument("--python", default=sys.executable); ap.add_argument("--timeout", type=int, default=3600)
+    ap.add_argument("--studies", default=""); ap.add_argument("--exclude", default="", help="study codes left out of the analysis (follow-up: Study-027)"); ap.add_argument("--python", default=sys.executable); ap.add_argument("--timeout", type=int, default=3600)
     ap.add_argument("--plan", default=""); ap.add_argument("--manifest", default=""); ap.add_argument("--out", default="")
     a = ap.parse_args(argv)
     if a.cmd == "runs":

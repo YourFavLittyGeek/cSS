@@ -1,0 +1,206 @@
+{
+ "tool": "p1_free_read_followup/1.0",
+ "label": "development data, not a validation result; reference = single reader (R2)",
+ "run_at": "2026-12-07 18:16:42",
+ "matching_rule": "All geometry in the reviewer's canonical grid (nibabel as_closest_canonical of data/<ID>_swi.nii; mark points are stored in that grid). Footprint F: rect = every voxel of the box spanned by the two corner points (floor / ceil); pen with >= 3 points = the closed polyline rasterised at 1/2-voxel steps plus its hole-filled inside on the drawn slice; otherwise the points. D = F dilated once with the 6-connected structuring element. An object O matches the mark if |O & D| >= 1 voxel OR the distance between the world-mm centroids of O and F is <= 5 mm. No subsampling.",
+ "reference": "single reader (R2): R2's Phase A free reads; no joint consensus session (owner decision 2026-12-07)",
+ "arms": {
+  "NEW": {
+   "flags": {},
+   "z_thr": "-2.5 (manifest)",
+   "experiment_copy": false
+  },
+  "ARMB": {
+   "flags": {
+    "CSS_SOFT_GATES": "1"
+   },
+   "z_thr": "-2.5 (manifest)",
+   "experiment_copy": false
+  },
+  "SG1": {
+   "flags": {
+    "CSS_SOFT_GATES": "1",
+    "CSS_EXP_SOFT_G1_ONLY": "1"
+   },
+   "z_thr": "-2.5 (manifest)",
+   "experiment_copy": true
+  },
+  "Z2": {
+   "flags": {
+    "CSS_EXP_ZONE_WM_MM": "2"
+   },
+   "z_thr": "-2.5 (manifest)",
+   "experiment_copy": true
+  },
+  "Z4": {
+   "flags": {
+    "CSS_EXP_ZONE_WM_MM": "4"
+   },
+   "z_thr": "-2.5 (manifest)",
+   "experiment_copy": true
+  },
+  "D": {
+   "flags": {},
+   "z_thr": "-2.25",
+   "experiment_copy": false
+  },
+  "Z2D": {
+   "flags": {
+    "CSS_EXP_ZONE_WM_MM": "2"
+   },
+   "z_thr": "-2.25",
+   "experiment_copy": true
+  },
+  "Z4D": {
+   "flags": {
+    "CSS_EXP_ZONE_WM_MM": "4"
+   },
+   "z_thr": "-2.25",
+   "experiment_copy": true
+  },
+  "E1C": {
+   "flags": {
+    "CSS_EXP_E1_CORE": "1"
+   },
+   "z_thr": "-2.5 (manifest)",
+   "experiment_copy": true
+  },
+  "XNEW": {
+   "flags": {},
+   "z_thr": "-2.5 (manifest)",
+   "experiment_copy": true
+  }
+ },
+ "baseline": "P1 new defaults (NEW) on fresh clones; 'newly' = compared with NEW",
+ "extra_objects": "shown objects of the arm with no voxel in common with any shown object of NEW, per exam (all, and those ranked <= 30 / <= 50)",
+ "excluded_studies": [
+  "Study-020"
+ ],
+ "parity": {
+  "checked": 1,
+  "identical": 1,
+  "studies": [
+   "Study-003"
+  ]
+ },
+ "blocked": [],
+ "status": "PREPARED, NOT APPLIED - awaiting the owner's decision",
+ "arm": {
+  "all_exams": {
+   "lesions": 139,
+   "newly_generated": 0,
+   "newly_shown": 3,
+   "newly_shown_unflagged": 0,
+   "newly_shown_ranks": [
+    3,
+    34,
+    55
+   ],
+   "newly_shown_within_top30": 1,
+   "newly_shown_within_top50": 2,
+   "previously_shown_now_not_shown": 0,
+   "shown_total": 55,
+   "shown_total_NEW": 52,
+   "newly_generated_by_NEW_stage": {},
+   "newly_shown_by_NEW_class": {
+    "removed_by_rule": 3
+   },
+   "extra_objects_per_exam": {
+    "n_exams": 54,
+    "total": 412,
+    "mean": 7.63,
+    "median": 8.0,
+    "max": 14
+   },
+   "extra_objects_within_top30_per_exam": {
+    "n_exams": 54,
+    "total": 116,
+    "mean": 2.15,
+    "median": 2.0,
+    "max": 6
+   },
+   "extra_objects_within_top50_per_exam": {
+    "n_exams": 54,
+    "total": 224,
+    "mean": 4.15,
+    "median": 4.0,
+    "max": 10
+   },
+   "shown_objects_per_exam": {
+    "n_exams": 54,
+    "total": 3833,
+    "mean": 70.98,
+    "median": 73.0,
+    "max": 117
+   },
+   "shown_objects_per_exam_NEW": {
+    "n_exams": 54,
+    "total": 3421,
+    "mean": 63.35,
+    "median": 64.5,
+    "max": 105
+   }
+  },
+  "excluding_Study-027": {
+   "lesions": 96,
+   "newly_generated": 0,
+   "newly_shown": 3,
+   "newly_shown_unflagged": 0,
+   "newly_shown_ranks": [
+    3,
+    34,
+    55
+   ],
+   "newly_shown_within_top30": 1,
+   "newly_shown_within_top50": 2,
+   "previously_shown_now_not_shown": 0,
+   "shown_total": 53,
+   "shown_total_NEW": 50,
+   "newly_generated_by_NEW_stage": {},
+   "newly_shown_by_NEW_class": {
+    "removed_by_rule": 3
+   },
+   "extra_objects_per_exam": {
+    "n_exams": 53,
+    "total": 408,
+    "mean": 7.7,
+    "median": 8.0,
+    "max": 14
+   },
+   "extra_objects_within_top30_per_exam": {
+    "n_exams": 53,
+    "total": 112,
+    "mean": 2.11,
+    "median": 2.0,
+    "max": 6
+   },
+   "extra_objects_within_top50_per_exam": {
+    "n_exams": 53,
+    "total": 220,
+    "mean": 4.15,
+    "median": 4.0,
+    "max": 10
+   },
+   "shown_objects_per_exam": {
+    "n_exams": 53,
+    "total": 3803,
+    "mean": 71.75,
+    "median": 73.0,
+    "max": 117
+   },
+   "shown_objects_per_exam_NEW": {
+    "n_exams": 53,
+    "total": 3395,
+    "mean": 64.06,
+    "median": 65.0,
+    "max": 105
+   }
+  }
+ },
+ "e1_objects_54_exams": {
+  "e1_excluded_under_new_defaults": 561,
+  "stay_hard_core_ge_50pct_infratentorial_voxels": 149,
+  "become_soft_shown_demoted": 412,
+  "note": "voxel share on detect_css.INFRA labels (cerebellum cortex / WM, brainstem, 4th ventricle); most E1 objects lie in CSF beside the tentorium, so few reach 50 %"
+ }
+}

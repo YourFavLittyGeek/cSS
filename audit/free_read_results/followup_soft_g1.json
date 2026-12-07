@@ -1,0 +1,395 @@
+{
+ "tool": "p1_free_read_followup/1.0",
+ "label": "development data, not a validation result; reference = single reader (R2)",
+ "run_at": "2026-12-07 18:16:42",
+ "matching_rule": "All geometry in the reviewer's canonical grid (nibabel as_closest_canonical of data/<ID>_swi.nii; mark points are stored in that grid). Footprint F: rect = every voxel of the box spanned by the two corner points (floor / ceil); pen with >= 3 points = the closed polyline rasterised at 1/2-voxel steps plus its hole-filled inside on the drawn slice; otherwise the points. D = F dilated once with the 6-connected structuring element. An object O matches the mark if |O & D| >= 1 voxel OR the distance between the world-mm centroids of O and F is <= 5 mm. No subsampling.",
+ "reference": "single reader (R2): R2's Phase A free reads; no joint consensus session (owner decision 2026-12-07)",
+ "arms": {
+  "NEW": {
+   "flags": {},
+   "z_thr": "-2.5 (manifest)",
+   "experiment_copy": false
+  },
+  "ARMB": {
+   "flags": {
+    "CSS_SOFT_GATES": "1"
+   },
+   "z_thr": "-2.5 (manifest)",
+   "experiment_copy": false
+  },
+  "SG1": {
+   "flags": {
+    "CSS_SOFT_GATES": "1",
+    "CSS_EXP_SOFT_G1_ONLY": "1"
+   },
+   "z_thr": "-2.5 (manifest)",
+   "experiment_copy": true
+  },
+  "Z2": {
+   "flags": {
+    "CSS_EXP_ZONE_WM_MM": "2"
+   },
+   "z_thr": "-2.5 (manifest)",
+   "experiment_copy": true
+  },
+  "Z4": {
+   "flags": {
+    "CSS_EXP_ZONE_WM_MM": "4"
+   },
+   "z_thr": "-2.5 (manifest)",
+   "experiment_copy": true
+  },
+  "D": {
+   "flags": {},
+   "z_thr": "-2.25",
+   "experiment_copy": false
+  },
+  "Z2D": {
+   "flags": {
+    "CSS_EXP_ZONE_WM_MM": "2"
+   },
+   "z_thr": "-2.25",
+   "experiment_copy": true
+  },
+  "Z4D": {
+   "flags": {
+    "CSS_EXP_ZONE_WM_MM": "4"
+   },
+   "z_thr": "-2.25",
+   "experiment_copy": true
+  },
+  "E1C": {
+   "flags": {
+    "CSS_EXP_E1_CORE": "1"
+   },
+   "z_thr": "-2.5 (manifest)",
+   "experiment_copy": true
+  },
+  "XNEW": {
+   "flags": {},
+   "z_thr": "-2.5 (manifest)",
+   "experiment_copy": true
+  }
+ },
+ "baseline": "P1 new defaults (NEW) on fresh clones; 'newly' = compared with NEW",
+ "extra_objects": "shown objects of the arm with no voxel in common with any shown object of NEW, per exam (all, and those ranked <= 30 / <= 50)",
+ "excluded_studies": [
+  "Study-020"
+ ],
+ "parity": {
+  "checked": 1,
+  "identical": 1,
+  "studies": [
+   "Study-003"
+  ]
+ },
+ "blocked": [],
+ "soft_g1": {
+  "n_lesions": 13,
+  "n_exams": 10,
+  "shown_under_SG1": 11,
+  "ranks": [
+   33,
+   34,
+   35,
+   61,
+   62,
+   65,
+   77,
+   78,
+   81,
+   84,
+   119
+  ],
+  "within_top30": 0,
+  "within_top50": 3,
+  "not_shown": {
+   "removed_by_gate": 1,
+   "outline_incomplete": 1
+  },
+  "lesions_in_Study_027": 3,
+  "per_lesion": [
+   {
+    "NEW_class": "removed_by_gate",
+    "SG1_class": "shown",
+    "SG1_rank": 62,
+    "SG1_flagged": false,
+    "SG1_rules": [],
+    "armB_rules": [],
+    "in_Study_027": false
+   },
+   {
+    "NEW_class": "outline_incomplete",
+    "SG1_class": "shown",
+    "SG1_rank": 35,
+    "SG1_flagged": false,
+    "SG1_rules": [],
+    "armB_rules": [],
+    "in_Study_027": false
+   },
+   {
+    "NEW_class": "removed_by_gate",
+    "SG1_class": "removed_by_gate",
+    "SG1_rank": null,
+    "SG1_flagged": null,
+    "SG1_rules": [],
+    "armB_rules": [
+     "E4"
+    ],
+    "in_Study_027": false
+   },
+   {
+    "NEW_class": "outline_incomplete",
+    "SG1_class": "outline_incomplete",
+    "SG1_rank": null,
+    "SG1_flagged": null,
+    "SG1_rules": [],
+    "armB_rules": [
+     "E4"
+    ],
+    "in_Study_027": false
+   },
+   {
+    "NEW_class": "outline_incomplete",
+    "SG1_class": "shown",
+    "SG1_rank": 84,
+    "SG1_flagged": true,
+    "SG1_rules": [
+     "E18"
+    ],
+    "armB_rules": [
+     "E18"
+    ],
+    "in_Study_027": false
+   },
+   {
+    "NEW_class": "removed_by_gate",
+    "SG1_class": "shown",
+    "SG1_rank": 33,
+    "SG1_flagged": true,
+    "SG1_rules": [
+     "E27",
+     "E4"
+    ],
+    "armB_rules": [
+     "E27",
+     "E4"
+    ],
+    "in_Study_027": true
+   },
+   {
+    "NEW_class": "removed_by_gate",
+    "SG1_class": "shown",
+    "SG1_rank": 34,
+    "SG1_flagged": true,
+    "SG1_rules": [
+     "E4"
+    ],
+    "armB_rules": [
+     "E27",
+     "E4"
+    ],
+    "in_Study_027": true
+   },
+   {
+    "NEW_class": "removed_by_gate",
+    "SG1_class": "shown",
+    "SG1_rank": 61,
+    "SG1_flagged": true,
+    "SG1_rules": [
+     "E4"
+    ],
+    "armB_rules": [
+     "E17",
+     "E4",
+     "E5",
+     "E7"
+    ],
+    "in_Study_027": true
+   },
+   {
+    "NEW_class": "removed_by_gate",
+    "SG1_class": "shown",
+    "SG1_rank": 78,
+    "SG1_flagged": true,
+    "SG1_rules": [
+     "E4"
+    ],
+    "armB_rules": [
+     "E4"
+    ],
+    "in_Study_027": false
+   },
+   {
+    "NEW_class": "removed_by_gate",
+    "SG1_class": "shown",
+    "SG1_rank": 81,
+    "SG1_flagged": true,
+    "SG1_rules": [
+     "E4"
+    ],
+    "armB_rules": [
+     "E4"
+    ],
+    "in_Study_027": false
+   },
+   {
+    "NEW_class": "outline_incomplete",
+    "SG1_class": "shown",
+    "SG1_rank": 119,
+    "SG1_flagged": false,
+    "SG1_rules": [],
+    "armB_rules": [],
+    "in_Study_027": false
+   },
+   {
+    "NEW_class": "removed_by_gate",
+    "SG1_class": "shown",
+    "SG1_rank": 65,
+    "SG1_flagged": false,
+    "SG1_rules": [],
+    "armB_rules": [],
+    "in_Study_027": false
+   },
+   {
+    "NEW_class": "outline_incomplete",
+    "SG1_class": "shown",
+    "SG1_rank": 77,
+    "SG1_flagged": false,
+    "SG1_rules": [],
+    "armB_rules": [],
+    "in_Study_027": false
+   }
+  ]
+ },
+ "arm": {
+  "all_exams": {
+   "lesions": 139,
+   "newly_generated": 2,
+   "newly_shown": 11,
+   "newly_shown_unflagged": 5,
+   "newly_shown_ranks": [
+    33,
+    34,
+    35,
+    61,
+    62,
+    65,
+    77,
+    78,
+    81,
+    84,
+    119
+   ],
+   "newly_shown_within_top30": 0,
+   "newly_shown_within_top50": 3,
+   "previously_shown_now_not_shown": 0,
+   "shown_total": 63,
+   "shown_total_NEW": 52,
+   "newly_generated_by_NEW_stage": {
+    "darkness": 1,
+    "seed": 1
+   },
+   "newly_shown_by_NEW_class": {
+    "removed_by_gate": 7,
+    "outline_incomplete": 4
+   },
+   "extra_objects_per_exam": {
+    "n_exams": 54,
+    "total": 2662,
+    "mean": 49.3,
+    "median": 32.5,
+    "max": 232
+   },
+   "extra_objects_within_top30_per_exam": {
+    "n_exams": 54,
+    "total": 5,
+    "mean": 0.09,
+    "median": 0.0,
+    "max": 4
+   },
+   "extra_objects_within_top50_per_exam": {
+    "n_exams": 54,
+    "total": 114,
+    "mean": 2.11,
+    "median": 0.0,
+    "max": 24
+   },
+   "shown_objects_per_exam": {
+    "n_exams": 54,
+    "total": 6083,
+    "mean": 112.65,
+    "median": 103.5,
+    "max": 323
+   },
+   "shown_objects_per_exam_NEW": {
+    "n_exams": 54,
+    "total": 3421,
+    "mean": 63.35,
+    "median": 64.5,
+    "max": 105
+   }
+  },
+  "excluding_Study-027": {
+   "lesions": 96,
+   "newly_generated": 0,
+   "newly_shown": 8,
+   "newly_shown_unflagged": 5,
+   "newly_shown_ranks": [
+    35,
+    62,
+    65,
+    77,
+    78,
+    81,
+    84,
+    119
+   ],
+   "newly_shown_within_top30": 0,
+   "newly_shown_within_top50": 1,
+   "previously_shown_now_not_shown": 0,
+   "shown_total": 58,
+   "shown_total_NEW": 50,
+   "newly_generated_by_NEW_stage": {},
+   "newly_shown_by_NEW_class": {
+    "removed_by_gate": 4,
+    "outline_incomplete": 4
+   },
+   "extra_objects_per_exam": {
+    "n_exams": 53,
+    "total": 2624,
+    "mean": 49.51,
+    "median": 32.0,
+    "max": 232
+   },
+   "extra_objects_within_top30_per_exam": {
+    "n_exams": 53,
+    "total": 1,
+    "mean": 0.02,
+    "median": 0.0,
+    "max": 1
+   },
+   "extra_objects_within_top50_per_exam": {
+    "n_exams": 53,
+    "total": 90,
+    "mean": 1.7,
+    "median": 0.0,
+    "max": 17
+   },
+   "shown_objects_per_exam": {
+    "n_exams": 53,
+    "total": 6019,
+    "mean": 113.57,
+    "median": 105.0,
+    "max": 323
+   },
+   "shown_objects_per_exam_NEW": {
+    "n_exams": 53,
+    "total": 3395,
+    "mean": 64.06,
+    "median": 65.0,
+    "max": 105
+   }
+  }
+ }
+}
