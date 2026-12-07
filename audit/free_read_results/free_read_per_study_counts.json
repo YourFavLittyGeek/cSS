@@ -1,0 +1,785 @@
+{
+ "tool": "p1_free_read_analysis/1.0",
+ "label": "development data, not a validation result",
+ "run_at": "2026-12-07 01:52:06",
+ "matching_rule": "All geometry in the reviewer's canonical grid (nibabel as_closest_canonical of data/<ID>_swi.nii; mark points are stored in that grid). Footprint F: rect = every voxel of the box spanned by the two corner points (floor / ceil); pen with >= 3 points = the closed polyline rasterised at 1/2-voxel steps plus its hole-filled inside on the drawn slice; otherwise the points. D = F dilated once with the 6-connected structuring element. An object O matches the mark if |O & D| >= 1 voxel OR the distance between the world-mm centroids of O and F is <= 5 mm. No subsampling.",
+ "lesion_grouping": "p1_analysis.group_lesions: same arm-B object, or touching footprints (one dilation) in the same sulcal territory (DK labels)",
+ "arms": {
+  "a": "production list as reviewed (live review/ + work/, read only)",
+  "b": "P1 new defaults on fresh clones (branch detector = d631e66)",
+  "c": "arm B on fresh clones: every exclusion rule off, generation gates G1-G3 softened (CSS_KEEP_ALL + CSS_SOFT_GATES + CSS_SOFT_RULES)"
+ },
+ "note": "development data, not a validation result; one free reader (R2); lesions are R2's marks grouped into lesions",
+ "per_study": [
+  {
+   "study": "Study-003",
+   "n_marks": 12,
+   "n_lesions": 2,
+   "n_lesions_footprint_only_grouping": 4,
+   "arms": [
+    "a",
+    "b",
+    "c"
+   ],
+   "r1_present": true,
+   "r1_called": 0,
+   "r1_marks": 0
+  },
+  {
+   "study": "Study-007",
+   "n_marks": 5,
+   "n_lesions": 1,
+   "n_lesions_footprint_only_grouping": 4,
+   "arms": [
+    "a",
+    "b",
+    "c"
+   ],
+   "r1_present": true,
+   "r1_called": 1,
+   "r1_marks": 0
+  },
+  {
+   "study": "Study-010",
+   "n_marks": 20,
+   "n_lesions": 2,
+   "n_lesions_footprint_only_grouping": 11,
+   "arms": [
+    "a",
+    "b",
+    "c"
+   ],
+   "r1_present": true,
+   "r1_called": 2,
+   "r1_marks": 1
+  },
+  {
+   "study": "Study-018",
+   "n_marks": 11,
+   "n_lesions": 2,
+   "n_lesions_footprint_only_grouping": 6,
+   "arms": [
+    "a",
+    "b",
+    "c"
+   ],
+   "r1_present": true,
+   "r1_called": 1,
+   "r1_marks": 0
+  },
+  {
+   "study": "Study-020",
+   "n_marks": 3,
+   "n_lesions": 2,
+   "n_lesions_footprint_only_grouping": 2,
+   "arms": [
+    "a",
+    "b",
+    "c"
+   ],
+   "r1_present": true,
+   "r1_called": 0,
+   "r1_marks": 0
+  },
+  {
+   "study": "Study-021",
+   "n_marks": 7,
+   "n_lesions": 6,
+   "n_lesions_footprint_only_grouping": 6,
+   "arms": [
+    "a",
+    "b",
+    "c"
+   ],
+   "r1_present": true,
+   "r1_called": 0,
+   "r1_marks": 0
+  },
+  {
+   "study": "Study-027",
+   "n_marks": 59,
+   "n_lesions": 43,
+   "n_lesions_footprint_only_grouping": 48,
+   "arms": [
+    "a",
+    "b",
+    "c"
+   ],
+   "r1_present": true,
+   "r1_called": 3,
+   "r1_marks": 11
+  },
+  {
+   "study": "Study-029",
+   "n_marks": 32,
+   "n_lesions": 3,
+   "n_lesions_footprint_only_grouping": 25,
+   "arms": [
+    "a",
+    "b",
+    "c"
+   ],
+   "r1_present": true,
+   "r1_called": 7,
+   "r1_marks": 4
+  },
+  {
+   "study": "Study-030",
+   "n_marks": 9,
+   "n_lesions": 6,
+   "n_lesions_footprint_only_grouping": 6,
+   "arms": [
+    "a",
+    "b",
+    "c"
+   ],
+   "r1_present": true,
+   "r1_called": 1,
+   "r1_marks": 5
+  },
+  {
+   "study": "Study-035",
+   "n_marks": 0,
+   "n_lesions": 0,
+   "n_lesions_footprint_only_grouping": 0,
+   "arms": [
+    "a",
+    "b",
+    "c"
+   ],
+   "r1_present": true,
+   "r1_called": 0,
+   "r1_marks": 0
+  },
+  {
+   "study": "Study-036",
+   "n_marks": 8,
+   "n_lesions": 1,
+   "n_lesions_footprint_only_grouping": 5,
+   "arms": [
+    "a",
+    "b",
+    "c"
+   ],
+   "r1_present": true,
+   "r1_called": 4,
+   "r1_marks": 1
+  },
+  {
+   "study": "Study-037",
+   "n_marks": 3,
+   "n_lesions": 2,
+   "n_lesions_footprint_only_grouping": 2,
+   "arms": [
+    "a",
+    "b",
+    "c"
+   ],
+   "r1_present": true,
+   "r1_called": 0,
+   "r1_marks": 0
+  },
+  {
+   "study": "Study-039",
+   "n_marks": 0,
+   "n_lesions": 0,
+   "n_lesions_footprint_only_grouping": 0,
+   "arms": [
+    "a",
+    "b",
+    "c"
+   ],
+   "r1_present": true,
+   "r1_called": 1,
+   "r1_marks": 0
+  },
+  {
+   "study": "Study-040",
+   "n_marks": 3,
+   "n_lesions": 2,
+   "n_lesions_footprint_only_grouping": 2,
+   "arms": [
+    "a",
+    "b",
+    "c"
+   ],
+   "r1_present": true,
+   "r1_called": 0,
+   "r1_marks": 2
+  },
+  {
+   "study": "Study-041",
+   "n_marks": 11,
+   "n_lesions": 3,
+   "n_lesions_footprint_only_grouping": 4,
+   "arms": [
+    "a",
+    "b",
+    "c"
+   ],
+   "r1_present": true,
+   "r1_called": 2,
+   "r1_marks": 3
+  },
+  {
+   "study": "Study-047",
+   "n_marks": 0,
+   "n_lesions": 0,
+   "n_lesions_footprint_only_grouping": 0,
+   "arms": [
+    "a",
+    "b",
+    "c"
+   ],
+   "r1_present": true,
+   "r1_called": 1,
+   "r1_marks": 0
+  },
+  {
+   "study": "Study-048",
+   "n_marks": 1,
+   "n_lesions": 1,
+   "n_lesions_footprint_only_grouping": 1,
+   "arms": [
+    "a",
+    "b",
+    "c"
+   ],
+   "r1_present": true,
+   "r1_called": 1,
+   "r1_marks": 2
+  },
+  {
+   "study": "Study-049",
+   "n_marks": 2,
+   "n_lesions": 2,
+   "n_lesions_footprint_only_grouping": 2,
+   "arms": [
+    "a",
+    "b",
+    "c"
+   ],
+   "r1_present": true,
+   "r1_called": 0,
+   "r1_marks": 0
+  },
+  {
+   "study": "Study-054",
+   "n_marks": 0,
+   "n_lesions": 0,
+   "n_lesions_footprint_only_grouping": 0,
+   "arms": [
+    "a",
+    "b",
+    "c"
+   ],
+   "r1_present": true,
+   "r1_called": 0,
+   "r1_marks": 0
+  },
+  {
+   "study": "Study-056",
+   "n_marks": 5,
+   "n_lesions": 1,
+   "n_lesions_footprint_only_grouping": 5,
+   "arms": [
+    "a",
+    "b",
+    "c"
+   ],
+   "r1_present": true,
+   "r1_called": 1,
+   "r1_marks": 0
+  },
+  {
+   "study": "Study-061",
+   "n_marks": 0,
+   "n_lesions": 0,
+   "n_lesions_footprint_only_grouping": 0,
+   "arms": [
+    "a",
+    "b",
+    "c"
+   ],
+   "r1_present": true,
+   "r1_called": 0,
+   "r1_marks": 0
+  },
+  {
+   "study": "Study-064",
+   "n_marks": 16,
+   "n_lesions": 4,
+   "n_lesions_footprint_only_grouping": 5,
+   "arms": [
+    "a",
+    "b",
+    "c"
+   ],
+   "r1_present": true,
+   "r1_called": 6,
+   "r1_marks": 0
+  },
+  {
+   "study": "Study-067",
+   "n_marks": 8,
+   "n_lesions": 3,
+   "n_lesions_footprint_only_grouping": 6,
+   "arms": [
+    "a",
+    "b",
+    "c"
+   ],
+   "r1_present": true,
+   "r1_called": 2,
+   "r1_marks": 0
+  },
+  {
+   "study": "Study-068",
+   "n_marks": 0,
+   "n_lesions": 0,
+   "n_lesions_footprint_only_grouping": 0,
+   "arms": [
+    "a",
+    "b",
+    "c"
+   ],
+   "r1_present": true,
+   "r1_called": 1,
+   "r1_marks": 1
+  },
+  {
+   "study": "Study-070",
+   "n_marks": 0,
+   "n_lesions": 0,
+   "n_lesions_footprint_only_grouping": 0,
+   "arms": [
+    "a",
+    "b",
+    "c"
+   ],
+   "r1_present": true,
+   "r1_called": 0,
+   "r1_marks": 0
+  },
+  {
+   "study": "Study-072",
+   "n_marks": 0,
+   "n_lesions": 0,
+   "n_lesions_footprint_only_grouping": 0,
+   "arms": [
+    "a",
+    "b",
+    "c"
+   ],
+   "r1_present": true,
+   "r1_called": 1,
+   "r1_marks": 0
+  },
+  {
+   "study": "Study-073",
+   "n_marks": 0,
+   "n_lesions": 0,
+   "n_lesions_footprint_only_grouping": 0,
+   "arms": [
+    "a",
+    "b",
+    "c"
+   ],
+   "r1_present": true,
+   "r1_called": 0,
+   "r1_marks": 0
+  },
+  {
+   "study": "Study-074",
+   "n_marks": 0,
+   "n_lesions": 0,
+   "n_lesions_footprint_only_grouping": 0,
+   "arms": [
+    "a",
+    "b",
+    "c"
+   ],
+   "r1_present": true,
+   "r1_called": 0,
+   "r1_marks": 0
+  },
+  {
+   "study": "Study-077",
+   "n_marks": 3,
+   "n_lesions": 2,
+   "n_lesions_footprint_only_grouping": 2,
+   "arms": [
+    "a",
+    "b",
+    "c"
+   ],
+   "r1_present": true,
+   "r1_called": 0,
+   "r1_marks": 2
+  },
+  {
+   "study": "Study-078",
+   "n_marks": 0,
+   "n_lesions": 0,
+   "n_lesions_footprint_only_grouping": 0,
+   "arms": [
+    "a",
+    "b",
+    "c"
+   ],
+   "r1_present": true,
+   "r1_called": 0,
+   "r1_marks": 0
+  },
+  {
+   "study": "Study-082",
+   "n_marks": 3,
+   "n_lesions": 3,
+   "n_lesions_footprint_only_grouping": 3,
+   "arms": [
+    "a",
+    "b",
+    "c"
+   ],
+   "r1_present": true,
+   "r1_called": 0,
+   "r1_marks": 2
+  },
+  {
+   "study": "Study-083",
+   "n_marks": 4,
+   "n_lesions": 2,
+   "n_lesions_footprint_only_grouping": 4,
+   "arms": [
+    "a",
+    "b",
+    "c"
+   ],
+   "r1_present": true,
+   "r1_called": 2,
+   "r1_marks": 0
+  },
+  {
+   "study": "Study-087",
+   "n_marks": 0,
+   "n_lesions": 0,
+   "n_lesions_footprint_only_grouping": 0,
+   "arms": [
+    "a",
+    "b",
+    "c"
+   ],
+   "r1_present": true,
+   "r1_called": 0,
+   "r1_marks": 0
+  },
+  {
+   "study": "Study-089",
+   "n_marks": 2,
+   "n_lesions": 1,
+   "n_lesions_footprint_only_grouping": 2,
+   "arms": [
+    "a",
+    "b",
+    "c"
+   ],
+   "r1_present": true,
+   "r1_called": 1,
+   "r1_marks": 2
+  },
+  {
+   "study": "Study-091",
+   "n_marks": 0,
+   "n_lesions": 0,
+   "n_lesions_footprint_only_grouping": 0,
+   "arms": [
+    "a",
+    "b",
+    "c"
+   ],
+   "r1_present": true,
+   "r1_called": 0,
+   "r1_marks": 0
+  },
+  {
+   "study": "Study-092",
+   "n_marks": 0,
+   "n_lesions": 0,
+   "n_lesions_footprint_only_grouping": 0,
+   "arms": [
+    "a",
+    "b",
+    "c"
+   ],
+   "r1_present": true,
+   "r1_called": 0,
+   "r1_marks": 0
+  },
+  {
+   "study": "Study-093",
+   "n_marks": 17,
+   "n_lesions": 4,
+   "n_lesions_footprint_only_grouping": 11,
+   "arms": [
+    "a",
+    "b",
+    "c"
+   ],
+   "r1_present": true,
+   "r1_called": 12,
+   "r1_marks": 4
+  },
+  {
+   "study": "Study-095",
+   "n_marks": 10,
+   "n_lesions": 5,
+   "n_lesions_footprint_only_grouping": 6,
+   "arms": [
+    "a",
+    "b",
+    "c"
+   ],
+   "r1_present": true,
+   "r1_called": 2,
+   "r1_marks": 0
+  },
+  {
+   "study": "Study-096",
+   "n_marks": 10,
+   "n_lesions": 3,
+   "n_lesions_footprint_only_grouping": 7,
+   "arms": [
+    "a",
+    "b",
+    "c"
+   ],
+   "r1_present": true,
+   "r1_called": 3,
+   "r1_marks": 0
+  },
+  {
+   "study": "Study-098",
+   "n_marks": 0,
+   "n_lesions": 0,
+   "n_lesions_footprint_only_grouping": 0,
+   "arms": [
+    "a",
+    "b",
+    "c"
+   ],
+   "r1_present": true,
+   "r1_called": 1,
+   "r1_marks": 0
+  },
+  {
+   "study": "Study-099",
+   "n_marks": 7,
+   "n_lesions": 3,
+   "n_lesions_footprint_only_grouping": 4,
+   "arms": [
+    "a",
+    "b",
+    "c"
+   ],
+   "r1_present": true,
+   "r1_called": 1,
+   "r1_marks": 0
+  },
+  {
+   "study": "Study-102",
+   "n_marks": 2,
+   "n_lesions": 1,
+   "n_lesions_footprint_only_grouping": 2,
+   "arms": [
+    "a",
+    "b",
+    "c"
+   ],
+   "r1_present": true,
+   "r1_called": 1,
+   "r1_marks": 0
+  },
+  {
+   "study": "Study-103",
+   "n_marks": 0,
+   "n_lesions": 0,
+   "n_lesions_footprint_only_grouping": 0,
+   "arms": [
+    "a",
+    "b",
+    "c"
+   ],
+   "r1_present": true,
+   "r1_called": 0,
+   "r1_marks": 0
+  },
+  {
+   "study": "Study-104",
+   "n_marks": 0,
+   "n_lesions": 0,
+   "n_lesions_footprint_only_grouping": 0,
+   "arms": [
+    "a",
+    "b",
+    "c"
+   ],
+   "r1_present": true,
+   "r1_called": 0,
+   "r1_marks": 0
+  },
+  {
+   "study": "Study-105",
+   "n_marks": 7,
+   "n_lesions": 6,
+   "n_lesions_footprint_only_grouping": 6,
+   "arms": [
+    "a",
+    "b",
+    "c"
+   ],
+   "r1_present": true,
+   "r1_called": 1,
+   "r1_marks": 0
+  },
+  {
+   "study": "Study-106",
+   "n_marks": 0,
+   "n_lesions": 0,
+   "n_lesions_footprint_only_grouping": 0,
+   "arms": [
+    "a",
+    "b",
+    "c"
+   ],
+   "r1_present": true,
+   "r1_called": 0,
+   "r1_marks": 0
+  },
+  {
+   "study": "Study-108",
+   "n_marks": 2,
+   "n_lesions": 1,
+   "n_lesions_footprint_only_grouping": 1,
+   "arms": [
+    "a",
+    "b",
+    "c"
+   ],
+   "r1_present": true,
+   "r1_called": 0,
+   "r1_marks": 0
+  },
+  {
+   "study": "Study-112",
+   "n_marks": 3,
+   "n_lesions": 2,
+   "n_lesions_footprint_only_grouping": 3,
+   "arms": [
+    "a",
+    "b",
+    "c"
+   ],
+   "r1_present": true,
+   "r1_called": 0,
+   "r1_marks": 0
+  },
+  {
+   "study": "Study-114",
+   "n_marks": 18,
+   "n_lesions": 8,
+   "n_lesions_footprint_only_grouping": 8,
+   "arms": [
+    "a",
+    "b",
+    "c"
+   ],
+   "r1_present": true,
+   "r1_called": 1,
+   "r1_marks": 1
+  },
+  {
+   "study": "Study-115",
+   "n_marks": 2,
+   "n_lesions": 2,
+   "n_lesions_footprint_only_grouping": 2,
+   "arms": [
+    "a",
+    "b",
+    "c"
+   ],
+   "r1_present": true,
+   "r1_called": 0,
+   "r1_marks": 0
+  },
+  {
+   "study": "Study-117",
+   "n_marks": 8,
+   "n_lesions": 2,
+   "n_lesions_footprint_only_grouping": 3,
+   "arms": [
+    "a",
+    "b",
+    "c"
+   ],
+   "r1_present": true,
+   "r1_called": 0,
+   "r1_marks": 0
+  },
+  {
+   "study": "Study-118",
+   "n_marks": 0,
+   "n_lesions": 0,
+   "n_lesions_footprint_only_grouping": 0,
+   "arms": [
+    "a",
+    "b",
+    "c"
+   ],
+   "r1_present": true,
+   "r1_called": 0,
+   "r1_marks": 0
+  },
+  {
+   "study": "Study-121",
+   "n_marks": 26,
+   "n_lesions": 10,
+   "n_lesions_footprint_only_grouping": 13,
+   "arms": [
+    "a",
+    "b",
+    "c"
+   ],
+   "r1_present": true,
+   "r1_called": 1,
+   "r1_marks": 1
+  },
+  {
+   "study": "Study-123",
+   "n_marks": 0,
+   "n_lesions": 0,
+   "n_lesions_footprint_only_grouping": 0,
+   "arms": [
+    "a",
+    "b",
+    "c"
+   ],
+   "r1_present": true,
+   "r1_called": 0,
+   "r1_marks": 0
+  },
+  {
+   "study": "Study-125",
+   "n_marks": 0,
+   "n_lesions": 0,
+   "n_lesions_footprint_only_grouping": 0,
+   "arms": [
+    "a",
+    "b",
+    "c"
+   ],
+   "r1_present": true,
+   "r1_called": 0,
+   "r1_marks": 0
+  }
+ ]
+}

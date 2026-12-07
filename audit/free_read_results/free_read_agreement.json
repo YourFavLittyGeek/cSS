@@ -1,0 +1,130 @@
+{
+ "tool": "p1_free_read_analysis/1.0",
+ "label": "development data, not a validation result",
+ "run_at": "2026-12-07 01:52:06",
+ "matching_rule": "All geometry in the reviewer's canonical grid (nibabel as_closest_canonical of data/<ID>_swi.nii; mark points are stored in that grid). Footprint F: rect = every voxel of the box spanned by the two corner points (floor / ceil); pen with >= 3 points = the closed polyline rasterised at 1/2-voxel steps plus its hole-filled inside on the drawn slice; otherwise the points. D = F dilated once with the 6-connected structuring element. An object O matches the mark if |O & D| >= 1 voxel OR the distance between the world-mm centroids of O and F is <= 5 mm. No subsampling.",
+ "lesion_grouping": "p1_analysis.group_lesions: same arm-B object, or touching footprints (one dilation) in the same sulcal territory (DK labels)",
+ "arms": {
+  "a": "production list as reviewed (live review/ + work/, read only)",
+  "b": "P1 new defaults on fresh clones (branch detector = d631e66)",
+  "c": "arm B on fresh clones: every exclusion rule off, generation gates G1-G3 softened (CSS_KEEP_ALL + CSS_SOFT_GATES + CSS_SOFT_RULES)"
+ },
+ "note": "development data, not a validation result; one free reader (R2); lesions are R2's marks grouped into lesions",
+ "r2_lesions_not_called_or_marked_by_r1": 92,
+ "r2_lesions_called_by_r1": 27,
+ "r2_lesions_marked_by_r1": 28,
+ "r2_lesions_total": 141,
+ "r2_lesions_not_called_or_marked_by_r1_by_fate_a": {
+  "never_generated": 52,
+  "shown": 9,
+  "outline_incomplete": 2,
+  "removed_by_rule": 18,
+  "removed_by_gate": 11
+ },
+ "r1_lesion_units_total": 81,
+ "r1_lesion_units_not_marked_by_r2": 27,
+ "r1_units_by_kind": {
+  "o": 51,
+  "m+o": 7,
+  "m": 23
+ },
+ "r1_units_not_marked_by_r2_by_kind": {
+  "m": 7,
+  "m+o": 3,
+  "o": 17
+ },
+ "hemisphere_r2_vs_r1": {
+  "n_hemispheres": 110,
+  "n_studies": 55,
+  "linear_weighted": {
+   "kappa": 0.4101,
+   "ci95": [
+    0.2745,
+    0.5433
+   ]
+  },
+  "quadratic_weighted": {
+   "kappa": 0.488,
+   "ci95": [
+    0.3415,
+    0.6309
+   ]
+  },
+  "unweighted": {
+   "kappa": 0.3195,
+   "ci95": [
+    0.1851,
+    0.4628
+   ]
+  },
+  "exact_agreement": 0.6364,
+  "presence_agreement": 0.7273,
+  "table_rows_R2_cols_other": [
+   [
+    56,
+    7,
+    0
+   ],
+   [
+    13,
+    5,
+    0
+   ],
+   [
+    10,
+    10,
+    9
+   ]
+  ],
+  "other": "R1 hemisphere grades = score_css from R1's accepted candidates (legacy final records), not graded directly"
+ },
+ "hemisphere_r2_vs_rad": {
+  "n_hemispheres": 110,
+  "n_studies": 55,
+  "linear_weighted": {
+   "kappa": 0.8594,
+   "ci95": [
+    0.7738,
+    0.9294
+   ]
+  },
+  "quadratic_weighted": {
+   "kappa": 0.9038,
+   "ci95": [
+    0.8292,
+    0.9563
+   ]
+  },
+  "unweighted": {
+   "kappa": 0.8036,
+   "ci95": [
+    0.6948,
+    0.8979
+   ]
+  },
+  "exact_agreement": 0.8818,
+  "presence_agreement": 0.9091,
+  "table_rows_R2_cols_other": [
+   [
+    54,
+    8,
+    1
+   ],
+   [
+    1,
+    14,
+    3
+   ],
+   [
+    0,
+    0,
+    29
+   ]
+  ],
+  "other": "RAD original grades (review/radiologist_grades.csv): same person as R2, different time and method"
+ },
+ "definitions": {
+  "r1_unit": "an R1 cSS call on a production object, or an R1 missed-lesion mark; marks that match a called object or each other form one unit",
+  "r2_matches_r1": "any R2 mark of the lesion matches (MATCH_RULE) an R1-called production object or an R1 mark footprint"
+ }
+}

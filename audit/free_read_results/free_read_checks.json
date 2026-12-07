@@ -1,0 +1,51 @@
+{
+ "tool": "p1_free_read_analysis/1.0",
+ "label": "development data, not a validation result",
+ "run_at": "2026-12-07 01:52:06",
+ "matching_rule": "All geometry in the reviewer's canonical grid (nibabel as_closest_canonical of data/<ID>_swi.nii; mark points are stored in that grid). Footprint F: rect = every voxel of the box spanned by the two corner points (floor / ceil); pen with >= 3 points = the closed polyline rasterised at 1/2-voxel steps plus its hole-filled inside on the drawn slice; otherwise the points. D = F dilated once with the 6-connected structuring element. An object O matches the mark if |O & D| >= 1 voxel OR the distance between the world-mm centroids of O and F is <= 5 mm. No subsampling.",
+ "lesion_grouping": "p1_analysis.group_lesions: same arm-B object, or touching footprints (one dilation) in the same sulcal territory (DK labels)",
+ "arms": {
+  "a": "production list as reviewed (live review/ + work/, read only)",
+  "b": "P1 new defaults on fresh clones (branch detector = d631e66)",
+  "c": "arm B on fresh clones: every exclusion rule off, generation gates G1-G3 softened (CSS_KEEP_ALL + CSS_SOFT_GATES + CSS_SOFT_RULES)"
+ },
+ "note": "development data, not a validation result; one free reader (R2); lesions are R2's marks grouped into lesions",
+ "records": 55,
+ "chain_errors": 0,
+ "studies": 55,
+ "readers": {
+  "R2": 55
+ },
+ "marks": 339,
+ "lesions": 141,
+ "lesions_if_grouped_by_footprint_and_territory_only": 221,
+ "studies_with_marks": 34,
+ "blocked": [],
+ "hemisphere_grades": {
+  "0": 63,
+  "2": 29,
+  "1": 18
+ },
+ "design": {
+  "plan_reproduced_in_memory": true,
+  "n_by_design": {
+   "A3-neg": 10,
+   "A1": 35,
+   "A3-pos": 10
+  },
+  "weights": {
+   "A3-neg": 3.1,
+   "A3-pos": 2.5,
+   "A1": 1.0
+  },
+  "a3_pool_sizes": {
+   "pos": 25,
+   "neg": 31
+  },
+  "a3_sample_sizes": {
+   "pos": 10,
+   "neg": 10
+  },
+  "population_represented": "tiers A1 + A3-sampled concordant exams (91 of 117); the 26 A2 exams were not free-read and are not represented"
+ }
+}
