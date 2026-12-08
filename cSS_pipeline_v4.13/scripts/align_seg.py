@@ -2,7 +2,7 @@
 Source, best first:
   work/ID_t1seg_swispace.nii.gz  T1-derived labels already in SWI space (prep_anat.sh, v4)
   synthseg/ID_seg.nii.gz         SynthSeg run on the SWI itself (v3 behaviour)"""
-import signal; signal.signal(signal.SIGPIPE, signal.SIG_DFL)   # quiet when piped to head
+import signal; hasattr(signal, "SIGPIPE") and signal.signal(signal.SIGPIPE, signal.SIG_DFL)   # quiet when piped to head
 import sys, os, numpy as np, nibabel as nib
 from nibabel.processing import resample_from_to
 from scipy import ndimage as ndi

@@ -64,7 +64,8 @@ class TestStatMemo(unittest.TestCase):
             open(p, "w").write("b"); self.assertEqual(UC.stat_memo("t", p, f), "b")                                      # same size, rewritten
             age(p); self.assertEqual(UC.stat_memo("t", p, f), "b")
             t = time.time() - 10; open(p, "w").write("c"); os.utime(p, (t, t))
-            self.assertEqual(UC.stat_memo("t", p, f), "c")                                                               # mtime forced back: ctime changed
+            if os.name != "nt":                                                                                          # Windows st_ctime is creation time and does not update on os.utime()
+                self.assertEqual(UC.stat_memo("t", p, f), "c")                                                           # mtime forced back: ctime changed
         finally: shutil.rmtree(d, ignore_errors=True)
 
     def test_review_file_key_follows_content(self):

@@ -18,7 +18,7 @@ new candidates, Spearman correlation of scores of matched candidates, top-k over
 e.g. P006's v3 map - how many known lesions are still shown (as check_known.py).
 Writes review/ID_robustness.csv. Copies are named ID_R<k>; their files are removed unless --keep.
 Each run is a full detection: on a real scan expect several minutes per perturbation."""
-import signal; signal.signal(signal.SIGPIPE, signal.SIG_DFL)
+import signal; hasattr(signal, "SIGPIPE") and signal.signal(signal.SIGPIPE, signal.SIG_DFL)
 import argparse, glob, os, re, shutil, subprocess, sys, numpy as np, pandas as pd, nibabel as nib
 from scipy import ndimage as ndi
 from scipy.spatial import cKDTree

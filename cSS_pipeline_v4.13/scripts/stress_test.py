@@ -5,7 +5,7 @@ usage: stress_test.py --detector detect_css.py --tag v3 [--hosts P001,P002,P003,
 Inserts synthetic cSS into each host (T1 anatomy is used when the host has it), runs the detector,
 and measures sensitivity, worst
 rank, how many real non-lesion candidates (veins/artifacts) outrank the lesions, and AUC."""
-import signal; signal.signal(signal.SIGPIPE, signal.SIG_DFL)   # quiet when piped to head
+import signal; hasattr(signal, "SIGPIPE") and signal.signal(signal.SIGPIPE, signal.SIG_DFL)   # quiet when piped to head
 import argparse, os, re, shutil, subprocess, sys, numpy as np, pandas as pd, nibabel as nib
 from scipy import ndimage as ndi
 ap = argparse.ArgumentParser()

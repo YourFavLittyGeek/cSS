@@ -13,7 +13,7 @@ usage: agreement.py --a DIR_A --b DIR_B [--col grown_volume_mm3] [--plot out.png
   --vs-score   size measure against the 0-4 multifocality score (their Fig. 4: wide spread inside the
                top categories = the ceiling effect a continuous measure avoids)
 Compare sizes only between scans acquired with the same protocol (field strength, TE, voxel size)."""
-import signal; signal.signal(signal.SIGPIPE, signal.SIG_DFL)
+import signal; hasattr(signal, "SIGPIPE") and signal.signal(signal.SIGPIPE, signal.SIG_DFL)
 import sys, os, numpy as np, pandas as pd, nibabel as nib
 
 arg = lambda f, d="": sys.argv[sys.argv.index(f) + 1] if f in sys.argv else d

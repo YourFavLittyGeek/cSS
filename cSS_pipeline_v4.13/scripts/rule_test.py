@@ -10,7 +10,7 @@ usage: rule_test.py --pos P006 --old OLD_candidates.nii.gz --ids 3,4,5,13,18,19 
 For each feature and direction the threshold is put just beyond the most extreme known lesion (plus a
 safety margin), so every known lesion is kept; the table shows how many false positives that removes.
 With only a few known lesions this is a SHORTLIST for discussion, not a validated rule."""
-import signal; signal.signal(signal.SIGPIPE, signal.SIG_DFL)
+import signal; hasattr(signal, "SIGPIPE") and signal.signal(signal.SIGPIPE, signal.SIG_DFL)
 import sys, os, numpy as np, pandas as pd, nibabel as nib
 from scipy import ndimage as ndi
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))

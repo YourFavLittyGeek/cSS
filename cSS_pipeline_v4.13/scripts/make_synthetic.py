@@ -25,7 +25,7 @@ volume / branching / elongation separated them for the wrong reason):
 --calcium K (with --physics): K calcification-like dots (r 0.8-1.5 mm, diamagnetic) at the cortex - a cSS /
     microbleed mimic that SWI magnitude alone cannot tell apart (phase can); kind "calcium" in the veins file.
 --legacy reproduces the v2 generator (flood-filled, thicker lesions) for comparison."""
-import signal; signal.signal(signal.SIGPIPE, signal.SIG_DFL)   # quiet when piped to head
+import signal; hasattr(signal, "SIGPIPE") and signal.signal(signal.SIGPIPE, signal.SIG_DFL)   # quiet when piped to head
 import sys, os, numpy as np, nibabel as nib
 from scipy import ndimage as ndi
 

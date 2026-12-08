@@ -3,7 +3,7 @@
 usage: feature_report.py [--source expert|reader]
 Default: for each subject the EXPERT reference (review/ID_expert_*.csv from expert_import.py) is used
 when it exists, otherwise the reader's own calls (review/ID_calls.csv from review_css.py)."""
-import signal; signal.signal(signal.SIGPIPE, signal.SIG_DFL)
+import signal; hasattr(signal, "SIGPIPE") and signal.signal(signal.SIGPIPE, signal.SIG_DFL)
 import sys, os, glob, numpy as np, pandas as pd
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from css_common import base as _base, load_calls, match_calls

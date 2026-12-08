@@ -16,7 +16,7 @@ scores are printed. Page 1 explains the task; the last page is an answer grid.
 The key (sheet number -> cand_id + fingerprint) is saved separately in
 review/ID_expert_key.csv - do not give it to the expert.
 Import the answers with expert_import.py."""
-import signal; signal.signal(signal.SIGPIPE, signal.SIG_DFL)
+import signal; hasattr(signal, "SIGPIPE") and signal.signal(signal.SIGPIPE, signal.SIG_DFL)
 import sys, os, numpy as np, nibabel as nib, pandas as pd
 import matplotlib
 matplotlib.use("Agg")

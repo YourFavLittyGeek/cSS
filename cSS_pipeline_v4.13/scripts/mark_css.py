@@ -4,7 +4,7 @@ usage: mark_css.py SUBJECT 1,4,9 [--ich 3,7] [--reviewed 1-40 list]     (use 'no
 --reviewed: ids the reader actually looked at (review_css.py passes this). Default: all candidates.
 --ich: candidates you judged to be siderosis/hemosiderin CONNECTED TO a lobar ICH.
        They are excluded from the multifocality score (standard convention) but reported."""
-import signal; signal.signal(signal.SIGPIPE, signal.SIG_DFL)   # quiet when piped to head
+import signal; hasattr(signal, "SIGPIPE") and signal.signal(signal.SIGPIPE, signal.SIG_DFL)   # quiet when piped to head
 import sys, os, subprocess, pandas as pd
 if len(sys.argv) < 3:
     sys.exit("usage: mark_css.py SUBJECT 1,4,9 [--ich 3,7]   (or: none)")

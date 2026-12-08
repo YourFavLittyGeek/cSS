@@ -65,7 +65,7 @@ v4.17 (audit Stage 2): sulcal CSF = brain voxels outside the labelled tissue (re
 v4.16: bounded local vein tracking columns (css_vessel.py; recorded only - no rule or score uses them):
   cand_geodesic_mm, local_cont_max/min/total_mm, terminal_ends, local_net_mm, local_branch_points/_per10mm
 """
-import signal; signal.signal(signal.SIGPIPE, signal.SIG_DFL)   # quiet when piped to head
+import signal; hasattr(signal, "SIGPIPE") and signal.signal(signal.SIGPIPE, signal.SIG_DFL)   # quiet when piped to head
 import sys, os, json, numpy as np, nibabel as nib, pandas as pd
 from scipy import ndimage as ndi
 from skimage.filters import sato

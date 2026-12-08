@@ -26,7 +26,7 @@ vessels and blood products (AJNR 2016 mimic list).
 Title: the v4 definition features - on-surface distance, plate/tube shape, tram-track, vein tree,
 nearby ICH, FLAIR - as a reading aid; the call is always yours.
 At the end, accepted candidates are scored automatically (score_css.py)."""
-import signal; signal.signal(signal.SIGPIPE, signal.SIG_DFL)
+import signal; hasattr(signal, "SIGPIPE") and signal.signal(signal.SIGPIPE, signal.SIG_DFL)
 import sys, os, subprocess, numpy as np, nibabel as nib, pandas as pd
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from css_common import load_calls, save_calls

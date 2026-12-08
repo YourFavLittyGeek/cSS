@@ -40,12 +40,12 @@ class IsolationViolation(PermissionError):
 
 
 def _k(p):
-    return p.lower() if sys.platform == "darwin" else p
+    return p.lower() if sys.platform in ("darwin", "win32") else p
 
 
 def _inside(p, root):
-    p, r = _k(p), _k(root.rstrip("/"))
-    return p == r or p.startswith(r + "/")
+    p, r = _k(p), _k(root.rstrip("/\\"))
+    return p == r or p.startswith(r + os.sep) or p.startswith(r + "/")
 
 
 def _canon(p):
@@ -187,7 +187,10 @@ def activate():
     if not root or not os.path.isdir(root):
         base_tmp = tempfile.gettempdir()
         if _inside(_canon(base_tmp), REAL_HOME):
-            base_tmp = "/private/tmp"
+            if sys.platform == "win32":
+                base_tmp = os.environ.get("RUNNER_TEMP") or os.path.join(os.environ.get("SystemRoot", r"C:\Windows"), "Temp")
+            else:
+                base_tmp = "/private/tmp"
         root = tempfile.mkdtemp(prefix="percival_iso_", dir=base_tmp)
         STATE["owns_root"] = True
     root = _canon(root)
@@ -195,11 +198,15 @@ def activate():
     base = os.path.join(home, "Percival_project")
     vols = os.path.join(root, "Volumes")
     tmp = os.path.join(root, "tmp")
-    for d in (home, base, vols, tmp):
+    local_app = os.path.join(home, "AppData", "Local")
+    roaming_app = os.path.join(home, "AppData", "Roaming")
+    for d in (home, base, vols, tmp, local_app, roaming_app):
         os.makedirs(d, exist_ok=True)
     os.environ.setdefault("PERCIVAL_FS_SEARCH", "")   # tests never pick up this Mac's real FreeSurfer (app start-up search, setup_gui.find_freesurfer)
-    os.environ.update(HOME=home, CSS_BASE=base, PERCIVAL_VOLUMES_ROOT=vols, PERCIVAL_TEST_ISOLATION="1",
-                      PERCIVAL_TEST_ROOT=root, PYTHONDONTWRITEBYTECODE="1", TMPDIR=tmp, MPLCONFIGDIR=os.path.join(home, ".mpl"))
+    os.environ.update(HOME=home, USERPROFILE=home, LOCALAPPDATA=local_app, APPDATA=roaming_app,
+                      CSS_BASE=base, PERCIVAL_VOLUMES_ROOT=vols, PERCIVAL_TEST_ISOLATION="1",
+                      PERCIVAL_TEST_ROOT=root, PYTHONDONTWRITEBYTECODE="1", TMPDIR=tmp, TEMP=tmp, TMP=tmp,
+                      MPLCONFIGDIR=os.path.join(home, ".mpl"))
     tempfile.tempdir = tmp
     sys.dont_write_bytecode = True
     STATE.update(active=True, root=root, home=home, base=base, volumes=vols)
