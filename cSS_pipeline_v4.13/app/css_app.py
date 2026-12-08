@@ -642,12 +642,12 @@ def names():
     if not os.path.exists(p): return {}
     return {r["code"]: r["name"] for r in csv.DictReader(open(p)) if r.get("code")}
 def set_name(code, name, old_code=None):
-    import csv
+    import csv, io
     n = names(); n.pop(old_code or code, None)
     if name: n[code] = name
-    with open(f"{PRIV}/names.csv.tmp", "w", newline="") as f:
-        w = csv.writer(f); w.writerow(["code", "name"]); [w.writerow([k, v]) for k, v in sorted(n.items())]
-    os.replace(f"{PRIV}/names.csv.tmp", f"{PRIV}/names.csv")
+    buf = io.StringIO()
+    w = csv.writer(buf); w.writerow(["code", "name"]); [w.writerow([k, v]) for k, v in sorted(n.items())]
+    SJ.atomic_write_bytes(f"{PRIV}/names.csv", buf.getvalue().encode("utf-8"))
 def version():
     try: return open(f"{SC}/VERSION").read().strip()
     except Exception: return "not installed"
@@ -3456,6 +3456,19 @@ def state():
                 sys=si, rec=rec, rec_why=rec_why, pw_time=PW_TIME, pw_mem=PW_MEM, pathways=PATHWAYS, mem_zones=[MEM_YELLOW, MEM_RED],
                 settings=SET, version=version(), build=build_info(), state_problems=SJ.PROBLEMS, project=dict(name=os.path.basename(os.path.normpath(B)), path=B), cohorts=sorted(set(jload("cohorts.json", [])) | {p.get("cohort", "") for p in PAT} - {""}), steps=STEPS)
 
+import server_api as _SAPI
+_SERVER_API = None
+def _get_server_api():
+    global _SERVER_API
+    if _SERVER_API is None:
+        _SERVER_API = _SAPI.ServerAPI(AD)
+    return _SERVER_API
+def _req_token(handler):
+    auth = handler.headers.get("Authorization", "")
+    if auth.lower().startswith("bearer "):
+        return auth[7:].strip()
+    return handler.headers.get("X-Percival-Token", "").strip()
+
 class H(BaseHTTPRequestHandler):
     def log_message(self, *a): pass
     def send(self, obj, code=200, ctype="application/json", fname=None):
@@ -3518,6 +3531,9 @@ class H(BaseHTTPRequestHandler):
                 return self.send(html.encode(), ctype="text/html; charset=utf-8")
             if u.path == "/api/qc":
                 f = f"{AD}/qc/{q['code']}.png"; return self.send(open(f, "rb").read(), ctype="image/png")
+            if u.path.startswith("/api/auth/") or u.path.startswith("/api/admin/") or u.path == "/api/study/claims":
+                res = _get_server_api().handle_get(u.path, token=_req_token(self), query=parse_qs(u.query))
+                if res is not None: return self.send(res)
             if u.path.startswith("/api/sel/"): return self.send(sel_get(u.path[9:], {k: v[0] for k, v in parse_qs(u.query).items()}))
             if u.path.startswith("/api/notif/"): return self.send(notif_get(u.path[11:], {k: v[0] for k, v in parse_qs(u.query).items()}))
             if u.path.startswith("/api/proc/"): return self.send(proc_get(u.path[10:], {k: v[0] for k, v in parse_qs(u.query).items()}))
@@ -3685,7 +3701,7 @@ class H(BaseHTTPRequestHandler):
                 if d.get("cohort"): d["codes"] = groups.get(d["cohort"], d["codes"]); start = d["codes"][0] if d["codes"] else start
                 elif d.get("cohorts") is not None or d.get("only_open"): start = d["codes"][0]
                 else: d["codes"] = [p["code"] for p in done] + [c for c in d["codes"] if c not in {p["code"] for p in done}]   # studies found on disk (Processing tab) too
-                json.dump(groups, open(f"{AD}/review_groups.json", "w")); d["start"] = start
+                SJ.save_path(f"{AD}/review_groups.json", groups, indent=None); d["start"] = start
                 r = launch_child("review", d, 8765)
                 if r.get("ok") and WIN["webview"]:
                     import webview; webview.create_window("Percival reviewer", r["url"], width=1500, height=950); r["opened"] = True
@@ -3701,6 +3717,9 @@ class H(BaseHTTPRequestHandler):
                     import webview; webview.create_window(d.get("title", "cSS"), f"http://127.0.0.1:{WIN['port']}{d['url']}", width=1150, height=560)
                     return self.send(dict(open=False))
                 return self.send(dict(open=True))
+            if u.path.startswith("/api/auth/") or u.path.startswith("/api/admin/") or u.path.startswith("/api/study/"):
+                res = _get_server_api().handle_post(u.path, d, token=_req_token(self))
+                if res is not None: return self.send(res)
             if u.path.startswith("/api/sel/"): return self.send(sel_post(u.path[9:], d))
             if u.path.startswith("/api/notif/"): return self.send(notif_post(u.path[11:], d))
             if u.path.startswith("/api/proc/"): return self.send(proc_post(u.path[10:], d))
@@ -3739,7 +3758,7 @@ class H(BaseHTTPRequestHandler):
             if u.path == "/api/vset":                  # reviewer settings (same file the reviewer reads at start)
                 f = f"{B}/review/viewer_settings.json"; os.makedirs(os.path.dirname(f), exist_ok=True)
                 cur = json.load(open(f)) if os.path.exists(f) else {}; cur.update(d)
-                json.dump(cur, open(f + ".tmp", "w"), indent=1); os.replace(f + ".tmp", f); return self.send(dict(ok=True))
+                SJ.save_path(f, cur); return self.send(dict(ok=True))
             if u.path == "/api/export":
                 out = export_as(d.get("fmt", "xlsx"), d.get("cohort", ""))
                 if mac(): subprocess.run(["open", out])

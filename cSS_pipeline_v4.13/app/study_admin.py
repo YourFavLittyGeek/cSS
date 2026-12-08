@@ -317,8 +317,8 @@ def remove(ctx, codes, mode, by="app user", delete_library=True, pensieve=None):
                     with open(mk) as f: m = json.load(f)
                     m.update(state="detached", detached_reason=f"study removed (results kept as {new}); drive copy "
                              + ("kept under " + os.path.join("studies", c) if pensieve == "keep" else "moved to the drive's Trash"), original_code=c)
-                    with open(mk + ".tmp", "w") as f: json.dump(m, f, indent=1)
-                    os.replace(mk + ".tmp", mk)
+                    import safe_json as SJ
+                    SJ.save_path(mk, m)
                 except (OSError, ValueError): pass
     try: ctx["after_edit"](None)
     except Exception: pass

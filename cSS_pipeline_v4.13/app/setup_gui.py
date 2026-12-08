@@ -214,9 +214,10 @@ def report(items, AD, done=False):
                                                           required_ok=sum(i["ok"] for i in req), required_total=len(req),
                                                           optional_ok=sum(i["ok"] for i in items if not i["required"]), optional_total=sum(1 for i in items if not i["required"]),
                                                           items=[{k: i[k] for k in ("id", "label", "required", "ok", "detail", "group")} for i in items])
-    with open(os.path.join(AD, "setup_report.json"), "w") as f: json.dump(rep, f, indent=1)
+    import safe_json as SJ
+    SJ.save_path(os.path.join(AD, "setup_report.json"), rep)
     if done:
-        with open(os.path.join(AD, "setup_done.json"), "w") as f: json.dump(dict(done=rep["created"], ready=rep["ready"]), f)
+        SJ.save_path(os.path.join(AD, "setup_done.json"), dict(done=rep["created"], ready=rep["ready"]), indent=None)
     return rep
 
 

@@ -102,6 +102,40 @@ def save(d, name, obj):
         if name in PROBLEMS and not PROBLEMS[name].get("blocked"): PROBLEMS[name]["resolved_by_save"] = time.strftime("%Y-%m-%d %H:%M:%S")
 
 
+def atomic_write_bytes(path, data: bytes):
+    """Thread-safe atomic write to an arbitrary file path (unique temp name + fsync + Windows-safe replace)."""
+    d = os.path.dirname(os.path.abspath(path))
+    os.makedirs(d, exist_ok=True)
+    tmp = f"{path}.tmp.{os.getpid()}.{threading.get_ident()}"
+    with LOCK:
+        try:
+            with open(tmp, "wb") as f:
+                f.write(data)
+                f.flush()
+                os.fsync(f.fileno())
+            try:
+                import sys
+                _root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+                if _root not in sys.path:
+                    sys.path.insert(0, _root)
+                from platform_layer import fs_ops
+                fs_ops.atomic_replace(tmp, path)
+            except ImportError:
+                os.replace(tmp, path)
+        finally:
+            if os.path.exists(tmp):
+                try:
+                    os.remove(tmp)
+                except OSError:
+                    pass
+
+
+def save_path(path, obj, indent=1):
+    """Thread-safe atomic JSON write to an arbitrary path."""
+    data = json.dumps(obj, indent=indent, default=str).encode("utf-8")
+    atomic_write_bytes(path, data)
+
+
 def unblock(d, name, by, reason):
     """explicit, recorded decision to start this file afresh (the unreadable original stays preserved in app_data/corrupt/)"""
     with LOCK:

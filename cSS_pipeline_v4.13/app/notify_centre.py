@@ -12,7 +12,8 @@ def _load(B):
     try: return json.load(open(_p(B)))
     except Exception: return []
 def _save(B, items):
-    t = _p(B) + ".tmp"; os.makedirs(os.path.dirname(t), exist_ok=True); json.dump(items, open(t, "w"), indent=1); os.replace(t, _p(B))
+    import safe_json as SJ
+    SJ.save_path(_p(B), items)
 
 def add(B, level, source, title, text="", actions=None, key=None, study=None):
     """key: one live item per recurring condition (e.g. 'stale:M05'); an existing undismissed item with the same key is updated, a

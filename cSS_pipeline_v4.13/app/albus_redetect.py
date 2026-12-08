@@ -146,12 +146,15 @@ def run(base, sid, marks, out_dir, scripts=None, python=None, timeout=3600, log=
         finally:
             shutil.rmtree(tmp, ignore_errors=True)
     os.makedirs(out_dir, exist_ok=True)
+    import threading
+    _tid = threading.get_ident()
     zp = os.path.join(out_dir, f"{sid}.npz")
-    with open(zp + ".tmp", "wb") as f: np.savez_compressed(f, **vox)
-    os.replace(zp + ".tmp", zp)
+    z_tmp = f"{zp}.tmp.{os.getpid()}.{_tid}"
+    with open(z_tmp, "wb") as f: np.savez_compressed(f, **vox)
+    os.replace(z_tmp, zp)
     jp = os.path.join(out_dir, f"{sid}.json")
-    with open(jp + ".tmp", "w") as f: json.dump(res, f, default=str)
-    os.replace(jp + ".tmp", jp)
+    import safe_json as SJ
+    SJ.save_path(jp, res, indent=None)
     return res
 
 
