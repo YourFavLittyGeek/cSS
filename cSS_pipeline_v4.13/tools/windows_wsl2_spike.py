@@ -2,15 +2,18 @@
 """Phase 0 SPIKE for Percival Windows (shared-drive server edition).
 
 Run on the Windows 11 test PC (CPU only, no CUDA, no patient data):
-    python tools/windows_wsl2_spike.py --freesurfer-home /usr/local/freesurfer/8.0.0
+    python tools/windows_wsl2_spike.py --freesurfer-home /usr/local/freesurfer/8.2.0
+Quick mode (SynthStrip + SynthSeg only, skips recon-all):
+    python tools/windows_wsl2_spike.py --skip-recon
 
 What it tests:
 1. WSL2 availability and FreeSurfer 8.x + license.txt inside WSL2.
-2. The `wsl.exe` wrapper pattern: stage a synthetic SYN00x NIfTI from Windows
-   local disk into WSL-local storage (/tmp/percival_spike_SYN00x), run CPU-only
-   SynthStrip, SynthSeg, and recon-all, and copy outputs back to Windows.
-3. Measures wall time, peak RAM (via /usr/bin/time -v), disk usage, and
-   failures, then writes `phase0_spike_report.json` and prints GO / NO-GO.
+2. Stages FreeSurfer's built-in sample brain (`bert` or `sample-001.mgz`, zero
+   patient data) into WSL-local storage (/tmp/percival_spike_SYN00x), runs
+   CPU-only `mri_synthstrip`, `mri_synthseg`, and `recon-all` independently,
+   copies outputs back to Windows, and reports each tool separately.
+3. Logs wall time, peak RAM (/usr/bin/time -v), disk usage, and GO / NO-GO to
+   `phase0_spike_report.json`.
 """
 import argparse
 import json
@@ -42,7 +45,7 @@ def win_to_wsl_path(win_path: str) -> str:
 class WslRunner:
     """Prototype of platform_layer.tools_runner's Windows wsl.exe wrapper."""
 
-    def __init__(self, distro: str = "", freesurfer_home: str = "/usr/local/freesurfer/8.0.0"):
+    def __init__(self, distro: str = "", freesurfer_home: str = "/usr/local/freesurfer/8.2.0"):
         self.distro = distro
         self.freesurfer_home = freesurfer_home
 
@@ -65,13 +68,12 @@ class WslRunner:
 
     def run_timed(self, label: str, cmd_str: str, timeout: int | None = None) -> dict:
         """Run a command inside WSL2 under /usr/bin/time -v to capture peak RSS and wall time."""
-        marker = "__PERCIVAL_TIME_START__"
         wrapped = (
             f"set -o pipefail; "
             f"if command -v /usr/bin/time >/dev/null 2>&1; then "
             f"  /usr/bin/time -v bash -c {shlex.quote(cmd_str)} 2>&1; "
             f"else "
-            f"  echo '{marker}:NO_TIME'; bash -c {shlex.quote(cmd_str)} 2>&1; "
+            f"  bash -c {shlex.quote(cmd_str)} 2>&1; "
             f"fi"
         )
         t0 = time.monotonic()
@@ -95,24 +97,36 @@ class WslRunner:
         }
 
 
-def make_synthetic_nifti_in_wsl(runner: WslRunner, wsl_nifti_path: str) -> dict:
-    """Create a synthetic 128x128x128 1mm T1-like NIfTI inside WSL2 (zero patient data)."""
-    py_code = (
-        "import numpy as np, nibabel as nib; "
-        "shape=(128,128,128); "
-        "zz,yy,xx=np.ogrid[:128,:128,:128]; "
-        "r=((xx-64)/45)**2 + ((yy-64)/52)**2 + ((zz-64)/42)**2; "
-        "img=np.zeros(shape, dtype=np.float32); "
-        "img[r<=1.0]=80.0; img[r<=0.75]=110.0; img[r<=0.35]=30.0; "
-        "aff=np.eye(4, dtype=np.float32); "
-        f"nib.save(nib.Nifti1Image(img, aff), {wsl_nifti_path!r}); "
-        "print('SYNTH_OK')"
+def detect_wsl_freesurfer(runner: WslRunner) -> str:
+    """Find FREESURFER_HOME inside WSL2 if the default path is absent."""
+    script = (
+        "for d in "
+        "\"$FREESURFER_HOME\" /usr/local/freesurfer/8.2.0 /usr/local/freesurfer/8.1.0 "
+        "/usr/local/freesurfer/8.0.0 /usr/local/freesurfer /opt/freesurfer/8.2.0 "
+        "/opt/freesurfer \"$HOME/freesurfer\"; do "
+        "  if [ -f \"$d/SetUpFreeSurfer.sh\" ]; then echo \"$d\"; exit 0; fi; "
+        "done"
     )
-    return runner.run_timed(
-        "generate_SYN00x",
-        f"fspython -c {shlex.quote(py_code)} || python3 -c {shlex.quote(py_code)}",
-        timeout=120,
+    r = runner.run_bash(script, timeout=15)
+    if r.returncode == 0 and r.stdout.strip():
+        return r.stdout.strip().splitlines()[0]
+    return runner.freesurfer_home
+
+
+def stage_sample_brain(runner: WslRunner, wsl_out_nii: str) -> dict:
+    """Convert FreeSurfer's built-in sample brain (`bert` or `sample-001.mgz`) to NIfTI."""
+    cmd = (
+        "SRC=\"\"; "
+        "for cand in "
+        "\"$FREESURFER_HOME/subjects/bert/mri/orig/001.mgz\" "
+        "\"$FREESURFER_HOME/subjects/sample-001.mgz\"; do "
+        "  if [ -f \"$cand\" ]; then SRC=\"$cand\"; break; fi; "
+        "done; "
+        "if [ -z \"$SRC\" ]; then echo 'No FreeSurfer sample subject (bert or sample-001.mgz) found'; exit 1; fi; "
+        "echo \"Using sample: $SRC\"; "
+        f"mri_convert \"$SRC\" {shlex.quote(wsl_out_nii)}"
     )
+    return runner.run_timed("stage_sample_brain", cmd, timeout=180)
 
 
 def dir_size_mb(runner: WslRunner, wsl_dir: str) -> float | None:
@@ -125,11 +139,11 @@ def dir_size_mb(runner: WslRunner, wsl_dir: str) -> float | None:
 def main() -> int:
     ap = argparse.ArgumentParser(description="Percival Windows Phase 0 WSL2 FreeSurfer/SynthSeg spike")
     ap.add_argument("--distro", default="", help="WSL2 distro name (default: system default)")
-    ap.add_argument("--freesurfer-home", default="/usr/local/freesurfer/8.0.0", help="FREESURFER_HOME inside WSL2")
-    ap.add_argument("--threads", type=int, default=4, help="CPU threads for recon-all -openmp")
-    ap.add_argument("--skip-recon", action="store_true", help="Only run SynthStrip + SynthSeg (quick smoke test)")
+    ap.add_argument("--freesurfer-home", default="/usr/local/freesurfer/8.2.0", help="FREESURFER_HOME inside WSL2")
+    ap.add_argument("--threads", type=int, default=4, help="CPU threads for recon-all -openmp / SynthSeg")
+    ap.add_argument("--skip-recon", action="store_true", help="Quick mode: SynthStrip + SynthSeg only (skip recon-all)")
     ap.add_argument("--out", default="phase0_spike_report.json", help="Output JSON report path")
-    ap.add_argument("--dry-run", action="store_true", help="Print planned commands without executing wsl.exe")
+    ap.add_argument("--dry-run", action="store_true", help="Print planned path translation without executing wsl.exe")
     args = ap.parse_args()
 
     if args.dry_run:
@@ -143,18 +157,21 @@ def main() -> int:
         return 2
 
     runner = WslRunner(distro=args.distro, freesurfer_home=args.freesurfer_home)
+    runner.freesurfer_home = detect_wsl_freesurfer(runner)
+
     report = {
         "study": "SYN00x",
         "host_os": platform.platform(),
         "distro": args.distro or "(default)",
-        "freesurfer_home": args.freesurfer_home,
+        "freesurfer_home": runner.freesurfer_home,
         "threads": args.threads,
+        "skip_recon": bool(args.skip_recon),
+        "tools": {},
         "steps": [],
         "disk_mb": {},
         "go_nogo": "NO-GO",
     }
 
-    # 1. Preflight inside WSL2
     pre = runner.run_timed(
         "preflight_freesurfer",
         "recon-all --version && which mri_synthseg && which mri_synthstrip && "
@@ -174,40 +191,41 @@ def main() -> int:
         runner.run_bash(f"rm -rf {shlex.quote(wsl_work)} && mkdir -p {shlex.quote(wsl_work)}/subjects")
         wsl_in = f"{wsl_work}/SYN00x_t1.nii.gz"
 
-        # 2. Generate synthetic SYN00x
-        gen = make_synthetic_nifti_in_wsl(runner, wsl_in)
-        report["steps"].append(gen)
-        if not gen["ok"]:
-            raise RuntimeError("Failed to generate synthetic SYN00x NIfTI")
+        stage = stage_sample_brain(runner, wsl_in)
+        report["steps"].append(stage)
+        if not stage["ok"]:
+            raise RuntimeError("Failed to stage FreeSurfer sample brain (bert / sample-001.mgz)")
 
-        # 3. SynthStrip (CPU)
+        # Run each tool independently so one failure does not hide the others.
         ss_strip = runner.run_timed(
-            "mri_synthstrip_cpu",
+            "mri_synthstrip",
             f"mri_synthstrip -i {shlex.quote(wsl_in)} -o {shlex.quote(wsl_work + '/SYN00x_strip.nii.gz')} --no-csf",
             timeout=900,
         )
         report["steps"].append(ss_strip)
+        report["tools"]["mri_synthstrip"] = ss_strip
 
-        # 4. SynthSeg (CPU)
         ss_seg = runner.run_timed(
-            "mri_synthseg_cpu",
+            "mri_synthseg",
             f"mri_synthseg --i {shlex.quote(wsl_in)} --o {shlex.quote(wsl_work + '/SYN00x_synthseg.nii.gz')} "
             f"--parc --robust --cpu --threads {int(args.threads)}",
             timeout=1800,
         )
         report["steps"].append(ss_seg)
+        report["tools"]["mri_synthseg"] = ss_seg
 
-        # 5. recon-all (CPU)
         if not args.skip_recon:
             recon = runner.run_timed(
-                "recon_all_cpu",
+                "recon-all",
                 f"SUBJECTS_DIR={shlex.quote(wsl_work + '/subjects')} "
                 f"recon-all -s SYN00x -i {shlex.quote(wsl_in)} -all -openmp {int(args.threads)}",
                 timeout=36000,
             )
             report["steps"].append(recon)
+            report["tools"]["recon-all"] = recon
+        else:
+            report["tools"]["recon-all"] = {"step": "recon-all", "skipped": True, "ok": True}
 
-        # 6. Copy outputs back to Windows local disk (/mnt/<drive>/...)
         wsl_win_stage = win_to_wsl_path(win_stage)
         copy_back = runner.run_timed(
             "copy_outputs_to_windows",
@@ -229,8 +247,12 @@ def main() -> int:
         json.dump(report, f, indent=2)
 
     print(f"Phase 0 Spike Result: {report['go_nogo']}")
-    for s in report["steps"]:
-        print(f"  - {s['step']}: {'OK' if s['ok'] else 'FAIL'} | {s['wall_s']}s | peak RAM {s['peak_ram_mb']} MB")
+    for name, info in report["tools"].items():
+        if info.get("skipped"):
+            print(f"  - {name}: SKIPPED (--skip-recon)")
+        else:
+            print(f"  - {name}: {'OK' if info['ok'] else 'FAIL'} | {info['wall_s']}s | peak RAM {info['peak_ram_mb']} MB")
+    print(f"Disk used in WSL workdir: {report['disk_mb'].get('wsl_work')} MB")
     print(f"Report written to: {args.out}")
     return 0 if report["go_nogo"] == "GO" else 1
 
