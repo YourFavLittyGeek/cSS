@@ -42,12 +42,12 @@ Create `platform_layer/` (package, no OS branches in callers):
 | module | job |
 | --- | --- |
 | `paths` | project/work/share roots, UNC-safe `pathlib`, long-path handling |
-| `fs_ops` | safe copy, move, verify (replace APFS clone / `ditto` / `cp -c`; build on `checked_copy.py`) |
+| `fs_ops` | safe copy, move, verify (replace APFS clone / `ditto` / `cp -c`; build on `unified_engine/uengine/transfer/checked_copy.py`) |
 | `storage` | free-space, share health (replace `/Volumes`, `drive_mount.py`, `diskutil`, exFAT handling) |
 | `tools_runner` | FreeSurfer/SynthSeg/dcm2niix launch (Windows = `wsl.exe` wrapper; Mac = current paths) |
 | `service` | run/stop/restart, start on boot, resume unfinished jobs (Windows service via NSSM or pywin32) |
 | `notify` | replace `osascript` notifications with in-app + log |
-Work item: audit the ~47 files that use Mac-only calls (`grep -rlE "/Volumes|/Applications/freesurfer|diskutil|hdiutil|ditto|osascript|clonefile|cp -c|Library/Application"`)
+Work item (counts verified by Hydrogen: 26 code files with Mac-only calls in app/scripts/unified_engine/unified_score/tools; 134 files reference FreeSurfer/dcm2niix): audit the files that use Mac-only calls (`grep -rlE "/Volumes|/Applications/freesurfer|diskutil|hdiutil|ditto|osascript|clonefile|cp -c|Library/Application"`)
 and the ~73 files that call FreeSurfer, and route them through the layer. `albus_redetect.py` currently uses an APFS clone of
 the study: replace with a verified copy on the Windows side. Mac behaviour must stay byte-for-byte the same (run the isolated suite).
 
@@ -55,8 +55,8 @@ the study: replace with a verified copy on the Windows side. Mac behaviour must 
 - HTTPS only (internal CA cert from IT; self-signed dev cert for CI). One port. REMOVE the per-reviewer ports 8765-8773
   in server mode: reviewer windows are routes on the main server with the user's session. (Do NOT kill or change ports on the
   owner's Mac setup; this applies to the Windows edition only.)
-- Fix before multi-user: `jsave` uses one shared `.tmp` name (two threads collide, seen in launcher.log). Unique temp name per
-  write + atomic replace. Re-audit every JSON/CSV writer for concurrent-writer safety.
+- `jsave` already routes to `app/safe_json.py` (per-process/thread temp name, lock, fsync, .bak, os.replace; verified by Hydrogen 2026-12-08).
+  Still to do before multi-user: audit every OTHER JSON/CSV writer for concurrent-writer safety, and check os.replace behaviour on Windows.
 - Study claim lock: a study is reviewed or re-run by one user at a time ("claimed by", timeout, visible in the reviewer).
 - Per-user state: reviewer preferences, role, incognito/blind, notifications are per user, not global.
 - VPN performance: send compressed slices/tiles from the server instead of whole volumes; keep preload of the next study.
@@ -101,7 +101,7 @@ the study: replace with a verified copy on the Windows side. Mac behaviour must 
 
 ## 10. Rules (inherited, still in force)
 - Tests only isolated (`tests/run_isolated_suite.py`, temp HOME / CSS_BASE, write-refusing guard). Never run app tests against live data.
-- Work on a NEW branch off the latest main; leave the Mac line and the owner's running app untouched.
+- Work on a NEW branch off the latest main (506d408, `claude/css-detection-audit-2esnbb` = `claude/phase0-safety`, includes P2.1 and P2.2); leave the Mac line and the owner's running app untouched.
 - Stage files by explicit name; never `git add -A`; no reset / clean / rebase / force-push.
 - Never commit `.claude/`, `docs/handover_claude/`, the two private engineering plans listed in `HANDOVER.md`.
 - Privacy: study codes only in commits, logs, tests and external requests; never MRN / names / accession / LANIDs / passwords.
