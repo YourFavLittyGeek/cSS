@@ -1,0 +1,523 @@
+{
+ "tool": "p1_free_read_analysis/1.0",
+ "label": "development data, not a validation result",
+ "run_at": "2026-12-07 01:52:06",
+ "matching_rule": "All geometry in the reviewer's canonical grid (nibabel as_closest_canonical of data/<ID>_swi.nii; mark points are stored in that grid). Footprint F: rect = every voxel of the box spanned by the two corner points (floor / ceil); pen with >= 3 points = the closed polyline rasterised at 1/2-voxel steps plus its hole-filled inside on the drawn slice; otherwise the points. D = F dilated once with the 6-connected structuring element. An object O matches the mark if |O & D| >= 1 voxel OR the distance between the world-mm centroids of O and F is <= 5 mm. No subsampling.",
+ "lesion_grouping": "p1_analysis.group_lesions: same arm-B object, or touching footprints (one dilation) in the same sulcal territory (DK labels)",
+ "arms": {
+  "a": "production list as reviewed (live review/ + work/, read only)",
+  "b": "P1 new defaults on fresh clones (branch detector = d631e66)",
+  "c": "arm B on fresh clones: every exclusion rule off, generation gates G1-G3 softened (CSS_KEEP_ALL + CSS_SOFT_GATES + CSS_SOFT_RULES)"
+ },
+ "note": "development data, not a validation result; one free reader (R2); lesions are R2's marks grouped into lesions",
+ "design": {
+  "plan_reproduced_in_memory": true,
+  "n_by_design": {
+   "A3-neg": 10,
+   "A1": 35,
+   "A3-pos": 10
+  },
+  "weights": {
+   "A3-neg": 3.1,
+   "A3-pos": 2.5,
+   "A1": 1.0
+  },
+  "a3_pool_sizes": {
+   "pos": 25,
+   "neg": 31
+  },
+  "a3_sample_sizes": {
+   "pos": 10,
+   "neg": 10
+  },
+  "population_represented": "tiers A1 + A3-sampled concordant exams (91 of 117); the 26 A2 exams were not free-read and are not represented"
+ },
+ "sensitivity": {
+  "a": {
+   "lesion": {
+    "n_units": 141,
+    "n_detected": 36,
+    "n_studies": 34,
+    "weighted": 0.3482,
+    "weighted_ci95": [
+     0.2183,
+     0.5445
+    ],
+    "unweighted": 0.2553,
+    "unweighted_ci95": [
+     0.1545,
+     0.43
+    ]
+   },
+   "hemisphere": {
+    "n_units": 46,
+    "n_detected": 27,
+    "n_studies": 34,
+    "weighted": 0.6797,
+    "weighted_ci95": [
+     0.5504,
+     0.7832
+    ],
+    "unweighted": 0.587,
+    "unweighted_ci95": [
+     0.4706,
+     0.6982
+    ]
+   },
+   "patient": {
+    "n_units": 34,
+    "n_detected": 23,
+    "n_studies": 34,
+    "weighted": 0.7368,
+    "weighted_ci95": [
+     0.5789,
+     0.8737
+    ],
+    "unweighted": 0.6765,
+    "unweighted_ci95": [
+     0.5,
+     0.8235
+    ]
+   },
+   "positive_hemispheres_without_marks_excluded": 1,
+   "positive_patients_without_marks_excluded": 0,
+   "top_k": {
+    "K=10": {
+     "lesion": {
+      "n_units": 141,
+      "n_detected": 31,
+      "n_studies": 34,
+      "weighted": 0.2827,
+      "weighted_ci95": [
+       0.177,
+       0.4453
+      ],
+      "unweighted": 0.2199,
+      "unweighted_ci95": [
+       0.1352,
+       0.3708
+      ]
+     },
+     "hemisphere": {
+      "n_units": 46,
+      "n_detected": 26,
+      "n_studies": 34,
+      "weighted": 0.6406,
+      "weighted_ci95": [
+       0.4878,
+       0.7619
+      ],
+      "unweighted": 0.5652,
+      "unweighted_ci95": [
+       0.4444,
+       0.6818
+      ]
+     },
+     "patient": {
+      "n_units": 34,
+      "n_detected": 22,
+      "n_studies": 34,
+      "weighted": 0.6842,
+      "weighted_ci95": [
+       0.5053,
+       0.8316
+      ],
+      "unweighted": 0.6471,
+      "unweighted_ci95": [
+       0.4706,
+       0.7941
+      ]
+     }
+    },
+    "K=20": {
+     "lesion": {
+      "n_units": 141,
+      "n_detected": 32,
+      "n_studies": 34,
+      "weighted": 0.2976,
+      "weighted_ci95": [
+       0.1905,
+       0.458
+      ],
+      "unweighted": 0.227,
+      "unweighted_ci95": [
+       0.1412,
+       0.382
+      ]
+     },
+     "hemisphere": {
+      "n_units": 46,
+      "n_detected": 27,
+      "n_studies": 34,
+      "weighted": 0.6797,
+      "weighted_ci95": [
+       0.5504,
+       0.7832
+      ],
+      "unweighted": 0.587,
+      "unweighted_ci95": [
+       0.4706,
+       0.6982
+      ]
+     },
+     "patient": {
+      "n_units": 34,
+      "n_detected": 23,
+      "n_studies": 34,
+      "weighted": 0.7368,
+      "weighted_ci95": [
+       0.5789,
+       0.8737
+      ],
+      "unweighted": 0.6765,
+      "unweighted_ci95": [
+       0.5,
+       0.8235
+      ]
+     }
+    },
+    "K=30": {
+     "lesion": {
+      "n_units": 141,
+      "n_detected": 34,
+      "n_studies": 34,
+      "weighted": 0.3185,
+      "weighted_ci95": [
+       0.2034,
+       0.4913
+      ],
+      "unweighted": 0.2411,
+      "unweighted_ci95": [
+       0.1483,
+       0.4051
+      ]
+     },
+     "hemisphere": {
+      "n_units": 46,
+      "n_detected": 27,
+      "n_studies": 34,
+      "weighted": 0.6797,
+      "weighted_ci95": [
+       0.5504,
+       0.7832
+      ],
+      "unweighted": 0.587,
+      "unweighted_ci95": [
+       0.4706,
+       0.6982
+      ]
+     },
+     "patient": {
+      "n_units": 34,
+      "n_detected": 23,
+      "n_studies": 34,
+      "weighted": 0.7368,
+      "weighted_ci95": [
+       0.5789,
+       0.8737
+      ],
+      "unweighted": 0.6765,
+      "unweighted_ci95": [
+       0.5,
+       0.8235
+      ]
+     }
+    },
+    "K=50": {
+     "lesion": {
+      "n_units": 141,
+      "n_detected": 36,
+      "n_studies": 34,
+      "weighted": 0.3482,
+      "weighted_ci95": [
+       0.2183,
+       0.5445
+      ],
+      "unweighted": 0.2553,
+      "unweighted_ci95": [
+       0.1545,
+       0.43
+      ]
+     },
+     "hemisphere": {
+      "n_units": 46,
+      "n_detected": 27,
+      "n_studies": 34,
+      "weighted": 0.6797,
+      "weighted_ci95": [
+       0.5504,
+       0.7832
+      ],
+      "unweighted": 0.587,
+      "unweighted_ci95": [
+       0.4706,
+       0.6982
+      ]
+     },
+     "patient": {
+      "n_units": 34,
+      "n_detected": 23,
+      "n_studies": 34,
+      "weighted": 0.7368,
+      "weighted_ci95": [
+       0.5789,
+       0.8737
+      ],
+      "unweighted": 0.6765,
+      "unweighted_ci95": [
+       0.5,
+       0.8235
+      ]
+     }
+    }
+   }
+  },
+  "b": {
+   "lesion": {
+    "n_units": 141,
+    "n_detected": 53,
+    "n_studies": 34,
+    "weighted": 0.4673,
+    "weighted_ci95": [
+     0.2906,
+     0.6871
+    ],
+    "unweighted": 0.3759,
+    "unweighted_ci95": [
+     0.2232,
+     0.596
+    ]
+   },
+   "hemisphere": {
+    "n_units": 46,
+    "n_detected": 36,
+    "n_studies": 34,
+    "weighted": 0.8438,
+    "weighted_ci95": [
+     0.7627,
+     0.918
+    ],
+    "unweighted": 0.7826,
+    "unweighted_ci95": [
+     0.6739,
+     0.8847
+    ]
+   },
+   "patient": {
+    "n_units": 34,
+    "n_detected": 28,
+    "n_studies": 34,
+    "weighted": 0.8737,
+    "weighted_ci95": [
+     0.7895,
+     0.9579
+    ],
+    "unweighted": 0.8235,
+    "unweighted_ci95": [
+     0.7059,
+     0.9412
+    ]
+   },
+   "positive_hemispheres_without_marks_excluded": 1,
+   "positive_patients_without_marks_excluded": 0,
+   "top_k": {
+    "K=10": {
+     "lesion": {
+      "n_units": 141,
+      "n_detected": 32,
+      "n_studies": 34,
+      "weighted": 0.2887,
+      "weighted_ci95": [
+       0.18,
+       0.4469
+      ],
+      "unweighted": 0.227,
+      "unweighted_ci95": [
+       0.1392,
+       0.3763
+      ]
+     },
+     "hemisphere": {
+      "n_units": 46,
+      "n_detected": 26,
+      "n_studies": 34,
+      "weighted": 0.6406,
+      "weighted_ci95": [
+       0.4878,
+       0.7619
+      ],
+      "unweighted": 0.5652,
+      "unweighted_ci95": [
+       0.4444,
+       0.6818
+      ]
+     },
+     "patient": {
+      "n_units": 34,
+      "n_detected": 22,
+      "n_studies": 34,
+      "weighted": 0.6842,
+      "weighted_ci95": [
+       0.5053,
+       0.8316
+      ],
+      "unweighted": 0.6471,
+      "unweighted_ci95": [
+       0.4706,
+       0.7941
+      ]
+     }
+    },
+    "K=20": {
+     "lesion": {
+      "n_units": 141,
+      "n_detected": 37,
+      "n_studies": 34,
+      "weighted": 0.3274,
+      "weighted_ci95": [
+       0.2079,
+       0.4948
+      ],
+      "unweighted": 0.2624,
+      "unweighted_ci95": [
+       0.1606,
+       0.4273
+      ]
+     },
+     "hemisphere": {
+      "n_units": 46,
+      "n_detected": 29,
+      "n_studies": 34,
+      "weighted": 0.7109,
+      "weighted_ci95": [
+       0.5794,
+       0.8168
+      ],
+      "unweighted": 0.6304,
+      "unweighted_ci95": [
+       0.5,
+       0.75
+      ]
+     },
+     "patient": {
+      "n_units": 34,
+      "n_detected": 24,
+      "n_studies": 34,
+      "weighted": 0.7579,
+      "weighted_ci95": [
+       0.6,
+       0.8947
+      ],
+      "unweighted": 0.7059,
+      "unweighted_ci95": [
+       0.5581,
+       0.8529
+      ]
+     }
+    },
+    "K=30": {
+     "lesion": {
+      "n_units": 141,
+      "n_detected": 41,
+      "n_studies": 34,
+      "weighted": 0.3601,
+      "weighted_ci95": [
+       0.2296,
+       0.5373
+      ],
+      "unweighted": 0.2908,
+      "unweighted_ci95": [
+       0.1773,
+       0.4727
+      ]
+     },
+     "hemisphere": {
+      "n_units": 46,
+      "n_detected": 31,
+      "n_studies": 34,
+      "weighted": 0.7422,
+      "weighted_ci95": [
+       0.616,
+       0.8413
+      ],
+      "unweighted": 0.6739,
+      "unweighted_ci95": [
+       0.5581,
+       0.7826
+      ]
+     },
+     "patient": {
+      "n_units": 34,
+      "n_detected": 26,
+      "n_studies": 34,
+      "weighted": 0.8,
+      "weighted_ci95": [
+       0.6526,
+       0.9158
+      ],
+      "unweighted": 0.7647,
+      "unweighted_ci95": [
+       0.6176,
+       0.8824
+      ]
+     }
+    },
+    "K=50": {
+     "lesion": {
+      "n_units": 141,
+      "n_detected": 48,
+      "n_studies": 34,
+      "weighted": 0.4286,
+      "weighted_ci95": [
+       0.2647,
+       0.6473
+      ],
+      "unweighted": 0.3404,
+      "unweighted_ci95": [
+       0.2036,
+       0.5496
+      ]
+     },
+     "hemisphere": {
+      "n_units": 46,
+      "n_detected": 33,
+      "n_studies": 34,
+      "weighted": 0.7734,
+      "weighted_ci95": [
+       0.6448,
+       0.874
+      ],
+      "unweighted": 0.7174,
+      "unweighted_ci95": [
+       0.5909,
+       0.8303
+      ]
+     },
+     "patient": {
+      "n_units": 34,
+      "n_detected": 26,
+      "n_studies": 34,
+      "weighted": 0.8,
+      "weighted_ci95": [
+       0.6526,
+       0.9158
+      ],
+      "unweighted": 0.7647,
+      "unweighted_ci95": [
+       0.6176,
+       0.8824
+      ]
+     }
+    }
+   }
+  }
+ },
+ "definitions": {
+  "lesion": "R2 lesion shown by the list (any of its marks matches a shown object)",
+  "hemisphere": "R2-positive hemisphere (grade >= 1) with >= 1 shown R2 lesion in it; positive hemispheres with no mark are excluded and counted",
+  "patient": "R2-positive patient with >= 1 shown R2 lesion",
+  "top_k": "shown by an object with rank (cand_id) <= K",
+  "weights": "A1 = 1 (census); A3 = pool / sample per stratum; ratio estimator",
+  "ci": "study-clustered bootstrap within design strata, 2000 resamples"
+ }
+}

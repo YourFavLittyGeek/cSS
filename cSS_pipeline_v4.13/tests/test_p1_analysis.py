@@ -79,7 +79,9 @@ class TestStageBits(unittest.TestCase):
     def test_bits_constant(self):
         self.assertEqual(PA.STEP_BITS, dict(zone=1, rim=2, wm=4, dark_weak=8, dark_strong=16, ridge_weak=32, ridge_strong=64, kept=128))
         src = open(os.path.join(ROOT, "scripts", "detect_css.py")).read()
-        self.assertIn("GEN = (zone * 1 + rim * 2 + np.isin(seg, WM + DEEP) * 4 + (brain & (z < Z_LOW)) * 8 + (brain & (z < z_thr)) * 16", src)
+        # P2.1: bit 1 is the generation zone (zone_gen); it is the production zone unless CSS_ZONE_WM_MM > 0
+        self.assertIn("else:\n    zone_gen = zone\n", src)
+        self.assertIn("GEN = (zone_gen * 1 + rim * 2 + np.isin(seg, WM + DEEP) * 4 + (brain & (z < Z_LOW)) * 8 + (brain & (z < z_thr)) * 16", src)
         self.assertIn("GEN[lab > 0] |= 128", src)
 
 

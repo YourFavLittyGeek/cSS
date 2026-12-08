@@ -98,6 +98,17 @@ E12_COLS = ["e12_first_pass_mm3", "e12_band"]
 SOFT_RULES = os.environ.get("CSS_SOFT_RULES", "") == "1"
 SOFT_RULES_ORDER = SOFT_RULES and os.environ.get("CSS_SOFT_RULES_ORDER", "") == "1"
 if SOFT_RULES: DETECTOR_VERSION = DETECTOR_VERSION + "+p1soft"
+# P2.1 (owner decisions 2026-12-07; opt-in, default OFF = byte-identical; the app's new defaults set them for newly processed exams):
+# CSS_ZONE_WM_MM=X - candidate GENERATION also searches white-matter / deep-nucleus voxels within X mm of the production search zone
+#   (outside the skull-strip rim). Only the seeds, the hysteresis and the generation record (work/ID_gen.nii.gz bit 1) use it; the
+#   dark map used for outlines (work/ID_dark.nii.gz), the ridge percentiles and every feature keep the production zone.
+# CSS_SOFT_E1_CORE=1 (needs CSS_SOFT_RULES=1) - E1 stays hard only for objects with >= E1_CORE_FRAC of their voxels on infratentorial
+#   labels (INFRA); otherwise E1 is soft like the other rules (object kept, flagged, ranked below the unflagged ones).
+ZONE_WM_MM = float(os.environ.get("CSS_ZONE_WM_MM", "") or 0)
+SOFT_E1_CORE = SOFT_RULES and os.environ.get("CSS_SOFT_E1_CORE", "") == "1"
+E1_CORE_FRAC = 0.5
+if ZONE_WM_MM > 0: DETECTOR_VERSION = DETECTOR_VERSION + f"+zonewm{ZONE_WM_MM:g}"
+if SOFT_E1_CORE: DETECTOR_VERSION = DETECTOR_VERSION + "+e1core"
 Z_LOW, R_PCT_LOW = -2.0, 80           # hysteresis (weak) thresholds
 GROW_Z = -1.5                          # 'dark' map used for region growing at scoring
 MIN_MM3, MIN_SLICES, MIN_ELONG = 25.0, 2, 2.0   # v4: 2.0 (tram-track = two parallel plates, ~2.4;
@@ -380,6 +391,12 @@ If = Ic.copy(); If[~brain] = mu
 shell = brain & (pial_sd >= -PIAL_IN_MM) & (pial_sd <= PIAL_OUT_MM) & ~np.isin(seg, WM + DEEP)
 shell |= edge_band & ~np.isin(seg, WM + DEEP)
 zone = shell & ~rim
+ZONE_GEN_STATS = {}
+if ZONE_WM_MM > 0:                                # P2.1: generation zone (see CSS_ZONE_WM_MM above)
+    zone_gen = zone | (brain & ~rim & np.isin(seg, WM + DEEP) & (ndi.distance_transform_edt(~zone, sampling=vox) <= ZONE_WM_MM))
+    ZONE_GEN_STATS = dict(zone_wm_mm=ZONE_WM_MM, zone_voxels=int(zone.sum()), added_voxels=int((zone_gen & ~zone).sum()))
+else:
+    zone_gen = zone
 # v5.3 skull band map (recorded for every candidate; E15 acts only with CSS_V53=1): a voxel is "skull-backed" when it
 # lies near the brain-mask edge and at least 3 of the samples 3-6 mm outward along the pial normal are dark or outside the mask.
 # cSS lines cortex that has bright CSF / cortex beyond it; the inner table of the skull is dark all the way out.
@@ -405,12 +422,12 @@ for k in range(I.shape[2]):
     if I[:, :, k].max() > 0:
         R[:, :, k] = sato(If[:, :, k], sigmas=SATO_PX, black_ridges=True)
 r_hi = np.percentile(R[shell], r_pct); r_lo = np.percentile(R[shell], R_PCT_LOW)
-strong = zone & (z < z_thr) & (R > r_hi)
-weak   = zone & (z < Z_LOW) & (R > r_lo)          # strong is a subset of weak
+strong = zone_gen & (z < z_thr) & (R > r_hi)
+weak   = zone_gen & (z < Z_LOW) & (R > r_lo)          # strong is a subset of weak
 # v4.17 generation-stage record per voxel (bits): 1 search zone, 2 skull-strip rim, 4 WM / deep-nucleus label,
 # 8 z < -2 (weak dark), 16 z < z_thr (strong dark), 32 ridge > weak pct, 64 ridge > strong pct,
 # 128 in a component kept by hysteresis -> work/ID_gen.nii.gz, read by label_missed.py
-GEN = (zone * 1 + rim * 2 + np.isin(seg, WM + DEEP) * 4 + (brain & (z < Z_LOW)) * 8 + (brain & (z < z_thr)) * 16
+GEN = (zone_gen * 1 + rim * 2 + np.isin(seg, WM + DEEP) * 4 + (brain & (z < Z_LOW)) * 8 + (brain & (z < z_thr)) * 16
        + (brain & (R > r_lo)) * 32 + (brain & (R > r_hi)) * 64).astype(np.uint8)
 
 # ---- 4. hemisphere map; hysteresis labelling separately in each hemisphere
@@ -1134,6 +1151,7 @@ if E12_INPUTS: V50_COLS = V50_COLS + E12_COLS          # P1 D5: appended last in
 if SOFT_RULES:
     import albus_rules as _AR
     V50_COLS = V50_COLS + _AR.SOFT_COLS                    # P1 WP3: appended last in both CSVs
+if SOFT_E1_CORE: V50_COLS = V50_COLS + ["infra_core_frac", "infra_core", "e1_softened"]   # P2.1: appended last, only with the switch
 cols = cols + V50_COLS
 
 # ---- 11. exclusions (v4.8) - each with an explicit, definition-based reason
@@ -1277,7 +1295,11 @@ for r in rows:
     r["confidence_pct"] = np.nan; r["confidence_why"] = ""; r["conf_guard"] = 0
     if CONF_MODEL is not None:
         r["confidence_pct"] = float(css_confidence.confidence(CONF_MODEL, pd.DataFrame([r]))[0]); r["confidence_why"] = css_confidence.explain(CONF_MODEL, r)
-_soft_ctx = None; _soft_mismatch = 0
+_soft_ctx = None; _soft_mismatch = 0; _e1_softened = 0
+if SOFT_E1_CORE and rows:                          # P2.1: share of the object's own voxels on infratentorial labels (hard core: >= E1_CORE_FRAC)
+    _icf = ndi.mean(np.isin(seg, INFRA).astype(np.float64), labels=lab, index=[r["_lab"] for r in rows])
+    for r, v in zip(rows, np.atleast_1d(_icf)):
+        r["infra_core_frac"] = round(float(v), 3); r["infra_core"] = int(float(v) >= E1_CORE_FRAC); r["e1_softened"] = 0
 if SOFT_RULES:
     _soft_ctx = _AR.Context(t1_anat=bool(T1_ANAT), full_bottom=bool(FULL_BOTTOM), v53=bool(V53), zone2=bool(ZONE2), struct=bool(STRUCT),
                             use_mimic=bool(USE_MIMIC), e22_pieces=bool(E22_PIECES), keep_all=bool(KEEP_ALL), conf=bool(CONF),
@@ -1291,7 +1313,10 @@ for r in rows:
         r.update(_AR.margins(r, _soft_ctx)); r["rule_flags"] = ";".join(_fl); r["soft_rule_first"] = ""
         if (_AR.first_match(r, _soft_ctx, preds=_P) or "") != (rv.split("@")[0] if rv else ""): _soft_mismatch += 1
         # a hard rule (E1 / E16) firing ANYWHERE in the order keeps the object excluded (with production's first-match reason)
-        if rv and not any(x in _AR.SOFT_HARD for x in _fl) and not r.get("mixed_object_review"):
+        _hard = [x for x in _fl if x in _AR.SOFT_HARD]
+        if SOFT_E1_CORE and "E1" in _hard and not r["infra_core"]:
+            _hard.remove("E1"); _e1_softened += 1; r["e1_softened"] = 1      # P2.1: E1 soft outside the infratentorial core
+        if rv and not _hard and not r.get("mixed_object_review"):
             r["soft_rule_first"] = rv; rv, r["_excl"] = "", ""
     r["qc_status"] = QC["status"]
     r["rule_version"] = rv or RULESET
@@ -1433,7 +1458,9 @@ def frozen_rules():
 def active_switches():
     """every experimental environment switch read by the detector, as set for this run"""
     return {k: os.environ.get(k, "") for k in ("CSS_V53", "CSS_USE_MIMIC", "CSS_MIXED_REVIEW", "CSS_QC_STRICT", "CSS_KEEP_ALL", "CSS_SATO_LEGACY",
-                                              "CSS_RANK", "CSS_ALLOW_ORIENT", "CSS_SURFACE_ZONE", "CSS_SOFT_GATES", "CSS_3D_SEEDS", "CSS_E22_PIECES", "CSS_ZONE2", "CSS_ZONE2_FRAC", "CSS_SYLV_FRAC", "CSS_STRUCT", "CSS_CONF", "CSS_CONF_GUARD", "CSS_SLICE_GATE", "CSS_ALLOW_BAD_REG", "CSS_CONF_ALLOW_OPTIMISTIC")}
+                                              "CSS_RANK", "CSS_ALLOW_ORIENT", "CSS_SURFACE_ZONE", "CSS_SOFT_GATES", "CSS_3D_SEEDS", "CSS_E22_PIECES", "CSS_ZONE2", "CSS_ZONE2_FRAC", "CSS_SYLV_FRAC", "CSS_STRUCT", "CSS_CONF", "CSS_CONF_GUARD", "CSS_SLICE_GATE",
+                                              "CSS_E12_INPUTS", "CSS_SOFT_RULES", "CSS_SOFT_RULES_ORDER", "CSS_ZONE_WM_MM", "CSS_SOFT_E1_CORE",   # P2.1: recorded in every manifest
+                                              "CSS_ALLOW_BAD_REG", "CSS_CONF_ALLOW_OPTIMISTIC")}
 # v4.17 provenance: inputs (sha256), parameters, versions -> review/ID_manifest.json
 _inputs = {k: p_ for k, p_ in (("swi", f"{base}/data/{subj}_swi.nii"), ("labels", f"{base}/work/{subj}_seg_swispace.nii.gz"),
                                ("t1_labels", _t1p), ("destrieux", f"{base}/work/{subj}_a2009s_swispace.nii.gz"),
@@ -1444,6 +1471,8 @@ update_manifest(base, subj, "detect", dict(
     pipeline_version=RULESET, run_at=pd.Timestamp.now().isoformat(timespec="seconds"), args=sys.argv[1:],
     **(dict(detector_version=DETECTOR_VERSION, e12_inputs=E12_INPUTS, soft_rules=SOFT_RULES, soft_rules_order=SOFT_RULES_ORDER,
             soft_rule_parity_mismatches=_soft_mismatch) if (E12_INPUTS or SOFT_RULES) else {}),
+    **(dict(p21=dict(zone_wm=ZONE_GEN_STATS or None, soft_e1_core=dict(frac=E1_CORE_FRAC, softened=_e1_softened) if SOFT_E1_CORE else None))
+       if (ZONE_WM_MM > 0 or SOFT_E1_CORE) else {}),
     parameters=dict(z_thr=z_thr, ridge_pct=r_pct, rim_mm=RIM_MM, rank=RANK, keep_all=KEEP_ALL,
                     slice_gate="legacy" if SLICE_GATE_LEGACY else f"mm (>= {MIN_SLICES} slices or >= {MIN_SI_MM} mm)", allow_bad_reg=ALLOW_BAD_REG,
                     confidence=dict(model=CONF_MODEL is not None, role=CONF_ROLE, cut_pct=None if CONF_MODEL is None else CONF_MODEL.get("cut_pct"),

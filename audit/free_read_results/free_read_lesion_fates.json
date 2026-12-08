@@ -1,0 +1,163 @@
+{
+ "tool": "p1_free_read_analysis/1.0",
+ "label": "development data, not a validation result",
+ "run_at": "2026-12-07 01:52:06",
+ "matching_rule": "All geometry in the reviewer's canonical grid (nibabel as_closest_canonical of data/<ID>_swi.nii; mark points are stored in that grid). Footprint F: rect = every voxel of the box spanned by the two corner points (floor / ceil); pen with >= 3 points = the closed polyline rasterised at 1/2-voxel steps plus its hole-filled inside on the drawn slice; otherwise the points. D = F dilated once with the 6-connected structuring element. An object O matches the mark if |O & D| >= 1 voxel OR the distance between the world-mm centroids of O and F is <= 5 mm. No subsampling.",
+ "lesion_grouping": "p1_analysis.group_lesions: same arm-B object, or touching footprints (one dilation) in the same sulcal territory (DK labels)",
+ "arms": {
+  "a": "production list as reviewed (live review/ + work/, read only)",
+  "b": "P1 new defaults on fresh clones (branch detector = d631e66)",
+  "c": "arm B on fresh clones: every exclusion rule off, generation gates G1-G3 softened (CSS_KEEP_ALL + CSS_SOFT_GATES + CSS_SOFT_RULES)"
+ },
+ "note": "development data, not a validation result; one free reader (R2); lesions are R2's marks grouped into lesions",
+ "fates": {
+  "a": {
+   "n_lesions": 141,
+   "by_class": {
+    "shown": 36,
+    "outline_incomplete": 2,
+    "removed_by_rule": 20,
+    "removed_by_gate": 14,
+    "never_generated": 69
+   },
+   "removed_by_rule_rules": {
+    "E25": 3,
+    "E15": 8,
+    "E12": 4,
+    "E1": 4,
+    "E18": 2,
+    "E5": 2,
+    "E3": 1,
+    "E17": 1
+   },
+   "removed_by_rule_rule_sets": {
+    "E25": 1,
+    "E15": 7,
+    "E12": 3,
+    "E1": 3,
+    "E12|E15": 1,
+    "E18": 1,
+    "E5": 2,
+    "E1|E25|E3": 1,
+    "E17|E18|E25": 1
+   },
+   "removed_by_gate_gates": {
+    "G1_volume": 14
+   },
+   "never_generated_stage": {
+    "seed": 8,
+    "ridge": 6,
+    "zone": 29,
+    "darkness": 26
+   },
+   "centroid_only_matches": 1
+  },
+  "b": {
+   "n_lesions": 141,
+   "by_class": {
+    "shown": 53,
+    "outline_incomplete": 10,
+    "removed_by_rule": 3,
+    "removed_by_gate": 10,
+    "never_generated": 65
+   },
+   "removed_by_rule_rules": {
+    "E1": 3
+   },
+   "removed_by_rule_rule_sets": {
+    "E1": 3
+   },
+   "removed_by_gate_gates": {
+    "G1_volume": 10
+   },
+   "never_generated_stage": {
+    "ridge": 5,
+    "zone": 29,
+    "seed": 5,
+    "darkness": 26
+   },
+   "centroid_only_matches": 0,
+   "shown_unflagged": 36,
+   "shown_flagged_only": 17,
+   "shown_flagged_rules": {
+    "E25": 3,
+    "E15": 8,
+    "E12": 4,
+    "E18": 2,
+    "E5": 2,
+    "E3": 1,
+    "E17": 1
+   },
+   "shown_within_budget_50": 48
+  },
+  "c": {
+   "n_lesions": 141,
+   "by_class": {
+    "shown": 69,
+    "outline_incomplete": 7,
+    "removed_by_rule": 0,
+    "removed_by_gate": 2,
+    "never_generated": 63
+   },
+   "removed_by_rule_rules": {},
+   "removed_by_rule_rule_sets": {},
+   "removed_by_gate_gates": {
+    "G0_tiny": 2
+   },
+   "never_generated_stage": {
+    "ridge": 5,
+    "zone": 29,
+    "seed": 4,
+    "darkness": 25
+   },
+   "centroid_only_matches": 1,
+   "armb_shown_no_rule_no_soft_gate": 36,
+   "armb_shown_soft_gate_only": 5,
+   "armb_shown_rules_fire": {
+    "E4": 8,
+    "E13": 4,
+    "E22": 1,
+    "E25": 4,
+    "E12": 8,
+    "E15": 8,
+    "E17": 11,
+    "E18": 8,
+    "E19": 7,
+    "E20": 6,
+    "E21": 10,
+    "E7": 11,
+    "E27": 2,
+    "E5": 6,
+    "E1": 4,
+    "E3": 3,
+    "E8": 2,
+    "E2": 1,
+    "E9": 1,
+    "E6": 1
+   },
+   "armb_shown_soft_gates": {
+    "G1_volume": 15
+   }
+  }
+ },
+ "transitions_a_to_b": {
+  "never_generated->outline_incomplete": 4,
+  "shown->shown": 36,
+  "outline_incomplete->outline_incomplete": 2,
+  "never_generated->never_generated": 65,
+  "removed_by_rule->shown": 17,
+  "removed_by_gate->removed_by_gate": 10,
+  "removed_by_gate->outline_incomplete": 4,
+  "removed_by_rule->removed_by_rule": 3
+ },
+ "transitions_a_to_c": {
+  "never_generated->outline_incomplete": 6,
+  "shown->shown": 36,
+  "outline_incomplete->shown": 2,
+  "never_generated->never_generated": 63,
+  "removed_by_rule->shown": 20,
+  "removed_by_gate->shown": 11,
+  "removed_by_gate->removed_by_gate": 2,
+  "removed_by_gate->outline_incomplete": 1
+ }
+}

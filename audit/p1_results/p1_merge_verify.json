@@ -1572,42 +1572,36 @@
   "tool": "p1_extent_verify/1.1",
   "refine_version": "albus-extent/1.2",
   "flagged": {
-   "flagged_objects": 1074,
-   "extents": 1074,
+   "flagged_objects": 1196,
+   "extents": 1196,
    "core_only": 17,
-   "core_mm3": 932353.9,
-   "extent_mm3": 2775782.5,
+   "core_mm3": 1022580.7,
+   "extent_mm3": 3027388.9,
    "overlap_with_production_extents_voxels": 0,
    "note": "flagged objects grow second, walled by the non-flagged cores + extents and the excluded objects; core_only = enclosed by production extents"
   },
   "production_objects_all_dice_1_and_same_volume": true,
-  "run_at": "2026-12-03 23:25:54",
+  "run_at": [
+   "2026-12-03 23:25:54",
+   "2026-12-04 09:30:30"
+  ],
   "base_is_live_project_read_only": true,
   "production_detector_sha256": "c15b29f69af7af29",
   "branch_detector_sha256": "c2add88672b20978",
   "studies_requested": 26,
-  "studies_completed": 24,
-  "blocked": [
-   {
-    "study": "Study-121",
-    "status": "blocked: inputs not available (blocked: drive not mounted)"
-   },
-   {
-    "study": "Study-122",
-    "status": "blocked: inputs not available (blocked: drive not mounted)"
-   }
-  ],
+  "studies_completed": 26,
+  "blocked": [],
   "failed": [],
   "live_unchanged_every_run": true,
   "live_fingerprint_unchanged_overall": true,
-  "production_objects": 515,
-  "matched_in_b": 515,
+  "production_objects": 532,
+  "matched_in_b": 532,
   "dice": {
    "median": 1.0,
    "p5": 1.0,
    "min": 1.0,
    "mean": 1.0,
-   "identical": 515,
+   "identical": 532,
    "below_0_95": 0,
    "below_0_80": 0
   },
@@ -1619,9 +1613,9 @@
    "max": 0.0,
    "smaller": 0,
    "larger": 0,
-   "unchanged": 515,
-   "total_a_mm3": 486660.0,
-   "total_b_mm3": 486660.0
+   "unchanged": 532,
+   "total_a_mm3": 501182.6,
+   "total_b_mm3": 501182.6
   },
   "volume_change_pct": {
    "median": 0.0,
@@ -1654,13 +1648,15 @@
    "Study-093": 0,
    "Study-107": 0,
    "Study-109": 0,
-   "Study-114": 0
+   "Study-114": 0,
+   "Study-121": 0,
+   "Study-122": 0
   },
   "lesions": {
-   "n": 46,
-   "touch_production_extent_a": 20,
-   "touch_production_extent_b": 20,
-   "touch_any_extent_b": 24,
+   "n": 50,
+   "touch_production_extent_a": 21,
+   "touch_production_extent_b": 21,
+   "touch_any_extent_b": 27,
    "class_changes_because_of_extents": 0,
    "changed": []
   },
@@ -2005,8 +2001,37 @@
      "extent_mm3": 178920.0
     },
     "flagged_vs_production_extent_overlap_voxels": 0
+   },
+   {
+    "study": "Study-121",
+    "status": "done",
+    "objects": 5,
+    "dice_below_1": 0,
+    "dvol_nonzero": 0,
+    "flagged_extents": {
+     "n": 68,
+     "core_only": 0,
+     "core_mm3": 24617.6,
+     "extent_mm3": 70375.4
+    },
+    "flagged_vs_production_extent_overlap_voxels": 0
+   },
+   {
+    "study": "Study-122",
+    "status": "done",
+    "objects": 12,
+    "dice_below_1": 0,
+    "dvol_nonzero": 0,
+    "flagged_extents": {
+     "n": 54,
+     "core_only": 0,
+     "core_mm3": 65609.2,
+     "extent_mm3": 181231.0
+    },
+    "flagged_vs_production_extent_overlap_voxels": 0
    }
   ],
-  "status": "PASS on 24 of 26 exams (515 of 532 production objects: all Dice 1.0, identical volume); Study-121 and Study-122 BLOCKED - the Pensieve drive was not mounted when the run reached them; the 17 production objects of those two exams are not yet verified"
+  "status": "PASS on 26 of 26 exams: 532 of 532 production objects Dice 1.0 and identical volume; 1196 flagged extents, 0 overlap with production extents; 0 lesion class changes",
+  "runs": "24 exams on 2026-12-03; Study-121 and Study-122 from Pensieve (sha256-verified) on 2026-12-04, same tool and code"
  }
 }

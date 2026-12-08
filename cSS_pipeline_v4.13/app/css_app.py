@@ -107,12 +107,22 @@ PIPE_ENV_PRODUCTION = dict(CSS_V53="1", CSS_ZONE2="1", CSS_CONF="1", NOVIEW="1")
 #   soft rules, ORDERING ONLY: CSS_SOFT_RULES="1" + CSS_SOFT_RULES_ORDER="1" - only the hard set (E1, E16, gates, registration
 #       failure) removes objects; flagged objects are listed below unflagged ones; the reviewer marks them (display budget 50)
 # Rollback: setting "pipeline_defaults": "production" -> PIPE_ENV_PRODUCTION exactly; "d1_conf_off": False -> E30 back on only.
-PIPE_ENV = dict(PIPE_ENV_PRODUCTION, CSS_CONF="0", CSS_E12_INPUTS="1", CSS_SOFT_RULES="1", CSS_SOFT_RULES_ORDER="1")
+# P2.1 owner decisions (2026-12-07; newly processed exams only):
+#   CSS_ZONE_WM_MM="4": candidate generation also searches WM / deep-nucleus voxels within 4 mm of the search zone (outlines,
+#       features and rules unchanged). Rollback: setting "p21_zone_wm": false (only this switch) or "pipeline_defaults": "production".
+#   CSS_SOFT_E1_CORE: soft E1 outside an infratentorial core (>= 50 % of voxels on infratentorial labels stay hard). P21_SOFT_E1_CORE is
+#       the owner's adopt / skip decision; setting "p21_soft_e1_core": true / false overrides it.
+P21_SOFT_E1_CORE = True                     # owner decision 2026-12-07: ADOPT
+PIPE_ENV = dict(PIPE_ENV_PRODUCTION, CSS_CONF="0", CSS_E12_INPUTS="1", CSS_SOFT_RULES="1", CSS_SOFT_RULES_ORDER="1", CSS_ZONE_WM_MM="4")
+if P21_SOFT_E1_CORE: PIPE_ENV["CSS_SOFT_E1_CORE"] = "1"
 def pipe_env(settings=None):
     s = settings or {}
     if s.get("pipeline_defaults") == "production": return dict(PIPE_ENV_PRODUCTION)
     e = dict(PIPE_ENV)
     if s.get("d1_conf_off") is False: e["CSS_CONF"] = "1"
+    if s.get("p21_zone_wm") is False: e.pop("CSS_ZONE_WM_MM", None)
+    if s.get("p21_soft_e1_core") is True: e["CSS_SOFT_E1_CORE"] = "1"
+    elif s.get("p21_soft_e1_core") is False: e.pop("CSS_SOFT_E1_CORE", None)
     return e
 
 # ------------------------------------------------------------------ persistence

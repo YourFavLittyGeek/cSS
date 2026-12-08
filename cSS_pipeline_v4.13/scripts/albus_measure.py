@@ -13,7 +13,7 @@ import hashlib, os, sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 DETECTOR = os.path.join(HERE, "detect_css.py")
-PINNED = "c2add88672b209783012974a764f52b04768f9cc287a29f2c395cd5b9d58cab1"      # = uengine.provenance.DETECTOR_SHA256 (P1 re-pin from c15b29f6: D5 additive columns + v4.19 + soft-rule ordering; parity-verified)
+PINNED = "7077663dffb1e4d2412bced25813382cb2192c755e1fc94bf3955a45dcf59bd3"      # = uengine.provenance.DETECTOR_SHA256 (P1 re-pin from c15b29f6: D5 additive columns + v4.19 + soft-rule ordering; parity-verified)
 
 PATCHES = [
     ("objs = ndi.find_objects(lab)\nrows = []",

@@ -1,0 +1,437 @@
+{
+ "tool": "p21_verify/1.0",
+ "run_at": "2026-12-07 22:19:41",
+ "label": "development data, not a validation result; free-read reference = single reader (R2)",
+ "excluded": {
+  "Study-020": "processing problem (owner decision 2026-12-07): SWI 1072 x 1272 x 120 at 0.17 mm in-plane = 164 M voxels (about 48 x a typical exam); every detector run takes about 25 min and 7 GB"
+ },
+ "exams_requested": 65,
+ "exams_completed": 65,
+ "blocked_or_failed": [],
+ "free_read_exams": 54,
+ "marked_exams": 26,
+ "switches_off": {
+  "OFF0_vs_R0_identical_exams": 65,
+  "OFF1_vs_R1_identical_exams": 65,
+  "of": 65,
+  "files_compared": [
+   "review/{s}_candidates.csv",
+   "review/{s}_candidates.nii.gz",
+   "review/{s}_excluded.csv",
+   "review/{s}_excluded.nii.gz",
+   "work/{s}_dark.nii.gz",
+   "work/{s}_dropped.csv",
+   "work/{s}_dropped.nii.gz",
+   "work/{s}_gen.nii.gz"
+  ]
+ },
+ "lesions": {
+  "free_read": {
+   "all": {
+    "lesions": 139,
+    "shown_R0": 35,
+    "shown_R1": 52,
+    "shown_N21": 71,
+    "within_top30": {
+     "R0": 33,
+     "R1": 40,
+     "N21": 52
+    },
+    "within_top50": {
+     "R0": 35,
+     "R1": 47,
+     "N21": 62
+    },
+    "lost_R1_to_N21": 0,
+    "lost_R0_to_N21": 0,
+    "newly_shown_vs_R1": 19,
+    "newly_shown_ranks": [
+     1,
+     2,
+     3,
+     4,
+     4,
+     5,
+     5,
+     5,
+     5,
+     5,
+     6,
+     6,
+     36,
+     40,
+     40,
+     40,
+     54,
+     56,
+     79
+    ],
+    "newly_shown_top30": 12,
+    "newly_shown_top50": 16,
+    "newly_shown_from_R1_class": {
+     "never_generated": 8,
+     "removed_by_gate": 6,
+     "outline_incomplete": 2,
+     "removed_by_rule": 3
+    },
+    "newly_shown_flagged": 8
+   },
+   "excluding_Study-027": {
+    "lesions": 96,
+    "shown_R0": 33,
+    "shown_R1": 50,
+    "shown_N21": 64,
+    "within_top30": {
+     "R0": 31,
+     "R1": 38,
+     "N21": 46
+    },
+    "within_top50": {
+     "R0": 33,
+     "R1": 45,
+     "N21": 55
+    },
+    "lost_R1_to_N21": 0,
+    "lost_R0_to_N21": 0,
+    "newly_shown_vs_R1": 14,
+    "newly_shown_ranks": [
+     2,
+     3,
+     4,
+     4,
+     5,
+     5,
+     6,
+     6,
+     36,
+     40,
+     40,
+     54,
+     56,
+     79
+    ],
+    "newly_shown_top30": 8,
+    "newly_shown_top50": 11,
+    "newly_shown_from_R1_class": {
+     "never_generated": 6,
+     "outline_incomplete": 2,
+     "removed_by_gate": 3,
+     "removed_by_rule": 3
+    },
+    "newly_shown_flagged": 7
+   }
+  },
+  "marked": {
+   "all": {
+    "lesions": 50,
+    "shown_R0": 18,
+    "shown_R1": 25,
+    "shown_N21": 35,
+    "within_top30": {
+     "R0": 17,
+     "R1": 20,
+     "N21": 28
+    },
+    "within_top50": {
+     "R0": 18,
+     "R1": 24,
+     "N21": 33
+    },
+    "lost_R1_to_N21": 0,
+    "lost_R0_to_N21": 0,
+    "newly_shown_vs_R1": 10,
+    "newly_shown_ranks": [
+     2,
+     3,
+     4,
+     5,
+     12,
+     13,
+     15,
+     29,
+     40,
+     54
+    ],
+    "newly_shown_top30": 8,
+    "newly_shown_top50": 9,
+    "newly_shown_from_R1_class": {
+     "not_shown": 10
+    },
+    "newly_shown_flagged": 0
+   },
+   "excluding_Study-027": {
+    "lesions": 45,
+    "shown_R0": 17,
+    "shown_R1": 24,
+    "shown_N21": 32,
+    "within_top30": {
+     "R0": 16,
+     "R1": 19,
+     "N21": 25
+    },
+    "within_top50": {
+     "R0": 17,
+     "R1": 23,
+     "N21": 30
+    },
+    "lost_R1_to_N21": 0,
+    "lost_R0_to_N21": 0,
+    "newly_shown_vs_R1": 8,
+    "newly_shown_ranks": [
+     2,
+     3,
+     5,
+     12,
+     13,
+     29,
+     40,
+     54
+    ],
+    "newly_shown_top30": 6,
+    "newly_shown_top50": 7,
+    "newly_shown_from_R1_class": {
+     "not_shown": 8
+    },
+    "newly_shown_flagged": 0
+   }
+  }
+ },
+ "objects": {
+  "all": {
+   "R0_shown": {
+    "n": 65,
+    "total": 1170,
+    "mean": 18.0,
+    "median": 8.0,
+    "max": 77
+   },
+   "R1_shown": {
+    "n": 65,
+    "total": 4189,
+    "mean": 64.45,
+    "median": 65.0,
+    "max": 105
+   },
+   "N21_shown": {
+    "n": 65,
+    "total": 4803,
+    "mean": 73.89,
+    "median": 76.0,
+    "max": 122
+   },
+   "extra_N21": {
+    "n": 65,
+    "total": 674,
+    "mean": 10.37,
+    "median": 10.0,
+    "max": 22
+   },
+   "extra_N21_top30": {
+    "n": 65,
+    "total": 204,
+    "mean": 3.14,
+    "median": 3.0,
+    "max": 13
+   },
+   "extra_N21_top50": {
+    "n": 65,
+    "total": 345,
+    "mean": 5.31,
+    "median": 5.0,
+    "max": 17
+   },
+   "giant_R1": {
+    "n": 65,
+    "total": 123,
+    "mean": 1.89,
+    "median": 2.0,
+    "max": 4
+   },
+   "giant_N21": {
+    "n": 65,
+    "total": 152,
+    "mean": 2.34,
+    "median": 2.0,
+    "max": 6
+   },
+   "N21_e1_soft_shown": {
+    "n": 65,
+    "total": 497,
+    "mean": 7.65,
+    "median": 8.0,
+    "max": 15
+   },
+   "R1_objects_identical_in_N21": {
+    "n": 65,
+    "total": 3222,
+    "mean": 49.57,
+    "median": 50.0,
+    "max": 87
+   }
+  },
+  "excluding_Study-027": {
+   "R0_shown": {
+    "n": 64,
+    "total": 1165,
+    "mean": 18.2,
+    "median": 8.5,
+    "max": 77
+   },
+   "R1_shown": {
+    "n": 64,
+    "total": 4163,
+    "mean": 65.05,
+    "median": 65.0,
+    "max": 105
+   },
+   "N21_shown": {
+    "n": 64,
+    "total": 4763,
+    "mean": 74.42,
+    "median": 76.5,
+    "max": 122
+   },
+   "extra_N21": {
+    "n": 64,
+    "total": 657,
+    "mean": 10.27,
+    "median": 10.0,
+    "max": 22
+   },
+   "extra_N21_top30": {
+    "n": 64,
+    "total": 191,
+    "mean": 2.98,
+    "median": 3.0,
+    "max": 9
+   },
+   "extra_N21_top50": {
+    "n": 64,
+    "total": 328,
+    "mean": 5.12,
+    "median": 5.0,
+    "max": 13
+   },
+   "giant_R1": {
+    "n": 64,
+    "total": 123,
+    "mean": 1.92,
+    "median": 2.0,
+    "max": 4
+   },
+   "giant_N21": {
+    "n": 64,
+    "total": 149,
+    "mean": 2.33,
+    "median": 2.0,
+    "max": 6
+   },
+   "N21_e1_soft_shown": {
+    "n": 64,
+    "total": 491,
+    "mean": 7.67,
+    "median": 8.0,
+    "max": 15
+   },
+   "R1_objects_identical_in_N21": {
+    "n": 64,
+    "total": 3216,
+    "mean": 50.25,
+    "median": 50.5,
+    "max": 87
+   }
+  }
+ },
+ "outlines": {
+  "R1_vs_N21": {
+   "objects": 4189,
+   "identical_core": 3222,
+   "core_changed": 967,
+   "extent_identical": 2611,
+   "extent_dice_lt_095": 127,
+   "extent_dice_min": 0.2151
+  },
+  "R0_vs_N21": {
+   "objects": 1170,
+   "identical_core": 943,
+   "core_changed": 227,
+   "extent_identical": 852,
+   "extent_dice_lt_095": 18,
+   "extent_dice_min": 0.6495
+  }
+ },
+ "manifest_diff_keys": {
+  "switches.CSS_E12_INPUTS": 130,
+  "switches.CSS_SOFT_E1_CORE": 130,
+  "switches.CSS_SOFT_RULES": 130,
+  "switches.CSS_SOFT_RULES_ORDER": 130,
+  "switches.CSS_ZONE_WM_MM": 130
+ },
+ "score_parity": {
+  "OFF0_vs_R0_identical_exams": 65,
+  "OFF1_vs_R1_identical_exams": 65,
+  "errors": 0,
+  "of": 65,
+  "note": "score_css.py --accept-ids (every shown object) --tag, d631e66 script on R lists vs P2.1 script on OFF lists; JSON compared without tag fields"
+ },
+ "soft_e1_scoring": {
+  "soft_e1_objects": 497,
+  "with_infratentorial_flag_1": 33,
+  "with_infra_core_1": 0,
+  "exams_with_soft_e1": 63,
+  "accepted_soft_e1_left_out_of_score": 0,
+  "exams_where_accepted_soft_e1_scored": 63
+ },
+ "soft_e1_core": {
+  "objects": {
+   "hard_deleted": 213,
+   "hard_below_050": 3,
+   "hard_min_infra_frac": 0.0,
+   "soft_shown": 497,
+   "soft_at_or_above_050": 0,
+   "soft_max_infra_frac": 0.5
+  },
+  "free_read_lesions_removed_by_E1_under_R1": [
+   {
+    "R1": "removed_by_rule",
+    "N21": "shown",
+    "N21_rank": 36,
+    "N21_flagged": true
+   },
+   {
+    "R1": "removed_by_rule",
+    "N21": "shown",
+    "N21_rank": 6,
+    "N21_flagged": true
+   },
+   {
+    "R1": "removed_by_rule",
+    "N21": "shown",
+    "N21_rank": 54,
+    "N21_flagged": true
+   }
+  ]
+ },
+ "zone_wm_on_exams": 65,
+ "soft_e1_core_on_exams": 65,
+ "per_exam_seconds": {
+  "n": 65,
+  "total": 35029,
+  "mean": 538.91,
+  "median": 309.2,
+  "max": 5183
+ },
+ "detector_versions": [
+  "None",
+  "v4.19+p1soft",
+  "v4.19+p1soft+zonewm4+e1core"
+ ],
+ "definitions": {
+  "R0": "d631e66 detector, production flags",
+  "R1": "d631e66 detector, P1 new defaults",
+  "N21": "P2.1 detector, P2.1 new defaults (zone +4 mm, soft E1 core)",
+  "lost": "shown by R1 (current new defaults) and not by N21",
+  "extra": "N21 shown objects sharing no voxel with any R1 shown object",
+  "outlines": "albus-extent/1.2 extent of objects whose core voxel set is identical in both arms; Dice of the extents"
+ }
+}

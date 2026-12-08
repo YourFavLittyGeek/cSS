@@ -116,19 +116,30 @@ for t in test_albus_rules.py test_p0_readonly_tools.py test_rule_counterfactual.
 | — | Provenance of `radiologist_grades.csv` | Decides how much weight the A1 discordance gets | Tell the next session who graded it, when, and whether blinded |
 | — | Seal a lockbox of new patients | Enables one independent evaluation | Section 5 |
 
-## 4. Phase A free reads (after D4)
+## 4. Phase A free reads (free-read tool, deployed with P1)
 
-1. Open the list of exams to read. It contains study codes only, shuffled. Do **not** open `phaseA_plan.csv`.
-   ```bash
-   cat ~/PERCIVAL_P0_RUNS/phaseA_plan/phaseA_reader_list.txt
-   ```
-2. Read each exam with ALBUS candidates, AI score, outlines and earlier calls hidden. The reviewer switch that hides all of these is a P1 item; until it exists, a second reader (R2) is the safer option.
-3. For each exam, write one record file (JSON) following `reference_audit/reference_standard/PROTOCOL.md`, then validate and submit it:
-   ```bash
-   $PY reference_audit/reference_standard/workflow.py validate --record ~/phaseA_records/Study-XXX_R2.json
-   $PY reference_audit/reference_standard/workflow.py submit --base ~/Percival_project --record ~/phaseA_records/Study-XXX_R2.json
-   ```
-   `submit` is the only P0 command that writes into the project. It writes only `percival/reference_standard/records.jsonl` (append-only).
+The free-read tool now exists (`scripts/free_read_web.py`, merged in d631e66). It is a separate page that loads only the
+images (SWI, plus FLAIR / T1 / T2 when present). It never opens an ALBUS, reviewer or Percival file, so candidates, outlines,
+AI scores, Percival output, earlier calls and marks and radiologist grades are never sent to the browser. A submitted read is
+validated and appended to `percival/reference_standard/records.jsonl` (hash-chained, locked); drafts are kept in
+`percival/reference_standard/drafts/R2/`. These are the only files it writes, and only when the reader opens or submits an exam.
+
+**One-click start (Mac-local, not in git):** double-click `~/PERCIVAL_P0_RUNS/start_free_read.command`.
+- It runs `free_read_web.py --base ~/Percival_project --reader R2 --reader-list phaseA_reader_list_55.txt --plan phaseA_plan.csv --port 8850`
+  from `~/percival_code_only` (no `--prior-name`, no `--threshold-reader`: the radiologist has never read in the app).
+- It refuses to start while any protected port (8765-8773, 8800, 8830, 8831) or 8850 is in use. It never stops anything.
+- The reader list holds 55 study codes only, in a hash-shuffled order. The planning file stays on the Mac and is never shown to the reader.
+- 4 of the 55 exams have their images only on the Pensieve drive; until they are brought back to the Mac the tool answers
+  "the images of this exam are not on this Mac" for them (missing is not negative: they stay unread, never grade 0).
+
+**Instruction sheet for the radiologist (give only this):**
+1. Double-click "start_free_read" on the Mac; the reading page opens in the browser (keep the small window open).
+2. Pick the next exam in the list and press Open; read the whole brain on SWI (FLAIR / T1 under "Sequence" if you want them).
+3. Mark every cSS lesion you see (1 point, 2 box, 3 pen) and check each mark's hemisphere in the list.
+4. Grade each hemisphere 0 / 1 / 2, or "non-assessable" with a reason; sign the attestation for each hemisphere.
+5. Press "Submit and lock" (a read cannot be changed afterwards); "Save draft" keeps unfinished work. Close the window when done.
+
+Grade scale (as in `schema.py`): 0 none; 1 one sulcus or up to 3 immediately adjacent sulci; 2 two or more non-adjacent or more than 3 adjacent sulci.
 
 ## 5. Lockbox (only when a new cohort and a written plan exist)
 

@@ -1,0 +1,809 @@
+{
+ "tool": "p1_free_read_followup/1.0",
+ "label": "development data, not a validation result; reference = single reader (R2)",
+ "run_at": "2026-12-07 18:16:42",
+ "matching_rule": "All geometry in the reviewer's canonical grid (nibabel as_closest_canonical of data/<ID>_swi.nii; mark points are stored in that grid). Footprint F: rect = every voxel of the box spanned by the two corner points (floor / ceil); pen with >= 3 points = the closed polyline rasterised at 1/2-voxel steps plus its hole-filled inside on the drawn slice; otherwise the points. D = F dilated once with the 6-connected structuring element. An object O matches the mark if |O & D| >= 1 voxel OR the distance between the world-mm centroids of O and F is <= 5 mm. No subsampling.",
+ "reference": "single reader (R2): R2's Phase A free reads; no joint consensus session (owner decision 2026-12-07)",
+ "arms": {
+  "NEW": {
+   "flags": {},
+   "z_thr": "-2.5 (manifest)",
+   "experiment_copy": false
+  },
+  "ARMB": {
+   "flags": {
+    "CSS_SOFT_GATES": "1"
+   },
+   "z_thr": "-2.5 (manifest)",
+   "experiment_copy": false
+  },
+  "SG1": {
+   "flags": {
+    "CSS_SOFT_GATES": "1",
+    "CSS_EXP_SOFT_G1_ONLY": "1"
+   },
+   "z_thr": "-2.5 (manifest)",
+   "experiment_copy": true
+  },
+  "Z2": {
+   "flags": {
+    "CSS_EXP_ZONE_WM_MM": "2"
+   },
+   "z_thr": "-2.5 (manifest)",
+   "experiment_copy": true
+  },
+  "Z4": {
+   "flags": {
+    "CSS_EXP_ZONE_WM_MM": "4"
+   },
+   "z_thr": "-2.5 (manifest)",
+   "experiment_copy": true
+  },
+  "D": {
+   "flags": {},
+   "z_thr": "-2.25",
+   "experiment_copy": false
+  },
+  "Z2D": {
+   "flags": {
+    "CSS_EXP_ZONE_WM_MM": "2"
+   },
+   "z_thr": "-2.25",
+   "experiment_copy": true
+  },
+  "Z4D": {
+   "flags": {
+    "CSS_EXP_ZONE_WM_MM": "4"
+   },
+   "z_thr": "-2.25",
+   "experiment_copy": true
+  },
+  "E1C": {
+   "flags": {
+    "CSS_EXP_E1_CORE": "1"
+   },
+   "z_thr": "-2.5 (manifest)",
+   "experiment_copy": true
+  },
+  "XNEW": {
+   "flags": {},
+   "z_thr": "-2.5 (manifest)",
+   "experiment_copy": true
+  }
+ },
+ "baseline": "P1 new defaults (NEW) on fresh clones; 'newly' = compared with NEW",
+ "extra_objects": "shown objects of the arm with no voxel in common with any shown object of NEW, per exam (all, and those ranked <= 30 / <= 50)",
+ "excluded_studies": [
+  "Study-020"
+ ],
+ "parity": {
+  "checked": 1,
+  "identical": 1,
+  "studies": [
+   "Study-003"
+  ]
+ },
+ "blocked": [],
+ "settings": {
+  "Z2": {
+   "all_exams": {
+    "lesions": 139,
+    "newly_generated": 3,
+    "newly_shown": 4,
+    "newly_shown_unflagged": 3,
+    "newly_shown_ranks": [
+     1,
+     5,
+     5,
+     54
+    ],
+    "newly_shown_within_top30": 3,
+    "newly_shown_within_top50": 3,
+    "previously_shown_now_not_shown": 0,
+    "shown_total": 56,
+    "shown_total_NEW": 52,
+    "newly_generated_by_NEW_stage": {
+     "seed": 1,
+     "ridge": 2
+    },
+    "newly_shown_by_NEW_class": {
+     "outline_incomplete": 2,
+     "never_generated": 1,
+     "removed_by_gate": 1
+    },
+    "extra_objects_per_exam": {
+     "n_exams": 54,
+     "total": 63,
+     "mean": 1.17,
+     "median": 1.0,
+     "max": 6
+    },
+    "extra_objects_within_top30_per_exam": {
+     "n_exams": 54,
+     "total": 31,
+     "mean": 0.57,
+     "median": 0.0,
+     "max": 6
+    },
+    "extra_objects_within_top50_per_exam": {
+     "n_exams": 54,
+     "total": 45,
+     "mean": 0.83,
+     "median": 0.5,
+     "max": 6
+    },
+    "shown_objects_per_exam": {
+     "n_exams": 54,
+     "total": 3439,
+     "mean": 63.69,
+     "median": 65.0,
+     "max": 107
+    },
+    "shown_objects_per_exam_NEW": {
+     "n_exams": 54,
+     "total": 3421,
+     "mean": 63.35,
+     "median": 64.5,
+     "max": 105
+    }
+   },
+   "excluding_Study-027": {
+    "lesions": 96,
+    "newly_generated": 2,
+    "newly_shown": 3,
+    "newly_shown_unflagged": 2,
+    "newly_shown_ranks": [
+     5,
+     5,
+     54
+    ],
+    "newly_shown_within_top30": 2,
+    "newly_shown_within_top50": 2,
+    "previously_shown_now_not_shown": 0,
+    "shown_total": 53,
+    "shown_total_NEW": 50,
+    "newly_generated_by_NEW_stage": {
+     "ridge": 2
+    },
+    "newly_shown_by_NEW_class": {
+     "outline_incomplete": 2,
+     "removed_by_gate": 1
+    },
+    "extra_objects_per_exam": {
+     "n_exams": 53,
+     "total": 57,
+     "mean": 1.08,
+     "median": 1.0,
+     "max": 6
+    },
+    "extra_objects_within_top30_per_exam": {
+     "n_exams": 53,
+     "total": 25,
+     "mean": 0.47,
+     "median": 0.0,
+     "max": 3
+    },
+    "extra_objects_within_top50_per_exam": {
+     "n_exams": 53,
+     "total": 39,
+     "mean": 0.74,
+     "median": 0.0,
+     "max": 3
+    },
+    "shown_objects_per_exam": {
+     "n_exams": 53,
+     "total": 3410,
+     "mean": 64.34,
+     "median": 65.0,
+     "max": 107
+    },
+    "shown_objects_per_exam_NEW": {
+     "n_exams": 53,
+     "total": 3395,
+     "mean": 64.06,
+     "median": 65.0,
+     "max": 105
+    }
+   }
+  },
+  "Z4": {
+   "all_exams": {
+    "lesions": 139,
+    "newly_generated": 14,
+    "newly_shown": 15,
+    "newly_shown_unflagged": 11,
+    "newly_shown_ranks": [
+     1,
+     2,
+     3,
+     4,
+     4,
+     5,
+     5,
+     5,
+     5,
+     5,
+     6,
+     34,
+     38,
+     53,
+     72
+    ],
+    "newly_shown_within_top30": 11,
+    "newly_shown_within_top50": 13,
+    "previously_shown_now_not_shown": 0,
+    "shown_total": 67,
+    "shown_total_NEW": 52,
+    "newly_generated_by_NEW_stage": {
+     "zone": 7,
+     "darkness": 4,
+     "seed": 1,
+     "ridge": 2
+    },
+    "newly_shown_by_NEW_class": {
+     "outline_incomplete": 2,
+     "never_generated": 7,
+     "removed_by_gate": 6
+    },
+    "extra_objects_per_exam": {
+     "n_exams": 54,
+     "total": 161,
+     "mean": 2.98,
+     "median": 2.0,
+     "max": 12
+    },
+    "extra_objects_within_top30_per_exam": {
+     "n_exams": 54,
+     "total": 59,
+     "mean": 1.09,
+     "median": 1.0,
+     "max": 10
+    },
+    "extra_objects_within_top50_per_exam": {
+     "n_exams": 54,
+     "total": 87,
+     "mean": 1.61,
+     "median": 1.0,
+     "max": 11
+    },
+    "shown_objects_per_exam": {
+     "n_exams": 54,
+     "total": 3510,
+     "mean": 65.0,
+     "median": 68.5,
+     "max": 110
+    },
+    "shown_objects_per_exam_NEW": {
+     "n_exams": 54,
+     "total": 3421,
+     "mean": 63.35,
+     "median": 64.5,
+     "max": 105
+    }
+   },
+   "excluding_Study-027": {
+    "lesions": 96,
+    "newly_generated": 7,
+    "newly_shown": 10,
+    "newly_shown_unflagged": 7,
+    "newly_shown_ranks": [
+     2,
+     3,
+     4,
+     4,
+     5,
+     5,
+     6,
+     38,
+     53,
+     72
+    ],
+    "newly_shown_within_top30": 7,
+    "newly_shown_within_top50": 8,
+    "previously_shown_now_not_shown": 0,
+    "shown_total": 60,
+    "shown_total_NEW": 50,
+    "newly_generated_by_NEW_stage": {
+     "zone": 4,
+     "ridge": 2,
+     "darkness": 1
+    },
+    "newly_shown_by_NEW_class": {
+     "outline_incomplete": 2,
+     "never_generated": 5,
+     "removed_by_gate": 3
+    },
+    "extra_objects_per_exam": {
+     "n_exams": 53,
+     "total": 150,
+     "mean": 2.83,
+     "median": 2.0,
+     "max": 12
+    },
+    "extra_objects_within_top30_per_exam": {
+     "n_exams": 53,
+     "total": 49,
+     "mean": 0.92,
+     "median": 1.0,
+     "max": 6
+    },
+    "extra_objects_within_top50_per_exam": {
+     "n_exams": 53,
+     "total": 76,
+     "mean": 1.43,
+     "median": 1.0,
+     "max": 6
+    },
+    "shown_objects_per_exam": {
+     "n_exams": 53,
+     "total": 3476,
+     "mean": 65.58,
+     "median": 69.0,
+     "max": 110
+    },
+    "shown_objects_per_exam_NEW": {
+     "n_exams": 53,
+     "total": 3395,
+     "mean": 64.06,
+     "median": 65.0,
+     "max": 105
+    }
+   }
+  },
+  "D": {
+   "all_exams": {
+    "lesions": 139,
+    "newly_generated": 1,
+    "newly_shown": 1,
+    "newly_shown_unflagged": 0,
+    "newly_shown_ranks": [
+     55
+    ],
+    "newly_shown_within_top30": 0,
+    "newly_shown_within_top50": 0,
+    "previously_shown_now_not_shown": 0,
+    "shown_total": 53,
+    "shown_total_NEW": 52,
+    "newly_generated_by_NEW_stage": {
+     "darkness": 1
+    },
+    "newly_shown_by_NEW_class": {
+     "outline_incomplete": 1
+    },
+    "extra_objects_per_exam": {
+     "n_exams": 54,
+     "total": 20,
+     "mean": 0.37,
+     "median": 0.0,
+     "max": 8
+    },
+    "extra_objects_within_top30_per_exam": {
+     "n_exams": 54,
+     "total": 15,
+     "mean": 0.28,
+     "median": 0.0,
+     "max": 7
+    },
+    "extra_objects_within_top50_per_exam": {
+     "n_exams": 54,
+     "total": 17,
+     "mean": 0.31,
+     "median": 0.0,
+     "max": 8
+    },
+    "shown_objects_per_exam": {
+     "n_exams": 54,
+     "total": 3436,
+     "mean": 63.63,
+     "median": 64.0,
+     "max": 105
+    },
+    "shown_objects_per_exam_NEW": {
+     "n_exams": 54,
+     "total": 3421,
+     "mean": 63.35,
+     "median": 64.5,
+     "max": 105
+    }
+   },
+   "excluding_Study-027": {
+    "lesions": 96,
+    "newly_generated": 0,
+    "newly_shown": 1,
+    "newly_shown_unflagged": 0,
+    "newly_shown_ranks": [
+     55
+    ],
+    "newly_shown_within_top30": 0,
+    "newly_shown_within_top50": 0,
+    "previously_shown_now_not_shown": 0,
+    "shown_total": 51,
+    "shown_total_NEW": 50,
+    "newly_generated_by_NEW_stage": {},
+    "newly_shown_by_NEW_class": {
+     "outline_incomplete": 1
+    },
+    "extra_objects_per_exam": {
+     "n_exams": 53,
+     "total": 12,
+     "mean": 0.23,
+     "median": 0.0,
+     "max": 4
+    },
+    "extra_objects_within_top30_per_exam": {
+     "n_exams": 53,
+     "total": 8,
+     "mean": 0.15,
+     "median": 0.0,
+     "max": 4
+    },
+    "extra_objects_within_top50_per_exam": {
+     "n_exams": 53,
+     "total": 9,
+     "mean": 0.17,
+     "median": 0.0,
+     "max": 4
+    },
+    "shown_objects_per_exam": {
+     "n_exams": 53,
+     "total": 3402,
+     "mean": 64.19,
+     "median": 64.0,
+     "max": 105
+    },
+    "shown_objects_per_exam_NEW": {
+     "n_exams": 53,
+     "total": 3395,
+     "mean": 64.06,
+     "median": 65.0,
+     "max": 105
+    }
+   }
+  },
+  "Z2D": {
+   "all_exams": {
+    "lesions": 139,
+    "newly_generated": 5,
+    "newly_shown": 7,
+    "newly_shown_unflagged": 3,
+    "newly_shown_ranks": [
+     1,
+     5,
+     5,
+     7,
+     7,
+     20,
+     55
+    ],
+    "newly_shown_within_top30": 6,
+    "newly_shown_within_top50": 6,
+    "previously_shown_now_not_shown": 0,
+    "shown_total": 59,
+    "shown_total_NEW": 52,
+    "newly_generated_by_NEW_stage": {
+     "darkness": 2,
+     "seed": 1,
+     "ridge": 2
+    },
+    "newly_shown_by_NEW_class": {
+     "outline_incomplete": 3,
+     "removed_by_gate": 3,
+     "never_generated": 1
+    },
+    "extra_objects_per_exam": {
+     "n_exams": 54,
+     "total": 85,
+     "mean": 1.57,
+     "median": 1.0,
+     "max": 15
+    },
+    "extra_objects_within_top30_per_exam": {
+     "n_exams": 54,
+     "total": 42,
+     "mean": 0.78,
+     "median": 0.0,
+     "max": 10
+    },
+    "extra_objects_within_top50_per_exam": {
+     "n_exams": 54,
+     "total": 62,
+     "mean": 1.15,
+     "median": 1.0,
+     "max": 15
+    },
+    "shown_objects_per_exam": {
+     "n_exams": 54,
+     "total": 3456,
+     "mean": 64.0,
+     "median": 65.0,
+     "max": 107
+    },
+    "shown_objects_per_exam_NEW": {
+     "n_exams": 54,
+     "total": 3421,
+     "mean": 63.35,
+     "median": 64.5,
+     "max": 105
+    }
+   },
+   "excluding_Study-027": {
+    "lesions": 96,
+    "newly_generated": 2,
+    "newly_shown": 4,
+    "newly_shown_unflagged": 2,
+    "newly_shown_ranks": [
+     5,
+     5,
+     20,
+     55
+    ],
+    "newly_shown_within_top30": 3,
+    "newly_shown_within_top50": 3,
+    "previously_shown_now_not_shown": 0,
+    "shown_total": 54,
+    "shown_total_NEW": 50,
+    "newly_generated_by_NEW_stage": {
+     "ridge": 2
+    },
+    "newly_shown_by_NEW_class": {
+     "outline_incomplete": 3,
+     "removed_by_gate": 1
+    },
+    "extra_objects_per_exam": {
+     "n_exams": 53,
+     "total": 70,
+     "mean": 1.32,
+     "median": 1.0,
+     "max": 6
+    },
+    "extra_objects_within_top30_per_exam": {
+     "n_exams": 53,
+     "total": 32,
+     "mean": 0.6,
+     "median": 0.0,
+     "max": 4
+    },
+    "extra_objects_within_top50_per_exam": {
+     "n_exams": 53,
+     "total": 47,
+     "mean": 0.89,
+     "median": 1.0,
+     "max": 4
+    },
+    "shown_objects_per_exam": {
+     "n_exams": 53,
+     "total": 3418,
+     "mean": 64.49,
+     "median": 65.0,
+     "max": 107
+    },
+    "shown_objects_per_exam_NEW": {
+     "n_exams": 53,
+     "total": 3395,
+     "mean": 64.06,
+     "median": 65.0,
+     "max": 105
+    }
+   }
+  },
+  "Z4D": {
+   "all_exams": {
+    "lesions": 139,
+    "newly_generated": 15,
+    "newly_shown": 19,
+    "newly_shown_unflagged": 12,
+    "newly_shown_ranks": [
+     1,
+     2,
+     3,
+     4,
+     4,
+     5,
+     5,
+     6,
+     6,
+     6,
+     6,
+     6,
+     13,
+     38,
+     41,
+     41,
+     54,
+     63,
+     71
+    ],
+    "newly_shown_within_top30": 13,
+    "newly_shown_within_top50": 16,
+    "previously_shown_now_not_shown": 0,
+    "shown_total": 71,
+    "shown_total_NEW": 52,
+    "newly_generated_by_NEW_stage": {
+     "zone": 7,
+     "darkness": 5,
+     "seed": 1,
+     "ridge": 2
+    },
+    "newly_shown_by_NEW_class": {
+     "outline_incomplete": 3,
+     "never_generated": 9,
+     "removed_by_gate": 7
+    },
+    "extra_objects_per_exam": {
+     "n_exams": 54,
+     "total": 182,
+     "mean": 3.37,
+     "median": 2.0,
+     "max": 20
+    },
+    "extra_objects_within_top30_per_exam": {
+     "n_exams": 54,
+     "total": 71,
+     "mean": 1.31,
+     "median": 1.0,
+     "max": 15
+    },
+    "extra_objects_within_top50_per_exam": {
+     "n_exams": 54,
+     "total": 104,
+     "mean": 1.93,
+     "median": 1.0,
+     "max": 20
+    },
+    "shown_objects_per_exam": {
+     "n_exams": 54,
+     "total": 3526,
+     "mean": 65.3,
+     "median": 68.5,
+     "max": 110
+    },
+    "shown_objects_per_exam_NEW": {
+     "n_exams": 54,
+     "total": 3421,
+     "mean": 63.35,
+     "median": 64.5,
+     "max": 105
+    }
+   },
+   "excluding_Study-027": {
+    "lesions": 96,
+    "newly_generated": 7,
+    "newly_shown": 11,
+    "newly_shown_unflagged": 7,
+    "newly_shown_ranks": [
+     2,
+     3,
+     4,
+     4,
+     5,
+     5,
+     6,
+     38,
+     54,
+     63,
+     71
+    ],
+    "newly_shown_within_top30": 7,
+    "newly_shown_within_top50": 8,
+    "previously_shown_now_not_shown": 0,
+    "shown_total": 61,
+    "shown_total_NEW": 50,
+    "newly_generated_by_NEW_stage": {
+     "zone": 4,
+     "ridge": 2,
+     "darkness": 1
+    },
+    "newly_shown_by_NEW_class": {
+     "outline_incomplete": 3,
+     "never_generated": 5,
+     "removed_by_gate": 3
+    },
+    "extra_objects_per_exam": {
+     "n_exams": 53,
+     "total": 162,
+     "mean": 3.06,
+     "median": 2.0,
+     "max": 12
+    },
+    "extra_objects_within_top30_per_exam": {
+     "n_exams": 53,
+     "total": 56,
+     "mean": 1.06,
+     "median": 1.0,
+     "max": 6
+    },
+    "extra_objects_within_top50_per_exam": {
+     "n_exams": 53,
+     "total": 84,
+     "mean": 1.58,
+     "median": 1.0,
+     "max": 6
+    },
+    "shown_objects_per_exam": {
+     "n_exams": 53,
+     "total": 3483,
+     "mean": 65.72,
+     "median": 69.0,
+     "max": 110
+    },
+    "shown_objects_per_exam_NEW": {
+     "n_exams": 53,
+     "total": 3395,
+     "mean": 64.06,
+     "median": 65.0,
+     "max": 105
+    }
+   }
+  }
+ },
+ "outside_zone_lesions": {
+  "n": 29,
+  "by_setting": {
+   "Z2": {
+    "generated": 0,
+    "shown": 0,
+    "shown_within_top50": 0
+   },
+   "Z4": {
+    "generated": 7,
+    "shown": 3,
+    "shown_within_top50": 2
+   },
+   "D": {
+    "generated": 0,
+    "shown": 0,
+    "shown_within_top50": 0
+   },
+   "Z2D": {
+    "generated": 0,
+    "shown": 0,
+    "shown_within_top50": 0
+   },
+   "Z4D": {
+    "generated": 7,
+    "shown": 4,
+    "shown_within_top50": 3
+   }
+  },
+  "review_sheet_numbers_recovered": {
+   "Z2": {
+    "generated": [],
+    "shown": []
+   },
+   "Z4": {
+    "generated": [
+     5,
+     10,
+     3,
+     6
+    ],
+    "shown": [
+     10,
+     6
+    ]
+   },
+   "D": {
+    "generated": [],
+    "shown": []
+   },
+   "Z2D": {
+    "generated": [],
+    "shown": []
+   },
+   "Z4D": {
+    "generated": [
+     5,
+     10,
+     3,
+     6
+    ],
+    "shown": [
+     10,
+     3,
+     6
+    ]
+   },
+   "sheet_lesions_matched": 10
+  }
+ }
+}
