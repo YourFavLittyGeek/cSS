@@ -203,6 +203,8 @@ class T7Seal(unittest.TestCase):
                            ("Study-005", "pD", LINK)])
         self.dates = {"Study-002": "20240105", "Study-003": "20230101", "Study-004": "20220202", "Study-005": "20210303"}
         self.plan = os.path.join(self.b, "plan.md"); open(self.plan, "w").write("plan")
+        os.makedirs(os.path.join(self.b, "app_data", "identity"))                       # P2.2b: the guards also read the registry (patient check)
+        json.dump(self.R, open(os.path.join(self.b, "app_data", "identity", "registry.json"), "w"))
         self._env = mock.patch.dict(os.environ, {"CSS_BASE": self.b}); self._env.start()     # restored in tearDown
 
     def tearDown(self): self._env.stop(); shutil.rmtree(self.b)

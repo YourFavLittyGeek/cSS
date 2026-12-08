@@ -57,11 +57,26 @@ def _rel(B, q):
 
 
 def record_source(B, S, src):
-    """manifest "swi_source": the imported SWI file and the sidecar that belongs to it (same name, .json), or sidecar None"""
+    """manifest "swi_source": the imported SWI file and the sidecar that belongs to it (same name, .json), or sidecar None.
+    P2.2b: a re-run of run_css.sh on the project's own copy (data/<ID>_swi.nii[.gz]) or on a file without a sidecar never replaces an
+    existing record - the sidecar of the original import is kept. -> the record in force"""
+    import json
     stem = src[:-7] if src.endswith(".nii.gz") else (src[:-4] if src.endswith(".nii") else src)
     sc = stem + ".json"
-    update_manifest(B, S, "swi_source", dict(nifti=_rel(B, src), sidecar=_rel(B, sc) if os.path.isfile(sc) and os.path.abspath(sc).startswith(os.path.abspath(B) + os.sep) else None,
-                                             rule="sidecar of the imported SWI NIfTI (P2.2 item 13)", tool="scripts/swi_resample.py"))
+    inside = lambda q: os.path.abspath(q).startswith(os.path.abspath(B) + os.sep)
+    has_sc = os.path.isfile(sc) and inside(sc)
+    own = os.path.abspath(src) in {os.path.abspath(f"{B}/data/{S}_swi.nii"), os.path.abspath(f"{B}/data/{S}_swi.nii.gz")}
+    mp = f"{B}/review/{S}_manifest.json"
+    try:
+        old = (json.load(open(mp)).get("swi_source") or None) if os.path.exists(mp) else None
+    except Exception:
+        old = None
+    if old and (own or not has_sc):
+        print("[0a2] SWI source: the earlier import record is kept (re-run on " + ("the project copy" if own else "a file without a sidecar") + ")")
+        return old
+    rec = dict(nifti=_rel(B, src), sidecar=_rel(B, sc) if has_sc else None, rule="sidecar of the imported SWI NIfTI (P2.2 item 13)", tool="scripts/swi_resample.py")
+    update_manifest(B, S, "swi_source", rec)
+    return rec
 
 
 def main(argv=None):

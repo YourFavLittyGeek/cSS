@@ -995,11 +995,19 @@ def _lockbox_mod():
 
 
 def lockbox_blocked(sid):
-    """P2.2 item 8: an exam of a sealed lockbox patient is never opened in the reviewer (no seal -> False; failing check -> True)"""
+    """P2.2 item 8 / P2.2b: an exam of a sealed lockbox PATIENT is never opened in the reviewer (lockbox.exam_blocked: by the sealed exam
+    hash OR by the patient record, so an exam imported for a lockbox patient after the seal is blocked too). No seal -> False; a failing
+    check while a seal exists -> True (fail closed)."""
     LB = _lockbox_mod()
-    if LB is None or not LB.sealed(B): return False
-    try: return LB.is_lockbox_study(sid, B)
+    if LB is None:
+        return os.path.exists(os.path.join(B, "percival", "lockbox", "sealed.json"))   # cannot check: blocked if a seal exists
+    try: return LB.exam_blocked(sid, B)
     except Exception: return True
+
+
+def lockbox_refusal(sid):
+    """the 403 body for a request that names a lockbox exam (the code is not echoed)"""
+    return dict(error="lockbox exam - not available in the reviewer (only the blind free-read server may open it)", lockbox=True)
 
 
 def study(sid):
@@ -1459,6 +1467,9 @@ class H(BaseHTTPRequestHandler):
     def do_GET(self):
         if not self._host_ok(): return self._send(dict(error="forbidden host"), code=403)
         u = urlparse(self.path); q = {k: v[0] for k, v in parse_qs(u.query).items()}; blind = ROUTES.get(("GET", u.path)) in ("redacted", "refused")
+        _sid = q.get("study") or START[0]
+        if u.path.startswith("/api/") and _sid and lockbox_blocked(_sid):        # P2.2b: one gate for every route that names a study
+            return self._send(lockbox_refusal(_sid), code=403)
         try:
             if OSTUDY[0] or ("GET", u.path) in OS_ROUTES:                    # 2026-12-01 independent outline study: its own server, its own routes
                 blind = True
@@ -1536,6 +1547,8 @@ class H(BaseHTTPRequestHandler):
         u = urlparse(self.path); blind = True
         try:
             d = json.loads(self.rfile.read(int(self.headers.get("Content-Length", 0))) or b"{}")
+            if isinstance(d, dict) and d.get("study") and lockbox_blocked(str(d.get("study"))):      # P2.2b: one gate for every write
+                return self._send(lockbox_refusal(d.get("study")), code=403)
             if OSTUDY[0] or ("POST", u.path) in OS_ROUTES:
                 if not OSTUDY[0]: return self._send(dict(error="not found"), code=404)
                 if ("POST", u.path) not in OS_ROUTES: return self._send(dict(error="not available in the outline-study window"), code=403)
@@ -1742,6 +1755,9 @@ if __name__ == "__main__":
     a = sys.argv[1:]
     if not a or a[0].startswith("-"): sys.exit(__doc__)
     IDS = [s for s in a[0].split(",") if s]
+    _lb = [s for s in IDS if lockbox_blocked(s)]                                   # P2.2b: lockbox exams are never listed
+    if _lb: print(f"{len(_lb)} lockbox exam(s) left out of the reviewer"); IDS = [s for s in IDS if s not in _lb]
+    if not IDS: sys.exit("no exam to review (every requested exam is a lockbox exam)")
     port = int(a[a.index("--port") + 1]) if "--port" in a else 8765
     if "--reviewer" in a: reviewers(a[a.index("--reviewer") + 1])
     if "--groups" in a:

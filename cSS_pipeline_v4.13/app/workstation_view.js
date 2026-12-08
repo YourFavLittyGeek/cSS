@@ -65,6 +65,7 @@ ${blind ? `<div class="banner w" style="margin-bottom:12px"><b>Blind read</b><sp
   <span class="sp"></span>
   <div class="wsnb">${blind ? "" : `<button class="b pri" id="wsgo">Start reading ${e(next.code)} ▸</button>`}
     ${blind ? "" : `<button class="b" id="wsall" title="opens the reviewer on every study still to read${WS.coh !== "all" ? " in this cohort" : ""}; ◂ ▸ moves between them">Read all ${todo.length} to read ▸</button>`}
+    ${blind ? "" : `<label class="note" data-ws="trainrev" title="the reviewer shows the top 30 by rank plus a seeded 5 of ranks 31-60 and 5 of ranks above 60 (saved per exam); not used for blind or validation reads"><input type="checkbox" id="wstr" ${localStorage.getItem("cssapp_train_review") === "1" ? "checked" : ""}> Training-review mode (top 30 + 5 + 5)</label>`}
     <div class="note" style="text-align:right">${todo.length} stud${todo.length === 1 ? "y" : "ies"} · ${left} candidate${left === 1 ? "" : "s"} without a call</div></div>`
       : `<div><div class="wsnc">Nothing left to read${WS.coh !== "all" ? " in " + e(WS.coh) : ""}</div><div class="note">${all.length ? "Every processed study has a finished review." : "No processed study yet: studies appear here when their processing finishes."}</div></div>`}
 </div>
@@ -113,6 +114,7 @@ ${blind ? `<div class="card"><h2 style="margin-top:0">Blind-read packets</h2>
     v.querySelectorAll(".wsc").forEach(c => c.onchange = () => { c.checked ? WS.sel.add(c.value) : WS.sel.delete(c.value); redraw() });
     v.querySelectorAll("tbody tr[data-code]").forEach(tr => tr.ondblclick = () => { if (!blind) { saveName(false); review([tr.dataset.code]) } });
     v.querySelectorAll("[data-open]").forEach(b => b.onclick = () => { saveName(false); review([b.dataset.open]) });
+    const tr = $q("#wstr"); if (tr) tr.onchange = () => localStorage.setItem("cssapp_train_review", tr.checked ? "1" : "0");   // P2.2b
     const go = $q("#wsgo"); if (go) go.onclick = () => { saveName(false); review([todo[0].code]) };
     const al = $q("#wsall"); if (al) al.onclick = () => { saveName(false); review(todo.map(x => x.code), WS.coh === "all" ? "" : WS.coh) };
     const os = $q("#wsopensel"); if (os) os.onclick = () => { saveName(false); review([...WS.sel].sort((a, b) => a.localeCompare(b, undefined, { numeric: true }))) };

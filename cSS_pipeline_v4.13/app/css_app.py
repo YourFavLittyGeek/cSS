@@ -4,7 +4,7 @@ It never changes the detector, its thresholds or rules: it imports MRI folders (
 run_css.sh one patient at a time, and opens the existing reviewer / blind viewer. Patient names (optional) are stored only in
 $CSS_BASE/private/names.csv and never written to results, logs or exports.
 App data: $CSS_BASE/app_data/ (patients.json, cohorts.json, settings.json, timings.json, staging/, qc/, logs/)."""
-import sys, os, io, re, json, time, glob, shutil, signal, zipfile, threading, subprocess, webbrowser, datetime, hashlib, platform, socket
+import sys, os, io, re, json, time, glob, shutil, signal, zipfile, threading, subprocess, webbrowser, datetime, hashlib, platform, socket, secrets
 from http.server import ThreadingHTTPServer, BaseHTTPRequestHandler
 from urllib.parse import urlparse, parse_qs
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE)
@@ -204,6 +204,7 @@ def proc_get(op, q):
     if op == "studies":
         out = []
         for c in PM.studies_on_disk(B):
+            if lockbox_hidden(c): continue                                     # P2.2b: lockbox exams are not listed
             st = PM.Study(B, c); act = st.active_manifest() or {}; h = st.history()
             out.append(dict(code=c, in_app=pget(c) is not None, runs=len(h), active=act.get("run_id"), last_status=(h[-1]["status"] if h else None),
                             has_fs=os.path.isdir(os.path.join(st.SD, c)), has_candidates=os.path.exists(f"{B}/review/{c}_candidates.csv"), busy=c in PM_JOBS))
@@ -1064,7 +1065,7 @@ def add_to_queue(items, st):
             p = dict(code=code, cohort=st.get("cohort", ""), anatomy="recon" if pw == "recon" else "synthseg", mode=st.get("mode", "semi"), pathway=pw,
                      results_dir=st.get("results_dir", ""), radiologist=it.get("radiologist", ""), grade_R=it.get("grade_R", ""), grade_L=it.get("grade_L", ""),
                      series=it["chosen"], fingerprint=it.get("fingerprint", ""), fingerprint_v1=it.get("fingerprint_v1", ""), step="", steps_done={}, added=time.time(),
-                     status="decision" if (rec != (st.get("anatomy") or "synthseg") and not SET.get("auto_path", True) and it.get("decided") is not True) else "waiting",
+                     status="imported" if st.get("import_only") else ("decision" if (rec != (st.get("anatomy") or "synthseg") and not SET.get("auto_path", True) and it.get("decided") is not True) else "waiting"),   # P2.2b: "Import only, do not process"
                      path_note=(it.get("pathway_reason") or "") if rec != (st.get("anatomy") or "synthseg") or it.get("check") in ("changed", "look") else "", path_ack=False,
                      source_folder_hash=hashlib.sha1(it.get("folder", "").encode()).hexdigest()[:12])     # the folder path itself is not stored (may hold a name)
             apply_pathway(p, pw); PAT.append(p); added.append(code)
@@ -1463,15 +1464,16 @@ def id_post(op, d):
             pl = IDG.IW.PLANS.get(str(d.get("plan", ""))); lib = dict(pl["library"]) if pl else {}
             def _do_commit(rep=None):
                 try:
-                    r = IDG.plan_commit(d, add_to_queue, dict(cohort=d.get("cohort", ""), mode="semi", _resolve=resolve_duplicate, _reuse=reuse_processed,
+                    r = IDG.plan_commit(d, add_to_queue, dict(cohort=d.get("cohort", ""), mode="semi", _resolve=resolve_duplicate, _reuse=reuse_processed, import_only=bool(d.get("import_only")),
                                                              _replace_confirm=str(d.get("replace_confirm", "")).strip(), _progress=rep), by, import_src=f"{AD}/import_src")
                 except Exception as e:
                     r = dict(ok=False, error=IDG.redact_text(f"{e}", SET, B)[-400:], kind=type(e).__name__)
                 if r.get("ok") and lib.get("enabled") and lib.get("root"):              # remember the library place for the next import
                     SET["library_dir"] = lib["root"]; SET["library_whole_exam"] = bool(lib.get("whole_exam")); jsave("settings.json", SET)
                 if r.get("ok"):
-                    n = len(r.get("imported", [])); r["summary"] = f"{n} examination(s) imported and queued for processing"
-                    notify_c("done", "imports", f"Import finished: {n} examination(s) added", "queued for processing" + (" · library copy running" if r.get("library_job") else ""),
+                    n = len(r.get("imported", [])); io = bool(d.get("import_only")); r["import_only"] = io
+                    r["summary"] = f"{n} examination(s) imported" + (" - NOT processed (Processing > Imported, not processed)" if io else " and queued for processing")
+                    notify_c("done", "imports", f"Import finished: {n} examination(s) added", ("not processed - press Process when ready" if io else "queued for processing") + (" · library copy running" if r.get("library_job") else ""),
                              actions=["open_activity"])
                 elif rep is not None:                                                    # background import: the result must not be lost if the window was put away
                     notify_c("action", "imports", "Import needs your attention - nothing was imported", (r.get("error") or "")[:300], actions=["open_add"])
@@ -3131,7 +3133,7 @@ def next_to_start():
     """the next waiting patient that may start now, or None. Rules: at most SET['parallel'] at once; SWI-only / SynthMorph run alone
     (and wait until the normal patients are done); no new start while memory is in the yellow / red zone"""
     if CUR["hold"]: return None
-    wait = [p for p in PAT if p["status"] == "waiting" and not p.get("archived")]       # v5.20: archived studies wait until restored
+    wait = [p for p in PAT if p["status"] == "waiting" and not p.get("archived") and not lockbox_hidden(p["code"])]   # v5.20 archived; P2.2b lockbox never starts
     if not wait: return None
     if not FAKE and _disk_gate(): return None                     # Mac disk nearly full: no new patient starts (running ones finish)
     run = [pget(c) for c in list(RUNNING)]; run = [p for p in run if p]
@@ -3206,7 +3208,7 @@ def review_selection(cohorts=None, only_open=True):
     for p in PAT:
         c = p.get("code")
         if not c or p.get("status") != "done" or p.get("archived") or p.get("retired"): continue
-        if not os.path.exists(f"{B}/review/{c}_candidates.csv"): continue
+        if not os.path.exists(f"{B}/review/{c}_candidates.csv") or lockbox_hidden(c): continue      # P2.2b
         if want is not None and (p.get("cohort") or "-") not in want: continue
         if only_open and not review_open(c, p.get("cohort", "")): continue
         out.append(c)
@@ -3218,7 +3220,7 @@ def review_counts():
     out = {}
     for p in PAT:
         c = p.get("code")
-        if not c or p.get("status") != "done" or p.get("archived") or p.get("retired") or not os.path.exists(f"{B}/review/{c}_candidates.csv"): continue
+        if not c or p.get("status") != "done" or p.get("archived") or p.get("retired") or not os.path.exists(f"{B}/review/{c}_candidates.csv") or lockbox_hidden(c): continue   # P2.2b
         k = p.get("cohort") or "-"; o = out.setdefault(k, dict(cohort=k, total=0, open=0))
         o["total"] += 1; o["open"] += int(review_open(c, p.get("cohort", "")))
     return sorted(out.values(), key=lambda x: x["cohort"])
@@ -3233,6 +3235,7 @@ def results():
     import pandas as pd
     rows = []
     for p in PAT:
+        if lockbox_hidden(p["code"]): continue                              # P2.2b: never in results, the workbook or exports
         c = p["code"]; r = dict(code=c, name=pname(c), ident=IDG.ident(c, SET), archived=bool(p.get("archived")), retired=bool(p.get("retired")), archived_at=(p.get("archived") or {}).get("at", ""), retired_at=(p.get("retired") or {}).get("at", ""), cohort=p.get("cohort", ""), mode=p.get("mode", ""), status=p["status"], version=p.get("version", ""),
                                 radiologist=p.get("radiologist", ""), rad_R=p.get("grade_R", ""), rad_L=p.get("grade_L", ""))
         f = f"{B}/review/{c}_candidates.csv"
@@ -3420,6 +3423,7 @@ def launch_child(kind, args, port0):
     if kind == "review": cmd += ["--groups", f"{AD}/review_groups.json", "--start", args.get("start", args["codes"][0])]
     if kind == "review": env["CSS_STUDY_LABELS"] = json.dumps({c: study_label(c) for c in args["codes"]})      # in memory only
     if kind == "review": env["CSS_APP_PORT"] = str(WIN.get("port") or "")   # the reviewer asks /api/viewer_ident (identity on the image)
+    if kind == "review": env["CSS_TRAIN_REVIEW"] = "1" if args.get("train_review") else "0"   # P2.2b: training-review mode (top 30 + 5 + 5) by the owner's tick
     CHILD[kind] = subprocess.Popen(cmd, stdout=open(f"{AD}/logs/{kind}.log", "w"), stderr=subprocess.STDOUT, env=env)
     for _ in range(100):
         time.sleep(0.2)
@@ -3439,10 +3443,108 @@ def outline_study_open(pid):
     if r.get("ok") and WIN["webview"]:
         import webview; webview.create_window("Percival · independent outline study", r["url"], width=1500, height=950); r["opened"] = True
     return r
+# ------------------------------------------------------------------ P2.2b lockbox guard (app side)
+LOCKBOX_KEYS = ("code", "study", "study_code", "study_id")              # request fields that name ONE study (code or registry study uuid)
+LOCKBOX_LIST_KEYS = ("codes", "studies", "study_ids")                   # request fields that name several
+def lockbox_hidden(code):
+    """P2.2b: True for an exam of a sealed lockbox patient (uengine.percival.lockbox.exam_blocked: exam hash OR patient record, fail closed).
+    No seal -> False. Lockbox exams are hidden from the Study Manager, dashboard, results / reports / exports and the processing queue,
+    and every request that names one is refused; only the separate blind free-read server opens them (and logs every access)."""
+    try:
+        from uengine.percival import lockbox as _LB
+    except Exception:
+        return os.path.exists(os.path.join(B, "percival", "lockbox", "sealed.json"))
+    try: return _LB.exam_blocked(code, B)
+    except Exception: return True
+def lockbox_request_refused(params):
+    """-> error dict when any study named in the request is a lockbox exam, else None"""
+    if not isinstance(params, dict): return None
+    names = [params.get(k) for k in LOCKBOX_KEYS if isinstance(params.get(k), str) and params.get(k)]
+    for k in LOCKBOX_LIST_KEYS:
+        v = params.get(k)
+        if isinstance(v, str): names += [x for x in v.split(",") if x]
+        elif isinstance(v, list): names += [str(x) for x in v if isinstance(x, (str, int))]
+    if any(lockbox_hidden(n) for n in names):
+        return dict(ok=False, error="lockbox exam - hidden in the app until the sealed evaluation (only the blind free read may open it)", lockbox=True)
+    return None
+def lockbox_n_hidden():
+    return sum(1 for p in PAT if lockbox_hidden(p["code"]))
 # ------------------------------------------------------------------ HTTP
+
+def process_imported(codes=None):
+    """P2.2b: imported-only exams -> the processing queue (all of them, or the given codes). Lockbox exams never (lockbox_hidden)."""
+    n = 0; skipped = 0
+    with LOCK:
+        for p in PAT:
+            if p["status"] != "imported" or (codes and p["code"] not in set(codes)): continue
+            if lockbox_hidden(p["code"]): skipped += 1; continue
+            p.update(status="waiting", note="processing started by you after an import-only"); n += 1
+        save_pat()
+    return dict(ok=True, n=n, lockbox_skipped=skipped)
+
+
+SEAL_DRY = {}                                                            # dry-run token -> digest of the selection it showed
+def _seal_dev_codes():
+    """development exams = every exam that already has detector output (review/<code>_candidates.csv): the 117 of the owner's decision
+    plus any later exam that was processed. All exams of their patients are development patients (lockbox_seal.plan_selection)."""
+    return sorted({os.path.basename(f)[:-len("_candidates.csv")] for f in glob.glob(f"{B}/review/*_candidates.csv")})
+
+
+def _seal_plan(n=None):
+    from uengine.percival import lockbox_seal as LS
+    dev = _seal_dev_codes(); sel = LS.plan_selection(B, dev, n=n)
+    busy = sorted(p["code"] for p in PAT if p["status"] in ("waiting", "running", "starting", "paused", "decision") and p["code"] not in set(dev))
+    if busy: sel["problems"].append(f"{len(busy)} new exam(s) are queued or being processed - hold them first (Processing > Hold), the seal must come before detection")
+    dig = hashlib.sha256(json.dumps(dict(p=sorted(sel["patients"]), e=sorted(c for v in sel["exams_by_patient"].values() for c in v), n=n), sort_keys=True).encode()).hexdigest()
+    return sel, dig
+
+
+def lockbox_post(op, d):
+    """P2.2b owner buttons (study codes and counts only - never a name, MRN or uuid in the answer):
+    duplicates / unlinked = the P2.2 read-only reports; plan = choose the pre-registered evaluation plan file; dry_run = what a seal would
+    select (nothing written, returns a token); seal = the real seal: needs the dry-run token of an unchanged selection, a name, a reason and the
+    typed phrase SEAL LOCKBOX; status = sealed or not."""
+    import import_wizard as IW
+    from uengine.percival import lockbox as LB_, lockbox_seal as LS
+    try:
+        if op == "status":
+            S_ = LB_.sealed(B)
+            return dict(ok=True, sealed=bool(S_), sealed_at=(S_ or {}).get("sealed_at", ""), n_patients=(S_ or {}).get("n_patients", 0), hidden=lockbox_n_hidden(),
+                        imported=sum(1 for p in PAT if p["status"] == "imported"))
+        if op == "duplicates":
+            try: ID_ = IDG.ID() if IDG.reveal(SET) else None
+            except Exception: ID_ = None
+            r = IW.duplicate_patient_report(B, ID_); return dict(ok=True, report=r)
+        if op == "unlinked":
+            r = IW.unlinked_report(B, [p["code"] for p in PAT if not p.get("archived")]); return dict(ok=True, report=r)
+        if op == "plan":
+            path, err = pick("file", "Choose the pre-registered evaluation plan for the lockbox")
+            if not path: return dict(ok=False, error=err or "cancelled")
+            return dict(ok=True, path=path, name=os.path.basename(path))
+        n = d.get("n"); n = int(n) if str(n or "").strip() else None
+        if op == "dry_run":
+            sel, dig = _seal_plan(n); tok = secrets.token_hex(8); SEAL_DRY.clear(); SEAL_DRY[tok] = dig
+            return dict(ok=True, token=tok, counts=sel["counts"], problems=sel["problems"], can_seal=not sel["problems"], phrase=LB_.CONFIRM,
+                        rule="development = every patient with an exam that already has detector output; lockbox = the other patients (seeded order), all of their exams")
+        if op == "seal":
+            if LB_.sealed(B): return dict(ok=False, error="a lockbox is already sealed")
+            tok = str(d.get("token", ""))
+            if tok not in SEAL_DRY: return dict(ok=False, error="run the dry run first (Seal lockbox > Dry run), then seal")
+            sel, dig = _seal_plan(n)
+            if SEAL_DRY.get(tok) != dig: return dict(ok=False, error="the selection changed since the dry run - run the dry run again")
+            if sel["problems"]: return dict(ok=False, error="not sealed: " + "; ".join(sel["problems"]))
+            if str(d.get("confirm", "")) != LB_.CONFIRM: return dict(ok=False, error=f"not sealed: type exactly {LB_.CONFIRM}")
+            rec = LS.seal_after_import(B, str(d.get("plan", "")), str(d.get("by", "")), str(d.get("reason", "")), str(d.get("confirm", "")), _seal_dev_codes(), n=n)
+            SEAL_DRY.clear()
+            return dict(ok=True, sealed_at=rec["sealed_at"], n_patients=rec["n_patients"], counts=sel["counts"], hidden=lockbox_n_hidden())
+        return dict(ok=False, error=f"unknown {op}")
+    except Exception as e:
+        return dict(ok=False, error=IDG.redact_text(f"{e}", SET, B)[-400:], kind=type(e).__name__)
+
 def state():
     out = []
     for p in PAT:
+        if lockbox_hidden(p["code"]): continue                              # P2.2b: lockbox exams are not shown
         el, rem = eta(p)
         out.append(dict(code=p["code"], name=pname(p["code"]), ident=IDG.ident(p["code"], SET), archived=bool(p.get("archived")), retired=bool(p.get("retired")), archived_at=(p.get("archived") or {}).get("at", ""), retired_at=(p.get("retired") or {}).get("at", ""), cohort=p.get("cohort", ""), mode=p.get("mode"), anatomy=p.get("anatomy"),
                         status=p["status"], step=p.get("step", ""), steps_done=list(p.get("steps_done", {}).keys()), error=p.get("error", ""),
@@ -3458,7 +3560,7 @@ def state():
     si = sysinfo(); rec, rec_why, _ = recommend(si)
     par = max(1, int(SET.get("parallel", 1)))
     rem = sum(x["remaining"] for x in q) / min(par, max(1, len([x for x in q if not x["solo"]]) or 1))
-    return dict(patients=out, queue=dict(n=len(q), remaining=rem, running=",".join(RUNNING), hold=CUR["hold"], mem_wait=CUR["mem_wait"], mem_wait_why=CUR.get("mem_wait_why", ""), disk_wait=CUR.get("disk_wait", "")),
+    return dict(patients=out, lockbox_hidden=lockbox_n_hidden(), queue=dict(n=len(q), remaining=rem, running=",".join(RUNNING), hold=CUR["hold"], mem_wait=CUR["mem_wait"], mem_wait_why=CUR.get("mem_wait_why", ""), disk_wait=CUR.get("disk_wait", "")),
                 sys=si, rec=rec, rec_why=rec_why, pw_time=PW_TIME, pw_mem=PW_MEM, pathways=PATHWAYS, mem_zones=[MEM_YELLOW, MEM_RED],
                 settings=SET, version=version(), build=build_info(), state_problems=SJ.PROBLEMS, project=dict(name=os.path.basename(os.path.normpath(B)), path=B), cohorts=sorted(set(jload("cohorts.json", [])) | {p.get("cohort", "") for p in PAT} - {""}), steps=STEPS)
 
@@ -3476,6 +3578,7 @@ class H(BaseHTTPRequestHandler):
         u = urlparse(self.path); q = {k: v[0] for k, v in parse_qs(u.query).items()}
         if q.get("code") and not _safe_path_segment(q["code"]):   # Phase 0: ?code= is joined into file paths (logs, QC images)
             return self.send(dict(error="invalid study code"), 400)
+        if u.path.startswith("/api/") and (lr := lockbox_request_refused(q)): return self.send(lr, 403)   # P2.2b
         try:
             if u.path == "/": return self.send(open(f"{HERE}/css_app.html", "rb").read(), ctype="text/html; charset=utf-8")
             if u.path == "/api/state": return self.send(state())
@@ -3576,6 +3679,7 @@ class H(BaseHTTPRequestHandler):
     def _do_POST(self):
         if self.headers.get("X-CSS-App") != "1": return self.send(dict(error="forbidden"), 403)
         u = urlparse(self.path); d = json.loads(self.rfile.read(int(self.headers.get("Content-Length", 0))) or b"{}")
+        if (lr := lockbox_request_refused(d)): return self.send(lr, 403)                                  # P2.2b
         try:
             if u.path == "/api/pick": path, err = pick(d.get("kind", "folder"), d.get("prompt", "Choose")); return self.send(dict(path=path, error=err))
             if u.path == "/api/scan":
@@ -3624,7 +3728,9 @@ class H(BaseHTTPRequestHandler):
                 elif a == "requeue" and p["status"] in ("running", "paused", "starting"):   # memory red zone: stop and put back in the queue
                     p.update(status="waiting", error="", step="", note="stopped to free memory - starts again from the beginning")
                     if pr: os.killpg(pr.pid, signal.SIGCONT); os.killpg(pr.pid, signal.SIGTERM)
-                elif a == "remove" and p["status"] in ("waiting", "failed", "stopped", "decision"): PAT.remove(p)
+                elif a == "process" and p["status"] == "imported": p.update(status="waiting", note="processing started by you after an import-only")   # P2.2b
+                elif a == "hold" and p["status"] == "waiting": p.update(status="imported", note="held by you: not processed until you press Process")  # P2.2b
+                elif a == "remove" and p["status"] in ("waiting", "failed", "stopped", "decision", "imported"): PAT.remove(p)
                 else: return self.send(dict(error=f"cannot {a} while {p['status']}"))
                 save_pat(); return self.send(dict(ok=True))
             if u.path == "/api/edit":
@@ -3672,6 +3778,8 @@ class H(BaseHTTPRequestHandler):
                         if p["status"] in ("failed", "stopped"): p.update(status="waiting", error="", steps_done={}); n += 1
                     save_pat(); CUR["hold"] = ""
                 return self.send(dict(ok=True, n=n))
+            if u.path == "/api/process_imported": return self.send(process_imported(d.get("codes")))                    # P2.2b
+            if u.path.startswith("/api/lockbox/"): return self.send(lockbox_post(u.path[13:], d))                      # P2.2b
             if u.path == "/api/install": return self.send(install_zip(d["path"]))
             if u.path == "/api/rollback": return self.send(rollback())
             if u.path == "/api/review":

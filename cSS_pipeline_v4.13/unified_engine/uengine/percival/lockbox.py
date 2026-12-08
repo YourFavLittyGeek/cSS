@@ -144,6 +144,42 @@ def log_access(base, who, code, what):
     _event(base, "free_read_access", who=str(who or ""), what=str(what or ""), exam_hash=_ph(s, "exam:" + str(code)) if s else None)
 
 
+_REG = {}
+def _registry_index(base):
+    """{study code (file_key) or study uuid: patient uuid} from the identity REGISTRY (no identifiers; never the vault), re-read on change"""
+    p = os.path.join(_base(base), "app_data", "identity", "registry.json")
+    st = os.stat(p); key = (p, st.st_mtime_ns, st.st_size)
+    if _REG.get("key") != key:
+        with open(p) as f: R = json.load(f)
+        idx = {}
+        for u, x in (R.get("studies") or {}).items():
+            if x.get("retired"): continue
+            idx[u] = x.get("patient_uuid")
+            if x.get("file_key"): idx[x["file_key"]] = x.get("patient_uuid")
+            if x.get("deid_code"): idx.setdefault(x["deid_code"], x.get("patient_uuid"))
+        _REG.update(key=key, idx=idx)
+    return _REG["idx"]
+
+
+def exam_blocked(code, base=None):
+    """P2.2b: is this study (code or registry study uuid) an exam of a sealed lockbox PATIENT? By the sealed exam hash OR by the patient
+    record, so exams imported for a lockbox patient after the seal are covered (every import writes a registry record). No seal -> False.
+    A code without a registry record is not a lockbox exam (e.g. a study being imported); any failing check -> True (fail closed)."""
+    if not sealed(base): return False
+    try:
+        if is_lockbox_study(code, base): return True
+        pat = _registry_index(base).get(str(code))
+        return bool(pat) and bool(is_lockbox(pat, base))
+    except Exception:
+        return True
+
+
+def blocked_codes(codes, base=None):
+    """the subset of codes that exam_blocked refuses (empty without a seal)"""
+    if not sealed(base): return set()
+    return {c for c in codes if exam_blocked(c, base)}
+
+
 def is_lockbox(patient, base=None, _cache={}):
     S = sealed(base)
     if not S:

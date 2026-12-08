@@ -15,6 +15,17 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from css_common import base as _base
 CAT = {"absent": "Absent", "focal": "Focal (1-3 sulci)", "disseminated": "Disseminated / diffuse (> 3 sulci)"}
 
+def _lockbox_codes(B, codes):
+    """P2.2b: the lockbox exams among codes (uengine.percival.lockbox.blocked_codes); with a seal and no way to check, all of them"""
+    try:
+        e = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "unified_engine")
+        if e not in sys.path: sys.path.insert(0, e)
+        from uengine.percival import lockbox as LB
+        return LB.blocked_codes(codes, B)
+    except Exception:
+        return set(codes) if os.path.exists(os.path.join(B, "percival", "lockbox", "sealed.json")) else set()
+
+
 def build(B, out=None):
     out = out or f"{B}/review/css_report"; rows = []
     recs = {}
@@ -23,7 +34,8 @@ def build(B, out=None):
         except Exception: continue
         k = (f.get("study", ""), f.get("reviewer", ""))                # v5.7: one row per study and reviewer, newest wins
         if k not in recs or str(f.get("saved", "")) >= str(recs[k].get("saved", "")): recs[k] = f
-    for f in [recs[k] for k in sorted(recs)]:
+    hide = _lockbox_codes(B, {k[0] for k in recs})                     # P2.2b: lockbox exams never appear in the workbook
+    for f in [recs[k] for k in sorted(recs) if k[0] not in hide]:
         r, a = f.get("reviewer_score") or {}, f.get("ai_score") or {}
         g = lambda d, k: d.get(k, "")
         rows.append({"Study": f.get("study", ""), "Reviewer": f.get("reviewer", ""), "Saved": f.get("saved", ""),

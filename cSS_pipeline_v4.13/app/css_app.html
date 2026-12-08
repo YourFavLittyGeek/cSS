@@ -656,6 +656,7 @@ function ptsView(v){const q=S.queue,sy=S.sys,z=S.mem_zones,coh=["all"].concat(S.
      return `<div class="row" style="margin:0;flex-wrap:nowrap"><div class="bar" style="flex:0 0 140px;min-width:0"><i style="width:${pc}%"></i></div><span class="note">${p.status==="paused"?"paused · ":"● "}${Math.max(1,S.steps.indexOf(p.step)+1)}/5 ${esc(p.step||"starting")} · ${hms(p.elapsed)} · ≈ ${hms(p.remaining)} left</span></div>`}
     if(p.status==="waiting")return `<span class="mut">waiting · ≈ ${hms(p.remaining)}${p.solo?" · runs alone":""}</span>`;
     if(p.status==="decision")return `<span class="warn">⚠ waiting for your decision</span>`;
+    if(p.status==="imported")return `<span class="warn">imported · not processed (press Process)</span>`;
     if(p.status==="done")return `<span class="ok">✓ done · ${hms(p.elapsed)}</span>${{in_pensieve:' <span class="pill mut" title="Moved to the Pensieve drive after its review; it comes back automatically when you open it">in Pensieve</span>',copied:' <span class="pill mut" title="A verified copy is on the Pensieve drive; the files are also on the Mac">copy in Pensieve</span>',moving:' <span class="pill pri">moving to Pensieve…</span>',restoring:' <span class="pill pri">coming back from Pensieve…</span>',failed:' <span class="pill warn" title="See the Transfer Center">Pensieve move failed</span>'}[p.pensieve]||""}`;
     if(misreg(p)){const m=/shift ([\d.?]+) mm/.exec(p.error),tr=p.tried||[];return `<span class="bad" title="${esc(p.error)}">✗ ${tr.length>1?"still misaligned":"T1 / SWI misaligned"}${m?` (${m[1]} mm)`:""}${tr.length>1?` · tried: ${tr.map(x=>esc(PW()[x.pathway]||x.pathway)).join(", ")}`:""}</span> <button class="b" data-help="reg" title="Which retry should I choose?" style="padding:1px 7px">ⓘ</button>`}
     return `<span class="${p.status==="failed"?"bad":"warn"}" title="${esc(p.error)}">✗ ${esc(p.status)}${p.error?": "+esc(p.error):""}</span>`};
@@ -663,7 +664,7 @@ function ptsView(v){const q=S.queue,sy=S.sys,z=S.mem_zones,coh=["all"].concat(S.
   const acts=p=>{const c=p.code,lg=`<button class="b" data-lg="${esc(c)}" title="${esc(ACT_HELP.Log)}">Log</button>`;
     if(misreg(p))return lg+`<button class="b bang" data-bang="${esc(c)}" title="Change the pathway by hand">!</button>`+pwSel(p.next_rec,p.next_rec,`data-retry="${esc(c)}" data-rec="${esc(p.next_rec)}" style="width:330px"`,p.tried,p.methods)+btn("Retry",c,"pri");
     const bang=["failed","waiting","decision","stopped"].includes(p.status)?`<button class="b bang" data-bang="${esc(c)}" title="Change the pathway by hand">!</button>`:"";
-    const a=({running:["Pause","Stop"],starting:["Stop"],paused:["Resume","Stop"],waiting:["Remove"],decision:["Remove"],failed:["Retry","Remove","Delete files"],stopped:["Retry","Remove","Delete files"],done:["Re-run"]}[p.status]||[]).map(x=>btn(x,c)).join("");
+    const a=({running:["Pause","Stop"],starting:["Stop"],paused:["Resume","Stop"],waiting:["Hold","Remove"],imported:["Process","Remove"],decision:["Remove"],failed:["Retry","Remove","Delete files"],stopped:["Retry","Remove","Delete files"],done:["Re-run"]}[p.status]||[]).map(x=>btn(x,c)).join("");
     return lg+bang+(p.has_qc?`<button class="b" data-qc="${esc(c)}" title="${esc(ACT_HELP.QC)} Opens in its own window.">QC ↗</button>`:"")+a+(p.status==="done"?`<button class="b pri" data-rv="${esc(c)}" title="${esc(ACT_HELP.Review)}">Review</button>`:"")};
   const notes=S.patients.filter(p=>p.path_note&&!p.path_ack&&p.status!=="done");
   const nwait=notes.some(p=>p.status==="decision");
@@ -739,7 +740,7 @@ function ptsView(v){const q=S.queue,sy=S.sys,z=S.mem_zones,coh=["all"].concat(S.
   v.querySelectorAll("[data-qc]").forEach(b=>b.onclick=()=>openWin("/qc?code="+encodeURIComponent(b.dataset.qc),"cssqc"));
   v.querySelectorAll("[data-rv]").forEach(b=>b.onclick=()=>review([b.dataset.rv]))}
 async function review(codes,cohort,opts){const w=window.open("about:blank","cssreview");if(w)w.document.write('<p style="font:16px -apple-system,sans-serif;padding:30px;color:#888;background:#111418;margin:0;height:100vh">starting the reviewer…</p>');
-  toast("starting the reviewer…");const r=await api("/api/review",Object.assign({codes,cohort,reviewer:localStorage.getItem("cssapp_reviewer")||""},opts||{}));
+  toast("starting the reviewer…");const r=await api("/api/review",Object.assign({codes,cohort,reviewer:localStorage.getItem("cssapp_reviewer")||"",train_review:localStorage.getItem("cssapp_train_review")==="1"},opts||{}));
   if(!r.ok){if(w)w.close();return toast(esc(r.error),1)}if(r.opened){if(w)w.close();return}if(w)w.location=r.url;else toast(`pop-up blocked - open <a href="${r.url}" target="_blank">${r.url}</a>`,1)}
 // 2026-11-25 "Review all not yet reviewed" (every cohort) and "Choose cohorts..." (checklist, one or several; only not yet reviewed by default)
 function reviewOpen(){review([""],"",{cohorts:null,only_open:true})}
@@ -970,7 +971,7 @@ function studyStatus(p,r,d){ // one plain label per study (p: queue record, r: r
   if(d&&d.busy)return {k:"acc",l:"Processing",s:"new detection run"};
   if(p){const st=p.status;
     if(["running","starting","paused"].includes(st)){const k=Math.max(1,S.steps.indexOf(p.step)+1);return {k:"acc",l:st==="paused"?"Paused":"Processing",s:`step ${k} of 5 · ${STEPN[p.step]||"starting"}`}}
-    if(st==="waiting")return {k:"",l:"Waiting",s:"in the queue"};if(st==="decision")return {k:"warn",l:"Needs your decision",s:"anatomy method"};
+    if(st==="waiting")return {k:"",l:"Waiting",s:"in the queue"};if(st==="imported")return {k:"warn",l:"Imported · not processed",s:"press Process in Processing"};if(st==="decision")return {k:"warn",l:"Needs your decision",s:"anatomy method"};
     if(st==="failed"||st==="stopped")return {k:"bad",l:"Needs attention",s:st==="stopped"?"stopped":plainErr(p.error)}}
   if(d&&["failed","interrupted"].includes(d.last_status))return {k:"bad",l:"Needs attention",s:`last processing run ${d.last_status}`};
   if(!r||r.candidates==null)return {k:"",l:"Not processed",s:d&&d.has_fs?"anatomy available":""};
@@ -1169,13 +1170,47 @@ const AC={capOpen:false};
 // v5.19 the processing list names a study like the Studies list: code (+ accession · name · MRN in Standard)
 function actName(code){const p=(S.patients||[]).find(x=>x.code===code)||{},i=p.ident||{},st=IDV&&IDV.st||{},std=st.mode==="standard"&&!i.locked;
   return std?`${i.accession?esc(i.accession):'<span class="bad">accession missing</span>'}<span class="mut" style="font-weight:400">${esc([i.patient_name,i.mrn?`MRN ${i.mrn}`:""].filter(Boolean).map(x=>" · "+x).join(""))}</span>`:sidH(code)}
+// P2.2b (2026-12-08): before importing new exams - reports, lockbox seal (dry run first, typed phrase) and "Process imported".
+// Answers carry study codes and counts only.
+function lockboxCard(nImp){return `<div class="card" data-lb="card"><h2>Before detection: lockbox</h2>
+   <p class="note">Order for new exams: import with "Import only, do not process" → check the two reports → Seal lockbox (dry run first) → Process the imported exams. Sealed lockbox exams are hidden everywhere and are never processed here; only the blind free read opens them.</p>
+   <div class="row"><button class="b" id="lbdup" data-lb="dup">Duplicate-patient report</button><button class="b" id="lbunl" data-lb="unl">Unlinked-exam report</button><button class="b wb" id="lbseal" data-lb="seal">Seal lockbox…</button>
+   ${nImp?`<button class="b pri" id="lbproc" data-lb="proc">Process ${nImp} imported exam(s) ▶</button>`:""}<span class="note" id="lbst"></span></div></div>`}
+function lbList(a){return a&&a.length?a.map(esc).join(", "):"none"}
+function lockboxBind(v){
+  api("/api/lockbox/status",{}).then(r=>{const e=$("#lbst");if(e&&r.ok)e.textContent=r.sealed?`sealed ${r.sealed_at} · ${r.n_patients} patient(s) · ${r.hidden} exam(s) hidden`:"not sealed"}).catch(()=>{});
+  const show=(t,h)=>{$("#dlg").innerHTML=`<h2>${t}</h2>${h}<div class="row"><span class="sp"></span><button class="b pri" data-x="1">Close</button></div>`;$("#shade").style.display="flex";$("#dlg").querySelector("[data-x]").onclick=()=>$("#shade").style.display="none"};
+  $("#lbdup")&&($("#lbdup").onclick=async()=>{const r=await api("/api/lockbox/duplicates",{});if(!r.ok)return toast(esc(r.error),1);const R=r.report;
+    show("Duplicate-patient report",`<p><b>${R.n_groups}</b> possible duplicate group(s).</p><p class="note">Same images under different patient records: ${R.image_groups.length?R.image_groups.map(g=>lbList(g.studies)).join(" · "):"none"}</p>
+     <p class="note">MRN conflicts recorded at import: ${R.recorded_mrn_conflicts.n} (${R.recorded_mrn_conflicts.unresolved} unresolved) · studies ${lbList(R.recorded_mrn_conflicts.studies)}</p>
+     <p class="note">Records sharing an MRN: ${typeof R.mrn_groups==="string"?esc(R.mrn_groups):(R.mrn_groups.length?R.mrn_groups.map(lbList).join(" · "):"none")}</p><p class="note">Study codes only. Resolve every group before sealing.</p>`)});
+  $("#lbunl")&&($("#lbunl").onclick=async()=>{const r=await api("/api/lockbox/unlinked",{});if(!r.ok)return toast(esc(r.error),1);const R=r.report;
+    show("Unlinked-exam report",`<p><b>${R.n_unlinked}</b> of ${R.n} exam(s) have no verified or declared patient link.</p><p class="note">No identity record: ${lbList(R.missing)}</p><p class="note">Assumed one patient per study: ${lbList(R.assumed)}</p><p class="note">Registered without a basis: ${lbList(R.unconfirmed)}</p><p class="note">Link every exam before sealing.</p>`)});
+  $("#lbproc")&&($("#lbproc").onclick=async()=>{if(!await uiConfirm("Start processing every imported exam now? (Sealed lockbox exams are never processed here.)"))return;const r=await api("/api/process_imported",{});toast(`${r.n} exam(s) queued${r.lockbox_skipped?` · ${r.lockbox_skipped} lockbox exam(s) left out`:""}`);render()});
+  $("#lbseal")&&($("#lbseal").onclick=()=>sealDlg())}
+async function sealDlg(){const d=await api("/api/lockbox/dry_run",{});if(!d.ok)return toast(esc(d.error),1);const c=d.counts||{};let plan="";
+  $("#dlg").innerHTML=`<h2>Seal lockbox · step 1: dry run</h2><p class="note">Nothing has been written. ${esc(d.rule)}.</p>
+   <table><tr><td>Development exams (already processed)</td><td><b>${c.development_studies}</b></td></tr><tr><td>Development patients</td><td><b>${c.development_patients}</b></td></tr>
+   <tr><td>Patients that would be sealed</td><td><b>${c.selected}</b></td></tr><tr><td>Their exams (all exams of each patient)</td><td><b>${c.lockbox_exams}</b></td></tr></table>
+   ${d.problems.length?`<div class="banner e" style="display:block"><b>Cannot seal yet</b><br>${d.problems.map(esc).join("<br>")}</div>`:`<div class="banner" style="display:block"><b>Step 2: seal</b> - this cannot be undone.</div>
+   <div class="row"><span class="lab">Evaluation plan</span><button class="b" id="sdplan">Choose the plan file…</button><span class="note" id="sdpn">none chosen</span></div>
+   <div class="row"><span class="lab">Your name</span><input id="sdby" value="${esc(localStorage.getItem("cssapp_reviewer")||"")}"></div>
+   <div class="row"><span class="lab">Reason</span><input id="sdre" style="width:60%" placeholder="e.g. sealed final evaluation set before detection"></div>
+   <div class="row"><span class="lab">Type ${esc(d.phrase)}</span><input id="sdph" placeholder="${esc(d.phrase)}"></div>`}
+   <div class="row"><span class="sp"></span><button class="b" data-x="1">Cancel</button>${d.can_seal?`<button class="b danger" id="sdgo">Seal lockbox</button>`:""}</div>`;
+  $("#shade").style.display="flex";$("#dlg").querySelector("[data-x]").onclick=()=>$("#shade").style.display="none";
+  $("#sdplan")&&($("#sdplan").onclick=async()=>{const r=await api("/api/lockbox/plan",{});if(!r.ok)return toast(esc(r.error),1);plan=r.path;$("#sdpn").textContent=r.name});
+  $("#sdgo")&&($("#sdgo").onclick=async()=>{const ph=$("#sdph").value;if(ph!==d.phrase)return toast(`type exactly ${esc(d.phrase)}`,1);if(!plan)return toast("choose the evaluation plan file",1);
+    const r=await api("/api/lockbox/seal",{token:d.token,plan,by:$("#sdby").value.trim(),reason:$("#sdre").value.trim(),confirm:ph});
+    if(!r.ok)return toast(esc(r.error),1);$("#shade").style.display="none";toast(`Lockbox sealed: ${r.n_patients} patient(s); ${r.hidden} exam(s) now hidden`);render()})}
 async function activityView(v){const [U,D]=await Promise.all([api("/api/u/state").catch(()=>({jobs:{}})),api("/api/proc/studies").catch(()=>({studies:[]}))]);if(V!=="act")return;
-  const P=S.patients.filter(p=>!p.archived&&!p.retired),sy=S.sys,z=S.mem_zones,par=S.settings.parallel||1,rec=S.rec,now=Date.now()/1000;const att=[],run=[],wait=[],done=[];
+  const P=S.patients.filter(p=>!p.archived&&!p.retired),sy=S.sys,z=S.mem_zones,par=S.settings.parallel||1,rec=S.rec,now=Date.now()/1000;const att=[],run=[],wait=[],done=[],imp=[];
   const btn=(c,l,cls)=>`<button class="b sm ${cls||""}" ${c}>${l}</button>`;
   P.forEach(p=>{const s=p.status,k=Math.max(1,S.steps.indexOf(p.step)+1),log=btn(`data-lgc="${esc(p.code)}"`,"Details","q"),open=`data-op="${esc(p.code)}"`;
     if(["running","starting","paused"].includes(s))run.push({t:`<b ${open} style="cursor:pointer">${actName(p.code)}</b><span class="kind">pipeline</span>`,m:`${s==="paused"?"Paused · ":""}step ${k} of 5 · ${STEPN[p.step]||"starting"} · ${hms(p.elapsed)} elapsed${p.remaining?` · ≈ ${hms(p.remaining)} left (estimate)`:""}${p.stalled?` · <span class="warn">no progress for ${p.stalled} min</span>`:""}`,
       g:(k-1)/5,a:(s==="running"?btn(`data-pc="pause" data-cd="${esc(p.code)}"`,"Pause"):"")+(s==="paused"?btn(`data-pc="resume" data-cd="${esc(p.code)}"`,"Resume"):"")+btn(`data-pc="stop" data-cd="${esc(p.code)}"`,"Stop","danger")+log});
-    else if(s==="waiting")wait.push({t:`<b ${open} style="cursor:pointer">${actName(p.code)}</b><span class="kind">pipeline</span>`,m:`${esc(PW()[p.pathway]||p.pathway)}${p.solo?" · runs alone":""}${p.remaining?` · ≈ ${hms(p.remaining)} (estimate)`:""}`,a:btn(`data-pc="pathway" data-cd="${esc(p.code)}"`,"Method…","q")+btn(`data-pc="remove" data-cd="${esc(p.code)}"`,"Remove","q danger")});
+    else if(s==="waiting")wait.push({t:`<b ${open} style="cursor:pointer">${actName(p.code)}</b><span class="kind">pipeline</span>`,m:`${esc(PW()[p.pathway]||p.pathway)}${p.solo?" · runs alone":""}${p.remaining?` · ≈ ${hms(p.remaining)} (estimate)`:""}`,a:btn(`data-pc="pathway" data-cd="${esc(p.code)}"`,"Method…","q")+btn(`data-pc="hold" data-cd="${esc(p.code)}" title="keep it imported but do not process it yet (e.g. before sealing the lockbox)"`,"Hold","q")+btn(`data-pc="remove" data-cd="${esc(p.code)}"`,"Remove","q danger")});
+    else if(s==="imported")imp.push({t:`<b ${open} style="cursor:pointer">${actName(p.code)}</b><span class="kind">imported only</span>`,m:"not processed - it starts only when you press Process",a:btn(`data-pc="process" data-cd="${esc(p.code)}"`,"Process","pri")+btn(`data-pc="remove" data-cd="${esc(p.code)}"`,"Remove","q danger")});
     else if(s==="decision")att.push({t:`<b ${open} style="cursor:pointer">${actName(p.code)}</b><span class="kind">needs your decision</span>`,m:esc(p.path_note||"choose the anatomy method"),a:btn(`data-pc="pathway" data-cd="${esc(p.code)}"`,"Choose…","pri")+btn(`data-pc="accept" data-cd="${esc(p.code)}"`,"Accept as is")});
     else if(["failed","stopped"].includes(s))att.push({t:`<b ${open} style="cursor:pointer">${actName(p.code)}</b><span class="kind">pipeline ${s}</span>`,m:esc(plainErr(p.error)||s),a:btn(`data-pc="retry" data-cd="${esc(p.code)}"`,"Retry…","pri")+btn(`data-pc="remove" data-cd="${esc(p.code)}"`,"Remove","q danger")+btn(`data-pc="delfiles" data-cd="${esc(p.code)}" title="Move this failed study's files (temporary MRI copy, partial outputs) to the Trash"`,"Delete files","q danger")+log});
     else if(s==="done"&&p.path_note&&!p.path_ack)att.push({t:`<b ${open} style="cursor:pointer">${actName(p.code)}</b><span class="kind">method changed</span>`,m:esc(p.path_note),a:btn(`data-pc="accept" data-cd="${esc(p.code)}"`,"OK")});
@@ -1196,9 +1231,10 @@ async function activityView(v){const [U,D]=await Promise.all([api("/api/u/state"
     ${att.some(x=>/pipeline (failed|stopped)/.test(x.t))?`<button class="b" id="rall">Retry all failed</button>`:""}<span class="sp"></span><button class="b q" id="capb">${AC.capOpen?"Hide":"Show"} capacity</button></div>
    <div id="cap" class="${AC.capOpen?"":"hide"} card"><div class="row" style="margin-top:0"><b>Memory</b><span>${sy.mem_used} of ${sy.mem_total} GB (${sy.mem_pct} %)</span><span class="mut">· CPU ${sy.cpu_pct} % · free disk ${sy.disk_free} GB</span></div>${memBar(sy,z)}
     <div class="note">Below ${z[0]} % new studies start normally · ${z[0]}–${z[1]} % no new study starts · above ${z[1]} % warning. Recommended now: ${rec} at a time (${esc(sy.chip)}, ${sy.cores} cores, ${sy.mem_total} GB${S.rec_why?`; ${esc(S.rec_why)}`:""}). SWI-only and SynthMorph always run alone. Memory figures are estimates.</div></div>
-   ${grp("Needs attention",att,"Nothing needs your attention.")}${grp("Running",run,"Nothing is running.")}${grp("Waiting",wait,"The queue is empty.")}${grp("Finished in the last 24 hours",done,"Nothing finished recently.")}
+   ${grp("Needs attention",att,"Nothing needs your attention.")}${grp("Running",run,"Nothing is running.")}${grp("Waiting",wait,"The queue is empty.")}${imp.length?grp("Imported, not processed",imp,""):""}
+   ${lockboxCard(imp.length)}${grp("Finished in the last 24 hours",done,"Nothing finished recently.")}
    <div class="note">You can close the window: processing continues, and work cut off by a restart is resumed or marked interrupted automatically.</div>`;
-  $("#capb").onclick=()=>{AC.capOpen=!AC.capOpen;activityView(v)};
+  $("#capb").onclick=()=>{AC.capOpen=!AC.capOpen;activityView(v)};lockboxBind(v);
   $("#par").onchange=async e=>{const n=+e.target.value;if(n>rec&&await ask("More than recommended",`${n} studies at a time is above the recommendation (${rec}) for this Mac (${sy.mem_total} GB). It may slow down; in the red memory zone new studies won't start.`,[["back","Back"],["go",`Use ${n}`,"wb"]])!=="go")return render();await api("/api/settings",{parallel:n});render()};
   $("#rall")&&($("#rall").onclick=async()=>{const r=await api("/api/retry_failed",{});toast(`${r.n} stud${r.n===1?"y":"ies"} back in the queue`);render()});
   $("#stopnew")&&($("#stopnew").onclick=async()=>{const p=P.filter(x=>["running","paused","starting"].includes(x.status)).sort((a,b)=>b.started-a.started)[0];if(!p||!await uiConfirm(`Stop ${p.code} to free memory? It goes back to the queue and starts again later.`))return;await api("/api/control",{code:p.code,action:"requeue"});render()});
