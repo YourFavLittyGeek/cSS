@@ -27,6 +27,18 @@ LOCK = threading.Lock()            # one move / restore at a time in this proces
 STATUS = {}                        # code -> dict(state, label, error, t) for the GUI (this process)
 
 
+def _lockbox(B, code):
+    """P2.2c item 2: an exam of a sealed lockbox patient is never moved to or restored from Pensieve (lockbox.exam_blocked; fail closed)"""
+    try:
+        from uengine.percival import lockbox as LB
+    except Exception:
+        return os.path.exists(os.path.join(B, "percival", "lockbox", "sealed.json"))
+    return LB.exam_blocked(code, B)
+
+
+LOCKBOX_MSG = "lockbox exam - not moved or restored (sealed final evaluation)"
+
+
 def marker_path(B, code): return os.path.join(B, "review", f"{code}_pensieve.json")
 
 
@@ -156,6 +168,7 @@ def move(B, vault, code, delete_local=True):
     from uengine.safety import validate_study_code
     from uengine.transfer.service import TransferService
     validate_study_code(code)
+    if _lockbox(B, code): return dict(ok=False, error=LOCKBOX_MSG, lockbox=True)          # P2.2c
     if not LOCK.acquire(blocking=False): return dict(ok=False, error="another Pensieve move or restore is running")
     try:
         ok, why = drive_ready(vault)
@@ -255,6 +268,7 @@ def restore(B, vault, code):
     from uengine.safety import validate_study_code
     from uengine.transfer.service import TransferService
     validate_study_code(code)
+    if _lockbox(B, code): return dict(ok=False, error=LOCKBOX_MSG, lockbox=True)          # P2.2c
     m = read_marker(B, code)
     if not m or m.get("state") not in AWAY: return dict(ok=True, noop=True, state=(m or {}).get("state", "on_mac"))
     if not LOCK.acquire(blocking=False): return dict(ok=False, error="another Pensieve move or restore is running")
@@ -331,6 +345,7 @@ def check(B, vault, code):
 def start_restore(B, vault, code):
     """restore in a background thread (reviewer / app); poll state(B, code) / STATUS"""
     if STATUS.get(code, {}).get("state") == "restoring": return dict(ok=True, running=True)
+    if _lockbox(B, code): return dict(ok=False, error=LOCKBOX_MSG, lockbox=True)          # P2.2c
     _set(code, "restoring", "starting")
     threading.Thread(target=restore, args=(B, vault, code), daemon=True, name=f"pensieve-restore-{code}").start()
     return dict(ok=True, started=True)

@@ -3,7 +3,7 @@
 B1 review_web blocks lockbox access by PATIENT: every exam of a lockbox patient, including an exam imported after the seal
 B2 app: Study Manager / dashboard (state), results (Results view, workbook, exports), the queue and every request naming a lockbox study;
    css_report's workbook
-B3 swi_resample.record_source: a re-run on data/<ID>_swi.nii (or on a file without a sidecar) keeps the earlier swi_source record
+B3 swi_resample.record_source: a re-run on data/<ID>_swi.nii keeps the earlier swi_source record (P2.2c: only the project copy)
 B4 app buttons: duplicate-patient report, unlinked-exam report, Seal lockbox (dry run first, then the typed phrase), training-review mode
 B5 "Import only, do not process": exams wait as "imported", are never started, can be held / processed; the seal works before detection"""
 import os as _o, sys as _s; _s.path.insert(0, _o.path.dirname(_o.path.abspath(__file__))); import _isolation; _isolation.activate()  # Phase 0: test isolation (must stay first)
@@ -76,7 +76,7 @@ class B1Reviewer(unittest.TestCase):
             self.assertTrue(RW.lockbox_blocked("X005")); self.assertTrue(RW.lockbox_blocked("X003")); self.assertFalse(RW.lockbox_blocked("X001"))
             r = RW.lockbox_refusal("X005"); self.assertFalse(r.get("ok", False)); self.assertNotIn("X005", json.dumps(r))
         s = src("scripts/review_web.py")
-        self.assertIn('if u.path.startswith("/api/") and _sid and lockbox_blocked(_sid):', s)           # GET: every study route
+        self.assertIn('if (_sid and lockbox_blocked(_sid)) or lockbox_request_names(self.path, q):', s)   # GET: every route (P2.2c)
         self.assertIn('lockbox_blocked(str(d.get("study")))', s)                                        # POST
         self.assertIn("lockbox exam(s) left out of the reviewer", s)                                    # start list
 
@@ -104,8 +104,8 @@ class B3Source(unittest.TestCase):
         SR.record_source(self.b, "S1", os.path.join(self.b, "data", "S1_swi.nii"))     # run_css.sh S1 data/S1_swi.nii
         self.assertEqual(self.man(), first)
         other = os.path.join(self.b, "raw", "S1", "SWI", "nosc.nii"); open(other, "w").write("x")
-        SR.record_source(self.b, "S1", other)                                           # a file without a sidecar: kept too
-        self.assertEqual(self.man(), first)
+        SR.record_source(self.b, "S1", other)                                           # P2.2c: a DIFFERENT file without a sidecar replaces it
+        self.assertEqual(self.man()["nifti"], "raw/S1/SWI/nosc.nii"); self.assertIsNone(self.man()["sidecar"])
 
     def test_first_record_and_new_import(self):
         import swi_resample as SR

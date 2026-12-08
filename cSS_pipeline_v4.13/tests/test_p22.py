@@ -246,8 +246,8 @@ class T7Seal(unittest.TestCase):
         import percival_gui as PG
         with mock.patch.object(PG, "B", return_value=self.b), mock.patch.object(PG, "IDS", return_value=mock.Mock(patient=lambda s: "pZ")):
             self.assertTrue(PG.lockbox_blocked("Study-005")); self.assertFalse(PG.lockbox_blocked("Study-001"))
-        with mock.patch.object(PG, "B", return_value=self.b), mock.patch.object(PG, "IDS", side_effect=RuntimeError("x")):
-            self.assertTrue(PG.lockbox_blocked("Study-001"))                                        # fail closed
+        with mock.patch.object(PG, "B", return_value=self.b), mock.patch.object(LB, "_registry_index", side_effect=RuntimeError("x")):
+            self.assertTrue(PG.lockbox_blocked("Study-001"))                                        # fail closed (P2.2c: one rule, lockbox.exam_blocked)
         LB.log_access(self.b, "owner", "Study-002", "volume:swi")
         ev = [e for e in LB.events(self.b) if e.get("event", e.get("kind")) == "free_read_access" or "free_read_access" in json.dumps(e)]
         self.assertTrue(ev); self.assertNotIn("Study-002", json.dumps(ev))

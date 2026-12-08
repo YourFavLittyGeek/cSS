@@ -1005,6 +1005,16 @@ def lockbox_blocked(sid):
     except Exception: return True
 
 
+def lockbox_request_names(*parts):
+    """P2.2c item 1: does the request (raw path + query, or the POST body) name a lockbox exam in ANY way - any key, list item, dict key,
+    nested value, path segment or file name (lockbox.request_names_lockbox; whole names, case-insensitive; fail closed)? No seal -> False."""
+    LB = _lockbox_mod()
+    if LB is None:
+        return os.path.exists(os.path.join(B, "percival", "lockbox", "sealed.json")) and any(bool(p) for p in parts[1:])
+    try: return LB.request_names_lockbox(*parts, base=B)
+    except Exception: return True
+
+
 def lockbox_refusal(sid):
     """the 403 body for a request that names a lockbox exam (the code is not echoed)"""
     return dict(error="lockbox exam - not available in the reviewer (only the blind free-read server may open it)", lockbox=True)
@@ -1331,6 +1341,7 @@ def os_item(reader, item, session):
     done = OSM.versions(_os_store(), pid, slot, item, session)
     if (item, session) not in open_ and not done: raise RB.BlindError("this item is not open for you yet", 403)
     if it["study"] not in IDS: raise RB.BlindError("this study is not loaded in the outline-study window", 409)
+    if lockbox_blocked(it["study"]): raise RB.BlindError("lockbox exam - not available in the outline-study window", 403)   # P2.2c: item -> study
     s = study(it["study"]); cid = int(it["cand_id"])
     if done: start_flat = _os_to_canonical(s, OSM.load_voxels(_os_store(), pid, done[-1])); start = "own latest version (this session)"
     elif P["start"] == "core": start_flat = np.flatnonzero((s.lab == cid).ravel(order="F")).tolist(); start = "core"
@@ -1468,7 +1479,7 @@ class H(BaseHTTPRequestHandler):
         if not self._host_ok(): return self._send(dict(error="forbidden host"), code=403)
         u = urlparse(self.path); q = {k: v[0] for k, v in parse_qs(u.query).items()}; blind = ROUTES.get(("GET", u.path)) in ("redacted", "refused")
         _sid = q.get("study") or START[0]
-        if u.path.startswith("/api/") and _sid and lockbox_blocked(_sid):        # P2.2b: one gate for every route that names a study
+        if (_sid and lockbox_blocked(_sid)) or lockbox_request_names(self.path, q):   # P2.2b; P2.2c: every route, every way of naming a study
             return self._send(lockbox_refusal(_sid), code=403)
         try:
             if OSTUDY[0] or ("GET", u.path) in OS_ROUTES:                    # 2026-12-01 independent outline study: its own server, its own routes
@@ -1480,7 +1491,7 @@ class H(BaseHTTPRequestHandler):
                 if u.path == "/api/os/state":
                     OSM = _os(); wl = OSM.worklist(_os_store(), OSTUDY[0], rd); P = OSM.load(_os_store(), OSTUDY[0])
                     return self._send(dict(wl, start=P["start"], washout_days=P["washout_days"], hidden=P["hidden_from_readers"],
-                                           studies={it["item"]: it["study"] for it in P["items"]}))
+                                           studies={it["item"]: it["study"] for it in P["items"] if not lockbox_blocked(it["study"])}))   # P2.2c
                 if u.path == "/api/os/item": return self._send(os_item(rd, q.get("item", ""), q.get("session", "first")))
                 if u.path == "/api/os/vol":
                     it = os_item(rd, q.get("item", ""), q.get("session", "first"))
@@ -1547,8 +1558,8 @@ class H(BaseHTTPRequestHandler):
         u = urlparse(self.path); blind = True
         try:
             d = json.loads(self.rfile.read(int(self.headers.get("Content-Length", 0))) or b"{}")
-            if isinstance(d, dict) and d.get("study") and lockbox_blocked(str(d.get("study"))):      # P2.2b: one gate for every write
-                return self._send(lockbox_refusal(d.get("study")), code=403)
+            if (isinstance(d, dict) and d.get("study") and lockbox_blocked(str(d.get("study")))) or lockbox_request_names(self.path, d):   # P2.2b/P2.2c
+                return self._send(lockbox_refusal(""), code=403)
             if OSTUDY[0] or ("POST", u.path) in OS_ROUTES:
                 if not OSTUDY[0]: return self._send(dict(error="not found"), code=404)
                 if ("POST", u.path) not in OS_ROUTES: return self._send(dict(error="not available in the outline-study window"), code=403)

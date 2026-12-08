@@ -1678,7 +1678,7 @@ def files_get(op, q):
             search = q.get("search", "")
             sort_by = q.get("sort_by", "name")
             sort_dir = q.get("sort_dir", "asc")
-            return fm.browse_category_path(cat, sub, search, sort_by, sort_dir)
+            return lockbox_scrub(fm.browse_category_path(cat, sub, search, sort_by, sort_dir))      # P2.2c: no lockbox file listed
         if op == "overview":
             return fm.get_storage_overview()
         return dict(ok=False, error=f"unknown {op}")
@@ -2102,7 +2102,7 @@ def pensieve_tick():
     since = float(SET.get("pensieve_since") or 0)
     if PENSIEVE_RUN.get("earlier") or PENSIEVE_RUN.get("free"): since = 0.0   # the user asked to move the earlier reviewed studies too
     busy = set(RUNNING) | set(PM_JOBS) | {p.get("code") for p in PAT if p.get("uscore_status") in ("pending", "running")}   # in use: never moved
-    with LOCK: cands = [p for p in PAT if p.get("code") not in busy and not p.get("retired") and PMV.due(B, p, grace, since=since)]
+    with LOCK: cands = [p for p in PAT if p.get("code") not in busy and not p.get("retired") and not lockbox_hidden(p["code"]) and PMV.due(B, p, grace, since=since)]   # P2.2c
     if not cands: PENSIEVE_RUN["earlier"] = False; PENSIEVE_RUN["free"] = False
     if not cands: return
     p = cands[0]
@@ -2128,7 +2128,7 @@ def pensieve_low_space(force=False):
     if limit and free < limit:
         pol = SET.get("pensieve_after_review", "move"); since = float(SET.get("pensieve_since") or 0)
         busy = set(RUNNING) | set(PM_JOBS)
-        with LOCK: offer = [p["code"] for p in PAT if p.get("code") not in busy and not p.get("retired") and PMV.due(B, p, 0)
+        with LOCK: offer = [p["code"] for p in PAT if p.get("code") not in busy and not p.get("retired") and not lockbox_hidden(p["code"]) and PMV.due(B, p, 0)
                             and not (pol == "move" and PMV.due(B, p, 0, since=since))]
         tot = 0
         for c in offer:
@@ -2180,10 +2180,10 @@ def pensieve_move_one(p, delete_local=True):
 def pensieve_api(op, d):
     import pensieve_move as PMV
     if op == "summary":
-        codes = [p["code"] for p in PAT if p.get("code")]
+        codes = [p["code"] for p in PAT if p.get("code") and not lockbox_hidden(p["code"])]                       # P2.2c: not listed
         ok, why = PMV.drive_ready(SET.get("vault_mount"))
         since = float(SET.get("pensieve_since") or 0)
-        earlier = [p["code"] for p in PAT if PMV.due(B, p, 0) and not PMV.due(B, p, 0, since=since)]
+        earlier = [p["code"] for p in PAT if not lockbox_hidden(p["code"]) and PMV.due(B, p, 0) and not PMV.due(B, p, 0, since=since)]
         return dict(ok=True, policy=SET.get("pensieve_after_review", "move"), grace_min=SET.get("pensieve_grace_min", 5), earlier=len(earlier),
                     low_space=LOWSPACE["info"], low_gb=SET.get("pensieve_low_gb", 50), freeing=bool(PENSIEVE_RUN.get("free")),
                     drive_ready=ok, drive_reason=why, counts=PMV.summary(B, codes),
@@ -2333,6 +2333,10 @@ def clean_post(op, d):
         if op == "policies":
             return cm.update_policies(d.get("policies", {}))
         if op == "quarantine_restore":
+            _qp = cm._quarantine_item(str(d.get("quarantine_id", "")))                 # P2.2c: the quarantine id names a file, the file names a study
+            try: _orig = json.load(open(_qp + ".meta")).get("original_path", "") if _qp and os.path.exists(_qp + ".meta") else ""
+            except Exception: _orig = ""
+            if _orig and (lr := lockbox_request_refused(dict(path=_orig), "")): return lr
             return cm.restore_quarantine(str(d.get("quarantine_id", "")))
         if op == "quarantine_purge":
             return cm.purge_quarantine(d.get("quarantine_id") or None, purge_all=d.get("purge_all") is True)
@@ -2938,6 +2942,7 @@ def last_activity(code):
     return max(m) if m else 0
 def ai_score(code, env=None):
     """AI score (green-band candidates, not validated) -> review/ID_score_ai.json; never touches the reader's files"""
+    if lockbox_hidden(code): return "lockbox exam - not scored"                # P2.2c
     r = subprocess.run([sys.executable, f"{HERE}/ai_score_cli.py", code], capture_output=True, text=True, env=env or fs_env())
     return "" if r.returncode == 0 else (r.stderr or r.stdout)[-300:]
 UQ_LOCK = threading.Lock()                          # unified jobs run one at a time, in the background
@@ -2946,6 +2951,7 @@ def queue_unified(p, force=False):
     after its original results were saved; status pending -> running -> completed / failed; 15-minute limit. It can never change
     the patient's status, its detector files, reader files or the original exports."""
     if not (SET["features"].get("unified_score") or force) or p.get("status") != "done": return
+    if lockbox_hidden(p["code"]): return                                       # P2.2c: never scored
     p["uscore_status"] = "pending"; p["uscore_error"] = ""; save_pat()
     def run():
         with UQ_LOCK:
@@ -3005,6 +3011,7 @@ def _score_repair():
 def ai_backfill():
     """finished patients without an AI score get one (in the background, at start and after each finished patient)"""
     for p in list(PAT):
+        if lockbox_hidden(p["code"]): continue                                 # P2.2c: a lockbox exam is never scored (e.g. imported with reuse)
         if p["status"] == "done" and os.path.exists(f"{B}/review/{p['code']}_candidates.csv") and not os.path.exists(f"{B}/review/{p['code']}_score_ai.json"):
             p["ai_note"] = ai_score(p["code"])
         if p["status"] == "done" and SET["features"].get("unified_score") and os.path.exists(f"{B}/review/{p['code']}_candidates.csv") \
@@ -3439,6 +3446,7 @@ def outline_study_open(pid):
     try: Pr = OSM.load(PG.P(), pid)
     except OSM.StudyError as e: return dict(ok=False, error=str(e))
     codes = sorted({it["study"] for it in Pr["items"]}, key=lambda x: [int(t) if t.isdigit() else t for t in re.split(r"(\d+)", x)])
+    codes = [c for c in codes if not lockbox_hidden(c)]                    # P2.2c: a lockbox exam never reaches the outline-study window
     r = launch_child("ostudy", dict(codes=codes, protocol=pid), 8840)
     if r.get("ok") and WIN["webview"]:
         import webview; webview.create_window("Percival · independent outline study", r["url"], width=1500, height=950); r["opened"] = True
@@ -3456,8 +3464,18 @@ def lockbox_hidden(code):
         return os.path.exists(os.path.join(B, "percival", "lockbox", "sealed.json"))
     try: return _LB.exam_blocked(code, B)
     except Exception: return True
-def lockbox_request_refused(params):
-    """-> error dict when any study named in the request is a lockbox exam, else None"""
+def lockbox_request_refused(params, path=""):
+    """-> error dict when the request names a lockbox exam, else None. P2.2c item 1: every route (GET and POST, /api/ or not) and every way
+    of naming a study - any query or body key, list items, dict keys, nested values, path segments and file names
+    (lockbox.request_names_lockbox: whole-name, case-insensitive match against every registry name of a lockbox exam, fail closed) - plus
+    the P2.2b named keys checked one by one (lockbox.exam_blocked: also an exam whose hash was sealed but which has no registry record)."""
+    try:
+        from uengine.percival import lockbox as _LB
+        if _LB.request_names_lockbox(path, params, base=B):
+            return dict(ok=False, error="lockbox exam - hidden in the app until the sealed evaluation (only the blind free read may open it)", lockbox=True)
+    except ImportError:
+        if os.path.exists(os.path.join(B, "percival", "lockbox", "sealed.json")) and (params or path.count("/") > 2):
+            return dict(ok=False, error="lockbox check unavailable while a lockbox is sealed - refused", lockbox=True)
     if not isinstance(params, dict): return None
     names = [params.get(k) for k in LOCKBOX_KEYS if isinstance(params.get(k), str) and params.get(k)]
     for k in LOCKBOX_LIST_KEYS:
@@ -3467,6 +3485,20 @@ def lockbox_request_refused(params):
     if any(lockbox_hidden(n) for n in names):
         return dict(ok=False, error="lockbox exam - hidden in the app until the sealed evaluation (only the blind free read may open it)", lockbox=True)
     return None
+def lockbox_scrub(obj, _depth=0):
+    """P2.2c: a listing without its lockbox entries - list items (and dict entries) that name a lockbox exam are dropped
+    (lockbox.request_names_lockbox; fail closed: with a seal and no way to check, every item that carries a value is dropped)."""
+    try:
+        from uengine.percival import lockbox as _LB
+        if not _LB._view(B): return obj
+    except ImportError:
+        return obj
+    if _depth > 8: return obj
+    if isinstance(obj, list):
+        return [lockbox_scrub(x, _depth + 1) for x in obj if not _LB.request_names_lockbox("", x, base=B)]
+    if isinstance(obj, dict):
+        return {k: lockbox_scrub(v, _depth + 1) for k, v in obj.items() if not _LB.request_names_lockbox("", k, base=B)}
+    return obj
 def lockbox_n_hidden():
     return sum(1 for p in PAT if lockbox_hidden(p["code"]))
 # ------------------------------------------------------------------ HTTP
@@ -3578,7 +3610,7 @@ class H(BaseHTTPRequestHandler):
         u = urlparse(self.path); q = {k: v[0] for k, v in parse_qs(u.query).items()}
         if q.get("code") and not _safe_path_segment(q["code"]):   # Phase 0: ?code= is joined into file paths (logs, QC images)
             return self.send(dict(error="invalid study code"), 400)
-        if u.path.startswith("/api/") and (lr := lockbox_request_refused(q)): return self.send(lr, 403)   # P2.2b
+        if (lr := lockbox_request_refused(q, self.path)): return self.send(lr, 403)   # P2.2b; P2.2c (raw path + query: repeated keys too): every route, every way of naming a study
         try:
             if u.path == "/": return self.send(open(f"{HERE}/css_app.html", "rb").read(), ctype="text/html; charset=utf-8")
             if u.path == "/api/state": return self.send(state())
@@ -3607,7 +3639,7 @@ class H(BaseHTTPRequestHandler):
                     t += "\n----- live pipeline log (logs/" + q["code"] + "_run.log) -----\n" + open(rl, errors="replace").read()[-20000:]
                 return self.send(dict(text=IDG.redact_text(t, SET, B)))
             if u.path == "/qc":
-                done = [p["code"] for p in PAT if os.path.exists(f"{AD}/qc/{p['code']}.png")]; c = q.get("code", done[0] if done else "")
+                done = [p["code"] for p in PAT if os.path.exists(f"{AD}/qc/{p['code']}.png") and not lockbox_hidden(p["code"])]; c = q.get("code", done[0] if done else "")   # P2.2c
                 i = done.index(c) if c in done else 0; th = SET.get("theme", "dark")
                 info = ""
                 try:
@@ -3679,7 +3711,7 @@ class H(BaseHTTPRequestHandler):
     def _do_POST(self):
         if self.headers.get("X-CSS-App") != "1": return self.send(dict(error="forbidden"), 403)
         u = urlparse(self.path); d = json.loads(self.rfile.read(int(self.headers.get("Content-Length", 0))) or b"{}")
-        if (lr := lockbox_request_refused(d)): return self.send(lr, 403)                                  # P2.2b
+        if (lr := lockbox_request_refused(d, self.path)): return self.send(lr, 403)                          # P2.2b; P2.2c: path too
         try:
             if u.path == "/api/pick": path, err = pick(d.get("kind", "folder"), d.get("prompt", "Choose")); return self.send(dict(path=path, error=err))
             if u.path == "/api/scan":
@@ -3801,6 +3833,9 @@ class H(BaseHTTPRequestHandler):
                     import webview; webview.create_window("Percival reviewer", r["url"], width=1500, height=950); r["opened"] = True
                 return self.send(r)
             if u.path == "/api/blind":
+                try: _pk = json.load(open(f"{B}/reference_audit/whole_scan/{os.path.basename(str(d.get('packet', '')))}/packet.json")).get("studies") or []
+                except Exception: _pk = []
+                if (lr := lockbox_request_refused(dict(studies=_pk), "")): return self.send(lr, 403)   # P2.2c: a packet holding a lockbox exam is not opened here
                 if d.get("new_packet"):
                     r = subprocess.run([sys.executable, f"{B}/reference_audit/ws_prepare.py", d["packet"], "--studies", ",".join(d["codes"]), "--readers", d["reader"]],
                                        capture_output=True, text=True, env=fs_env())

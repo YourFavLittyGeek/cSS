@@ -154,7 +154,7 @@ class Session:
         if LB is None or not LB.sealed(self.B):
             return
         try:
-            hit = LB.is_lockbox_study(sid, self.B)
+            hit = LB.exam_blocked(sid, self.B)                     # P2.2c: by patient too (an exam imported after the seal is logged as well)
         except Exception:
             hit = True
         if hit:

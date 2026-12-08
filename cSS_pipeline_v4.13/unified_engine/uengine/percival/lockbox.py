@@ -131,11 +131,10 @@ def seal(patients, plan_path, by, reason, confirm, base=None, development_patien
 
 def is_lockbox_study(code, base=None):
     """P2.2 item 8: is this study code an exam of a sealed lockbox patient? (sealed.json exam_hashes; no seal or an older seal -> False)"""
-    S = sealed(base)
-    if not S or not S.get("exam_hashes"):
+    v = _view(base)
+    if not v or not v["exams"]:
         return False
-    s = _salt(base)
-    return bool(s) and _ph(s, "exam:" + str(code)) in set(S["exam_hashes"])
+    return bool(v["salt"]) and _ph(v["salt"], "exam:" + str(code)) in v["exams"]
 
 
 def log_access(base, who, code, what):
@@ -161,15 +160,47 @@ def _registry_index(base):
     return _REG["idx"]
 
 
+def _fkey(p):
+    try:
+        st = os.stat(p); return (st.st_mtime_ns, st.st_size, st.st_ino)
+    except OSError:
+        return None
+
+
+_VIEW = {}
+def _view(base):
+    """P2.2c item 5: the sealed record, salt and hash sets, re-read only when sealed.json or salt.key change (mtime, size, inode).
+    None without a seal. Callers must not modify the returned sets."""
+    d = _dir(base)
+    if not d: return None
+    ps, pk = os.path.join(d, "sealed.json"), os.path.join(d, "salt.key")
+    key = (ps, _fkey(ps), _fkey(pk))
+    if key[1] is None:
+        _VIEW.pop(d, None); return None
+    v = _VIEW.get(d)
+    if not v or v["key"] != key:
+        with open(ps) as f: S = json.load(f)
+        v = dict(key=key, S=S, salt=_salt(base), exams=frozenset(S.get("exam_hashes") or ()), patients=frozenset(S.get("patient_hashes") or ()))
+        _VIEW[d] = v
+    return v
+
+
 def exam_blocked(code, base=None):
     """P2.2b: is this study (code or registry study uuid) an exam of a sealed lockbox PATIENT? By the sealed exam hash OR by the patient
     record, so exams imported for a lockbox patient after the seal are covered (every import writes a registry record). No seal -> False.
-    A code without a registry record is not a lockbox exam (e.g. a study being imported); any failing check -> True (fail closed)."""
-    if not sealed(base): return False
+    A code without a registry record is not a lockbox exam (e.g. a study being imported); any failing check -> True (fail closed).
+    P2.2c: the files are read once and cached by modification time (_view, _registry_index)."""
     try:
-        if is_lockbox_study(code, base): return True
+        v = _view(base)
+    except Exception:
+        return True
+    if not v: return False
+    try:
+        s = v["salt"]
+        if not s: return True
+        if _ph(s, "exam:" + str(code)) in v["exams"]: return True
         pat = _registry_index(base).get(str(code))
-        return bool(pat) and bool(is_lockbox(pat, base))
+        return bool(pat) and _ph(s, str(pat)) in v["patients"]
     except Exception:
         return True
 
@@ -180,12 +211,78 @@ def blocked_codes(codes, base=None):
     return {c for c in codes if exam_blocked(c, base)}
 
 
+_NAMES = {}
+def blocked_names(base=None):
+    """P2.2c item 1: every name under which a lockbox exam can be asked for - registry file_key (study code), deid code and study uuid of
+    every exam of a lockbox patient or with a sealed exam hash. frozenset; empty without a seal. Raises when the registry cannot be read
+    while a seal exists (callers fail closed). Cached by the modification time of sealed.json, salt.key and registry.json."""
+    v = _view(base)
+    if not v: return frozenset()
+    rp = os.path.join(_base(base), "app_data", "identity", "registry.json")
+    key = (v["key"], rp, _fkey(rp))
+    c = _NAMES.get(_dir(base))
+    if c and c["key"] == key: return c["names"]
+    s = v["salt"]
+    if not s: raise LockboxViolation("sealed lockbox without its salt")
+    with open(rp) as f: R = json.load(f)
+    out = set()
+    for u, x in (R.get("studies") or {}).items():
+        if x.get("retired"): continue
+        ids = [i for i in (u, x.get("file_key"), x.get("deid_code")) if i]
+        if _ph(s, str(x.get("patient_uuid"))) in v["patients"] or any(_ph(s, "exam:" + str(i)) in v["exams"] for i in ids):
+            out.update(str(i) for i in ids)
+    names = frozenset(out); _NAMES[_dir(base)] = dict(key=key, names=names, rx=None)
+    return names
+
+
+def _strings(obj, depth=0):
+    """every string in a request: values, dict KEYS, list items, nested, numbers as text (depth-limited)"""
+    if depth > 12: return
+    if isinstance(obj, str): yield obj
+    elif isinstance(obj, bool) or obj is None: return
+    elif isinstance(obj, (int, float)): yield str(obj)
+    elif isinstance(obj, dict):
+        for k, x in obj.items():
+            yield from _strings(k, depth + 1); yield from _strings(x, depth + 1)
+    elif isinstance(obj, (list, tuple, set)):
+        for x in obj: yield from _strings(x, depth + 1)
+
+
+def request_names_lockbox(*parts, base=None):
+    """P2.2c item 1: does any part of a request (path, query, body - however a study is named: any key, a list, a dict key, a path segment,
+    a file name such as review/<code>_candidates.csv) name a lockbox exam? Matching is case-insensitive (macOS file names) on whole
+    names: the name may not be preceded or followed by a letter or a digit. No seal -> False. When the check itself fails while a seal
+    exists, any request that carries a value is refused (fail closed); a bare route (no values) is allowed. Convention: the first part is the
+    request path (with its query string), the others are values."""
+    import re
+    from urllib.parse import unquote
+    try:
+        if not _view(base): return False
+    except Exception:
+        pass
+    S = []
+    for p in parts:
+        for x in _strings(p):
+            S.append(x); u = unquote(x)
+            if u != x: S.append(u)
+    try:
+        names = blocked_names(base)
+        if not names: return False
+        c = _NAMES[_dir(base)]
+        if c.get("rx") is None:
+            c["rx"] = re.compile("(?<![A-Za-z0-9])(?:" + "|".join(re.escape(n) for n in sorted(names, key=len, reverse=True)) + ")(?![A-Za-z0-9])", re.I)
+        return any(c["rx"].search(x) for x in S)
+    except Exception:                                                   # fail closed: any value refused; the bare route (first part, no query) passes
+        has_path = bool(parts) and isinstance(parts[0], str)
+        first, rest = (parts[0], parts[1:]) if has_path else ("", parts)
+        return bool(first.partition("?")[2].strip()) or any(x.strip() for p in rest for x in _strings(p))
+
+
 def is_lockbox(patient, base=None, _cache={}):
-    S = sealed(base)
-    if not S:
+    v = _view(base)
+    if not v:
         return False
-    s = _salt(base)
-    return bool(s) and _ph(s, str(patient)) in set(S.get("patient_hashes") or [])
+    return bool(v["salt"]) and _ph(v["salt"], str(patient)) in v["patients"]
 
 
 def assert_no_lockbox(rows, context, base=None):

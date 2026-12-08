@@ -253,7 +253,7 @@ def authorize(on, by="app user"):
 def synthetic(sid):
     from uengine.imaging.index import is_synthetic_study
     return is_synthetic_study(B(), sid)
-def may_read(sid): return authorized() or synthetic(sid)
+def may_read(sid): return (authorized() or synthetic(sid)) and not lockbox_blocked(sid)      # P2.2c: a lockbox exam is never read
 
 
 # ------------------------------------------------------------------ one study's candidates
@@ -524,11 +524,7 @@ def lockbox_blocked(sid):
     """P2.2 item 8: True for an exam of a sealed lockbox patient (by study code or by patient). No seal -> False. With a seal, a check that
     fails is treated as blocked (fail closed). Lockbox exams are never gathered, cached, scored or trained on here."""
     from uengine.percival import lockbox as LB
-    if not LB.sealed(B()): return False
-    try:
-        if LB.is_lockbox_study(sid, B()): return True
-        pat = IDS().patient(sid); return bool(pat) and LB.is_lockbox(pat, B())
-    except Exception: return True
+    return LB.exam_blocked(sid, B())                                       # P2.2c: the one rule (exam hash OR patient record; cached; fail closed)
 
 
 def _maps_ext(sid):
@@ -813,6 +809,7 @@ def _aredo_worker():
     import albus_redetect as AR_
     while AREDO["queue"]:
         sid = AREDO["queue"].pop(0)
+        if lockbox_blocked(sid): continue                                   # P2.2c: queued before the seal -> dropped
         try:
             if CTX.get("ensure_local"): CTX["ensure_local"](sid)
             AR_.run(B(), sid, _marks_input(sid), P("albus_redetect"), scripts=_scripts_dir(), python=CTX.get("python") or sys.executable, log=log)
@@ -924,7 +921,7 @@ def confirmed_mark_rows(sid, E=None):
 def albus_miss_report():
     """step 4: where ALBUS loses the expert-marked cSS, over every study with marks"""
     import albus_redetect as AR_
-    studies = [p["code"] for p in _study_list() if os.path.exists(os.path.join(B(), "review", f"{p['code']}_missed.csv"))]
+    studies = [p["code"] for p in _study_list() if os.path.exists(os.path.join(B(), "review", f"{p['code']}_missed.csv"))]   # _study_list: no lockbox exam
     res = {s_: _jl(P("albus_redetect", f"{s_}.json"), None) for s_ in studies}
     return AR_.fate_report(B(), studies, res)
 
@@ -1055,8 +1052,8 @@ def _orphans(known):
 
 
 def _study_list():
-    pats = [dict(p, _orphan=False) for p in CTX["patients"]()]
-    return pats + [dict(code=c, cohort="", _orphan=True) for c in _orphans({p["code"] for p in pats})]
+    pats = [dict(p, _orphan=False) for p in CTX["patients"]() if not lockbox_blocked(p["code"])]                  # P2.2c
+    return pats + [dict(code=c, cohort="", _orphan=True) for c in _orphans({p["code"] for p in pats}) if not lockbox_blocked(c)]
 
 
 def _cached_rows(sid):
@@ -1649,7 +1646,7 @@ def score_study(sid, M=None):
 def score_all():
     M = active()
     if not M: return
-    for p in CTX["patients"]():
+    for p in CTX["patients"]():                                            # may_read / score_study: never a lockbox exam (P2.2c)
         if not p.get("retired") and os.path.exists(os.path.join(B(), "review", f"{p['code']}_candidates.csv")) and may_read(p["code"]):
             try: score_study(p["code"], M)
             except Exception as e: log(f"{CTX['label'](p['code'])}: not scored ({type(e).__name__})")
