@@ -242,25 +242,29 @@ POOL_COLS = [f"m{c}_{i}_{j}" for c in range(3) for i in range(POOL[0]) for j in 
 
 class PixelLogistic:
     """the simple image model: L2 logistic on block-averaged patch pixels; flip-augmented training (u axis, as the CNN)"""
-    def __init__(self, seed=0): self.seed, self.m = seed, None
+    def __init__(self, seed=0, use_footprint=True): self.seed, self.m, self.use_footprint = seed, None, bool(use_footprint)
 
     def fit(self, M, y, groups, epochs=None):
-        M = np.asarray(M, np.float32); Mf = M[:, :, ::-1, :]
+        from .cnn import input_maps
+        M = input_maps(np.asarray(M, np.float32), self.use_footprint); Mf = M[:, :, ::-1, :]
         X = np.r_[pool_maps(M), pool_maps(Mf)]; yy = np.r_[y, y]; gg = np.r_[np.asarray(groups).astype(str)] ; gg = np.r_[gg, gg]
         self.m = PenalizedLogistic(POOL_COLS, class_weight="balanced")
         try: self.m.fit_nested(X, yy, gg, lambdas=np.logspace(0, 4, 7)) if len(np.unique(gg)) >= 3 else self.m.fit(X, yy, 10.0)
         except ValueError: self.m.fit(X, yy, 10.0)
         return self
 
-    def logit(self, M, batch=None): return self.m.logit(pool_maps(M)) if len(M) else np.zeros(0)
+    def logit(self, M, batch=None):
+        from .cnn import input_maps
+        return self.m.logit(pool_maps(input_maps(np.asarray(M, np.float32), getattr(self, "use_footprint", True)))) if len(M) else np.zeros(0)
 
     def logit_tta(self, M):
         a, b = self.logit(M), self.logit(np.asarray(M)[:, :, ::-1, :]); return (a + b) / 2, np.abs(a - b) / 2
 
-    def to_json(self): return dict(arch="PixelLogistic(3x7x5 block means)", type="pixel_logistic", model=pl_json(self.m))
+    def to_json(self): return dict(arch="PixelLogistic(3x7x5 block means)", type="pixel_logistic", model=pl_json(self.m),
+                                   use_footprint=self.use_footprint, lumos_input="lumos-swi2" if not self.use_footprint else "lumos-swi3")
 
     @classmethod
-    def from_json(cls, d): x = cls(); x.m = pl_from(d["model"]); return x
+    def from_json(cls, d): x = cls(use_footprint=d.get("use_footprint", True)); x.m = pl_from(d["model"]); return x
 
 
 def image_model_from(d):

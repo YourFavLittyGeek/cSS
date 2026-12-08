@@ -56,6 +56,17 @@ MAX_POINTS = 20000
 slug = lambda s: re.sub(r"[^A-Za-z0-9]+", "_", s.strip()).strip("_") or "reviewer"  # noqa: E731  (= review_web.slug)
 
 
+def _lockbox_mod():
+    """P2.2 item 8: the lockbox module (None when the engine is not importable -> no seal can exist for this code path)"""
+    try:
+        _e = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "unified_engine")
+        if _e not in sys.path: sys.path.insert(0, _e)
+        from uengine.percival import lockbox as LB
+        return LB
+    except Exception:
+        return None
+
+
 class Refused(Exception):
     def __init__(self, msg, code=403):
         super().__init__(msg)
@@ -136,9 +147,23 @@ class Session:
     def available(self, sid):
         return [q for q in SEQS if os.path.exists(self.seq_path(sid, q))]
 
+    def lockbox_log(self, sid, what):
+        """P2.2 item 8: the blind free-read server is the ONE place a lockbox exam may be opened; every access is logged in the lockbox
+        events log (salted exam hash, reader code, action). No seal / not a lockbox exam -> nothing is logged."""
+        LB = _lockbox_mod()
+        if LB is None or not LB.sealed(self.B):
+            return
+        try:
+            hit = LB.is_lockbox_study(sid, self.B)
+        except Exception:
+            hit = True
+        if hit:
+            LB.log_access(self.B, self.reader, sid, what)
+
     def volume(self, sid, seq):
         if seq not in SEQS or seq not in self.available(sid):
             raise Refused("sequence not available", 404)
+        self.lockbox_log(sid, f"volume:{seq}")
         k = (sid, seq)
         if k not in self.vols:
             nat, can = self.grid(sid)
@@ -235,6 +260,7 @@ class Session:
             rec["washout_days"] = wash
             rec["washout_source"] = "modification time of the reader's latest earlier review file of this exam"
         with self.lock:
+            self.lockbox_log(sid, "submit")
             r, flags = W.submit(self.B, rec, plan_path=self.plan if self.plan else None)
         p = self.draft_path(sid)
         if os.path.exists(p):

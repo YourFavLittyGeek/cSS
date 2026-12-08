@@ -11,6 +11,22 @@ import numpy as np
 
 IN_SHAPE = (3, 49, 25)
 CHANNELS = ["swi_minip_along_normal", "swi_mean_along_normal", "object_footprint"]   # recorded in every model (phase / FLAIR: not in patch maps)
+# P2.2 item 2 (2026-12-08): new training reads the two SWI maps only. The third map (the object's own footprint) is blanked, because
+# hand-drawn marks have a different footprint shape than detector objects (a shortcut "drawn outline = cSS"). The input stays 3 x 49 x 25
+# so the patch caches are unchanged; a model records use_footprint, and models without the key (all earlier ones) keep the footprint.
+LUMOS_INPUT_NEW = "lumos-swi2"          # recorded in every new model; "lumos-swi3" = the earlier input with the footprint map
+FOOTPRINT_NEW = False                   # default for NEW training (meta._fit_image); constructors keep True so old paths are unchanged
+
+
+def input_maps(X, use_footprint=True):
+    """the network input: the maps as given, or with the footprint map (channel 2) set to 0"""
+    if use_footprint: return X
+    X = np.array(X, np.float32, copy=True); X[:, 2] = 0.0; return X
+
+
+def channels_of(use_footprint): return list(CHANNELS) if use_footprint else CHANNELS[:2]
+
+
 AUGMENT_DOC = ("Stage 3 LUMOS small-data augmentation (anatomically plausible, training batches only): u-flip; rotation in the surface plane "
                "(u-v) up to +-15 deg; intensity scale +-10 % and a linear bias field +-10 % across the patch on the SWI channels; 1.5 T vs 3 T "
                "resolution simulation (block-average by 2 along v and back, p = 0.3). The footprint channel is only rotated / flipped.")
@@ -72,8 +88,8 @@ def _col2im(dcols, shape, k=3):
 
 
 class SmallCNN:
-    def __init__(self, seed=0, f1=8, f2=16):
-        r = np.random.default_rng(seed); C = IN_SHAPE[0]
+    def __init__(self, seed=0, f1=8, f2=16, use_footprint=True):
+        r = np.random.default_rng(seed); C = IN_SHAPE[0]; self.use_footprint = bool(use_footprint)
         he = lambda fan: np.sqrt(2.0 / fan)
         self.p = dict(W1=(r.standard_normal((C * 9, f1)) * he(C * 9)).astype(np.float32), b1=np.zeros(f1, np.float32),
                       W2=(r.standard_normal((f1 * 9, f2)) * he(f1 * 9)).astype(np.float32), b2=np.zeros(f2, np.float32),
@@ -81,6 +97,7 @@ class SmallCNN:
         self.seed = seed; self.history = []
 
     def _forward(self, X):
+        X = input_maps(X, getattr(self, "use_footprint", True))
         N, C, H, W = X.shape; p = self.p; c = {}
         c["X1"] = _im2col(X); z1 = c["X1"] @ p["W1"] + p["b1"]; a1 = np.maximum(z1, 0).reshape(N, H, W, -1).transpose(0, 3, 1, 2); c["z1"] = z1
         H2, W2 = H // 2, W // 2; a1c = a1[:, :, :H2 * 2, :W2 * 2]; r = a1c.reshape(N, a1.shape[1], H2, 2, W2, 2)
@@ -151,22 +168,24 @@ class SmallCNN:
         return self
 
     def to_json(self): return dict(type="cnn", arch="SmallCNN(conv3x3x8-pool-conv3x3x16-gap+gmp-dense)", in_shape=list(IN_SHAPE), seed=self.seed,
-                                   params={k: v.tolist() for k, v in self.p.items()}, history=self.history, channels=CHANNELS,
+                                   params={k: v.tolist() for k, v in self.p.items()}, history=self.history, channels=channels_of(self.use_footprint),
+                                   use_footprint=self.use_footprint, lumos_input=LUMOS_INPUT_NEW if not self.use_footprint else "lumos-swi3",
                                    augmented=getattr(self, "augmented", False), balanced=getattr(self, "balanced", False))
 
     @classmethod
     def from_json(cls, d):
-        m = cls(d.get("seed", 0)); m.p = {k: np.array(v, np.float32) for k, v in d["params"].items()}; m.history = d.get("history", []); return m
+        m = cls(d.get("seed", 0), use_footprint=d.get("use_footprint", True))       # earlier models: no key -> footprint kept
+        m.p = {k: np.array(v, np.float32) for k, v in d["params"].items()}; m.history = d.get("history", []); return m
 
 
 class SeedEnsemble:
     """Stage 3 LUMOS for small data: K SmallCNNs (different seeds), augmented + class-balanced training, early stopping on patient-held-out
     validation. logit = mean member logit (of the patch and its u-flip); spread = SD across members and flips -> the LUMOS uncertainty input.
     member_variance reports the seed-to-seed variability (an honest small-data warning, never hidden)."""
-    def __init__(self, seed=0, k=3): self.seed, self.k, self.members = seed, k, []
+    def __init__(self, seed=0, k=3, use_footprint=True): self.seed, self.k, self.members, self.use_footprint = seed, k, [], bool(use_footprint)
 
     def fit(self, X, y, groups, epochs=40, **kw):
-        self.members = [SmallCNN(self.seed + 17 * j).fit(X, y, groups, epochs=epochs, augment_data=True, balanced=True) for j in range(self.k)]
+        self.members = [SmallCNN(self.seed + 17 * j, use_footprint=self.use_footprint).fit(X, y, groups, epochs=epochs, augment_data=True, balanced=True) for j in range(self.k)]
         return self
 
     def _all(self, X):
@@ -181,9 +200,10 @@ class SeedEnsemble:
     def member_variance(self, X):
         A = np.array([m.logit(np.asarray(X, np.float32)) for m in self.members]); return float(A.var(0).mean()) if len(X) else None
 
-    def to_json(self): return dict(type="cnn_ensemble", k=self.k, seed=self.seed, channels=CHANNELS, augment=AUGMENT_DOC,
+    def to_json(self): return dict(type="cnn_ensemble", k=self.k, seed=self.seed, channels=channels_of(self.use_footprint), augment=AUGMENT_DOC,
+                                   use_footprint=self.use_footprint, lumos_input=LUMOS_INPUT_NEW if not self.use_footprint else "lumos-swi3",
                                    members=[m.to_json() for m in self.members])
 
     @classmethod
     def from_json(cls, d):
-        e = cls(d.get("seed", 0), d.get("k", 3)); e.members = [SmallCNN.from_json(m) for m in d["members"]]; return e
+        e = cls(d.get("seed", 0), d.get("k", 3), use_footprint=d.get("use_footprint", True)); e.members = [SmallCNN.from_json(m) for m in d["members"]]; return e

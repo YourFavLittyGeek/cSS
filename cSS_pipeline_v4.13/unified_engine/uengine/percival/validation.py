@@ -179,6 +179,40 @@ def at_threshold_patients(y, p, g, t, extra_pos=()):
     return dict(threshold=float(t), tp=tp, fn=fn, fp=fp, tn=tn, sensitivity=tp / (tp + fn) if tp + fn else None, specificity=tn / (tn + fp) if tn + fp else None)
 
 
+TOP_K = 30                           # P2.2 item 4: the reader looks at the top 30 of every exam
+
+
+def top_k(y, order_score, studies, patients, k=TOP_K, n_missed=0, tie=None):
+    """P2.2 item 4: what a reader finds in the top k of each exam's list, ordered by order_score (highest first; NaN after every scored
+    candidate, then by tie). -> dict(caught_patients = cSS-positive patients with a cSS candidate in the top k of any of their exams,
+    lesion_sensitivity = cSS candidates within the top k / (cSS candidates + expert-marked missed cSS), n_lesions, n_patients_with_css)"""
+    y = np.asarray(y, float); s = np.asarray(order_score, float); st = np.asarray(studies).astype(str); g = np.asarray(patients).astype(str)
+    t = np.zeros(len(y)) if tie is None else np.nan_to_num(np.asarray(tie, float), nan=-np.inf)
+    intop = np.zeros(len(y), bool)
+    for e in np.unique(st):
+        i = np.where(st == e)[0]
+        key = sorted(i, key=lambda j: (0 if np.isfinite(s[j]) else 1, -(s[j] if np.isfinite(s[j]) else 0.0), -t[j], j))
+        intop[key[:k]] = True
+    pos_p = sorted({u for u, v in zip(g, y) if v == 1}); caught = sorted({u for u, v, q in zip(g, y, intop) if v == 1 and q})
+    n_les = int(y.sum()) + int(n_missed)
+    return dict(k=k, caught_patients=caught, n_caught=len(caught), n_patients_with_css=len(pos_p), n_lesions=n_les,
+                lesions_in_top=int((intop & (y == 1)).sum()), lesion_sensitivity=(float((intop & (y == 1)).sum()) / n_les) if n_les else None)
+
+
+def top_k_gates(albus, percival):
+    """P2.2 item 4 gates: (1) no cSS-positive patient that the ALBUS ordering catches in the top k is lost by PERCIVAL; (2) PERCIVAL's top-k
+    lesion sensitivity >= ALBUS's. -> dict(status = pass / fail / not evaluable, lost_patients (count), reasons)"""
+    if not albus or not percival or not albus.get("n_patients_with_css") or not albus.get("n_lesions"):
+        return dict(status="not evaluable", reasons=["no cSS-positive patient / lesion in the evaluation data"], lost_patients=None)
+    lost = sorted(set(albus["caught_patients"]) - set(percival["caught_patients"])); r = []
+    if lost: r.append(f"{len(lost)} cSS-positive patient(s) caught by the ALBUS ordering in the top {albus['k']} are lost by PERCIVAL")
+    if percival["lesion_sensitivity"] + 1e-12 < albus["lesion_sensitivity"]:
+        r.append(f"top-{albus['k']} lesion sensitivity {percival['lesion_sensitivity']:.3f} below the ALBUS ordering {albus['lesion_sensitivity']:.3f}")
+    return dict(status="fail" if r else "pass", reasons=r, lost_patients=len(lost),
+                albus_lesion_sensitivity=albus["lesion_sensitivity"], percival_lesion_sensitivity=percival["lesion_sensitivity"],
+                albus_caught=albus["n_caught"], percival_caught=percival["n_caught"], patients_with_css=albus["n_patients_with_css"])
+
+
 def lesion_level(y, p, studies, n_missed=0, fp_per_study=(0.5, 1, 2, 4)):
     """lesion sensitivity at fixed false positives per study. Denominator of sensitivity = cSS candidates + expert-marked missed cSS (a lesion
     the detector never proposed counts as missed at every threshold). -> dict"""

@@ -13,7 +13,7 @@
 What is included is chosen per export (results always). Rules: verified local destination only (no cloud-synced folder, not Desktop /
 Documents, not a protected project); Standard mode needs the vault unlocked and an accession number for every exported study;
 enough free space is checked first; files are copied, then verified (sha256); an existing export folder is never overwritten."""
-import datetime, glob, hashlib, json, os, re, secrets, shutil, threading, time
+import datetime, glob, hashlib, json, os, re, secrets, shutil, sys, threading, time
 
 PARTS = ("results", "processed", "freesurfer", "mri", "logs")
 DEFAULT = dict(results=True, processed=True, freesurfer=False, mri=False, logs=False)
@@ -92,12 +92,24 @@ def place(mode, ident):
     return _seg(ident.get("deid_code")) or _seg(ident.get("file_key")), ""
 
 
+def _lockbox(B, code, ident):
+    """P2.2 item 8: an exam of a sealed lockbox patient (by study code or patient record); no seal -> False; a failing check -> True"""
+    try:
+        sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "unified_engine"))
+        from uengine.percival import lockbox as LB
+    except Exception: return False
+    if not LB.sealed(B): return False
+    try: return LB.is_lockbox_study(code, B) or bool(ident.get("patient_uuid") and LB.is_lockbox(ident["patient_uuid"], B))
+    except Exception: return True
+
+
 def plan(B, AD, codes, parts, mode, ident_of, library_of):
     """-> dict(studies=[dict(code, rel, n, bytes, why)], n_files, bytes, problems)"""
     st = []; probs = []; tot = 0; nf = 0
     for c in codes:
         i = ident_of(c); rel, why = place(mode, i)
         if mode == "standard" and i.get("locked"): rel, why = "", "identity vault locked"
+        if _lockbox(B, c, i): rel, why = "", "lockbox exam - never exported (sealed final evaluation)"        # P2.2 item 8
         fs = files_of(B, AD, c, parts, library_of(c), mode) if rel else []
         b = sum(os.path.getsize(s) for s, _ in fs)
         st.append(dict(code=c, study_id=i.get("study_id") or c, rel=rel, n=len(fs), bytes=b, why=why))

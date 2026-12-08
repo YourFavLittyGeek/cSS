@@ -333,11 +333,11 @@ if A2 is not None and ICH is not None:
 # acquisition: blooming (apparent cSS size) depends on TE, field strength and the SWI processing
 # (Barbosa et al., Radiol Bras 2015; van Harten et al. 2023) - record them with every score
 seq = "unknown"; acq = {}
-import glob as _glob
-for jp in sorted(_glob.glob(f"{base}/raw/{subj}/SWI/*.json")):
+from css_common import swi_sidecar as _swi_sidecar, swi_sequence as _swi_sequence, nifti_slice_mm as _nifti_slice_mm
+_js, _mode, _sc = _swi_sidecar(base, subj)
+if _mode == "legacy":                       # pre-P2.2 rule (first non-phase JSON) - every exam processed before P2.2: output unchanged
     try:
-        js = json.load(open(jp)); it = " ".join(js.get("ImageType", [])).upper()
-        if "PHASE" in it or " P " in f" {it} ": continue
+        js = _js; it = " ".join(js.get("ImageType", [])).upper()
         seq = "SWI" if "SWI" in it else ("T2*-GRE" if it else seq)
         te = js.get("EchoTime"); fs = js.get("MagneticFieldStrength")
         tr = js.get("RepetitionTime"); st = js.get("SliceThickness")
@@ -345,9 +345,18 @@ for jp in sorted(_glob.glob(f"{base}/raw/{subj}/SWI/*.json")):
                    TR_ms=round(tr * 1000, 1) if isinstance(tr, (int, float)) else "",
                    field_T=fs if fs is not None else "", manufacturer=js.get("Manufacturer", ""),
                    slice_thickness_mm=st if st is not None else "")
-        break
     except Exception:
         pass
+elif _mode == "chosen":                     # P2.2 item 13: the sidecar of the imported SWI NIfTI; missing TE / field stay empty, never 0
+    js = _js or {}
+    seq = _swi_sequence(js) if js else "unknown"
+    te = js.get("EchoTime"); fs = js.get("MagneticFieldStrength"); tr = js.get("RepetitionTime"); st = js.get("SliceThickness")
+    if not isinstance(st, (int, float)) or st <= 0:
+        st = _nifti_slice_mm(base, subj)
+    acq = dict(TE_ms=round(te * 1000, 1) if isinstance(te, (int, float)) and te > 0 else "",
+               TR_ms=round(tr * 1000, 1) if isinstance(tr, (int, float)) and tr > 0 else "",
+               field_T=fs if isinstance(fs, (int, float)) and fs > 0 else "", manufacturer=js.get("Manufacturer", ""),
+               slice_thickness_mm=st if st is not None else "")
 result["sequence"] = seq
 result.update(acq)
 result["voxel_mm"] = "x".join(f"{v:.2f}" for v in vox)

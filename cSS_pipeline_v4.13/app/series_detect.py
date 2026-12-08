@@ -42,7 +42,9 @@ def _dicom_info(files):
                                                                               float(st) if st else None],
                         te=float(getattr(d, "EchoTime", 0) or 0), field=float(getattr(d, "MagneticFieldStrength", 0) or 0),
                         study_date=str(getattr(d, "StudyDate", "") or ""), study_uid=str(getattr(d, "StudyInstanceUID", "") or ""),
-                        mr_acq=str(getattr(d, "MRAcquisitionType", "") or ""))
+                        mr_acq=str(getattr(d, "MRAcquisitionType", "") or ""),
+                        rows=int(getattr(d, "Rows", 0) or 0), cols=int(getattr(d, "Columns", 0) or 0),
+                        frames=int(getattr(d, "NumberOfFrames", 0) or 0))
             return info
         except Exception: continue
     return info
@@ -87,24 +89,27 @@ def scan(folder, max_depth=4):
                 img = nib.load(p); vox = [round(float(v), 2) for v in img.header.get_zooms()[:3]]; shape = list(img.shape[:3])
             except Exception as e:
                 out.append(dict(path=p, format="NIfTI", ok=False, error=str(e), name=f)); continue
-            desc = ""; sdate = ""; acq = ""
+            desc = ""; sdate = ""; acq = ""; itype = ""; te = None; field = None
             js = os.path.join(root, name + ".json")
             if os.path.exists(js):
                 try:
                     with open(js) as fh: j = json.load(fh)
-                    desc = j.get("SeriesDescription", "") + " " + "\\".join(j.get("ImageType", []))
+                    itype = "\\".join(j.get("ImageType", []) or [])
+                    desc = j.get("SeriesDescription", "") + " " + itype
                     sdate = str(j.get("AcquisitionDateTime", "") or j.get("StudyDate", ""))[:10].replace("-", ""); acq = j.get("MRAcquisitionType", "")
+                    te, field = _sidecar_te_field(j)          # P2.2 item 13: TE (ms) / field (T) from the sidecar; missing = None, never 0
                 except Exception: pass
             typ, why = classify(f"{os.path.basename(root) if root != folder else ''} {f} {desc}", desc)
             out.append(dict(path=p, format="NIfTI", ok=True, name=(os.path.basename(root) + "/" + f) if root != folder else f, relpath=os.path.relpath(p, folder), files=1, description=desc.strip(), type=typ, reason=why,
-                            voxel=vox, shape=shape, study_date=sdate, mr_acq=acq, fingerprint=_v1(p)))
+                            voxel=vox, shape=shape, study_date=sdate, mr_acq=acq, image_type=itype, te=te, field=field, fingerprint=_v1(p)))
         dcm = [os.path.join(root, f) for f in files if f.lower().endswith(".dcm") or (not os.path.splitext(f)[1] and is_dicom(os.path.join(root, f)))]
         if dcm:
             inf = _dicom_info(dcm)
             typ, why = classify(f"{os.path.basename(root)} {inf.get('description', '')}", inf.get("image_type", ""))
             out.append(dict(path=root, format="DICOM", ok=True, name=os.path.basename(root), relpath=os.path.relpath(root, folder), files=len(dcm),
                             description=inf.get("description", ""), image_type=inf.get("image_type", ""), type=typ, reason=why,
-                            voxel=inf.get("voxel"), shape=[None, None, len(dcm)], te=inf.get("te"), field=inf.get("field"),
+                            voxel=inf.get("voxel"), shape=[inf.get("rows") or None, inf.get("cols") or None, (inf.get("frames") if len(dcm) == 1 and inf.get("frames") else len(dcm))],
+                            te=(inf.get("te") or None), field=(inf.get("field") or None),
                             study_date=inf.get("study_date", ""), study_uid=inf.get("study_uid", ""), mr_acq=inf.get("mr_acq", ""),
                             fingerprint=(inf.get("series_uid") or _v1(dcm[0], 40))[:40]))
     return out
@@ -113,18 +118,64 @@ def _res(s):
     v = [x for x in (s.get("voxel") or []) if x]
     return max(v) if v else 99.0
 
-def choose(series):
-    """one series per type: highest resolution (smallest largest voxel side); for SWI the magnitude/processed, never phase/minIP"""
-    pick, alt = {}, {}
+def _sidecar_te_field(j):
+    """dcm2niix sidecar -> (TE in ms, field in T); a missing or non-positive value is None (never 0). dcm2niix writes EchoTime in s."""
+    te = j.get("EchoTime"); f = j.get("MagneticFieldStrength")
+    try: te = float(te) * (1000.0 if float(te) < 1 else 1.0) if te is not None and float(te) > 0 else None
+    except (TypeError, ValueError): te = None
+    try: f = float(f) if f is not None and float(f) > 0 else None
+    except (TypeError, ValueError): f = None
+    return te, f
+
+# P2.2 addendum item 12 (2026-12-08): the finest voxel alone picked upsampled reformats or localizers.
+MIN_SLICES = 10
+MAX_VOXELS = 40_000_000
+DERIVED = r"derived|secondary|\bmpr\b|_mpr|mpr_|reformat|\bref\b|\bmip\b"
+def n_slices(s):
+    sh = [x for x in (s.get("shape") or []) if x]
+    if s.get("format") == "NIfTI": return min(sh) if len(sh) == 3 else (sh[-1] if sh else None)
+    return sh[-1] if sh else s.get("files")
+def n_voxels(s):
+    sh = s.get("shape") or []
+    return int(sh[0] * sh[1] * sh[2]) if len(sh) == 3 and all(sh) else None
+def is_derived(s):
+    return bool(re.search(DERIVED, f"{s.get('image_type', '')} {s.get('description', '')} {s.get('name', '')}".lower()))
+def is_oversized(s):
+    n = n_voxels(s); return n is not None and n > MAX_VOXELS
+
+def choose_detail(series):
+    """-> (pick, alt, notes). Per type: series with < MIN_SLICES slices are skipped; DERIVED / SECONDARY / MPR / REFORMAT go last;
+    an SWI over MAX_VOXELS is refused when a native (not derived) SWI within the limit exists - if only an oversized SWI exists it is
+    kept and run_css.sh resamples it in-plane to 0.5 mm (scripts/swi_resample.py, flagged in the manifest); then the finest voxel."""
+    pick, alt, notes = {}, {}, []
     for t in ("SWI", "T1", "FLAIR", "PHASE"):
-        c = sorted([s for s in series if s.get("ok") and s.get("type") == t], key=lambda s: (_res(s), -s.get("files", 0)))
-        if c: pick[t] = c[0]["path"]; alt[t] = [s["path"] for s in c[1:]]
+        c = [s for s in series if s.get("ok") and s.get("type") == t]
+        keep = []
+        for s in c:
+            k = n_slices(s)
+            if k is not None and k < MIN_SLICES: notes.append(dict(type=t, path=s["path"], reason=f"skipped: {k} slices (< {MIN_SLICES})"))
+            else: keep.append(s)
+        if t in ("SWI", "PHASE") and any(not is_oversized(s) and not is_derived(s) for s in keep):
+            for s in [s for s in keep if is_oversized(s)]:
+                notes.append(dict(type=t, path=s["path"], reason=f"refused: {n_voxels(s) / 1e6:.0f} M voxels (> {MAX_VOXELS // 1_000_000} M) and a native series exists"))
+            keep = [s for s in keep if not is_oversized(s)]
+        keep.sort(key=lambda s: (is_derived(s), _res(s), -s.get("files", 0)))
+        if keep:
+            pick[t] = keep[0]["path"]; alt[t] = [s["path"] for s in keep[1:]]
+            if t == "SWI" and is_oversized(keep[0]):
+                notes.append(dict(type=t, path=keep[0]["path"], reason="only oversized SWI available - resampled in-plane to 0.5 mm before the detector"))
+    return pick, alt, notes
+
+def choose(series):
+    """one series per type (rules: choose_detail); for SWI the magnitude/processed, never phase/minIP"""
+    pick, alt, _ = choose_detail(series)
     return pick, alt
 
 NOT_BRAIN = r"neck|spine|cervical|orbit|\biac\b|pituitary|sella|tmj|\bface\b"
 def extent_mm(s):
     """largest field-of-view side in mm from shape x voxel (DICOM: number of files x slice thickness)"""
     v = s.get("voxel") or []; sh = s.get("shape") or []
+    if s.get("format") == "DICOM": sh = [None, None] + list(sh[2:3])   # as before P2.2: rows / columns (added for the voxel count) not used here
     e = [a * b for a, b in zip(sh, v) if a and b]
     return max(e) if e else None
 def t1_quality(s):

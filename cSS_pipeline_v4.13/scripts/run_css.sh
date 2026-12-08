@@ -59,6 +59,10 @@ if [ -n "$PHASE" ]; then
   echo "[0a] importing SWI phase (for the reviewer)"
   mri_convert "$PHASE" $B/data/${S}_phase.nii.gz > /dev/null
 fi
+# P2.2 items 12-13: records the imported SWI + its sidecar (manifest swi_source); a NEW import with > 40 M voxels finer than 0.5 mm in-plane is resampled in-plane to 0.5 mm (flagged in the manifest)
+if [ -n "$SRC" ]; then
+  python $SC/swi_resample.py $S "$SRC" || { echo "ERROR: swi_resample.py failed"; exit 1; }
+fi
 if [ ${#ANAT[@]} -gt 0 ]; then
   echo "[0b] T1/FLAIR anatomy -> SWI grid"
   CSS_SWI_HEAD=$MASK_T1 zsh $SC/prep_anat.sh $S "${ANAT[@]}" || { echo "ERROR: prep_anat.sh failed - stopping (old labels would be used)"; exit 1; }

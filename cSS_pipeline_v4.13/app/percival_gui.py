@@ -520,10 +520,22 @@ def _predictors(sid):
     return out
 
 
+def lockbox_blocked(sid):
+    """P2.2 item 8: True for an exam of a sealed lockbox patient (by study code or by patient). No seal -> False. With a seal, a check that
+    fails is treated as blocked (fail closed). Lockbox exams are never gathered, cached, scored or trained on here."""
+    from uengine.percival import lockbox as LB
+    if not LB.sealed(B()): return False
+    try:
+        if LB.is_lockbox_study(sid, B()): return True
+        pat = IDS().patient(sid); return bool(pat) and LB.is_lockbox(pat, B())
+    except Exception: return True
+
+
 def _maps_ext(sid):
     """Stage 2 (2026-11-30): LUMOS patches on every candidate's FULL EXTENT (uengine/imaging/refine.py: the core grown <= 5 mm through the
     detector's dark map) with the same extractor, frame and size as the core patches -> {cand_id: maps}. The extent is made when it is
     missing or stale (deterministic, derived output; review/ID_candidates.nii.gz - the core list, ids and calls - is never changed)."""
+    if lockbox_blocked(sid): return {}                                     # P2.2 item 8
     from uengine.imaging import refine as RF, patches as PT
     from uengine.percival.cnn import patch_maps
     import nibabel as nib
@@ -547,6 +559,7 @@ def _maps_ext(sid):
 
 
 def _maps(sid):
+    if lockbox_blocked(sid): return {}                                     # P2.2 item 8
     from uengine.imaging import patches as PT
     from uengine.percival.cnn import patch_maps
     try: E = PT.extract_study(B(), sid)
@@ -622,6 +635,7 @@ def component_rollback(comp, by, reason, confirm):
 
 
 def _gather(sid, labelled=True):
+    if lockbox_blocked(sid): return []                                     # P2.2 item 8: no rows, no cache for a lockbox exam
     import pandas as pd
     from uengine.percival.meta import CHAR, PREDICTORS, test_assignment
     cp = os.path.join(B(), "review", f"{sid}_candidates.csv")
@@ -676,8 +690,11 @@ def _gather(sid, labelled=True):
     with np.load(cz) as Zf: Z = {k: Zf[k] for k in Zf.files}
     rows = []; pat = IDS().patient(sid)
     test = bool(pat) and _partition(pat) == "test"                           # no patient: never trained on (eligibility); 3D split authority
+    from uengine.percival.meta import acquisition_features                     # P2.2 item 3: acquisition (TE, field, slice, sequence), read fresh
+    _acq = acquisition_features(_jl(os.path.join(B(), "review", f"{sid}_qc.json"), {}) or {})
     for r in C["rows"]:
-        rows.append(dict(r, patient=pat, test=test, maps=Z.get(str(r["cand_id"])), maps_ext=Z.get(f"ext_{r['cand_id']}")))
+        rows.append(dict(r, patient=pat, test=test, maps=Z.get(str(r["cand_id"])), maps_ext=Z.get(f"ext_{r['cand_id']}"),
+                         char=dict(r.get("char") or {}, **_acq)))
     if labelled:
         L, _ = _labels(sid); rows = [dict(r, y=L[r["cand_id"]]) for r in rows if r["cand_id"] in L]
     return rows
@@ -894,10 +911,12 @@ def confirmed_mark_rows(sid, E=None):
             os.replace(cache + ".tmp", cache)
         except Exception as e: log(f"{CTX['label'](sid)}: patches of the re-detected marks not made ({type(e).__name__})")
     pat = IDS().patient(sid); test = bool(pat) and _partition(pat) == "test"; out = []
+    from uengine.percival.meta import acquisition_features                     # P2.2 item 3: the marks get the study's acquisition too
+    _acq = acquisition_features(_jl(os.path.join(B(), "review", f"{sid}_qc.json"), {}) or {})
     for k in keys:
         r = A["marks"][k]
         out.append(dict(study=sid, cand_id=k, patient=pat, test=test, y=1, math=None, origin="mark", hemi=str((r.get("measurements") or {}).get("hemi", "")),
-                        char=_char_from(r.get("measurements") or {}, r.get("uscore")), maps=C.get(f"{k}|{r['object_sha']}"),
+                        char=dict(_char_from(r.get("measurements") or {}, r.get("uscore")), **_acq), maps=C.get(f"{k}|{r['object_sha']}"),
                         how=r.get("source", ""), object_sha=r["object_sha"]))
     return out
 
@@ -1433,7 +1452,7 @@ def _train(reason):
                     stage_times=dict(preparing=time.time()))
     _run_start(reason)
     try:
-        SL = selection(); sel = [s["code"] for s in SL if s["included"]]
+        SL = selection(); sel = [s["code"] for s in SL if s["included"] and not lockbox_blocked(s["code"])]   # P2.2 item 8
         if not sel:
             msg = ("No studies currently have eligible expert-reviewed labels for supervised learning. "
                    "At least 3 expert-confirmed cSS and 3 rejected candidates (or mimics) across at least 10 candidates "
@@ -1572,6 +1591,7 @@ def score_study(sid, M=None):
     from uengine.percival import meta as MT
     M = M or active()
     if not M: return None
+    if lockbox_blocked(sid): return None                                   # P2.2 item 8: never scored
     rows = gather(sid, labelled=False)
     if not rows: return None
     S = MT.score_rows(M, rows); hemi = {r["cand_id"]: r.get("hemi", "") for r in rows}

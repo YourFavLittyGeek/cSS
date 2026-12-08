@@ -49,9 +49,10 @@ class TestCandPriority(unittest.TestCase):
 
     def test_meta_wiring(self):
         src = open(os.path.join(S, "review_web.py")).read()
-        self.assertIn('prio=cand_priority(r, i, budget=bud, blind=blind or mode == "validation")', src)
+        self.assertIn('else cand_priority(r, i, budget=bud, blind=blind or mode == "validation")', src)   # P2.2: unchanged outside training-review mode
+        self.assertIn('if TRAIN_REVIEW and not blind and mode != "validation"', src)
         self.assertIn('bud = REVIEW_BUDGET if "soft_rule_first" in s.df.columns else 0', src)    # production (117) lists: no budget, unchanged display
-        self.assertIn("cands=cands, budget=bud,", src)
+        self.assertIn('cands=cands, budget=("training sample" if tr_plan else bud),', src)
 
     def test_blind_redaction_drops_priority(self):
         class Ctx:

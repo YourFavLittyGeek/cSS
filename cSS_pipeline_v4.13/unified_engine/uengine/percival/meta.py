@@ -56,6 +56,35 @@ NOX_ADDED = ["bank_frac", "dual_contact_frac", "surface_contact_frac_1mm", "csf_
              "rel_height", "skull_frac"]                                                                                  # position
 PREDICTORS = ["x1_vessel_continuity_mm", "x2_core_contrast_nu", "x5_extracranial_mm"]   # from uscore/features (reliable values only)
 CHAR = NOX_V000 + NOX_ADDED + PREDICTORS
+# P2.2 item 3 (2026-12-08): the built-in NOX set for NEW training. x2_core_contrast_nu is left out (registry nox-registry/1.1 dropped it:
+# ICC 0.19 under perturbation); the acquisition is added where review/<ID>_qc.json records it. Missing values are imputed inside each
+# training fold (the fold's own medians, ml_component.Preprocessor); earlier models keep the feature list they were trained with.
+ACQ_FEATURES = ["acq_te_ms", "acq_field_t", "acq_slice_mm", "acq_seq_swi", "acq_te_missing", "acq_field_missing"]   # item 13: + indicators
+CHAR_NEW = [c for c in CHAR if c != "x2_core_contrast_nu"] + ACQ_FEATURES
+NOX_BUILTIN_VERSION_NEW = "v000-p22"
+
+
+def acquisition_features(qc):
+    """review/<ID>_qc.json -> dict of the acquisition features (None where not recorded). sequence: 1 = SWI, 0 = another T2* sequence.
+    Item 13: a missing TE or field strength is None (imputed inside the fold) PLUS an indicator 1.0 - never 0 as a value; the slice
+    thickness falls back to the NIfTI voxel (qc voxel_mm, axis 2) when the sidecar has none. Reads qc.json only: no output changes."""
+    aq = (qc or {}).get("acquisition") or {}
+    def num(v):
+        try: v = float(v); return v if np.isfinite(v) and v > 0 else None
+        except (TypeError, ValueError): return None
+    sq = str(aq.get("sequence") or "").strip().upper()
+    if sq == "UNKNOWN": sq = ""
+    if sq and sq != "SWI":                         # ImageType OR SeriesDescription (SWAN / SWIp ... are SWI)
+        txt = f"{aq.get('image_type', '')} {aq.get('series_description', '')}".upper()
+        if any(k in txt for k in ("SWI", "SWAN", "SWIP")): sq = "SWI"
+    te, fs = num(aq.get("TE_ms")), num(aq.get("field_T"))
+    sl = num(aq.get("slice_thickness_mm"))
+    if sl is None:
+        vz = (qc or {}).get("voxel_mm") or []
+        sl = num(vz[2]) if len(vz) == 3 else None
+    return dict(acq_te_ms=te, acq_field_t=fs, acq_slice_mm=sl,
+                acq_seq_swi=(None if not sq else 1.0 if "SWI" in sq or "SWAN" in sq or "SWIP" in sq else 0.0),
+                acq_te_missing=1.0 if te is None else 0.0, acq_field_missing=1.0 if fs is None else 0.0)
 NOX_BUILTIN_VERSION = "v000"          # registry id of the built-in set (approved versions are v001, v002 ...)
 COMPONENTS = ["math", "char", "image"]
 INDEP = ["math", "char", "image"]
@@ -241,6 +270,16 @@ def origin_auc(Xpos, Xmark, gpos, gmark, cols, seed=0):
     return auc(o, oof)
 
 
+def image_origin_auc(Mpos, Mmark, gpos, gmark, seed=0, use_footprint=None):
+    """P2.2 item 2: can a model tell an expert-marked patch from a detected cSS patch by its LUMOS input (block-averaged maps, the
+    footprint map blanked unless use_footprint)? Patient-grouped CV AUC (0.5 = no); the same rule as NOX (origin_auc)."""
+    from .cnn import input_maps, FOOTPRINT_NEW
+    uf = FOOTPRINT_NEW if use_footprint is None else use_footprint
+    if len(Mmark) < 3 or len(Mpos) < 3: return None
+    Xp = LR.pool_maps(input_maps(np.asarray(Mpos, np.float32), uf)); Xm = LR.pool_maps(input_maps(np.asarray(Mmark, np.float32), uf))
+    return origin_auc(Xp, Xm, gpos, gmark, LR.POOL_COLS, seed)
+
+
 class NoAlbus:
     """PERCIVAL for objects ALBUS did not score (re-detected missed cSS): a regularised logistic on the NOX and LUMOS log-odds (+ a missing
     indicator each), fitted on the development CANDIDATES' out-of-fold table. ALBUS is not an input at all, so 'no ALBUS score' can never
@@ -261,11 +300,12 @@ class NoAlbus:
 
 
 def _fit_image(kind, M, y, g, seed, epochs):
-    if kind == "pixel_logistic": return PixelLogistic(seed).fit(M, y, g)
+    from .cnn import FOOTPRINT_NEW                                      # P2.2 item 2: new training without the footprint map
+    if kind == "pixel_logistic": return PixelLogistic(seed, use_footprint=FOOTPRINT_NEW).fit(M, y, g)
     if kind == "cnn_ensemble":                                             # Stage 3: augmented, class-balanced seed ensemble (LUMOS registry)
         from .cnn import SeedEnsemble
-        return SeedEnsemble(seed).fit(M, y, g, epochs=epochs)
-    return SmallCNN(seed).fit(M, y, g, epochs=epochs)
+        return SeedEnsemble(seed, use_footprint=FOOTPRINT_NEW).fit(M, y, g, epochs=epochs)
+    return SmallCNN(seed, use_footprint=FOOTPRINT_NEW).fit(M, y, g, epochs=epochs)
 
 
 class Components:
@@ -369,7 +409,7 @@ def component_oof(rows, k=5, seed=0, cnn_epochs=30, progress=None, char_kinds=No
     comparisons of NOX and LUMOS on the SAME folds. -> Z, report. fusion_kinds: accepted and ignored (Fusion removed 2026-11-25).
     image_extra: image patches of expert-marked missed cSS (rows dict(patient, maps, y=1)); added to LUMOS's training folds for the
     training patients only; every out-of-fold prediction and metric stays on candidates."""
-    say = progress or (lambda *a: None); CC = list(char_cols or CHAR)
+    say = progress or (lambda *a: None); CC = list(char_cols or CHAR_NEW)
     char_kinds = char_kinds or LR.CHAR_KINDS; image_kinds = image_kinds or LR.IMAGE_KINDS
     y = np.array([r["y"] for r in rows], float); g = np.array([r["patient"] for r in rows]); w = patient_weights(rows); F = folds(g, k, seed, y)
     FID = V.fold_ids(len(rows), F)
@@ -401,7 +441,20 @@ def component_oof(rows, k=5, seed=0, cnn_epochs=30, progress=None, char_kinds=No
         ik = ik or image_kinds[-1]
         return img, spr, n_mk, m, ik, ires, hm[ik], hk[ik]
     pats = set(map(str, g)); avail = [r for r in (image_extra or []) if r.get("maps") is not None and str(r["patient"]) in pats]
-    if avail and compare_marks:
+    # P2.2 item 2: origin check of the marked patches (same rule as NOX): the marks are not used when their LUMOS input reveals that
+    # they came from a drawing (patient-grouped AUC > ORIGIN_AUC_MAX); recorded with and without the footprint map
+    io = dict(origin_auc=None, origin_auc_with_footprint=None)
+    _pm = [r for r in avail if float(r.get("y", 1)) == 1.0]; _hp = have & (y == 1)
+    if _pm and _hp.sum() >= 3:
+        _Mm = np.stack([np.asarray(r["maps"], np.float32) for r in _pm]); _gm = [str(r["patient"]) for r in _pm]
+        io = dict(origin_auc=image_origin_auc(M[_hp], _Mm, g[_hp], _gm, seed),
+                  origin_auc_with_footprint=image_origin_auc(M[_hp], _Mm, g[_hp], _gm, seed, use_footprint=True))
+    ok_io = io["origin_auc"] is None or io["origin_auc"] <= ORIGIN_AUC_MAX
+    if avail and not ok_io:
+        img, spr, n_mk, m, ik, ires, hprob, hkey = lumos(None)
+        mk = dict(available=len(avail), used=False, added_per_fold=[],
+                  decision=f"not used: the LUMOS input reveals that a patch came from a mark (origin AUC {io['origin_auc']:.2f} > {ORIGIN_AUC_MAX})")
+    elif avail and compare_marks:
         base = lumos(None); withm = lumos(avail)
         lb = (base[5].get(base[4]) or {}).get("logloss"); lw = (withm[5].get(withm[4]) or {}).get("logloss")
         use, dlt, dse = no_harm(y, base[0][base[4]], withm[0][withm[4]], g)        # paired, same candidates and folds
@@ -416,6 +469,7 @@ def component_oof(rows, k=5, seed=0, cnn_epochs=30, progress=None, char_kinds=No
         img, spr, n_mk, m, ik, ires, hprob, hkey = lumos(avail or None)
         mk = dict(available=len(avail), used=bool(avail and any(n_mk)), added_per_fold=n_mk,
                   decision="no expert-marked missed cSS" if not avail else "used (decided by the outer training cycle)")
+    mk.update(io); mk["origin_rule"] = f"marks used only if origin AUC <= {ORIGIN_AUC_MAX} (patient-grouped, as NOX)"
     mk["heldout_check"] = dict(n=len(hprob), recognised=int(sum(p >= 0.5 for p in hprob)),
                                recall=(float(np.mean([p >= 0.5 for p in hprob])) if hprob else None),
                                median_p=(float(np.median(hprob)) if hprob else None),
@@ -759,7 +813,7 @@ def train_cycle(rows, version, seed=0, cnn_epochs=30, progress=None, mins=None, 
     y = np.array([r["y"] for r in dev], float); g = np.array([r["patient"] for r in dev]); w = patient_weights(dev)
     if min(y.sum(), (1 - y).sum()) < 3: raise ValueError(f"both classes are needed (cSS {int(y.sum())}, not cSS {int((1 - y).sum())})")
     say = progress or (lambda *a: None); say("component out-of-fold predictions", 0.08)
-    CC = list((features or {}).get("char") or CHAR)                # Stage 2: the approved NOX feature set (component registry), else built-in
+    CC = list((features or {}).get("char") or CHAR_NEW)            # P2.2 item 3: built-in default = CHAR_NEW                # Stage 2: the approved NOX feature set (component registry), else built-in
     FZ = {k: v for k, v in (frozen or {}).items() if v}            # Stage 2: frozen component families (component registry) - no re-selection
     kinds = dict(char_kinds=[FZ["char"]] if "char" in FZ else None, image_kinds=[FZ["image"]] if "image" in FZ else None)
     dev_p = {str(r["patient"]) for r in dev}; test_p = {str(r["patient"]) for r in test}
@@ -777,7 +831,7 @@ def train_cycle(rows, version, seed=0, cnn_epochs=30, progress=None, mins=None, 
     # Platt calibration with a mild ridge on the slope (CAL_LAMBDA): without it, separable development data drive the slope to
     # infinity and every score to 0 or 100 (seen in v5.22: calibration slope 7.9 on the test cohort).
     # 2026-11-28: the slope is estimated WITHIN the held-out folds (one intercept per fold) - validation.calibrate; never reverses the order
-    cal = V.calibrate(meta_oof, y, MFID, None, CAL_LAMBDA)
+    cal = V.calibrate(meta_oof, y, MFID, w, CAL_LAMBDA); cal["weights"] = "patient-capped"   # P2.2 item 1: same patient weights as the meta-model
     if cal["clamped"]: say("calibration: no positive slope within the folds - held at the minimum (order kept); the model is flagged", 0.7)
     p_dev = sigmoid(cal["a"] + cal["b"] * meta_oof); th = IN.stable_thresholds(y, p_dev, g, sens_spec, seed=seed)
     say("PERCIVAL analyses: ablation, disagreement, reliability", 0.66)
@@ -802,7 +856,7 @@ def train_cycle(rows, version, seed=0, cnn_epochs=30, progress=None, mins=None, 
     rng = np.random.default_rng(seed + 99); u = np.unique(g)
     for b in range(20):
         pick = rng.choice(u, len(u)); idx = np.concatenate([np.where(g == p)[0] for p in pick])
-        try: ens.append(Meta(chosen).fit({c: v[idx] for c, v in Z.items()}, y[idx], g[idx]).to_json())
+        try: ens.append(Meta(chosen).fit({c: v[idx] for c, v in Z.items()}, y[idx], g[idx], w[idx]).to_json())   # P2.2 item 1: weighted
         except Exception: pass
     model = dict(schema="percival-score-model/1.0", version=version, created=now(), local_only=True, seed=seed,
                  components=C.to_json(), meta=M.to_json(), meta_ensemble=ens, calibration=cal, thresholds=th,
@@ -827,13 +881,18 @@ def train_cycle(rows, version, seed=0, cnn_epochs=30, progress=None, mins=None, 
     model["percival_marks"] = dict(combiner=None if NA is None else NA.to_json(), inputs=NoAlbus.COLS, development=mk_dev,
                                    nox_used=len(XC), note="PERCIVAL score of a re-detected missed cSS = 100 x P(cSS) of the NOX + LUMOS combiner; "
                                    "reported separately, never mixed into the candidate metrics")
-    model["features"] = dict(char=CC, nox_version=(features or {}).get("nox_version", NOX_BUILTIN_VERSION),
-                             source="component registry NOX active version" if features else f"built-in NOX set ({NOX_BUILTIN_VERSION})")
+    _nbv = NOX_BUILTIN_VERSION_NEW if CC == CHAR_NEW else NOX_BUILTIN_VERSION      # P2.2 item 3
+    from .cnn import FOOTPRINT_NEW, LUMOS_INPUT_NEW
+    model["features"] = dict(char=CC, nox_version=(features or {}).get("nox_version", _nbv),
+                             source="component registry NOX active version" if features else f"built-in NOX set ({_nbv})",
+                             lumos_input=LUMOS_INPUT_NEW if not FOOTPRINT_NEW else "lumos-swi3")                      # P2.2 item 2
+    from .. import provenance as _PV
+    model["code_sha256"] = _PV.code_hashes()                       # P2.2 item 5: rules, score, refine and every PERCIVAL module
     model["architecture"] = "ALBUS + NOX + LUMOS -> PERCIVAL (2026-11-25: no Unified, no Fusion component)"
     model["component_config"] = dict(
         ALBUS=dict(input="score_v4 (Platt recalibration, monotone)", registry_version=(features or {}).get("albus_version", "v000")),
         NOX=dict(char_kind=fam["char"]["chosen"], feature_set=CC, frozen="char" in FZ,
-                 registry_version=(features or {}).get("nox_version", NOX_BUILTIN_VERSION)),
+                 registry_version=(features or {}).get("nox_version", _nbv)),
         LUMOS=dict(image_kind=fam["image"]["chosen"], outline=((fam["image"].get("outline") or {}).get("chosen", "core")), epochs=cnn_epochs, frozen="image" in FZ, registry_version=(features or {}).get("lumos_version", "v000")),
         PERCIVAL=dict(meta=chosen))
     model["component_interface"] = CI.describe(model)
@@ -1004,6 +1063,13 @@ def evaluate_test(model, test, n_missed=0, extra_pos=()):
         out["patient_level"]["percival_at_green"] = V.at_threshold_patients(y[m], p[m], np.asarray(g)[m], th["green_from"], ex)
         out["patient_level"]["percival_at_red"] = V.at_threshold_patients(y[m], p[m], np.asarray(g)[m], th["red_below"], ex)
     out["lesion_level"] = dict(percival=V.lesion_level(y, np.where(m, p, np.nan), st, n_missed), albus=V.lesion_level(y, sigmoid(Z["math"]), st, n_missed))
+    # P2.2 item 4: the top-30 view of the reader (patient and lesion level) - ALBUS ordering = score_v4, highest first
+    am = np.array([np.nan if r.get("math") is None else float(r["math"]) for r in test], float)
+    ta = V.top_k(y, am, st, g, n_missed=n_missed); tp_ = V.top_k(y, np.where(m, p, np.nan), st, g, n_missed=n_missed, tie=am)
+    out["top_k"] = dict(albus=ta, percival=tp_, gates=V.top_k_gates(ta, tp_),
+                        basis="per exam, the reader's top 30 (ALBUS ordering = score_v4; PERCIVAL ordering = PERCIVAL score, unscored candidates after "
+                              "the scored ones in ALBUS order); patient caught = a cSS candidate in the top 30 of any of its exams")
+    for k_ in ("albus", "percival"): out["top_k"][k_] = dict(out["top_k"][k_], caught_patients=len(out["top_k"][k_]["caught_patients"]))   # counts only
     return out
 
 
@@ -1041,6 +1107,9 @@ def acceptance(model, active):
     cpos = t.get("candidate_css_patients")
     if cpos is not None and cpos < MIN_TEST_PATIENTS_PER_CLASS and pc.get("auc") is not None:
         reasons.append(f"the candidate-level test AUC rests on {cpos} patients with a cSS candidate (at least {MIN_TEST_PATIENTS_PER_CLASS} are required)")
+    # P2.2 item 4: patient- and lesion-level gates on the reader's top 30 (when the evaluation data exist; otherwise "not evaluable")
+    gk = (t.get("top_k") or {}).get("gates") or dict(status="not evaluable", reasons=["no top-30 evaluation recorded"])
+    if gk.get("status") == "fail": reasons += [f"top-30 gate: {x}" for x in gk.get("reasons", [])]
     cal_ = model.get("calibration") or {}
     warnings = []
     if cal_.get("fold_slopes") and cal_.get("sign_consistent") is False and not cal_.get("clamped"):
@@ -1050,9 +1119,11 @@ def acceptance(model, active):
                        "the scores are not calibrated")
     iden = (model.get("data") or {}).get("identity") or {}
     if iden.get("assumed"): reasons.append(f"patient identity is assumed (one patient per study, not verified) for {iden['assumed']} studies")
-    return dict(passed=not reasons, reasons=reasons, warnings=warnings,
+    if gk.get("status") == "not evaluable": warnings.append("top-30 patient / lesion gates: not evaluable (" + "; ".join(gk.get("reasons", [])) + ")")
+    return dict(passed=not reasons, reasons=reasons, warnings=warnings, top_k_gates=gk,
                 criteria=f"minimum data; informative on the development folds; locked test: >= {MIN_TEST_PATIENTS_PER_CLASS} patients per class and with a cSS candidate, AUC >= ALBUS alone on the same candidates, AUC >= active - 0.01, "
-                         "Brier <= active + 0.01, calibration slope 0.6-1.6, patient-bootstrap CI available; nested development evaluation "
+                         "Brier <= active + 0.01, calibration slope 0.6-1.6, patient-bootstrap CI available; top 30 per exam: no cSS patient the ALBUS "
+                         "ordering catches is lost and lesion sensitivity >= the ALBUS ordering (when evaluable); nested development evaluation "
                          ">= 3 evaluable folds and not below ALBUS alone; verified patient identity. Passing makes a model a CANDIDATE only - "
                          "activation always needs explicit human approval.")
 

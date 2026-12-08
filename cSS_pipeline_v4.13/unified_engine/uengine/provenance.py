@@ -56,6 +56,18 @@ def detector_sha_prefix_ok():
     return os.path.exists(DETECTOR) and sha256_file(DETECTOR) == DETECTOR_SHA256
 
 
+CODE_HASHED = ("scripts/albus_rules.py", "scripts/score_css.py", "unified_engine/uengine/imaging/refine.py")   # + unified_engine/uengine/percival/*.py
+
+
+def code_hashes():
+    """P2.2 item 5: SHA-256 of the rule set, the score, the outline refinement and every PERCIVAL module -> dict(files={rel: sha}, digest)
+    (digest = SHA-256 of the sorted 'rel sha' lines; a missing file is recorded as None)"""
+    import glob
+    rels = list(CODE_HASHED) + sorted(os.path.relpath(p_, ROOT) for p_ in glob.glob(os.path.join(ENGINE, "uengine", "percival", "*.py")))
+    files = {r: (sha256_file(os.path.join(ROOT, r)) if os.path.exists(os.path.join(ROOT, r)) else None) for r in rels}
+    return dict(files=files, digest=sha256_text("\n".join(f"{r} {h}" for r, h in sorted(files.items()))), schema="percival-code-hashes/1")
+
+
 def provenance_record():
     return dict(root=ROOT, pinned=PINNED, problems=verify_sources(), detector_pin_history=DETECTOR_PIN_HISTORY)
 
