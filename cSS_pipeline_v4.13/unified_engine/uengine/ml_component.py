@@ -121,7 +121,7 @@ class PenalizedLogistic:
                 if len(np.unique(y[tr])) < 2 or len(te) == 0: continue
                 m = PenalizedLogistic(self.columns, class_weight=self.class_weight).fit(X[tr], y[tr], lam, None if off is None else off[tr],
                                                                                          None if w is None else np.asarray(w)[tr])
-                losses.append(logloss(y[te], m.predict(X[te], None if off is None else off[te])))
+                losses.append(logloss(y[te], m.predict(X[te], None if off is None else off[te]), None if w is None else np.asarray(w, float)[te]))   # P2.2: weighted
             if not losses: continue
             v = float(np.mean(losses)); log.append(dict(lam=lam, mean_fold_logloss=v, n_folds=len(losses)))
             if best is None or v < best[0] - 1e-12: best = (v, lam)

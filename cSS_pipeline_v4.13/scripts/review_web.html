@@ -787,7 +787,7 @@ async function summary(){if(!reviewer()){status("Enter your name first.",true);r
       +`<h3>Calls that differ from the AI (${dx.length})</h3>`+(dx.length?`<table class="cmp" id="cmpdiff"><tr><th>#</th><th>Side · region</th><th>AI</th><th>Your call</th><th></th></tr>${rowsd}</table>`:'<p class="mut">None: every decided candidate agrees with the AI band (yellow counts as neither).</p>')}
   catch(e){const b=cmpOn?$("#cmpbody"):$("#sumbody");b.innerHTML=`<p class="err">${esc(e.message)}</p>`}}
 async function finalSave(shown){if(draftOk(draft))flushDraft();await PENDING_MISS;$("#compare").classList.remove("show");$("#sumbody").innerHTML="<p>Saving the final review ...</p>";$("#summary").classList.add("show");
-  try{const r=await api("/api/finish",{study:M.study,reviewer:reviewer(),final:true,n_inherited_unconfirmed:M.cands.filter(isInh).length,n_differ:differIdx().length,meter_visible:showAI&&!vmode?1:0,comparison_shown:!!shown,read_mode:vmode?"validation":"second look"});
+  try{const r=await api("/api/finish",{study:M.study,reviewer:reviewer(),final:true,n_inherited_unconfirmed:M.cands.filter(isInh).length,n_differ:differIdx().length,meter_visible:showAI&&!vmode?1:0,comparison_shown:!!shown,read_mode:vmode?"validation":"second look",active_seconds:ACT.secs()});
     readerScore=r.reader_score;finalRec=r.final;revoteMode=false;paintScores();
     const L=cohortList(),i=L.indexOf(M.study),nxt=i>=0&&i<L.length-1?L[i+1]:"";
     $("#sumbody").innerHTML=`<p><b>${esc(studyLabel(M.study))}</b> · reviewer <b>${esc(reviewer())}</b> · <span class="ok">final saved ${esc(r.final.saved)}</span>${i>=0&&!nxt?` · <b class="ok">Cohort finished - ${L.length} / ${L.length} read</b>`:""}</p>`+summaryHtml(r)+`<p class="mut sm">Cohort report: ${esc(r.report||"")}</p>`;
@@ -1327,5 +1327,12 @@ if(WSM){document.body.insertAdjacentHTML("afterbegin",'<div id="wsbar" style="po
   if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",go);else go()})();
 </script><script>/* 2026-12-01 synchronized four-view 3-D review of the shown candidate (scripts/review4.html) */
 document.getElementById("open4v")&&(document.getElementById("open4v").onclick=()=>{const c=M&&M.cands&&M.cands[ci];if(!c||c.audit){status("Choose a shown candidate first",true);return}
-  window.open(`/review4?study=${encodeURIComponent(M.study)}&cand=${c.id}&reviewer=${encodeURIComponent(reviewer())}`,"review4","width=1500,height=950")});</script>
+  window.open(`/review4?study=${encodeURIComponent(M.study)}&cand=${c.id}&reviewer=${encodeURIComponent(reviewer())}`,"review4","width=1500,height=950")});
+// P2.2 item 10: active reading time per exam (visible page, input within the last 60 s); sent with the final save, reset per study
+const ACT=(()=>{let secs=0,last=Date.now(),study=null;const poke=()=>{last=Date.now()};
+  ["mousedown","keydown","wheel","mousemove","touchstart"].forEach(e=>window.addEventListener(e,poke,{passive:true}));
+  setInterval(()=>{if(typeof M!=="undefined"&&M&&M.study!==study){study=M.study;secs=0}
+    if(document.visibilityState==="visible"&&Date.now()-last<60000)secs++},1000);
+  return {secs:()=>secs}})();
+</script>
 </body></html>

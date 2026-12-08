@@ -89,6 +89,7 @@ def build(examples, rules_version, store, extra=None, sources=None, split=None):
     M = dict(schema="percival-dataset/1.2", id=did, created=time.strftime("%Y-%m-%d %H:%M:%S"), content_hash=h, rules_version=rules_version,
              sources=sources or {}, split=split or {}, readiness_problems=readiness(ex),
              provenance={c: sum(1 for e in ex if e.get("gt_class") == c and e.get("partition")) for c in sorted({str(e.get("gt_class")) for e in ex})},
+             code_sha256=__import__("uengine.provenance", fromlist=["code_hashes"]).code_hashes(),        # P2.2 item 5 (not in the content hash)
              feature_schema=FEATURE_SCHEMA, patch_spec=PATCH_SPEC, image_preprocessing=PATCH_SPEC, n_examples=len(ex), components=comp, excluded_by_reason=excl,
              integrity=check, splits=dict(method=f"patient-level: locked test by patient hash (meta.test_assignment); development patients in "
                                                  f"{K_FOLDS} patient-grouped validation folds (meta.folds, seed {FOLD_SEED})",

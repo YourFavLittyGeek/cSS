@@ -10,7 +10,7 @@ and sets a case status:
                          superior-inferior axis, or labels cover too little of the brain)
 v4.14: REPORTED ONLY. The status and the thresholds below are provisional (not validated on expert-
 labelled cases) and do not change any candidate, exclusion or score."""
-import os, json, glob, numpy as np, nibabel as nib
+import os, sys, json, glob, numpy as np, nibabel as nib
 from scipy import ndimage as ndi
 
 EDGE_LOW_CONF_MM = 1.5     # median |label pial boundary - SWI cortex/CSF edge| above this -> low confidence
@@ -22,15 +22,14 @@ EDGE_WIN_MM = 3.0          # search for the SWI edge within +-3 mm of the label 
 
 
 def read_acq(base, subj):
-    """acquisition parameters from the dcm2niix JSON of the (non-phase) SWI series, if present"""
-    for jp in sorted(glob.glob(f"{base}/raw/{subj}/SWI/*.json")):
-        try:
-            js = json.load(open(jp))
-        except Exception:
-            continue
+    """acquisition parameters from the dcm2niix JSON of the (non-phase) SWI series, if present.
+    P2.2 item 13: for exams imported from P2.2 on, the sidecar of the imported NIfTI (manifest "swi_source"); sequence from ImageType
+    OR SeriesDescription; slice thickness from the NIfTI voxel when the JSON has none. Older exams: the pre-P2.2 rule, unchanged."""
+    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+    import css_common as _cc
+    js, mode, sc = _cc.swi_sidecar(base, subj)
+    if mode == "legacy":
         it = " ".join(js.get("ImageType", [])).upper()
-        if "PHASE" in it or " P " in f" {it} ":
-            continue
         te = js.get("EchoTime")
         return dict(sequence="SWI" if "SWI" in it else ("T2*-GRE" if it else "unknown"),
                     image_type=it, manufacturer=js.get("Manufacturer", ""),
@@ -38,7 +37,21 @@ def read_acq(base, subj):
                     TE_ms=round(te * 1000, 1) if isinstance(te, (int, float)) else None,
                     TR_ms=round(js["RepetitionTime"] * 1000, 1) if isinstance(js.get("RepetitionTime"), (int, float)) else None,
                     slice_thickness_mm=js.get("SliceThickness"), acq_dim=js.get("MRAcquisitionType"))
-    return {}
+    if mode != "chosen":
+        return {}
+    js = js or {}
+    te = js.get("EchoTime"); fs = js.get("MagneticFieldStrength"); tr = js.get("RepetitionTime"); st = js.get("SliceThickness")
+    st_src = "json"
+    if not isinstance(st, (int, float)) or st <= 0:
+        st, st_src = _cc.nifti_slice_mm(base, subj), "nifti_voxel"
+    return dict(sequence=_cc.swi_sequence(js) if js else "unknown",
+                image_type=" ".join(js.get("ImageType", []) or []).upper(), series_description=str(js.get("SeriesDescription", "") or ""),
+                manufacturer=js.get("Manufacturer", ""),
+                field_T=fs if isinstance(fs, (int, float)) and fs > 0 else None,                      # missing = None, never 0
+                TE_ms=round(te * 1000, 1) if isinstance(te, (int, float)) and te > 0 else None,
+                TR_ms=round(tr * 1000, 1) if isinstance(tr, (int, float)) and tr > 0 else None,
+                slice_thickness_mm=st, slice_thickness_source=st_src if st is not None else None,
+                acq_dim=js.get("MRAcquisitionType"), sidecar=sc, sidecar_rule="chosen SWI NIfTI (P2.2)")
 
 
 def edge_agreement(If, brain, pial_sd, normal, vox, sel, rng, normals=False):

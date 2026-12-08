@@ -128,6 +128,44 @@ def load_final(sid, reviewer):
 REVIEW_BUDGET = int(os.environ.get("CSS_REVIEW_BUDGET", "50") or 50)
 
 
+# P2.2 item 9 (2026-12-08): training-review mode (--train-review or CSS_TRAIN_REVIEW=1). The reviewer is shown the top TRAIN_TOP by rank plus a
+# seeded sample of TRAIN_MID from ranks TRAIN_TOP+1..TRAIN_MID_END and TRAIN_TAIL from the ranks after that (seed = sha256(
+# "percival-train-sample-v1|" + study code)); the plan is saved to review/<ID>_sample_plan.json. Every other candidate stays one click
+# away and is never a label unless the reviewer calls it. Free marks (missed cSS) work as before.
+TRAIN_REVIEW = os.environ.get("CSS_TRAIN_REVIEW", "") == "1"
+TRAIN_SEED = "percival-train-sample-v1"; TRAIN_TOP, TRAIN_MID_END, TRAIN_MID, TRAIN_TAIL = 30, 60, 5, 5
+
+
+def sample_plan(sid, ids, write=True):
+    """-> dict(schema, study, seed, top, mid, tail, shown, n_candidates, candidates_sha256). Deterministic for a study and its list;
+    an existing plan for the same candidate list is reused, a changed list gets a new plan (the old one is kept as _sample_plan.prev.json)"""
+    import hashlib, random as _rnd
+    ranked = sorted(int(i) for i in ids); lst = hashlib.sha256(",".join(map(str, ranked)).encode()).hexdigest()
+    p = f"{B}/review/{sid}_sample_plan.json"
+    if os.path.exists(p):
+        try:
+            old = json.load(open(p))
+            if old.get("candidates_sha256") == lst: return old
+            if write: shutil.copy2(p, f"{B}/review/{sid}_sample_plan.prev.json")
+        except Exception: pass
+    seed = int(hashlib.sha256(f"{TRAIN_SEED}|{sid}".encode()).hexdigest()[:16], 16); r = _rnd.Random(seed)
+    top = ranked[:TRAIN_TOP]; mid_pool = ranked[TRAIN_TOP:TRAIN_MID_END]; tail_pool = ranked[TRAIN_MID_END:]
+    mid = sorted(r.sample(mid_pool, min(TRAIN_MID, len(mid_pool)))); tail = sorted(r.sample(tail_pool, min(TRAIN_TAIL, len(tail_pool))))
+    P = dict(schema="percival-sample-plan/1", study=sid, seed=TRAIN_SEED, rule=f"top {TRAIN_TOP} by rank + {TRAIN_MID} of ranks {TRAIN_TOP + 1}-{TRAIN_MID_END} "
+             f"+ {TRAIN_TAIL} of ranks > {TRAIN_MID_END}, seeded by sha256(seed|study)", top=top, mid=mid, tail=tail, shown=sorted(top + mid + tail),
+             n_candidates=len(ranked), candidates_sha256=lst, created=time.strftime("%Y-%m-%d %H:%M:%S"))
+    if write: RIO.atomic_write_json(p, P)
+    return P
+
+
+def shown_ids(s, blind=False):
+    """P2.2 item 10: the candidates the reviewer is SHOWN: the training sample in training-review mode; otherwise every listed candidate
+    (a blind read has no budget; the display budget of a second look only folds objects away, it does not hide them from the list)"""
+    ids = [int(i) for i in s.df.cand_id] if len(s.df) else []
+    if TRAIN_REVIEW and not blind: return set(sample_plan(s.sid, ids)["shown"])
+    return set(ids)
+
+
 def cand_priority(r, rank, budget=None, blind=False):
     """-> dict(rank, below_budget, flagged, flag_rule, flags, gate). In a validation (blind) read the order is shuffled and no detector
     reasoning is shown: no budget and no rule names (flagged stays False)."""
@@ -944,10 +982,31 @@ STUDIES = {}; IDS = []
 try: STUDY_LABELS = json.loads(os.environ.get("CSS_STUDY_LABELS", "") or "{}")
 except Exception: STUDY_LABELS = {}
 BUILDING = {}                      # sid -> threading.Event while a background preload builds it
+
+def _lockbox_mod():
+    """P2.2 item 8: the lockbox module (None when the engine is not importable -> no seal can exist for this code path)"""
+    try:
+        _e = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "unified_engine")
+        if _e not in sys.path: sys.path.insert(0, _e)
+        from uengine.percival import lockbox as LB
+        return LB
+    except Exception:
+        return None
+
+
+def lockbox_blocked(sid):
+    """P2.2 item 8: an exam of a sealed lockbox patient is never opened in the reviewer (no seal -> False; failing check -> True)"""
+    LB = _lockbox_mod()
+    if LB is None or not LB.sealed(B): return False
+    try: return LB.is_lockbox_study(sid, B)
+    except Exception: return True
+
+
 def study(sid):
     """the open study (and at most one preloaded next study) in memory. 2026-11-25: while the reviewer reads one study, the
     next one of its cohort is prepared in the background, so "Next patient" opens without the loading wait."""
     if sid not in IDS: raise KeyError(sid)
+    if lockbox_blocked(sid): raise KeyError(f"{sid}: lockbox exam - not available in the reviewer")     # P2.2 item 8
     ev = BUILDING.get(sid)
     if ev is not None: ev.wait(300)                              # being preloaded right now: wait for it, do not build twice
     with LOCK:
@@ -971,7 +1030,7 @@ def _next_of(sid):
 
 def _preload_next(sid):
     nxt = _next_of(sid)
-    if not nxt or nxt in STUDIES or nxt in BUILDING or away(nxt) or os.environ.get("CSS_NO_PRELOAD") == "1": return
+    if not nxt or nxt in STUDIES or nxt in BUILDING or away(nxt) or os.environ.get("CSS_NO_PRELOAD") == "1" or lockbox_blocked(nxt): return
     ev = threading.Event(); BUILDING[nxt] = ev
     def run():
         try:
@@ -1116,12 +1175,15 @@ def _meta_full(sid, reviewer, mode, s, blind=False):
     if audit: calls.update(s.load_audit(reviewer))
     cands = []; EXM = s.ext_measures()                                       # 2026-11-28: extent volume per candidate (one unit)
     bud = REVIEW_BUDGET if "soft_rule_first" in s.df.columns else 0          # P1: the budget applies only to soft-rule lists; production lists display as before
+    tr_plan = sample_plan(sid, [int(i) for i in s.df.cand_id]) if TRAIN_REVIEW and not blind and mode != "validation" and len(s.df) else None   # P2.2 item 9
     for _, r in s.df.iterrows():
         i = int(r.cand_id); g = lambda k: (None if pd.isna(r[k]) else (float(r[k]) if not isinstance(r[k], str) else r[k])) if k in r else None
         cands.append(dict(id=i, hemi=r.hemi, region=str(r.region).replace("ctx-lh-", "").replace("ctx-rh-", ""),
                           volume=float(r.volume_mm3), ext_volume=(EXM.get(i) or {}).get("extent_mm3"), ext_leak=bool((EXM.get(i) or {}).get("leak_warning")),
                           centre=s.centre.get(i, [v // 2 for v in s.shape]), vox=s.centre.get(i, [v // 2 for v in s.shape]), ai=ai_opinion(r),
-                          conf=g("confidence_pct"), conf_why=g("confidence_why") or "", prio=cand_priority(r, i, budget=bud, blind=blind or mode == "validation"),
+                          conf=g("confidence_pct"), conf_why=g("confidence_why") or "",
+                          prio=(dict(cand_priority(r, i, budget=0, blind=False), below_budget=i not in tr_plan["shown"], in_sample=i in tr_plan["shown"]) if tr_plan
+                                else cand_priority(r, i, budget=bud, blind=blind or mode == "validation")),
                           feat={k: g(k) for k in ("darkness_z", "pial_dist_mm", "tube_ratio", "tram_frac", "extent_mm", "n_slices",
                                                   "css_evidence", "vein_evidence", "score")}))
     if audit: cands += s.audit_cands(reviewer)
@@ -1129,7 +1191,7 @@ def _meta_full(sid, reviewer, mode, s, blind=False):
     if not blind and not os.path.exists(up): up = f"{B}/unified_engine/percival/scores/{sid}.json"                # v5.22 Percival Score of the app's local model (display only, an AI prediction)
     try: percival = json.load(open(up)) if os.path.exists(up) else None
     except Exception: percival = None
-    return dict(study=sid, studies=IDS, labels={k: STUDY_LABELS[k] for k in IDS if k in STUDY_LABELS}, percival=percival, groups=GROUPS, shape=list(s.shape), vox=s.vox, cands=cands, budget=bud, calls=calls, mode="validation" if audit else "", open_read=OPEN_READ, note=note, qc=s.qc,
+    return dict(study=sid, studies=IDS, labels={k: STUDY_LABELS[k] for k in IDS if k in STUDY_LABELS}, percival=percival, groups=GROUPS, shape=list(s.shape), vox=s.vox, cands=cands, budget=("training sample" if tr_plan else bud), train_review=bool(tr_plan), calls=calls, mode="validation" if audit else "", open_read=OPEN_READ, note=note, qc=s.qc,
                 seqs=[dict(key=k, **{a: b for a, b in s.meta_seq.get(k, dict(label=SEQ_NAMES[k])).items()}) for k in s.avail],
                 missing_seqs=[SEQ_NAMES[k] for k in ("flair", "t1", "t2", "phase") if k not in s.avail], ai_score=None if blind else ai_score(s),
                 reader_score=(_score_json(score_path(sid, reviewer)) if calls else None),
@@ -1642,6 +1704,10 @@ class H(BaseHTTPRequestHandler):
                                comparison_shown=bool(d.get("comparison_shown")), n_microbleed=int(sum(v == "Microbleed" for v in c.values())),
                                primary=bool(primary(s.sid) == rev), read_mode="validation" if blind else "second look",   # Phase 3A.2: from the server
                                read_phase=ctx.ph["phase"], ai_visible=not blind)
+                    _sh = shown_ids(s, blind); fin["n_shown"] = len(_sh); fin["shown_all_called"] = _sh <= set(int(k) for k in c)   # P2.2 item 10
+                    try: fin["active_seconds"] = round(max(0.0, min(float(d.get("active_seconds") or 0), 86400.0)), 1)
+                    except (TypeError, ValueError): fin["active_seconds"] = None
+                    if TRAIN_REVIEW and not blind: fin["sample_plan"] = os.path.relpath(f"{B}/review/{s.sid}_sample_plan.json", B)
                     if blind: fin["meter_visible"] = 0
                     au = s.load_audit(rev); xd, _ = s._excluded(); why = dict(zip(xd.excl_id, xd.reason)) if len(xd) else {}
                     fin["audit_n_shown"] = len(s.audit_ids(rev)) if d.get("read_mode") == "validation" else 0
@@ -1656,8 +1722,8 @@ class H(BaseHTTPRequestHandler):
 
                     import css_report
                     out, n, xl = css_report.build(B); res["final"] = fin; res["report"] = f"{out}.csv{xl}"
-                    if blind and len(c) >= len(s.df):                              # Phase 3A.2: every shown candidate called + final save
-                        RB.record_completed(B, s.sid, rev, len(s.df), len(c)); res["initial_complete"] = True
+                    if blind and fin["shown_all_called"]:                          # P2.2 item 10: every SHOWN candidate called (set, not a count) + final save
+                        RB.record_completed(B, s.sid, rev, fin["n_shown"], len(c)); res["initial_complete"] = True
                     # 2026-11-26 audit follow-up: the effective calls were rebuilt BEFORE the final record / blind-read completion existed, so
                     # this reviewer did not count yet -> 0 effective calls and a shared score of 0 (17 studies). Rebuild once more now.
                     with LOCK: eff2 = CL.materialize(B, s.sid, by=rev, rescore=True)
@@ -1683,6 +1749,7 @@ if __name__ == "__main__":
         except Exception as e: print(f"groups file not read: {e}")
     START[0] = a[a.index("--start") + 1] if "--start" in a and a[a.index("--start") + 1] in IDS else IDS[0]
     AUDIT_ON = "--audit" in a; OPEN_READ = "--open" in a; SHOW_EXCL = "--show-excluded" in a
+    if "--train-review" in a: TRAIN_REVIEW = True                                  # P2.2 item 9
     if "--outline-study" in a: OSTUDY[0] = a[a.index("--outline-study") + 1]; _os().load(_os_store(), OSTUDY[0])   # refuses an unknown / altered protocol
     for sid in IDS:
         for f in (f"{B}/data/{sid}_swi.nii", f"{B}/review/{sid}_candidates.csv", f"{B}/review/{sid}_candidates.nii.gz"):

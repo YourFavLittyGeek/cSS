@@ -250,6 +250,56 @@ def build_id():
     return "unknown"
 
 
+# P2.2 addendum item 13 (2026-12-08): acquisition parameters from the sidecar of the SWI NIfTI that was actually imported.
+# Before P2.2 css_qc.read_acq and score_css took the FIRST non-phase JSON in raw/ID/SWI in alphabetical order, which can belong to
+# another series. run_css.sh (via swi_resample.py) now records the chosen NIfTI + its sidecar in the manifest ("swi_source").
+# Exams without that record (every exam processed before P2.2) keep the old rule unchanged, so their outputs do not change.
+SWI_SEQ_PAT = r"swi|swan|swip|susc"
+def _is_phase_json(js):
+    it = " ".join(js.get("ImageType", []) or []).upper()
+    return "PHASE" in it or " P " in f" {it} "
+def swi_sidecar(b, subj):
+    """-> (json dict or None, mode, relative sidecar path or None); mode 'chosen' (manifest record) / 'legacy' (old rule) / None"""
+    import json, glob
+    mp = f"{b}/review/{subj}_manifest.json"
+    try:
+        src = (json.load(open(mp)).get("swi_source") or {}) if os.path.exists(mp) else {}
+    except Exception:
+        src = {}
+    if src:
+        sc = src.get("sidecar")
+        if sc and os.path.exists(os.path.join(b, sc)):
+            try:
+                return json.load(open(os.path.join(b, sc))), "chosen", sc
+            except Exception:
+                pass
+        return None, "chosen", None
+    for jp in sorted(glob.glob(f"{b}/raw/{subj}/SWI/*.json")):
+        try:
+            js = json.load(open(jp))
+        except Exception:
+            continue
+        if _is_phase_json(js):
+            continue
+        return js, "legacy", os.path.relpath(jp, b)
+    return None, None, None
+def swi_sequence(js):
+    """'SWI' when ImageType OR SeriesDescription / ProtocolName names SWI / SWAN / SWIp / susceptibility; 'T2*-GRE' otherwise; 'unknown' without a sidecar"""
+    import re
+    if not js:
+        return "unknown"
+    txt = " ".join([" ".join(js.get("ImageType", []) or []), str(js.get("SeriesDescription", "") or ""), str(js.get("ProtocolName", "") or "")])
+    return "SWI" if re.search(SWI_SEQ_PAT, txt, re.I) else "T2*-GRE"
+def nifti_slice_mm(b, subj):
+    """slice spacing of data/ID_swi.nii (the largest voxel side of an axial scan), or None"""
+    try:
+        import nibabel as nib
+        z = nib.load(f"{b}/data/{subj}_swi.nii").header.get_zooms()[:3]
+        return round(float(z[2]), 4)
+    except Exception:
+        return None
+
+
 def update_manifest(b, subj, section, data):
     """merge {section: data} into review/ID_manifest.json (one machine-readable provenance record per case)"""
     import json

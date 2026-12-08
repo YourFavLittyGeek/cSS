@@ -99,7 +99,7 @@ def sealed(base=None):
         return json.load(f)
 
 
-def seal(patients, plan_path, by, reason, confirm, base=None, development_patients=()):
+def seal(patients, plan_path, by, reason, confirm, base=None, development_patients=(), extra=None):
     """seal a lockbox cohort. Refuses: no plan file, automated / unnamed actor, no reason, wrong phrase, an existing seal,
     or any patient that is already a development patient (it must never have been trained on)."""
     if confirm != CONFIRM:
@@ -119,13 +119,29 @@ def seal(patients, plan_path, by, reason, confirm, base=None, development_patien
         raise LockboxViolation(f"{len(clash)} patient(s) are already development patients - a lockbox patient must never have been trained on")
     s = _salt(base, create=True)
     rec = dict(schema=SCHEMA, plan_sha256=file_sha256(plan_path), plan_file=os.path.basename(plan_path), patient_hashes=sorted(_ph(s, p) for p in pts),
-               n_patients=len(pts), sealed_at=time.strftime("%Y-%m-%d %H:%M:%S"), sealed_by=str(by).strip(), reason=str(reason).strip())
+               n_patients=len(pts), sealed_at=time.strftime("%Y-%m-%d %H:%M:%S"), sealed_by=str(by).strip(), reason=str(reason).strip(),
+               **(extra(s) if callable(extra) else (extra or {})))                  # P2.2 item 7: selection record (salted, no identifiers)
     p = os.path.join(_dir(base), "sealed.json")
     fd = os.open(p, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o644)
     with os.fdopen(fd, "w") as f:
         json.dump(rec, f, indent=1)
     _event(base, "sealed", plan_sha256=rec["plan_sha256"], n_patients=rec["n_patients"], by=rec["sealed_by"])
     return rec
+
+
+def is_lockbox_study(code, base=None):
+    """P2.2 item 8: is this study code an exam of a sealed lockbox patient? (sealed.json exam_hashes; no seal or an older seal -> False)"""
+    S = sealed(base)
+    if not S or not S.get("exam_hashes"):
+        return False
+    s = _salt(base)
+    return bool(s) and _ph(s, "exam:" + str(code)) in set(S["exam_hashes"])
+
+
+def log_access(base, who, code, what):
+    """P2.2 item 8: every access of the blind free-read server to a lockbox exam, in the lockbox events log (code as a salted hash)"""
+    s = _salt(base)
+    _event(base, "free_read_access", who=str(who or ""), what=str(what or ""), exam_hash=_ph(s, "exam:" + str(code)) if s else None)
 
 
 def is_lockbox(patient, base=None, _cache={}):

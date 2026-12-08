@@ -31,7 +31,7 @@ A row whose accession differs from the scan header's AccessionNumber is never ma
 
 Series: T1 and SWI chosen automatically with the reason shown; the user can choose any other series (marked "chosen by you").
 Plans are kept in memory on the server; Incognito previews never contain MRN, name, accession, folder names or file paths."""
-import io, os, re, secrets, threading, time
+import io, json, os, re, secrets, threading, time
 import series_detect as SD
 import manifest as MF
 import study_library as SL
@@ -313,6 +313,9 @@ def library_place(plan, e):
 
 def revalidate(plan, ID=None, existing_file_keys=()):
     mode = plan["mode"]; errs = [dict(eid="", msg=m) for m in plan["header_problems"]]; warns = []
+    if ID is not None and (not ID.unlocked() or getattr(ID, "problem", None)):          # P2.2 item 6: a batch import never runs with the vault locked
+        errs.append(dict(eid="", msg="the identity vault is locked (or cannot be read): a batch import matches patients by MRN inside the vault - "
+                                     "unlock it first; nothing was imported"))
     if mode == "standard" and ID is not None:
         if getattr(ID, "app_lock_enabled", False) and not ID.unlocked():
             errs.append(dict(eid="", msg="unlock the identity vault: Standard mode stores MRN, name and accession only in the encrypted vault"))
@@ -596,6 +599,68 @@ def _drop_copies(paths):
         if os.path.basename(os.path.dirname(d)) == "import_src" and os.path.isdir(d): shutil.rmtree(d, ignore_errors=True)
 
 
+def _reuse_with_conflict(ID, patient_uuids, file_key, by=""):
+    """P2.2 item 6: an MRN that matches more than one patient record -> the earliest-created record is reused (deterministic) and the conflict
+    is recorded in the registry (uuids and the file key only - never an MRN) for the duplicate-patient report"""
+    R = ID.R["patients"]
+    chosen = sorted(patient_uuids, key=lambda u: (str((R.get(u) or {}).get("created", "")), u))[0]
+    ID.R.setdefault("conflicts", []).append(dict(time=time.strftime("%Y-%m-%d %H:%M:%S"), kind="mrn_matches_several_patients",
+                                                 patients=sorted(patient_uuids), reused=chosen, file_key=file_key, by=str(by or ""), resolved=False))
+    return chosen
+
+
+def registry_path(base): return os.path.join(base, "app_data", "identity", "registry.json")
+
+
+def _registry(base):
+    """the identity REGISTRY (patient / study uuids, codes - no direct identifiers); the vault is never opened here"""
+    with open(registry_path(base)) as f: return json.load(f)
+
+
+def duplicate_patient_report(base, ID=None):
+    """P2.2 item 6 (read-only; study codes and counts only): patient records that may be the same person.
+    image: the same image fingerprint / DICOM study UID hash under different patient records (registry only);
+    recorded: MRN conflicts recorded at import (several records for one MRN); mrn: records sharing an MRN - only when ID is given and its
+    vault is already unlocked by the owner (the MRN itself is never returned)."""
+    R = _registry(base); S = R.get("studies", {}); code = lambda u: (S.get(u) or {}).get("deid_code", "?")
+    groups = {}
+    for key in ("fingerprint", "dicom_uid_hash"):
+        by = {}
+        for u, st in S.items():
+            v = str(st.get(key) or "")
+            if v and not st.get("retired"): by.setdefault(v, []).append(u)
+        for us in by.values():
+            if len({S[u]["patient_uuid"] for u in us}) > 1: groups[tuple(sorted(code(u) for u in us))] = "same images under different patient records"
+    rec = [c for c in R.get("conflicts", []) if c.get("kind") == "mrn_matches_several_patients"]
+    mrn = None
+    if ID is not None and ID.unlocked() and not getattr(ID, "problem", None) and getattr(ID, "_vault", None):
+        by_m = {}
+        for pu, vp in (ID._vault.get("patients") or {}).items():
+            if vp.get("mrn"): by_m.setdefault(vp["mrn"].strip(), []).append(pu)
+        mrn = []
+        for pus in by_m.values():
+            if len(pus) > 1:
+                mrn.append(sorted(code(u) for u, st in S.items() if st["patient_uuid"] in pus))
+    return dict(schema="percival-duplicate-patients/1", image_groups=[dict(studies=list(k), why=v) for k, v in sorted(groups.items())],
+                recorded_mrn_conflicts=dict(n=len(rec), unresolved=sum(1 for c in rec if not c.get("resolved")),
+                                            studies=sorted({(S.get(u) or {}).get("deid_code", "?") for c in rec for u, st in S.items() if st.get("file_key") == c.get("file_key")})),
+                mrn_groups=mrn if mrn is not None else "not evaluated (vault not unlocked by the owner)",
+                n_groups=len(groups) + (len(mrn) if mrn else 0) + sum(1 for c in rec if not c.get("resolved")))
+
+
+def unlinked_report(base, codes):
+    """P2.2 item 6 (read-only; codes only): which of the given study codes (file keys) have no verified or declared patient link:
+    missing = no identity record; assumed = registered automatically as one patient per study; unconfirmed = registered without a basis"""
+    R = _registry(base); by_fk = {st.get("file_key"): st for st in R.get("studies", {}).values()}; out = dict(missing=[], assumed=[], unconfirmed=[])
+    for c in sorted(codes):
+        st = by_fk.get(c)
+        if st is None: out["missing"].append(c); continue
+        if (st.get("identity_confirmed") or {}).get("at") or str(st.get("identity_basis", "")).startswith("import:"): continue
+        b = st.get("identity_basis", "")
+        out["assumed" if b == "assumed:one-patient-per-study" or st.get("source") == "existing study (before v5.16)" else "unconfirmed"].append(c)
+    return dict(schema="percival-unlinked/1", n=len(codes), n_unlinked=sum(len(v) for v in out.values()), **{k: v for k, v in out.items()})
+
+
 def _commit(p, ID, add_to_queue, settings, by, mode, inc, patients, items, out):
     lib_items = []; P = p["processing"]; reuse_items = []; reuse_src = {}
     res = [e for e in inc if e.get("dup_target") and e.get("dup_choice") in ("replace", "keep_ml")]
@@ -622,6 +687,8 @@ def _commit(p, ID, add_to_queue, settings, by, mode, inc, patients, items, out):
         if pkey not in patients:
             mrn = i["mrn"] if ID.unlocked() else ""; nm = i["name"] if ID.unlocked() else ""
             existing = ID.patients_by_mrn(mrn) if mrn and ID.unlocked() else []
+            if len(existing) > 1:                                             # P2.2 item 6: never mint a new patient for a known MRN
+                existing = [_reuse_with_conflict(ID, existing, fk, by)]
             patients[pkey] = existing[0] if len(existing) == 1 else ID.add_patient(pseudonym=patient_code(p, e) or (e["patient_folder"] if p["folder_is"] == "code" and MF.CODE_RE.fullmatch(_s(e["patient_folder"])) else ""),
                                                                                     mrn=mrn, name=nm, by=by)
         su = ID.add_study(patients[pkey], fk, code, display_name=e["display_name"], accession=i["accession"] if ID.unlocked() else "",

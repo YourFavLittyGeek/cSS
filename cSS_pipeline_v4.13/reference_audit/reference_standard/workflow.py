@@ -131,6 +131,9 @@ def submit(base, rec, supersede=None, reason="", plan_path=None):
     the caller wrote, so a reader cannot clear it."""
     if plan_path is not None and rec.get("phase") == "A":
         rec = dict(rec, requires_reader_without_prior_read=rec.get("study") in a1_studies(plan_path))
+    bad = verify_chain(base)                                # P2.2 item 5: never append to a broken or edited record chain
+    if bad:
+        raise S.RecordError("reference-standard record chain does not verify - nothing written: " + "; ".join(bad[:3]))
     flags = S.validate(rec)
     old = load(base)
     if rec["phase"] == "LEGACY":
