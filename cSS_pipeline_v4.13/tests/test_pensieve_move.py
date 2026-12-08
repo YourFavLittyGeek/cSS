@@ -139,7 +139,7 @@ class TestPensieveMove(_ExfatImage):
         for rel, sha in before.items():
             self.assertEqual(_sha(os.path.join(self.B, rel)), sha, rel)
         self.assertEqual(PM.read_marker(self.B, CODE)["state"], "on_mac")
-        self.assertEqual(sorted(os.listdir(root)), sorted(set(["pensieve_manifest.json"] + [r.split("/")[0] for r in {**STUDY_FILES, **REVIEW_FILES}])))
+        self.assertEqual(sorted(f for f in os.listdir(root) if not f.startswith("._")), sorted(set(["pensieve_manifest.json"] + [r.split("/")[0] for r in {**STUDY_FILES, **REVIEW_FILES}])))
 
     def test_re_review_archives_a_new_version_and_keeps_the_old_one(self):
         self.final(age_s=900)

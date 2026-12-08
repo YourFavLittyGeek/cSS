@@ -81,7 +81,15 @@ def save(d, name, obj):
             if os.path.exists(p):
                 try: _parse(p); shutil.copy2(p, p + ".bak")                # keep the previous version only if it is itself good
                 except Exception: pass
-            os.replace(tmp, p)
+            try:
+                import sys
+                _root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+                if _root not in sys.path:
+                    sys.path.insert(0, _root)
+                from platform_layer import fs_ops
+                fs_ops.atomic_replace(tmp, p)
+            except ImportError:
+                os.replace(tmp, p)
         finally:
             if os.path.exists(tmp):
                 try: os.remove(tmp)

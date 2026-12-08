@@ -100,8 +100,13 @@ def to_trash(paths, B, label):
     override = os.environ.get("CSS_TRASH_DIR")
     if override:
         os.makedirs(override, exist_ok=True); dest = os.path.join(override, os.path.basename(stage)); shutil.move(stage, dest); return dest, n
-    r = subprocess.run(["osascript", "-e", f'tell application "Finder" to delete (POSIX file "{stage}" as alias)'], capture_output=True, text=True)
-    if r.returncode == 0: return "the Trash", n
+    import sys
+    _root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+    if _root not in sys.path:
+        sys.path.insert(0, _root)
+    from platform_layer import fs_ops
+    ok, _ = fs_ops.move_to_trash(stage)
+    if ok: return "the Trash", n
     dest = os.path.join(os.path.expanduser("~/.Trash"), os.path.basename(stage))
     try: shutil.move(stage, dest); return "the Trash", n
     except Exception: return stage, n                       # last resort: left in app_data/trash_staging (reported)
@@ -197,8 +202,13 @@ def drive_trash(path, label):
     if override:
         os.makedirs(override, exist_ok=True); dest = os.path.join(override, f"Pensieve_{label}_{time.strftime('%Y%m%d_%H%M%S')}")
         shutil.move(path, dest); return dest, 1
-    r = subprocess.run(["osascript", "-e", f'tell application "Finder" to delete (POSIX file "{path}" as alias)'], capture_output=True, text=True)
-    if r.returncode != 0: raise RuntimeError(f"the Pensieve copy could not be moved to the Trash: {(r.stderr or r.stdout).strip()[:200]}")
+    import sys
+    _root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+    if _root not in sys.path:
+        sys.path.insert(0, _root)
+    from platform_layer import fs_ops
+    ok, err = fs_ops.move_to_trash(path)
+    if not ok: raise RuntimeError(f"the Pensieve copy could not be moved to the Trash: {err[:200]}")
     return "the Pensieve drive's Trash", 1
 
 

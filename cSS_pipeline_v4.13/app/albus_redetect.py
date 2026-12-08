@@ -78,9 +78,10 @@ def build_objects(base, sid, marks):
 
 
 def _clone(src, dst):
-    os.makedirs(os.path.dirname(dst), exist_ok=True)
-    if sys.platform == "darwin" and subprocess.run(["cp", "-c", src, dst], capture_output=True).returncode == 0: return
-    shutil.copy2(src, dst)
+    if ROOT not in sys.path:
+        sys.path.insert(0, ROOT)
+    from platform_layer import fs_ops
+    fs_ops.clone_or_copy_file(src, dst)
 
 
 def disposable_copy(base, sid, dest):

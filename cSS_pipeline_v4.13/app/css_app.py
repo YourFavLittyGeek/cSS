@@ -12,21 +12,11 @@ import series_detect as SD
 import ui_cache as UC; UC.install()                    # 2026-12-02 screen speed: directory-listing glob, see ui_cache.py
 
 def _resolve_project_base():
-    if "CSS_BASE" in os.environ and os.environ["CSS_BASE"]:
-        return os.path.abspath(os.path.expanduser(os.environ["CSS_BASE"]))
-    cfg_p = os.path.expanduser("~/Library/Application Support/Percival Dev/project_path")
-    if os.path.isfile(cfg_p):
-        try:
-            with open(cfg_p, "r") as f:
-                cand = f.read().strip()
-                if cand and os.path.isdir(os.path.expanduser(cand)):
-                    return os.path.abspath(os.path.expanduser(cand))
-        except Exception:
-            pass
-    percival_proj = os.path.expanduser("~/Percival_project")
-    if os.path.isdir(percival_proj):
-        return os.path.abspath(percival_proj)
-    return os.path.abspath(os.path.expanduser("~/css_project"))
+    _root = os.path.dirname(HERE)
+    if _root not in sys.path:
+        sys.path.insert(0, _root)
+    from platform_layer import paths
+    return paths.resolve_project_base()
 
 B = _resolve_project_base()
 
@@ -676,8 +666,12 @@ def pget(code): return next((p for p in PAT if p["code"] == code), None)
 # ------------------------------------------------------------------ helpers
 def mac(): return platform.system() == "Darwin"
 def notify(title, text):
-    if SET["features"].get("notify") and mac():
-        subprocess.run(["osascript", "-e", f'display notification "{text}" with title "{title}"'], capture_output=True)
+    if SET["features"].get("notify"):
+        _root = os.path.dirname(HERE)
+        if _root not in sys.path:
+            sys.path.insert(0, _root)
+        from platform_layer import notify as _pn
+        _pn.send_notification(title, text)
 def pick(kind, prompt):
     if not mac(): return None, "the folder / file picker needs macOS - type the path instead"
     script = {"folder": f'POSIX path of (choose folder with prompt "{prompt}")', "file": f'POSIX path of (choose file with prompt "{prompt}")',
@@ -3659,11 +3653,15 @@ class H(BaseHTTPRequestHandler):
                 if d.get("what") == "licence_permission" and mac():
                     p = d.get("path", "")
                     if not p or not os.path.isfile(p): return self.send(dict(ok=False, error="no licence file to fix"))
-                    r = subprocess.run(["osascript", "-e", f'do shell script "chmod a+r " & quoted form of "{p}" with administrator privileges'], capture_output=True, text=True)
-                    ok = r.returncode == 0 and os.access(p, os.R_OK)
+                    _root = os.path.dirname(HERE)
+                    if _root not in sys.path:
+                        sys.path.insert(0, _root)
+                    from platform_layer import notify as _pn
+                    ok, err = _pn.request_admin_chmod_read(p)
+                    ok = ok and os.access(p, os.R_OK)
                     if ok:
                         with LOCK: SET["fs_license"] = p; jsave("settings.json", SET)
-                    return self.send(dict(ok=ok, error="" if ok else (r.stderr or "not changed")[-300:]))
+                    return self.send(dict(ok=ok, error="" if ok else (err or "not changed")[-300:]))
                 return self.send(dict(ok=False, error="unknown fix"))
             if u.path == "/api/retry_failed":
                 n = 0

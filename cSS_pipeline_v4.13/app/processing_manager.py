@@ -379,16 +379,13 @@ class Study:
 
 READER_PAT = ("_calls", "_final", "_review_log", "_missed", "_excluded_audit", "_robustness")   # + _score*.json except _score_ai.json
 def _clone_tree(src, dst):
-    """macOS APFS copy-on-write clone of a directory tree (clonefile(2), no subprocess). Returns True if cloned. A clone shares
-    blocks only until either side is written: APFS copies a block before modifying it, so writes to the clone never reach the
-    original. Not available (other OS / file system / volumes) -> False and the caller makes a normal copy."""
-    import platform, ctypes, ctypes.util
-    if platform.system() != "Darwin": return False
-    try:
-        libc = ctypes.CDLL(ctypes.util.find_library("c"), use_errno=True)
-        rc = libc.clonefile(os.fsencode(src), os.fsencode(dst), ctypes.c_int(0x0001))   # CLONE_NOFOLLOW
-        return rc == 0
-    except Exception: return False
+    """Clone a directory tree via platform_layer (APFS copy-on-write on macOS, False otherwise)."""
+    import sys
+    root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+    if root not in sys.path:
+        sys.path.insert(0, root)
+    from platform_layer import fs_ops
+    return fs_ops.clone_tree_macos(src, dst)
 
 def _tree_hashes(root):
     """relative path -> sha256 of every file. A symlink that stays inside the tree is recorded as a link (FreeSurfer uses relative

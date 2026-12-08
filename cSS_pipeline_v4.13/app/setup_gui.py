@@ -96,7 +96,12 @@ def resolve_vault_path(p):
 
 
 def _vroot():
-    return os.environ.get("PERCIVAL_VOLUMES_ROOT") or "/Volumes"      # = uengine.safety.volumes_root (tests: a temporary folder)
+    import sys
+    _root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+    if _root not in sys.path:
+        sys.path.insert(0, _root)
+    from platform_layer import paths
+    return paths.volumes_root() or "/Volumes"
 
 
 def _volume_of(p):

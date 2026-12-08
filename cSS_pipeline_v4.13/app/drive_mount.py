@@ -24,10 +24,12 @@ def _real_run(cmd):
 
 
 def volume_name(vault_path, volumes_root=None):
-    root = os.path.abspath(volumes_root or os.environ.get("PERCIVAL_VOLUMES_ROOT") or "/Volumes")
-    p = os.path.abspath(vault_path or "")
-    if not p.startswith(root + os.sep): return ""
-    return p[len(root) + 1:].split(os.sep)[0]
+    import sys
+    _root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+    if _root not in sys.path:
+        sys.path.insert(0, _root)
+    from platform_layer import storage
+    return storage.volume_name(vault_path, volumes_root=volumes_root)
 
 
 def find_unmounted(name, run=None, cache_s=0.0):
