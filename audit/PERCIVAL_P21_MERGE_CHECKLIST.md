@@ -3,7 +3,7 @@
 **Merge:** `claude/percival-p2.1` (it contains `claude/percival-p1` up to 99d1cf0) into `claude/phase0-safety` (production d631e66).
 - A merge commit only: no rebase, no squash, no force.
 - **The merge waits for the owner to type exactly "MERGE P2.1".**
-- **Open owner decision before the merge:** the outline change from the wider zone (report section 6). Merging means option 1, accepting it, unless the owner chooses otherwise.
+- **Owner decision with "MERGE P2.1" (2026-12-08):** the outline change from the wider zone is accepted (report section 6, option 1).
 
 ## 1. What stays the same for the user
 

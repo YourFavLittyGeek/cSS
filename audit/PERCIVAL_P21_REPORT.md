@@ -1,7 +1,7 @@
 # PERCIVAL P2.1: wider search zone and soft E1 with a hard core
 
 Branch `claude/percival-p2.1` (from `claude/percival-p1`); production is `claude/phase0-safety` d631e66.
-**Not merged. The merge waits for the owner to type "MERGE P2.1".**
+**Merged on the owner's "MERGE P2.1" (2026-12-08), outline option 1.**
 All exams are development data. The free-read reference is a **single reader (R2)**.
 
 ## In plain language
@@ -18,7 +18,7 @@ All exams are development data. The free-read reference is a **single reader (R2
 3. **The price** is about 10 more objects to look at per exam (median 10; about 3 of them in the top 30).
 4. **Soft E1 lesions count in the 0–4 score** when the reader accepts them. Hard-core objects are still deleted and never score.
 5. **With all new switches off, the detector and the score are byte-identical to production (d631e66)** on all 65 exams. The only difference is that the run record (manifest) now lists 5 more switches.
-6. **One point for the owner before merge: outlines.**
+6. **Outlines (owner decision 2026-12-08: accepted, option 1).**
    - Production objects keep their status, but the wider zone changes the shape of some of them: 227 of 1,170 production objects get a slightly different core.
    - 18 production objects on 9 exams have an outline overlap (Dice) below 0.95, the lowest 0.65.
    - Soft E1 does not cause this; the zone does. See section 6 for the options.
@@ -164,7 +164,7 @@ Soft E1 does not cause either effect.
 
 **No lesion is lost** through either effect (section 3).
 
-**Options for the owner** (not implemented):
+**Owner decision (2026-12-08, with "MERGE P2.1"): option 1, accept.** The options that were offered:
 1. Accept the change. Only newly processed exams are affected.
 2. Mark every object that exists only because of the wider zone as flagged. albus-extent/1.2 would then grow it after the production objects, so it can never take their voxels. Cores that grow (227) would still differ.
 3. Generate in two passes: production objects from the production zone first, then new objects only from the added band. This keeps production cores and outlines identical, but it is a larger change and needs a new full verification.
