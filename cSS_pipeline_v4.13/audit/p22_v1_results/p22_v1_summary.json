@@ -1,0 +1,554 @@
+{
+ "tool": "p22_v1/1.0",
+ "claim": "development only, single expert reader, internal nested cross-validation (not an independent or clinical validation)",
+ "run_at": "2026-12-08 12:59:31",
+ "excluded": {
+  "Study-020": "processing problem (owner decision 2026-12-07)"
+ },
+ "d2": true,
+ "exams": {
+  "total": 116,
+  "detected_ok": 115,
+  "development": 101,
+  "internal_validation_not_read": 14
+ },
+ "labels": {
+  "old_labelled": 1761,
+  "transfer": {
+   "confident": 1642,
+   "possible_not_reviewed": 36,
+   "no_match": 20
+  },
+  "development_rows": 1642,
+  "development_css": 108
+ },
+ "model": {
+  "version": "v1-experimental",
+  "status": "experimental (never registered, never activated)",
+  "chosen_meta": "equal_mean",
+  "families": null,
+  "nox": {
+   "char": [
+    "darkness_z",
+    "edge_contrast",
+    "pial_dist_mm",
+    "cortex_frac",
+    "tram_frac",
+    "tube_ratio",
+    "elongation_3d",
+    "log_volume_mm3",
+    "local_cont_max_mm",
+    "bank_frac",
+    "dual_contact_frac",
+    "surface_contact_frac_1mm",
+    "csf_adjacent_frac",
+    "sulcal_depth_mm",
+    "flatness_3d",
+    "sphericity",
+    "tortuosity",
+    "struct_thick_mm",
+    "cand_radius_med_mm",
+    "dark_frac_z3",
+    "darkness_z_p10",
+    "region_z",
+    "dark_cv",
+    "vessel_wm_mm",
+    "local_branch_points",
+    "rel_height",
+    "skull_frac",
+    "x1_vessel_continuity_mm",
+    "x5_extracranial_mm",
+    "acq_te_ms",
+    "acq_field_t",
+    "acq_slice_mm",
+    "acq_seq_swi",
+    "acq_te_missing",
+    "acq_field_missing"
+   ],
+   "nox_version": "v000-p22",
+   "source": "built-in NOX set (v000-p22)",
+   "lumos_input": "lumos-swi2"
+  },
+  "lumos_input": "lumos-swi2",
+  "marks_decision": null,
+  "code_sha256_digest": "8fdc20a4c1758672cacbecb7ce70cf05a4da129b190d9c16dcee6cbd89ce476a"
+ },
+ "nested": {
+  "percival": {
+   "auc": 0.91176550450744,
+   "auc_ci": [
+    0.8719851655577614,
+    0.9350340351540339
+   ],
+   "brier": 0.04430374065394029,
+   "logloss": 0.16192868457236798,
+   "fold_auc": 0.9121674424926098,
+   "at_red_cut": {
+    "rule": "positive = not red (each fold's own threshold)",
+    "tp": 105,
+    "fn": 3,
+    "fp": 677,
+    "tn": 687,
+    "sensitivity": 0.9722222222222222,
+    "specificity": 0.5036656891495601,
+    "ppv": 0.13427109974424553,
+    "npv": 0.9956521739130435
+   },
+   "at_green_cut": {
+    "rule": "positive = green (each fold's own threshold)",
+    "tp": 82,
+    "fn": 26,
+    "fp": 142,
+    "tn": 1222,
+    "sensitivity": 0.7592592592592593,
+    "specificity": 0.8958944281524927,
+    "ppv": 0.36607142857142855,
+    "npv": 0.9791666666666666
+   },
+   "calibration_curve": [
+    {
+     "lo": 0.0,
+     "hi": 0.001,
+     "mean_score": 0.0,
+     "observed": 0.0,
+     "n": 148,
+     "ci": [
+      0.0,
+      0.025
+     ]
+    },
+    {
+     "lo": 0.001,
+     "hi": 0.004,
+     "mean_score": 0.002,
+     "observed": 0.007,
+     "n": 147,
+     "ci": [
+      0.001,
+      0.038
+     ]
+    },
+    {
+     "lo": 0.004,
+     "hi": 0.008,
+     "mean_score": 0.006,
+     "observed": 0.007,
+     "n": 147,
+     "ci": [
+      0.001,
+      0.038
+     ]
+    },
+    {
+     "lo": 0.008,
+     "hi": 0.013,
+     "mean_score": 0.01,
+     "observed": 0.007,
+     "n": 147,
+     "ci": [
+      0.001,
+      0.038
+     ]
+    },
+    {
+     "lo": 0.013,
+     "hi": 0.022,
+     "mean_score": 0.018,
+     "observed": 0.0,
+     "n": 147,
+     "ci": [
+      0.0,
+      0.025
+     ]
+    },
+    {
+     "lo": 0.022,
+     "hi": 0.034,
+     "mean_score": 0.028,
+     "observed": 0.027,
+     "n": 147,
+     "ci": [
+      0.011,
+      0.068
+     ]
+    },
+    {
+     "lo": 0.034,
+     "hi": 0.055,
+     "mean_score": 0.044,
+     "observed": 0.02,
+     "n": 147,
+     "ci": [
+      0.007,
+      0.058
+     ]
+    },
+    {
+     "lo": 0.055,
+     "hi": 0.093,
+     "mean_score": 0.072,
+     "observed": 0.082,
+     "n": 147,
+     "ci": [
+      0.047,
+      0.137
+     ]
+    },
+    {
+     "lo": 0.093,
+     "hi": 0.203,
+     "mean_score": 0.136,
+     "observed": 0.116,
+     "n": 147,
+     "ci": [
+      0.073,
+      0.177
+     ]
+    },
+    {
+     "lo": 0.203,
+     "hi": 1.0,
+     "mean_score": 0.448,
+     "observed": 0.466,
+     "n": 148,
+     "ci": [
+      0.388,
+      0.546
+     ]
+    }
+   ],
+   "n": 1472
+  },
+  "components": {
+   "math": {
+    "auc": 0.6706717714782231,
+    "auc_ci": [
+     0.5914015316703629,
+     0.7145713560876875
+    ],
+    "n": 1472
+   },
+   "char": {
+    "auc": 0.9071155099380905,
+    "auc_ci": [
+     0.8580176476960824,
+     0.9347911511519796
+    ],
+    "n": 1472
+   },
+   "image": {
+    "auc": 0.590228270048035,
+    "auc_ci": [
+     0.5248068698368836,
+     0.6496512192277725
+    ],
+    "n": 1469
+   }
+  },
+  "ablation": {
+   "ALBUS alone": {
+    "auc": 0.6448218746605844,
+    "auc_ci": [
+     0.5766227208908545,
+     0.6902179895756585
+    ],
+    "vs_percival": {
+     "delta_auc": 0.23745519713261642,
+     "ci": [
+      0.18323703505019426,
+      0.31418576796263875
+     ],
+     "n": 1472,
+     "patients": 92
+    }
+   },
+   "NOX alone": {
+    "auc": 0.9070340501792115,
+    "auc_ci": [
+     0.8561118699382815,
+     0.9349413806035991
+    ],
+    "vs_percival": {
+     "delta_auc": -0.024756978386010653,
+     "ci": [
+      -0.059338291830009555,
+      0.00923634225401462
+     ],
+     "n": 1472,
+     "patients": 92
+    }
+   },
+   "LUMOS alone": {
+    "auc": 0.5007405971843464,
+    "auc_ci": [
+     0.35207400658504084,
+     0.6574565613675879
+    ],
+    "vs_percival": {
+     "delta_auc": 0.3800094131978572,
+     "ci": [
+      0.22064503748456518,
+      0.519737492188201
+     ],
+     "n": 1469,
+     "patients": 90
+    }
+   },
+   "NOX + LUMOS": {
+    "auc": 0.909559302704464,
+    "auc_ci": [
+     0.8590042227199908,
+     0.9358278579599338
+    ],
+    "vs_percival": {
+     "delta_auc": -0.02728223091126314,
+     "ci": [
+      -0.06011671908407717,
+      0.005933654322646808
+     ],
+     "n": 1472,
+     "patients": 92
+    }
+   },
+   "ALBUS + NOX": {
+    "auc": 0.9064841968067775,
+    "auc_ci": [
+     0.8592522809286253,
+     0.9326934195009294
+    ],
+    "vs_percival": {
+     "delta_auc": -0.02420712501357669,
+     "ci": [
+      -0.059762466496469886,
+      0.009497602122609278
+     ],
+     "n": 1472,
+     "patients": 92
+    }
+   },
+   "ALBUS + LUMOS": {
+    "auc": 0.6686013359400457,
+    "auc_ci": [
+     0.6137917696805701,
+     0.7082539919515403
+    ],
+    "vs_percival": {
+     "delta_auc": 0.21367573585315514,
+     "ci": [
+      0.16342378993315518,
+      0.2744220027064123
+     ],
+     "n": 1472,
+     "patients": 92
+    }
+   },
+   "All components (stack)": {
+    "auc": 0.9100752145106984,
+    "auc_ci": [
+     0.86349279450097,
+     0.9339059490663633
+    ],
+    "vs_percival": {
+     "delta_auc": -0.027798142717497587,
+     "ci": [
+      -0.06022767399976752,
+      0.004028816662131675
+     ],
+     "n": 1472,
+     "patients": 92
+    }
+   }
+  },
+  "support": {
+   "candidates": 1472,
+   "patients": 92,
+   "patients_with_css": 37,
+   "patients_without_css": 55,
+   "css_candidates": 108,
+   "not_css_candidates": 1364,
+   "evaluable_folds": 5
+  },
+  "stability_warnings": [],
+  "folds": [
+   {
+    "fold": 0,
+    "families": {
+     "char": "logistic",
+     "image": "pixel_logistic"
+    },
+    "meta": "equal_mean",
+    "calibration": {
+     "a": -0.5907990090961974,
+     "b": 1.8109620892037621,
+     "clamped": false
+    },
+    "thresholds": {
+     "red_below": 0.012543674992328481,
+     "green_from": 0.13863521664953563
+    },
+    "n_train": 1125,
+    "n_heldout": 347,
+    "skipped": null
+   },
+   {
+    "fold": 1,
+    "families": {
+     "char": "logistic",
+     "image": "pixel_logistic"
+    },
+    "meta": "stack_logit",
+    "calibration": {
+     "a": -0.2748181667279394,
+     "b": 0.9325403063303741,
+     "clamped": false
+    },
+    "thresholds": {
+     "red_below": 0.015921375302538655,
+     "green_from": 0.13184448087021705
+    },
+    "n_train": 1173,
+    "n_heldout": 299,
+    "skipped": null
+   },
+   {
+    "fold": 2,
+    "families": {
+     "char": "logistic",
+     "image": "pixel_logistic"
+    },
+    "meta": "stack_logit",
+    "calibration": {
+     "a": 0.07595550750787118,
+     "b": 1.0584525843159045,
+     "clamped": false
+    },
+    "thresholds": {
+     "red_below": 0.02329575349537923,
+     "green_from": 0.13033951861194307
+    },
+    "n_train": 1265,
+    "n_heldout": 207,
+    "skipped": null
+   },
+   {
+    "fold": 3,
+    "families": {
+     "char": "logistic",
+     "image": "pixel_logistic"
+    },
+    "meta": "equal_mean",
+    "calibration": {
+     "a": -0.2811696225026817,
+     "b": 1.9202527950249975,
+     "clamped": false
+    },
+    "thresholds": {
+     "red_below": 0.02012357181615333,
+     "green_from": 0.125922651488207
+    },
+    "n_train": 1182,
+    "n_heldout": 290,
+    "skipped": null
+   },
+   {
+    "fold": 4,
+    "families": {
+     "char": "logistic",
+     "image": "pixel_logistic"
+    },
+    "meta": "equal_mean",
+    "calibration": {
+     "a": -0.07455895341348141,
+     "b": 2.2879808418584555,
+     "clamped": false
+    },
+    "thresholds": {
+     "red_below": 0.028882034383332002,
+     "green_from": 0.12962804308560677
+    },
+    "n_train": 1143,
+    "n_heldout": 329,
+    "skipped": null
+   }
+  ]
+ },
+ "top30_candidate_labels": {
+  "albus": {
+   "k": 30,
+   "n_caught": 29,
+   "n_patients_with_css": 37,
+   "n_lesions": 108,
+   "lesions_in_top": 81,
+   "lesion_sensitivity": 0.75
+  },
+  "percival": {
+   "k": 30,
+   "n_caught": 36,
+   "n_patients_with_css": 37,
+   "n_lesions": 108,
+   "lesions_in_top": 98,
+   "lesion_sensitivity": 0.9074074074074074
+  },
+  "gates": {
+   "status": "fail",
+   "reasons": [
+    "1 cSS-positive patient(s) caught by the ALBUS ordering in the top 30 are lost by PERCIVAL"
+   ],
+   "lost_patients": 1,
+   "albus_lesion_sensitivity": 0.75,
+   "percival_lesion_sensitivity": 0.9074074074074074,
+   "albus_caught": 29,
+   "percival_caught": 36,
+   "patients_with_css": 37
+  },
+  "basis": "cSS = transferred expert calls; uncalled candidates are not cSS labels and not negatives"
+ },
+ "free_read": {
+  "exams_evaluated": 48,
+  "not_evaluated": {
+   "Study-040": "internal-validation partition (D2: not read)",
+   "Study-041": "internal-validation partition (D2: not read)",
+   "Study-056": "internal-validation partition (D2: not read)",
+   "Study-068": "internal-validation partition (D2: not read)",
+   "Study-073": "internal-validation partition (D2: not read)",
+   "Study-082": "internal-validation partition (D2: not read)"
+  },
+  "lesions": 130,
+  "lesions_shown": 66,
+  "top30_lesion_sensitivity": {
+   "albus": 0.2923076923076923,
+   "percival": 0.4230769230769231,
+   "difference_ci95": [
+    0.0588,
+    0.2614
+   ]
+  },
+  "css_patients": 29,
+  "patients_found_top30": {
+   "albus": 21,
+   "percival": 26
+  },
+  "patients_lost_vs_albus": 0,
+  "hemisphere_agreement": {
+   "green": {
+    "n": 96,
+    "agree": 56,
+    "kappa": 0.23,
+    "tp": 38,
+    "fp": 37,
+    "fn": 3,
+    "tn": 18
+   },
+   "not_red": {
+    "n": 96,
+    "agree": 43,
+    "kappa": 0.031,
+    "tp": 41,
+    "fp": 53,
+    "fn": 0,
+    "tn": 2
+   },
+   "rule": "hemisphere positive = any of its candidates in the held-out fold's green band (or: not red)"
+  }
+ }
+}

@@ -98,8 +98,12 @@ def _stability(sup):
 
 
 def nested_crossfit(dev, k_outer=K_OUTER, k_inner=K_INNER, seed=0, cnn_epochs=30, progress=None, ablations=True, char_cols=None, kinds=None,
-                    image_extra=None, char_extra=None):
-    """-> report dict (JSON-serialisable) and arrays dict (held-out predictions, for tests)"""
+                    image_extra=None, char_extra=None, score_extra=None):
+    """-> report dict (JSON-serialisable) and arrays dict (held-out predictions, for tests).
+    score_extra (evaluation only, default None = unchanged): rows that are NOT training data (e.g. the uncalled candidates of the same
+    exams). Each is scored by the fold in which its patient is held out, with that fold's components, meta-model and calibration - nothing
+    is fitted on them. A patient with no development row is never in any fold's training data; it is scored by fold (sha256(patient) mod k).
+    -> arrays["extra"] = dict(p, logit, math, fold, band)"""
     say = progress or (lambda *a: None)
     y = np.array([r["y"] for r in dev], float); g = np.array([str(r["patient"]) for r in dev]); w = MT.patient_weights(dev)
     F = MT.folds(g, k_outer, seed + 101, y)                              # 2026-11-28: stratified by patient cSS status
@@ -107,6 +111,12 @@ def nested_crossfit(dev, k_outer=K_OUTER, k_inner=K_INNER, seed=0, cnn_epochs=30
     lg_out = np.full(len(dev), np.nan); p_out = np.full(len(dev), np.nan); band = np.array([None] * len(dev), dtype=object)
     abl_out = {name: np.full(len(dev), np.nan) for name in ABLATIONS} if ablations else {}
     prov, used = [], 0
+    XR = list(score_extra or []); xg = np.array([str(r["patient"]) for r in XR]); nF = max(len(F), 1)
+    dev_p = set(g.tolist())
+    x_fold = np.array([-1 if p_ in dev_p else int(hashlib.sha256(p_.encode()).hexdigest(), 16) % nF for p_ in xg], int)
+    for i, (_, te_) in enumerate(F):
+        x_fold[np.isin(xg, list(set(g[te_])))] = i
+    X_p = np.full(len(XR), np.nan); X_l = np.full(len(XR), np.nan); X_b = np.array([None] * len(XR), dtype=object)
     for i, (tr, te) in enumerate(F):
         leak = set(g[tr]) & set(g[te])
         if leak: raise AssertionError(f"patient leakage in outer fold {i}: {sorted(leak)[:3]}")
@@ -130,6 +140,10 @@ def nested_crossfit(dev, k_outer=K_OUTER, k_inner=K_INNER, seed=0, cnn_epochs=30
         for c in MT.COMPONENTS: Zout[c][te] = Zt[c]
         lt = Mm.logit(Zt); lg_out[te] = lt; pt = sigmoid(cal["a"] + cal["b"] * lt); p_out[te] = pt
         band[te] = np.where(pt < th["red_below"], "red", np.where(pt >= th["green_from"], "green", "yellow"))
+        xi = np.where(x_fold == i)[0]
+        if len(xi):                                                    # evaluation only: scored by this fold's fitted pipeline, never fitted on
+            Zx = C.predict([XR[j] for j in xi]); lx = Mm.logit(Zx); px = sigmoid(cal["a"] + cal["b"] * lx)
+            X_l[xi] = lx; X_p[xi] = px; X_b[xi] = np.where(px < th["red_below"], "red", np.where(px >= th["green_from"], "green", "yellow"))
         for name in abl_out:
             cols = ABLATIONS[name]
             try: abl_out[name][te] = SubsetStack(cols).fit(Zin, ytr, gtr, wtr).logit(Zt)
@@ -173,4 +187,6 @@ def nested_crossfit(dev, k_outer=K_OUTER, k_inner=K_INNER, seed=0, cnn_epochs=30
                basis="nested patient-grouped cross-validation on the development cohort (held-out patients never influence any fitted or "
                      "selected quantity of their fold); internal estimate - not an independent or clinical validation")
     arrays = dict(p=p_out, logit=lg_out, Z=Zout, band=band, ablation=abl_out, folds=F)
+    if score_extra is not None:
+        arrays["extra"] = dict(p=X_p, logit=X_l, fold=x_fold, band=X_b, math=np.array([float(r.get("math", np.nan)) for r in XR]))
     return rep, arrays

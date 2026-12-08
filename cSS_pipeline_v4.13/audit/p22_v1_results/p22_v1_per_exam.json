@@ -1,0 +1,1615 @@
+{
+ "Study-001": {
+  "status": "ok",
+  "candidates": 64,
+  "labelled": 40,
+  "css": 0,
+  "transfer": {
+   "confident": 40,
+   "possible_not_reviewed": 0,
+   "no_match": 0
+  },
+  "partition": "development",
+  "marks": 0,
+  "confirmed_marks": 0
+ },
+ "Study-002": {
+  "status": "ok",
+  "candidates": 53,
+  "labelled": 4,
+  "css": 0,
+  "transfer": {
+   "confident": 4,
+   "possible_not_reviewed": 0,
+   "no_match": 0
+  },
+  "partition": "development",
+  "marks": 0,
+  "confirmed_marks": 0
+ },
+ "Study-003": {
+  "status": "ok",
+  "candidates": 57,
+  "labelled": 1,
+  "css": 0,
+  "transfer": {
+   "confident": 1,
+   "possible_not_reviewed": 0,
+   "no_match": 0
+  },
+  "partition": "development",
+  "marks": 0,
+  "confirmed_marks": 0
+ },
+ "Study-004": {
+  "status": "ok",
+  "candidates": 93,
+  "labelled": 4,
+  "css": 0,
+  "transfer": {
+   "confident": 4,
+   "possible_not_reviewed": 0,
+   "no_match": 0
+  },
+  "partition": "test",
+  "marks": 0,
+  "confirmed_marks": 0
+ },
+ "Study-005": {
+  "status": "ok",
+  "candidates": 57,
+  "labelled": 3,
+  "css": 0,
+  "transfer": {
+   "confident": 3,
+   "possible_not_reviewed": 0,
+   "no_match": 0
+  },
+  "partition": "test",
+  "marks": 0,
+  "confirmed_marks": 0
+ },
+ "Study-006": {
+  "status": "ok",
+  "candidates": 76,
+  "labelled": 4,
+  "css": 0,
+  "transfer": {
+   "confident": 4,
+   "possible_not_reviewed": 0,
+   "no_match": 0
+  },
+  "partition": "development",
+  "marks": 0,
+  "confirmed_marks": 0
+ },
+ "Study-007": {
+  "status": "ok",
+  "candidates": 93,
+  "labelled": 64,
+  "css": 1,
+  "transfer": {
+   "confident": 64,
+   "possible_not_reviewed": 0,
+   "no_match": 0
+  },
+  "partition": "development",
+  "marks": 0,
+  "confirmed_marks": 0
+ },
+ "Study-008": {
+  "status": "ok",
+  "candidates": 50,
+  "labelled": 0,
+  "css": 0,
+  "transfer": {
+   "confident": 0,
+   "possible_not_reviewed": 0,
+   "no_match": 0
+  },
+  "partition": "development",
+  "marks": 0,
+  "confirmed_marks": 0
+ },
+ "Study-009": {
+  "status": "ok",
+  "candidates": 78,
+  "labelled": 17,
+  "css": 0,
+  "transfer": {
+   "confident": 17,
+   "possible_not_reviewed": 0,
+   "no_match": 0
+  },
+  "partition": "development",
+  "marks": 0,
+  "confirmed_marks": 0
+ },
+ "Study-010": {
+  "status": "ok",
+  "candidates": 81,
+  "labelled": 56,
+  "css": 2,
+  "transfer": {
+   "confident": 56,
+   "possible_not_reviewed": 0,
+   "no_match": 0
+  },
+  "partition": "development",
+  "marks": 0,
+  "confirmed_marks": 0
+ },
+ "Study-018": {
+  "status": "ok",
+  "candidates": 76,
+  "labelled": 55,
+  "css": 1,
+  "transfer": {
+   "confident": 55,
+   "possible_not_reviewed": 0,
+   "no_match": 0
+  },
+  "partition": "development",
+  "marks": 0,
+  "confirmed_marks": 0
+ },
+ "Study-021": {
+  "status": "ok",
+  "candidates": 70,
+  "labelled": 5,
+  "css": 0,
+  "transfer": {
+   "confident": 5,
+   "possible_not_reviewed": 2,
+   "no_match": 0
+  },
+  "partition": "development",
+  "marks": 0,
+  "confirmed_marks": 0
+ },
+ "Study-022": {
+  "status": "ok",
+  "candidates": 97,
+  "labelled": 53,
+  "css": 2,
+  "transfer": {
+   "confident": 53,
+   "possible_not_reviewed": 1,
+   "no_match": 0
+  },
+  "partition": "development",
+  "marks": 0,
+  "confirmed_marks": 0
+ },
+ "Study-023": {
+  "status": "ok",
+  "candidates": 76,
+  "labelled": 8,
+  "css": 0,
+  "transfer": {
+   "confident": 8,
+   "possible_not_reviewed": 0,
+   "no_match": 0
+  },
+  "partition": "development",
+  "marks": 0,
+  "confirmed_marks": 0
+ },
+ "Study-024": {
+  "status": "ok",
+  "candidates": 61,
+  "labelled": 2,
+  "css": 0,
+  "transfer": {
+   "confident": 2,
+   "possible_not_reviewed": 0,
+   "no_match": 0
+  },
+  "partition": "development",
+  "marks": 0,
+  "confirmed_marks": 0
+ },
+ "Study-025": {
+  "status": "ok",
+  "candidates": 59,
+  "labelled": 8,
+  "css": 0,
+  "transfer": {
+   "confident": 8,
+   "possible_not_reviewed": 0,
+   "no_match": 0
+  },
+  "partition": "development",
+  "marks": 0,
+  "confirmed_marks": 0
+ },
+ "Study-026": {
+  "status": "ok",
+  "candidates": 38,
+  "labelled": 30,
+  "css": 1,
+  "transfer": {
+   "confident": 30,
+   "possible_not_reviewed": 0,
+   "no_match": 0
+  },
+  "partition": "test",
+  "marks": 0,
+  "confirmed_marks": 0
+ },
+ "Study-027": {
+  "status": "ok",
+  "candidates": 40,
+  "labelled": 2,
+  "css": 1,
+  "transfer": {
+   "confident": 2,
+   "possible_not_reviewed": 1,
+   "no_match": 2
+  },
+  "partition": "development",
+  "marks": 4,
+  "confirmed_marks": 0
+ },
+ "Study-028": {
+  "status": "ok",
+  "candidates": 88,
+  "labelled": 13,
+  "css": 3,
+  "transfer": {
+   "confident": 13,
+   "possible_not_reviewed": 2,
+   "no_match": 1
+  },
+  "partition": "development",
+  "marks": 0,
+  "confirmed_marks": 0
+ },
+ "Study-029": {
+  "status": "ok",
+  "candidates": 79,
+  "labelled": 21,
+  "css": 5,
+  "transfer": {
+   "confident": 21,
+   "possible_not_reviewed": 2,
+   "no_match": 1
+  },
+  "partition": "development",
+  "marks": 0,
+  "confirmed_marks": 0
+ },
+ "Study-030": {
+  "status": "ok",
+  "candidates": 75,
+  "labelled": 1,
+  "css": 1,
+  "transfer": {
+   "confident": 1,
+   "possible_not_reviewed": 0,
+   "no_match": 0
+  },
+  "partition": "development",
+  "marks": 5,
+  "confirmed_marks": 0
+ },
+ "Study-031": {
+  "status": "ok",
+  "candidates": 63,
+  "labelled": 2,
+  "css": 0,
+  "transfer": {
+   "confident": 2,
+   "possible_not_reviewed": 0,
+   "no_match": 1
+  },
+  "partition": "development",
+  "marks": 0,
+  "confirmed_marks": 0
+ },
+ "Study-032": {
+  "status": "ok",
+  "candidates": 73,
+  "labelled": 7,
+  "css": 0,
+  "transfer": {
+   "confident": 7,
+   "possible_not_reviewed": 0,
+   "no_match": 1
+  },
+  "partition": "development",
+  "marks": 0,
+  "confirmed_marks": 0
+ },
+ "Study-033": {
+  "status": "detector failed"
+ },
+ "Study-034": {
+  "status": "ok",
+  "candidates": 63,
+  "labelled": 1,
+  "css": 0,
+  "transfer": {
+   "confident": 1,
+   "possible_not_reviewed": 0,
+   "no_match": 0
+  },
+  "partition": "test",
+  "marks": 0,
+  "confirmed_marks": 0
+ },
+ "Study-035": {
+  "status": "ok",
+  "candidates": 83,
+  "labelled": 52,
+  "css": 0,
+  "transfer": {
+   "confident": 52,
+   "possible_not_reviewed": 0,
+   "no_match": 0
+  },
+  "partition": "development",
+  "marks": 0,
+  "confirmed_marks": 0
+ },
+ "Study-036": {
+  "status": "ok",
+  "candidates": 77,
+  "labelled": 5,
+  "css": 1,
+  "transfer": {
+   "confident": 5,
+   "possible_not_reviewed": 1,
+   "no_match": 4
+  },
+  "partition": "development",
+  "marks": 0,
+  "confirmed_marks": 0
+ },
+ "Study-037": {
+  "status": "ok",
+  "candidates": 88,
+  "labelled": 6,
+  "css": 0,
+  "transfer": {
+   "confident": 6,
+   "possible_not_reviewed": 0,
+   "no_match": 0
+  },
+  "partition": "development",
+  "marks": 0,
+  "confirmed_marks": 0
+ },
+ "Study-038": {
+  "status": "ok",
+  "candidates": 58,
+  "labelled": 0,
+  "css": 0,
+  "transfer": {
+   "confident": 0,
+   "possible_not_reviewed": 0,
+   "no_match": 0
+  },
+  "partition": "development",
+  "marks": 0,
+  "confirmed_marks": 0
+ },
+ "Study-039": {
+  "status": "ok",
+  "candidates": 75,
+  "labelled": 15,
+  "css": 1,
+  "transfer": {
+   "confident": 15,
+   "possible_not_reviewed": 0,
+   "no_match": 0
+  },
+  "partition": "development",
+  "marks": 0,
+  "confirmed_marks": 0
+ },
+ "Study-040": {
+  "status": "ok",
+  "candidates": 56,
+  "labelled": 4,
+  "css": 0,
+  "transfer": {
+   "confident": 4,
+   "possible_not_reviewed": 0,
+   "no_match": 0
+  },
+  "partition": "test",
+  "marks": 0,
+  "confirmed_marks": 0
+ },
+ "Study-041": {
+  "status": "ok",
+  "candidates": 43,
+  "labelled": 3,
+  "css": 2,
+  "transfer": {
+   "confident": 3,
+   "possible_not_reviewed": 0,
+   "no_match": 0
+  },
+  "partition": "test",
+  "marks": 0,
+  "confirmed_marks": 0
+ },
+ "Study-042": {
+  "status": "ok",
+  "candidates": 65,
+  "labelled": 10,
+  "css": 0,
+  "transfer": {
+   "confident": 10,
+   "possible_not_reviewed": 4,
+   "no_match": 3
+  },
+  "partition": "development",
+  "marks": 0,
+  "confirmed_marks": 0
+ },
+ "Study-043": {
+  "status": "ok",
+  "candidates": 68,
+  "labelled": 2,
+  "css": 0,
+  "transfer": {
+   "confident": 2,
+   "possible_not_reviewed": 0,
+   "no_match": 0
+  },
+  "partition": "development",
+  "marks": 0,
+  "confirmed_marks": 0
+ },
+ "Study-044": {
+  "status": "ok",
+  "candidates": 68,
+  "labelled": 3,
+  "css": 0,
+  "transfer": {
+   "confident": 3,
+   "possible_not_reviewed": 0,
+   "no_match": 0
+  },
+  "partition": "development",
+  "marks": 0,
+  "confirmed_marks": 0
+ },
+ "Study-045": {
+  "status": "ok",
+  "candidates": 81,
+  "labelled": 11,
+  "css": 0,
+  "transfer": {
+   "confident": 11,
+   "possible_not_reviewed": 0,
+   "no_match": 0
+  },
+  "partition": "development",
+  "marks": 0,
+  "confirmed_marks": 0
+ },
+ "Study-046": {
+  "status": "ok",
+  "candidates": 78,
+  "labelled": 1,
+  "css": 0,
+  "transfer": {
+   "confident": 1,
+   "possible_not_reviewed": 1,
+   "no_match": 0
+  },
+  "partition": "development",
+  "marks": 0,
+  "confirmed_marks": 0
+ },
+ "Study-047": {
+  "status": "ok",
+  "candidates": 60,
+  "labelled": 3,
+  "css": 1,
+  "transfer": {
+   "confident": 3,
+   "possible_not_reviewed": 0,
+   "no_match": 0
+  },
+  "partition": "development",
+  "marks": 0,
+  "confirmed_marks": 0
+ },
+ "Study-048": {
+  "status": "ok",
+  "candidates": 92,
+  "labelled": 9,
+  "css": 1,
+  "transfer": {
+   "confident": 9,
+   "possible_not_reviewed": 0,
+   "no_match": 0
+  },
+  "partition": "development",
+  "marks": 0,
+  "confirmed_marks": 0
+ },
+ "Study-049": {
+  "status": "ok",
+  "candidates": 75,
+  "labelled": 2,
+  "css": 0,
+  "transfer": {
+   "confident": 2,
+   "possible_not_reviewed": 0,
+   "no_match": 0
+  },
+  "partition": "development",
+  "marks": 0,
+  "confirmed_marks": 0
+ },
+ "Study-050": {
+  "status": "ok",
+  "candidates": 69,
+  "labelled": 0,
+  "css": 0,
+  "transfer": {
+   "confident": 0,
+   "possible_not_reviewed": 0,
+   "no_match": 0
+  },
+  "partition": "development",
+  "marks": 0,
+  "confirmed_marks": 0
+ },
+ "Study-051": {
+  "status": "ok",
+  "candidates": 76,
+  "labelled": 54,
+  "css": 0,
+  "transfer": {
+   "confident": 54,
+   "possible_not_reviewed": 0,
+   "no_match": 0
+  },
+  "partition": "test",
+  "marks": 0,
+  "confirmed_marks": 0
+ },
+ "Study-052": {
+  "status": "ok",
+  "candidates": 73,
+  "labelled": 18,
+  "css": 0,
+  "transfer": {
+   "confident": 18,
+   "possible_not_reviewed": 2,
+   "no_match": 0
+  },
+  "partition": "development",
+  "marks": 0,
+  "confirmed_marks": 0
+ },
+ "Study-053": {
+  "status": "ok",
+  "candidates": 72,
+  "labelled": 1,
+  "css": 0,
+  "transfer": {
+   "confident": 1,
+   "possible_not_reviewed": 0,
+   "no_match": 0
+  },
+  "partition": "development",
+  "marks": 0,
+  "confirmed_marks": 0
+ },
+ "Study-054": {
+  "status": "ok",
+  "candidates": 59,
+  "labelled": 2,
+  "css": 0,
+  "transfer": {
+   "confident": 2,
+   "possible_not_reviewed": 0,
+   "no_match": 0
+  },
+  "partition": "development",
+  "marks": 0,
+  "confirmed_marks": 0
+ },
+ "Study-055": {
+  "status": "ok",
+  "candidates": 77,
+  "labelled": 47,
+  "css": 0,
+  "transfer": {
+   "confident": 47,
+   "possible_not_reviewed": 0,
+   "no_match": 0
+  },
+  "partition": "test",
+  "marks": 0,
+  "confirmed_marks": 0
+ },
+ "Study-056": {
+  "status": "ok",
+  "candidates": 39,
+  "labelled": 2,
+  "css": 1,
+  "transfer": {
+   "confident": 2,
+   "possible_not_reviewed": 0,
+   "no_match": 0
+  },
+  "partition": "test",
+  "marks": 0,
+  "confirmed_marks": 0
+ },
+ "Study-057": {
+  "status": "ok",
+  "candidates": 54,
+  "labelled": 6,
+  "css": 1,
+  "transfer": {
+   "confident": 6,
+   "possible_not_reviewed": 0,
+   "no_match": 0
+  },
+  "partition": "development",
+  "marks": 0,
+  "confirmed_marks": 0
+ },
+ "Study-058": {
+  "status": "ok",
+  "candidates": 62,
+  "labelled": 2,
+  "css": 1,
+  "transfer": {
+   "confident": 2,
+   "possible_not_reviewed": 0,
+   "no_match": 0
+  },
+  "partition": "development",
+  "marks": 0,
+  "confirmed_marks": 0
+ },
+ "Study-059": {
+  "status": "ok",
+  "candidates": 98,
+  "labelled": 10,
+  "css": 1,
+  "transfer": {
+   "confident": 10,
+   "possible_not_reviewed": 1,
+   "no_match": 0
+  },
+  "partition": "development",
+  "marks": 0,
+  "confirmed_marks": 0
+ },
+ "Study-060": {
+  "status": "ok",
+  "candidates": 72,
+  "labelled": 4,
+  "css": 1,
+  "transfer": {
+   "confident": 4,
+   "possible_not_reviewed": 0,
+   "no_match": 0
+  },
+  "partition": "development",
+  "marks": 3,
+  "confirmed_marks": 0
+ },
+ "Study-061": {
+  "status": "ok",
+  "candidates": 15,
+  "labelled": 0,
+  "css": 0,
+  "transfer": {
+   "confident": 0,
+   "possible_not_reviewed": 0,
+   "no_match": 0
+  },
+  "partition": "development",
+  "marks": 0,
+  "confirmed_marks": 0
+ },
+ "Study-062": {
+  "status": "ok",
+  "candidates": 73,
+  "labelled": 9,
+  "css": 0,
+  "transfer": {
+   "confident": 9,
+   "possible_not_reviewed": 0,
+   "no_match": 0
+  },
+  "partition": "development",
+  "marks": 0,
+  "confirmed_marks": 0
+ },
+ "Study-063": {
+  "status": "ok",
+  "candidates": 80,
+  "labelled": 2,
+  "css": 0,
+  "transfer": {
+   "confident": 2,
+   "possible_not_reviewed": 0,
+   "no_match": 0
+  },
+  "partition": "development",
+  "marks": 0,
+  "confirmed_marks": 0
+ },
+ "Study-064": {
+  "status": "ok",
+  "candidates": 107,
+  "labelled": 73,
+  "css": 6,
+  "transfer": {
+   "confident": 73,
+   "possible_not_reviewed": 0,
+   "no_match": 1
+  },
+  "partition": "development",
+  "marks": 0,
+  "confirmed_marks": 0
+ },
+ "Study-065": {
+  "status": "ok",
+  "candidates": 53,
+  "labelled": 0,
+  "css": 0,
+  "transfer": {
+   "confident": 0,
+   "possible_not_reviewed": 0,
+   "no_match": 0
+  },
+  "partition": "development",
+  "marks": 0,
+  "confirmed_marks": 0
+ },
+ "Study-066": {
+  "status": "ok",
+  "candidates": 89,
+  "labelled": 66,
+  "css": 1,
+  "transfer": {
+   "confident": 66,
+   "possible_not_reviewed": 1,
+   "no_match": 1
+  },
+  "partition": "development",
+  "marks": 8,
+  "confirmed_marks": 0
+ },
+ "Study-067": {
+  "status": "ok",
+  "candidates": 69,
+  "labelled": 1,
+  "css": 1,
+  "transfer": {
+   "confident": 1,
+   "possible_not_reviewed": 1,
+   "no_match": 0
+  },
+  "partition": "development",
+  "marks": 0,
+  "confirmed_marks": 0
+ },
+ "Study-068": {
+  "status": "ok",
+  "candidates": 78,
+  "labelled": 2,
+  "css": 1,
+  "transfer": {
+   "confident": 2,
+   "possible_not_reviewed": 0,
+   "no_match": 0
+  },
+  "partition": "test",
+  "marks": 0,
+  "confirmed_marks": 0
+ },
+ "Study-069": {
+  "status": "ok",
+  "candidates": 84,
+  "labelled": 2,
+  "css": 0,
+  "transfer": {
+   "confident": 2,
+   "possible_not_reviewed": 0,
+   "no_match": 0
+  },
+  "partition": "test",
+  "marks": 0,
+  "confirmed_marks": 0
+ },
+ "Study-070": {
+  "status": "ok",
+  "candidates": 54,
+  "labelled": 4,
+  "css": 0,
+  "transfer": {
+   "confident": 4,
+   "possible_not_reviewed": 0,
+   "no_match": 0
+  },
+  "partition": "development",
+  "marks": 0,
+  "confirmed_marks": 0
+ },
+ "Study-071": {
+  "status": "ok",
+  "candidates": 52,
+  "labelled": 3,
+  "css": 0,
+  "transfer": {
+   "confident": 3,
+   "possible_not_reviewed": 0,
+   "no_match": 0
+  },
+  "partition": "development",
+  "marks": 0,
+  "confirmed_marks": 0
+ },
+ "Study-072": {
+  "status": "ok",
+  "candidates": 83,
+  "labelled": 11,
+  "css": 1,
+  "transfer": {
+   "confident": 11,
+   "possible_not_reviewed": 0,
+   "no_match": 0
+  },
+  "partition": "development",
+  "marks": 0,
+  "confirmed_marks": 0
+ },
+ "Study-073": {
+  "status": "ok",
+  "candidates": 73,
+  "labelled": 0,
+  "css": 0,
+  "transfer": {
+   "confident": 0,
+   "possible_not_reviewed": 0,
+   "no_match": 0
+  },
+  "partition": "test",
+  "marks": 0,
+  "confirmed_marks": 0
+ },
+ "Study-074": {
+  "status": "ok",
+  "candidates": 77,
+  "labelled": 12,
+  "css": 0,
+  "transfer": {
+   "confident": 12,
+   "possible_not_reviewed": 0,
+   "no_match": 0
+  },
+  "partition": "development",
+  "marks": 0,
+  "confirmed_marks": 0
+ },
+ "Study-075": {
+  "status": "ok",
+  "candidates": 80,
+  "labelled": 20,
+  "css": 16,
+  "transfer": {
+   "confident": 20,
+   "possible_not_reviewed": 1,
+   "no_match": 0
+  },
+  "partition": "development",
+  "marks": 2,
+  "confirmed_marks": 0
+ },
+ "Study-076": {
+  "status": "ok",
+  "candidates": 83,
+  "labelled": 2,
+  "css": 0,
+  "transfer": {
+   "confident": 2,
+   "possible_not_reviewed": 0,
+   "no_match": 1
+  },
+  "partition": "development",
+  "marks": 0,
+  "confirmed_marks": 0
+ },
+ "Study-077": {
+  "status": "ok",
+  "candidates": 72,
+  "labelled": 51,
+  "css": 0,
+  "transfer": {
+   "confident": 51,
+   "possible_not_reviewed": 0,
+   "no_match": 1
+  },
+  "partition": "development",
+  "marks": 0,
+  "confirmed_marks": 0
+ },
+ "Study-078": {
+  "status": "ok",
+  "candidates": 68,
+  "labelled": 47,
+  "css": 0,
+  "transfer": {
+   "confident": 47,
+   "possible_not_reviewed": 0,
+   "no_match": 0
+  },
+  "partition": "development",
+  "marks": 0,
+  "confirmed_marks": 0
+ },
+ "Study-079": {
+  "status": "ok",
+  "candidates": 53,
+  "labelled": 0,
+  "css": 0,
+  "transfer": {
+   "confident": 0,
+   "possible_not_reviewed": 0,
+   "no_match": 0
+  },
+  "partition": "development",
+  "marks": 0,
+  "confirmed_marks": 0
+ },
+ "Study-080": {
+  "status": "ok",
+  "candidates": 61,
+  "labelled": 39,
+  "css": 0,
+  "transfer": {
+   "confident": 39,
+   "possible_not_reviewed": 0,
+   "no_match": 0
+  },
+  "partition": "development",
+  "marks": 0,
+  "confirmed_marks": 0
+ },
+ "Study-081": {
+  "status": "ok",
+  "candidates": 82,
+  "labelled": 6,
+  "css": 0,
+  "transfer": {
+   "confident": 6,
+   "possible_not_reviewed": 0,
+   "no_match": 0
+  },
+  "partition": "development",
+  "marks": 0,
+  "confirmed_marks": 0
+ },
+ "Study-082": {
+  "status": "ok",
+  "candidates": 67,
+  "labelled": 2,
+  "css": 0,
+  "transfer": {
+   "confident": 2,
+   "possible_not_reviewed": 0,
+   "no_match": 0
+  },
+  "partition": "test",
+  "marks": 0,
+  "confirmed_marks": 0
+ },
+ "Study-083": {
+  "status": "ok",
+  "candidates": 104,
+  "labelled": 15,
+  "css": 1,
+  "transfer": {
+   "confident": 15,
+   "possible_not_reviewed": 2,
+   "no_match": 0
+  },
+  "partition": "development",
+  "marks": 0,
+  "confirmed_marks": 0
+ },
+ "Study-084": {
+  "status": "ok",
+  "candidates": 72,
+  "labelled": 16,
+  "css": 0,
+  "transfer": {
+   "confident": 16,
+   "possible_not_reviewed": 0,
+   "no_match": 0
+  },
+  "partition": "test",
+  "marks": 0,
+  "confirmed_marks": 0
+ },
+ "Study-085": {
+  "status": "ok",
+  "candidates": 53,
+  "labelled": 3,
+  "css": 0,
+  "transfer": {
+   "confident": 3,
+   "possible_not_reviewed": 0,
+   "no_match": 0
+  },
+  "partition": "development",
+  "marks": 0,
+  "confirmed_marks": 0
+ },
+ "Study-087": {
+  "status": "ok",
+  "candidates": 90,
+  "labelled": 3,
+  "css": 0,
+  "transfer": {
+   "confident": 3,
+   "possible_not_reviewed": 1,
+   "no_match": 0
+  },
+  "partition": "development",
+  "marks": 0,
+  "confirmed_marks": 0
+ },
+ "Study-088": {
+  "status": "ok",
+  "candidates": 91,
+  "labelled": 1,
+  "css": 0,
+  "transfer": {
+   "confident": 1,
+   "possible_not_reviewed": 0,
+   "no_match": 0
+  },
+  "partition": "development",
+  "marks": 0,
+  "confirmed_marks": 0
+ },
+ "Study-089": {
+  "status": "ok",
+  "candidates": 74,
+  "labelled": 50,
+  "css": 0,
+  "transfer": {
+   "confident": 50,
+   "possible_not_reviewed": 2,
+   "no_match": 0
+  },
+  "partition": "development",
+  "marks": 0,
+  "confirmed_marks": 0
+ },
+ "Study-090": {
+  "status": "ok",
+  "candidates": 107,
+  "labelled": 76,
+  "css": 19,
+  "transfer": {
+   "confident": 76,
+   "possible_not_reviewed": 1,
+   "no_match": 0
+  },
+  "partition": "development",
+  "marks": 0,
+  "confirmed_marks": 0
+ },
+ "Study-091": {
+  "status": "ok",
+  "candidates": 82,
+  "labelled": 49,
+  "css": 0,
+  "transfer": {
+   "confident": 49,
+   "possible_not_reviewed": 0,
+   "no_match": 0
+  },
+  "partition": "development",
+  "marks": 0,
+  "confirmed_marks": 0
+ },
+ "Study-092": {
+  "status": "ok",
+  "candidates": 61,
+  "labelled": 3,
+  "css": 0,
+  "transfer": {
+   "confident": 3,
+   "possible_not_reviewed": 0,
+   "no_match": 0
+  },
+  "partition": "development",
+  "marks": 0,
+  "confirmed_marks": 0
+ },
+ "Study-093": {
+  "status": "ok",
+  "candidates": 122,
+  "labelled": 24,
+  "css": 12,
+  "transfer": {
+   "confident": 24,
+   "possible_not_reviewed": 0,
+   "no_match": 0
+  },
+  "partition": "development",
+  "marks": 1,
+  "confirmed_marks": 0
+ },
+ "Study-094": {
+  "status": "ok",
+  "candidates": 79,
+  "labelled": 4,
+  "css": 0,
+  "transfer": {
+   "confident": 4,
+   "possible_not_reviewed": 0,
+   "no_match": 0
+  },
+  "partition": "development",
+  "marks": 0,
+  "confirmed_marks": 0
+ },
+ "Study-095": {
+  "status": "ok",
+  "candidates": 88,
+  "labelled": 8,
+  "css": 2,
+  "transfer": {
+   "confident": 8,
+   "possible_not_reviewed": 0,
+   "no_match": 0
+  },
+  "partition": "development",
+  "marks": 0,
+  "confirmed_marks": 0
+ },
+ "Study-096": {
+  "status": "ok",
+  "candidates": 97,
+  "labelled": 7,
+  "css": 2,
+  "transfer": {
+   "confident": 7,
+   "possible_not_reviewed": 2,
+   "no_match": 1
+  },
+  "partition": "development",
+  "marks": 0,
+  "confirmed_marks": 0
+ },
+ "Study-097": {
+  "status": "ok",
+  "candidates": 81,
+  "labelled": 51,
+  "css": 0,
+  "transfer": {
+   "confident": 51,
+   "possible_not_reviewed": 2,
+   "no_match": 0
+  },
+  "partition": "development",
+  "marks": 0,
+  "confirmed_marks": 0
+ },
+ "Study-098": {
+  "status": "ok",
+  "candidates": 68,
+  "labelled": 3,
+  "css": 1,
+  "transfer": {
+   "confident": 3,
+   "possible_not_reviewed": 0,
+   "no_match": 0
+  },
+  "partition": "development",
+  "marks": 0,
+  "confirmed_marks": 0
+ },
+ "Study-099": {
+  "status": "ok",
+  "candidates": 105,
+  "labelled": 13,
+  "css": 1,
+  "transfer": {
+   "confident": 13,
+   "possible_not_reviewed": 0,
+   "no_match": 0
+  },
+  "partition": "development",
+  "marks": 0,
+  "confirmed_marks": 0
+ },
+ "Study-100": {
+  "status": "ok",
+  "candidates": 77,
+  "labelled": 1,
+  "css": 0,
+  "transfer": {
+   "confident": 1,
+   "possible_not_reviewed": 0,
+   "no_match": 0
+  },
+  "partition": "development",
+  "marks": 0,
+  "confirmed_marks": 0
+ },
+ "Study-101": {
+  "status": "ok",
+  "candidates": 83,
+  "labelled": 2,
+  "css": 0,
+  "transfer": {
+   "confident": 2,
+   "possible_not_reviewed": 1,
+   "no_match": 0
+  },
+  "partition": "development",
+  "marks": 0,
+  "confirmed_marks": 0
+ },
+ "Study-102": {
+  "status": "ok",
+  "candidates": 43,
+  "labelled": 5,
+  "css": 1,
+  "transfer": {
+   "confident": 5,
+   "possible_not_reviewed": 0,
+   "no_match": 1
+  },
+  "partition": "development",
+  "marks": 0,
+  "confirmed_marks": 0
+ },
+ "Study-103": {
+  "status": "ok",
+  "candidates": 48,
+  "labelled": 0,
+  "css": 0,
+  "transfer": {
+   "confident": 0,
+   "possible_not_reviewed": 0,
+   "no_match": 0
+  },
+  "partition": "development",
+  "marks": 0,
+  "confirmed_marks": 0
+ },
+ "Study-104": {
+  "status": "ok",
+  "candidates": 77,
+  "labelled": 56,
+  "css": 0,
+  "transfer": {
+   "confident": 56,
+   "possible_not_reviewed": 0,
+   "no_match": 0
+  },
+  "partition": "development",
+  "marks": 0,
+  "confirmed_marks": 0
+ },
+ "Study-105": {
+  "status": "ok",
+  "candidates": 51,
+  "labelled": 1,
+  "css": 1,
+  "transfer": {
+   "confident": 1,
+   "possible_not_reviewed": 0,
+   "no_match": 0
+  },
+  "partition": "development",
+  "marks": 0,
+  "confirmed_marks": 0
+ },
+ "Study-106": {
+  "status": "ok",
+  "candidates": 75,
+  "labelled": 3,
+  "css": 0,
+  "transfer": {
+   "confident": 3,
+   "possible_not_reviewed": 0,
+   "no_match": 0
+  },
+  "partition": "development",
+  "marks": 0,
+  "confirmed_marks": 0
+ },
+ "Study-107": {
+  "status": "ok",
+  "candidates": 115,
+  "labelled": 19,
+  "css": 2,
+  "transfer": {
+   "confident": 19,
+   "possible_not_reviewed": 2,
+   "no_match": 0
+  },
+  "partition": "development",
+  "marks": 0,
+  "confirmed_marks": 0
+ },
+ "Study-108": {
+  "status": "ok",
+  "candidates": 84,
+  "labelled": 5,
+  "css": 0,
+  "transfer": {
+   "confident": 5,
+   "possible_not_reviewed": 0,
+   "no_match": 0
+  },
+  "partition": "development",
+  "marks": 0,
+  "confirmed_marks": 0
+ },
+ "Study-109": {
+  "status": "ok",
+  "candidates": 83,
+  "labelled": 14,
+  "css": 9,
+  "transfer": {
+   "confident": 14,
+   "possible_not_reviewed": 0,
+   "no_match": 0
+  },
+  "partition": "development",
+  "marks": 0,
+  "confirmed_marks": 0
+ },
+ "Study-110": {
+  "status": "ok",
+  "candidates": 95,
+  "labelled": 4,
+  "css": 0,
+  "transfer": {
+   "confident": 4,
+   "possible_not_reviewed": 2,
+   "no_match": 0
+  },
+  "partition": "development",
+  "marks": 0,
+  "confirmed_marks": 0
+ },
+ "Study-111": {
+  "status": "ok",
+  "candidates": 53,
+  "labelled": 1,
+  "css": 0,
+  "transfer": {
+   "confident": 1,
+   "possible_not_reviewed": 0,
+   "no_match": 0
+  },
+  "partition": "development",
+  "marks": 0,
+  "confirmed_marks": 0
+ },
+ "Study-112": {
+  "status": "ok",
+  "candidates": 94,
+  "labelled": 51,
+  "css": 0,
+  "transfer": {
+   "confident": 51,
+   "possible_not_reviewed": 0,
+   "no_match": 1
+  },
+  "partition": "development",
+  "marks": 0,
+  "confirmed_marks": 0
+ },
+ "Study-113": {
+  "status": "ok",
+  "candidates": 69,
+  "labelled": 3,
+  "css": 0,
+  "transfer": {
+   "confident": 3,
+   "possible_not_reviewed": 0,
+   "no_match": 0
+  },
+  "partition": "development",
+  "marks": 0,
+  "confirmed_marks": 0
+ },
+ "Study-114": {
+  "status": "ok",
+  "candidates": 80,
+  "labelled": 4,
+  "css": 1,
+  "transfer": {
+   "confident": 4,
+   "possible_not_reviewed": 0,
+   "no_match": 0
+  },
+  "partition": "development",
+  "marks": 1,
+  "confirmed_marks": 0
+ },
+ "Study-115": {
+  "status": "ok",
+  "candidates": 81,
+  "labelled": 4,
+  "css": 0,
+  "transfer": {
+   "confident": 4,
+   "possible_not_reviewed": 1,
+   "no_match": 0
+  },
+  "partition": "development",
+  "marks": 0,
+  "confirmed_marks": 0
+ },
+ "Study-116": {
+  "status": "ok",
+  "candidates": 69,
+  "labelled": 48,
+  "css": 0,
+  "transfer": {
+   "confident": 48,
+   "possible_not_reviewed": 0,
+   "no_match": 0
+  },
+  "partition": "development",
+  "marks": 0,
+  "confirmed_marks": 0
+ },
+ "Study-117": {
+  "status": "ok",
+  "candidates": 41,
+  "labelled": 28,
+  "css": 0,
+  "transfer": {
+   "confident": 28,
+   "possible_not_reviewed": 0,
+   "no_match": 0
+  },
+  "partition": "development",
+  "marks": 0,
+  "confirmed_marks": 0
+ },
+ "Study-118": {
+  "status": "ok",
+  "candidates": 63,
+  "labelled": 7,
+  "css": 0,
+  "transfer": {
+   "confident": 7,
+   "possible_not_reviewed": 0,
+   "no_match": 0
+  },
+  "partition": "development",
+  "marks": 0,
+  "confirmed_marks": 0
+ },
+ "Study-119": {
+  "status": "ok",
+  "candidates": 76,
+  "labelled": 4,
+  "css": 2,
+  "transfer": {
+   "confident": 4,
+   "possible_not_reviewed": 0,
+   "no_match": 0
+  },
+  "partition": "development",
+  "marks": 0,
+  "confirmed_marks": 0
+ },
+ "Study-120": {
+  "status": "ok",
+  "candidates": 33,
+  "labelled": 0,
+  "css": 0,
+  "transfer": {
+   "confident": 0,
+   "possible_not_reviewed": 0,
+   "no_match": 0
+  },
+  "partition": "development",
+  "marks": 0,
+  "confirmed_marks": 0
+ },
+ "Study-121": {
+  "status": "ok",
+  "candidates": 83,
+  "labelled": 4,
+  "css": 1,
+  "transfer": {
+   "confident": 4,
+   "possible_not_reviewed": 0,
+   "no_match": 0
+  },
+  "partition": "development",
+  "marks": 0,
+  "confirmed_marks": 0
+ },
+ "Study-122": {
+  "status": "ok",
+  "candidates": 79,
+  "labelled": 11,
+  "css": 3,
+  "transfer": {
+   "confident": 11,
+   "possible_not_reviewed": 0,
+   "no_match": 0
+  },
+  "partition": "development",
+  "marks": 2,
+  "confirmed_marks": 0
+ },
+ "Study-123": {
+  "status": "ok",
+  "candidates": 77,
+  "labelled": 9,
+  "css": 0,
+  "transfer": {
+   "confident": 9,
+   "possible_not_reviewed": 0,
+   "no_match": 0
+  },
+  "partition": "development",
+  "marks": 0,
+  "confirmed_marks": 0
+ },
+ "Study-124": {
+  "status": "ok",
+  "candidates": 61,
+  "labelled": 4,
+  "css": 1,
+  "transfer": {
+   "confident": 4,
+   "possible_not_reviewed": 0,
+   "no_match": 0
+  },
+  "partition": "development",
+  "marks": 0,
+  "confirmed_marks": 0
+ },
+ "Study-125": {
+  "status": "ok",
+  "candidates": 46,
+  "labelled": 0,
+  "css": 0,
+  "transfer": {
+   "confident": 0,
+   "possible_not_reviewed": 0,
+   "no_match": 0
+  },
+  "partition": "development",
+  "marks": 0,
+  "confirmed_marks": 0
+ },
+ "Study-126": {
+  "status": "ok",
+  "candidates": 62,
+  "labelled": 3,
+  "css": 0,
+  "transfer": {
+   "confident": 3,
+   "possible_not_reviewed": 0,
+   "no_match": 0
+  },
+  "partition": "development",
+  "marks": 0,
+  "confirmed_marks": 0
+ }
+}
