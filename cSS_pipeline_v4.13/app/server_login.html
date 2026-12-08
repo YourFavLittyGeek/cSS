@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Percival Server — Sign in</title>
+  <style>
+    body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; background: #0f1115; color: #e8eaed; display: flex; align-items: center; justify-content: center; min-height: 100vh; margin: 0; }
+    .card { background: #181b22; border: 1px solid #2b313d; border-radius: 10px; padding: 28px; width: 340px; box-shadow: 0 12px 32px rgba(0,0,0,0.45); }
+    h1 { font-size: 18px; margin: 0 0 16px; }
+    label { display: block; font-size: 12px; color: #9aa4b2; margin-top: 12px; }
+    input { width: 100%; box-sizing: border-box; margin-top: 4px; padding: 9px 10px; border-radius: 6px; border: 1px solid #343b48; background: #0f1115; color: #e8eaed; font-size: 14px; }
+    button { width: 100%; margin-top: 18px; padding: 10px; border: 0; border-radius: 6px; background: #4b7bec; color: #fff; font-weight: 600; cursor: pointer; font-size: 14px; }
+    .err { color: #ff6b6b; font-size: 13px; margin-top: 12px; min-height: 18px; }
+    .hidden { display: none; }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <h1>Percival Server Sign In</h1>
+    <form id="login-form">
+      <label for="lanid">Institution LANID</label>
+      <input id="lanid" name="lanid" autocomplete="username" required>
+      <label for="password">Password</label>
+      <input id="password" name="password" type="password" autocomplete="current-password" required>
+      <button type="submit">Sign in</button>
+    </form>
+    <form id="pw-form" class="hidden">
+      <p style="font-size:13px;color:#cbd5e1;">First-time sign-in requires changing your password.</p>
+      <label for="old_pw">Current password</label>
+      <input id="old_pw" type="password" required>
+      <label for="new_pw">New password (min 8 chars)</label>
+      <input id="new_pw" type="password" minlength="8" required>
+      <button type="submit">Update password</button>
+    </form>
+    <div id="err" class="err"></div>
+  </div>
+  <script>
+    const errEl = document.getElementById("err");
+    let token = "";
+    document.getElementById("login-form").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      errEl.textContent = "";
+      const r = await fetch("/api/auth/login", {
+        method: "POST",
+        headers: {"Content-Type": "application/json"},
+        body: JSON.stringify({lanid: document.getElementById("lanid").value, password: document.getElementById("password").value})
+      });
+      const d = await r.json();
+      if (!d.ok) { errEl.textContent = d.error || "Sign in failed"; return; }
+      token = d.token;
+      document.cookie = "percival_session=" + encodeURIComponent(token) + "; path=/; SameSite=Strict";
+      sessionStorage.setItem("percival_token", token);
+      if (d.must_change_password) {
+        document.getElementById("login-form").classList.add("hidden");
+        document.getElementById("pw-form").classList.remove("hidden");
+        return;
+      }
+      window.location.href = "/";
+    });
+    document.getElementById("pw-form").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      errEl.textContent = "";
+      const r = await fetch("/api/auth/change_password", {
+        method: "POST",
+        headers: {"Content-Type": "application/json", "Authorization": "Bearer " + token},
+        body: JSON.stringify({old_password: document.getElementById("old_pw").value, new_password: document.getElementById("new_pw").value})
+      });
+      const d = await r.json();
+      if (!d.ok) { errEl.textContent = d.error || "Password update failed"; return; }
+      window.location.href = "/";
+    });
+  </script>
+</body>
+</html>

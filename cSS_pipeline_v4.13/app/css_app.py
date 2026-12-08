@@ -3467,7 +3467,16 @@ def _req_token(handler):
     auth = handler.headers.get("Authorization", "")
     if auth.lower().startswith("bearer "):
         return auth[7:].strip()
-    return handler.headers.get("X-Percival-Token", "").strip()
+    tok = handler.headers.get("X-Percival-Token", "").strip()
+    if tok:
+        return tok
+    cookie = handler.headers.get("Cookie", "")
+    for part in cookie.split(";"):
+        k, _, v = part.strip().partition("=")
+        if k == "percival_session" and v:
+            from urllib.parse import unquote
+            return unquote(v)
+    return ""
 
 class H(BaseHTTPRequestHandler):
     def log_message(self, *a): pass
@@ -3484,9 +3493,24 @@ class H(BaseHTTPRequestHandler):
         if q.get("code") and not _safe_path_segment(q["code"]):   # Phase 0: ?code= is joined into file paths (logs, QC images)
             return self.send(dict(error="invalid study code"), 400)
         try:
+            sm = _SAPI.is_server_mode(SET)
+            tok = _req_token(self)
+            sapi = _get_server_api()
+            st_code, sess, auth_err = sapi.authorize_request(u.path, token=tok, server_mode=sm)
+            if st_code != 200:
+                if u.path in ("/", "/admin") and st_code == 401 and os.path.isfile(f"{HERE}/server_login.html"):
+                    return self.send(open(f"{HERE}/server_login.html", "rb").read(), code=401, ctype="text/html; charset=utf-8")
+                return self.send(auth_err, code=st_code)
+            if u.path == "/login" and os.path.isfile(f"{HERE}/server_login.html"):
+                return self.send(open(f"{HERE}/server_login.html", "rb").read(), ctype="text/html; charset=utf-8")
+            if u.path == "/admin" and os.path.isfile(f"{HERE}/server_admin.html"):
+                return self.send(open(f"{HERE}/server_admin.html", "rb").read(), ctype="text/html; charset=utf-8")
             if u.path == "/": return self.send(open(f"{HERE}/css_app.html", "rb").read(), ctype="text/html; charset=utf-8")
             if u.path == "/api/state": return self.send(state())
-            if u.path == "/api/viewer_ident": return self.send(viewer_ident(q.get("code", "")))
+            if u.path == "/api/viewer_ident":
+                if sm and sess:
+                    sapi.audit.record(sess.lanid, "identity_revealed", target=q.get("code", ""))
+                return self.send(viewer_ident(q.get("code", "")))
             if u.path == "/api/second_look": return self.send(second_look_for_reviewer(q.get("code", "")))
             if u.path == "/api/albus_marks": return self.send(albus_marks_for_reviewer(q.get("code", "")))
             if u.path == "/api/review_counts": return self.send(dict(cohorts=review_counts()))
@@ -3494,6 +3518,8 @@ class H(BaseHTTPRequestHandler):
                 import progress_jobs as PJ; q_ = {k: v[0] for k, v in parse_qs(u.query).items()}
                 return self.send(PJ.get(q_["id"]) if q_.get("id") else dict(running=PJ.running()))
             if u.path == "/api/vset":
+                if sm and sess:
+                    return self.send(sapi.auth.get_user_state(tok, "viewer_settings", {}))
                 f = f"{B}/review/viewer_settings.json"; return self.send(json.load(open(f)) if os.path.exists(f) else {})
             if u.path in ("/icon_dark.png", "/icon_light.png"): return self.send(open(f"{HERE}{u.path}", "rb").read(), ctype="image/png")
             if re.fullmatch(r"/[A-Za-z0-9_]+\.js", u.path) and os.path.isfile(f"{HERE}{u.path}"): return self.send(open(f"{HERE}{u.path}", "rb").read(), ctype="text/javascript; charset=utf-8")
@@ -3532,7 +3558,7 @@ class H(BaseHTTPRequestHandler):
             if u.path == "/api/qc":
                 f = f"{AD}/qc/{q['code']}.png"; return self.send(open(f, "rb").read(), ctype="image/png")
             if u.path.startswith("/api/auth/") or u.path.startswith("/api/admin/") or u.path == "/api/study/claims":
-                res = _get_server_api().handle_get(u.path, token=_req_token(self), query=parse_qs(u.query))
+                res = _get_server_api().handle_get(u.path, token=tok, query=parse_qs(u.query), server_mode=sm)
                 if res is not None: return self.send(res)
             if u.path.startswith("/api/sel/"): return self.send(sel_get(u.path[9:], {k: v[0] for k, v in parse_qs(u.query).items()}))
             if u.path.startswith("/api/notif/"): return self.send(notif_get(u.path[11:], {k: v[0] for k, v in parse_qs(u.query).items()}))
@@ -3586,6 +3612,12 @@ class H(BaseHTTPRequestHandler):
     def _do_POST(self):
         if self.headers.get("X-CSS-App") != "1": return self.send(dict(error="forbidden"), 403)
         u = urlparse(self.path); d = json.loads(self.rfile.read(int(self.headers.get("Content-Length", 0))) or b"{}")
+        sm = _SAPI.is_server_mode(SET)
+        tok = _req_token(self)
+        sapi = _get_server_api()
+        st_code, sess, auth_err = sapi.authorize_request(u.path, token=tok, server_mode=sm)
+        if st_code != 200:
+            return self.send(auth_err, code=st_code)
         try:
             if u.path == "/api/pick": path, err = pick(d.get("kind", "folder"), d.get("prompt", "Choose")); return self.send(dict(path=path, error=err))
             if u.path == "/api/scan":
@@ -3622,9 +3654,11 @@ class H(BaseHTTPRequestHandler):
                 elif (a in ("retry", "rerun") or a in PATHWAYS) and IDG.requires_accession(p["code"], SET):
                     return self.send(dict(ok=False, error=IDG.requires_accession(p["code"], SET)))
                 elif a in ("retry", "rerun") and p["status"] in ("failed", "stopped", "done"):
+                    if claim_err := sapi.require_claim(p["code"], tok, server_mode=sm): return self.send(claim_err, code=409)
                     if d.get("pathway") in PATHWAYS and d["pathway"] != p.get("pathway"): apply_pathway(p, d["pathway"])
                     p.update(status="waiting", error="", steps_done={}); CUR["hold"] = ""
                 elif a in PATHWAYS and p["status"] in ("failed", "stopped", "done"):
+                    if claim_err := sapi.require_claim(p["code"], tok, server_mode=sm): return self.send(claim_err, code=409)
                     if "do not line up" in p.get("error", ""): move_bad_registration(p)
                     apply_pathway(p, a); p["note"] = f"retried with {PATHWAYS[a]}"
                     p.update(status="waiting", error="", steps_done={}); CUR["hold"] = ""
@@ -3701,7 +3735,11 @@ class H(BaseHTTPRequestHandler):
                 if d.get("cohort"): d["codes"] = groups.get(d["cohort"], d["codes"]); start = d["codes"][0] if d["codes"] else start
                 elif d.get("cohorts") is not None or d.get("only_open"): start = d["codes"][0]
                 else: d["codes"] = [p["code"] for p in done] + [c for c in d["codes"] if c not in {p["code"] for p in done}]   # studies found on disk (Processing tab) too
-                SJ.save_path(f"{AD}/review_groups.json", groups, indent=None); d["start"] = start
+                if sm and sess:
+                    sapi.auth.set_user_state(tok, "review_groups", groups)
+                else:
+                    SJ.save_path(f"{AD}/review_groups.json", groups, indent=None)
+                d["start"] = start
                 r = launch_child("review", d, 8765)
                 if r.get("ok") and WIN["webview"]:
                     import webview; webview.create_window("Percival reviewer", r["url"], width=1500, height=950); r["opened"] = True
@@ -3718,7 +3756,8 @@ class H(BaseHTTPRequestHandler):
                     return self.send(dict(open=False))
                 return self.send(dict(open=True))
             if u.path.startswith("/api/auth/") or u.path.startswith("/api/admin/") or u.path.startswith("/api/study/"):
-                res = _get_server_api().handle_post(u.path, d, token=_req_token(self))
+                cip = self.client_address[0] if getattr(self, "client_address", None) else ""
+                res = sapi.handle_post(u.path, d, token=tok, client_ip=cip)
                 if res is not None: return self.send(res)
             if u.path.startswith("/api/sel/"): return self.send(sel_post(u.path[9:], d))
             if u.path.startswith("/api/notif/"): return self.send(notif_post(u.path[11:], d))
@@ -3726,12 +3765,27 @@ class H(BaseHTTPRequestHandler):
             if u.path.startswith("/api/u/"): return self.send(unified_post(u.path[7:], d))
             if u.path.startswith("/api/se/"): return self.send(shadow_post(u.path[8:], d))
             if u.path.startswith("/api/im/"): return self.send(image_post(u.path[8:], d))
-            if u.path.startswith("/api/calls/"): return self.send(calls_post(u.path[11:], d))
+            if u.path.startswith("/api/calls/"):
+                _sc = d.get("code") or d.get("study") or ""
+                if _sc and (claim_err := sapi.require_claim(_sc, tok, server_mode=sm)): return self.send(claim_err, code=409)
+                res = calls_post(u.path[11:], d)
+                if sm and sess and isinstance(res, dict) and res.get("ok", True):
+                    ev = "mark_saved" if "mark" in u.path else "review_saved"
+                    sapi.audit.record(sess.lanid, ev, target=_sc)
+                return self.send(res)
             if u.path.startswith("/api/fsqc/"): return self.send(fsqc_post(u.path[10:], d))
             if u.path.startswith("/api/lineage/"): return self.send(lineage_post(u.path[13:], d))
-            if u.path.startswith("/api/train/"): return self.send(train_post(u.path[11:], d))
+            if u.path.startswith("/api/train/"):
+                res = train_post(u.path[11:], d)
+                if sm and sess:
+                    sapi.audit.record(sess.lanid, "training_started", target=u.path[11:])
+                return self.send(res)
             if u.path.startswith("/api/setup/"): return self.send(setup_post(u.path[11:], d))
-            if u.path.startswith("/api/id/"): return self.send(id_post(u.path[8:], d))
+            if u.path.startswith("/api/id/"):
+                res = id_post(u.path[8:], d)
+                if sm and sess and "reveal" in u.path:
+                    sapi.audit.record(sess.lanid, "identity_revealed", target=d.get("code", ""))
+                return self.send(res)
             if u.path.startswith("/api/xs/"): return self.send(xs_post(u.path[8:], d))
             if u.path.startswith("/api/sa/"): return self.send(sa_post(u.path[8:], d))
             if u.path.startswith("/api/kp/"): return self.send(kp_post(u.path[8:], d))
@@ -3754,13 +3808,23 @@ class H(BaseHTTPRequestHandler):
                 try: export_dest()
                 except ExportRefused as e: return self.send(dict(ok=False, error=str(e)))
             if u.path == "/api/share":
-                out_ = share_package(d["codes"]); notify_c("done", "exports", "Share package written", out_); return self.send(dict(ok=True, path=out_))
-            if u.path == "/api/vset":                  # reviewer settings (same file the reviewer reads at start)
+                out_ = share_package(d["codes"]); notify_c("done", "exports", "Share package written", out_)
+                if sm and sess:
+                    sapi.audit.record(sess.lanid, "export", target=",".join(d.get("codes") or []), detail={"kind": "share"})
+                return self.send(dict(ok=True, path=out_))
+            if u.path == "/api/vset":                  # reviewer settings (per-LANID in server mode, global on Mac)
+                if sm and sess:
+                    cur = sapi.auth.get_user_state(tok, "viewer_settings", {}) or {}
+                    cur.update(d)
+                    sapi.auth.set_user_state(tok, "viewer_settings", cur)
+                    return self.send(dict(ok=True))
                 f = f"{B}/review/viewer_settings.json"; os.makedirs(os.path.dirname(f), exist_ok=True)
                 cur = json.load(open(f)) if os.path.exists(f) else {}; cur.update(d)
                 SJ.save_path(f, cur); return self.send(dict(ok=True))
             if u.path == "/api/export":
                 out = export_as(d.get("fmt", "xlsx"), d.get("cohort", ""))
+                if sm and sess:
+                    sapi.audit.record(sess.lanid, "export", target=d.get("cohort", "") or "all", detail={"fmt": d.get("fmt", "xlsx")})
                 if mac(): subprocess.run(["open", out])
                 return self.send(dict(ok=True, path=out))
             if u.path == "/api/open_results":

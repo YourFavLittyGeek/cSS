@@ -6,6 +6,9 @@ Passwords are never stored in plain text or logged.
 import base64
 import hashlib
 import hmac
+import json
+import os
+import re
 import secrets
 import threading
 import time
@@ -80,6 +83,54 @@ class AuthBackend:
         raise NotImplementedError
 
 
+class LoginRateLimiter:
+    """Per-LANID and per-client-IP login rate limiter, independent of AuthBackend.
+
+    Prevents attackers from locking out real institutional directory accounts via Percival.
+    """
+
+    def __init__(self, max_attempts: int = 5, window_s: int = 300, block_s: int = 300):
+        self.max_attempts = max_attempts
+        self.window_s = window_s
+        self.block_s = block_s
+        self._lock = threading.RLock()
+        self._attempts: dict[str, list[float]] = {}
+        self._blocked_until: dict[str, float] = {}
+
+    def _keys(self, lanid: str, client_ip: str) -> list[str]:
+        keys = []
+        if lanid:
+            keys.append(f"user:{lanid}")
+        if client_ip:
+            keys.append(f"ip:{client_ip}")
+        return keys
+
+    def is_blocked(self, lanid: str, client_ip: str = "") -> bool:
+        now = time.time()
+        with self._lock:
+            for k in self._keys(lanid, client_ip):
+                if self._blocked_until.get(k, 0.0) > now:
+                    return True
+        return False
+
+    def record_failure(self, lanid: str, client_ip: str = "") -> None:
+        now = time.time()
+        cutoff = now - self.window_s
+        with self._lock:
+            for k in self._keys(lanid, client_ip):
+                ts = [t for t in self._attempts.get(k, []) if t >= cutoff]
+                ts.append(now)
+                self._attempts[k] = ts
+                if len(ts) >= self.max_attempts:
+                    self._blocked_until[k] = now + self.block_s
+
+    def reset(self, lanid: str, client_ip: str = "") -> None:
+        with self._lock:
+            for k in self._keys(lanid, client_ip):
+                self._attempts.pop(k, None)
+                self._blocked_until.pop(k, None)
+
+
 class FakeDirectoryBackend(AuthBackend):
     """Test-only directory backend (simulates Kerberos / read-only LDAP without network)."""
 
@@ -90,10 +141,10 @@ class FakeDirectoryBackend(AuthBackend):
 
     def authenticate(self, lanid: str, password: str, user_rec: dict | None) -> AuthResult:
         if not user_rec or not user_rec.get("active", True):
-            return AuthResult(ok=False, error="not on allow-list")
+            return AuthResult(ok=False, error="invalid credentials")
         expected = self._dir.get(lanid)
         if expected is None or not hmac.compare_digest(str(password), str(expected)):
-            return AuthResult(ok=False, error="invalid directory credentials")
+            return AuthResult(ok=False, error="invalid credentials")
         return AuthResult(ok=True, lanid=lanid, role=user_rec["role"])
 
 
@@ -108,7 +159,7 @@ class LocalAuthBackend(AuthBackend):
 
     def authenticate(self, lanid: str, password: str, user_rec: dict | None) -> AuthResult:
         if not user_rec or not user_rec.get("active", True):
-            return AuthResult(ok=False, error="unknown or inactive user")
+            return AuthResult(ok=False, error="invalid credentials")
         now = time.time()
         locked_until = float(user_rec.get("locked_until") or 0.0)
         if locked_until > now:
@@ -150,11 +201,13 @@ class AuthManager:
         backend: AuthBackend | None = None,
         session_timeout_s: int = 8 * 3600,
         audit: AuditLog | None = None,
+        rate_limiter: LoginRateLimiter | None = None,
     ):
         self.app_data_dir = app_data_dir
         self.backend = backend or LocalAuthBackend()
         self.session_timeout_s = session_timeout_s
         self.audit = audit or AuditLog(app_data_dir)
+        self.rate_limiter = rate_limiter or LoginRateLimiter()
         self._lock = threading.RLock()
         self._sessions: dict[str, Session] = {}
 
@@ -191,17 +244,22 @@ class AuthManager:
             self.audit.record("system", "user_added", target=lid, detail={"role": ROLE_ADMIN, "bootstrap": True})
             return {"ok": True, "lanid": lid}
 
-    def login(self, lanid: str, password: str) -> dict:
+    def login(self, lanid: str, password: str, client_ip: str = "") -> dict:
         lid = str(lanid or "").strip().lower()
         with self._lock:
+            if self.rate_limiter.is_blocked(lid, client_ip):
+                self.audit.record(lid or "unknown", "failed_login", target=lid, detail={"reason": "rate_limited"})
+                return {"ok": False, "error": "too many login attempts; try again later"}
             users = self._load_users()
             rec = users.get(lid)
             res = self.backend.authenticate(lid, password, rec)
             if rec is not None and isinstance(self.backend, LocalAuthBackend):
                 self._save_users(users)
             if not res.ok:
-                self.audit.record(lid or "unknown", "failed_login", target=lid, detail={"reason": res.error})
+                self.rate_limiter.record_failure(lid, client_ip)
+                self.audit.record(lid or "unknown", "failed_login", target=lid, detail={"reason": "auth_failed"})
                 return {"ok": False, "error": res.error}
+            self.rate_limiter.reset(lid, client_ip)
             now = time.time()
             tok = secrets.token_urlsafe(32)
             sess = Session(
@@ -273,6 +331,44 @@ class AuthManager:
             sess.must_change_password = False
             self.audit.record(sess.lanid, "password_changed", target=sess.lanid)
             return {"ok": True}
+
+    def _user_state_path(self, lanid: str) -> str:
+        safe_id = re.sub(r"[^a-z0-9._-]", "_", str(lanid or "").lower())
+        return os.path.join(self.app_data_dir, "user_state", f"{safe_id}.json")
+
+    def get_user_state(self, token: str, section: str, default=None):
+        """Read per-LANID state section (prefs, viewer_settings, review_groups)."""
+        with self._lock:
+            sess = self.validate_session(token)
+            if not sess:
+                return default
+            p = self._user_state_path(sess.lanid)
+            if not os.path.isfile(p):
+                return default if default is not None else {}
+            try:
+                with open(p, "r", encoding="utf-8") as f:
+                    data = json.load(f)
+                return data.get(section, default if default is not None else {})
+            except Exception:
+                return default if default is not None else {}
+
+    def set_user_state(self, token: str, section: str, value) -> dict:
+        """Persist per-LANID state section atomically (never global in server mode)."""
+        with self._lock:
+            sess = self.validate_session(token)
+            if not sess:
+                return {"ok": False, "error": "invalid session"}
+            p = self._user_state_path(sess.lanid)
+            cur = {}
+            if os.path.isfile(p):
+                try:
+                    with open(p, "r", encoding="utf-8") as f:
+                        cur = json.load(f)
+                except Exception:
+                    cur = {}
+            cur[section] = value
+            SJ.save_path(p, cur)
+            return {"ok": True, "value": value}
 
     def set_user_pref(self, token: str, key: str, value) -> dict:
         """Per-user state (reviewer preferences, incognito toggle) - never global."""
