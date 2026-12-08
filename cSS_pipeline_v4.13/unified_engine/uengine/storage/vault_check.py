@@ -36,12 +36,19 @@ def verify_vault(path: str) -> Dict[str, Any]:
         out["reasons"].append("the Vault folder is not present (drive not connected?)")
         return out
     mnt = _mount_point(path)
-    st = os.statvfs(path)
-    ro = bool(st.f_flag & getattr(os, "ST_RDONLY", 1))
+    if hasattr(os, "statvfs"):
+        st = os.statvfs(path)
+        ro = bool(st.f_flag & getattr(os, "ST_RDONLY", 1))
+        free_b, total_b = st.f_bavail * st.f_frsize, st.f_blocks * st.f_frsize
+    else:
+        import shutil
+        du = shutil.disk_usage(path)
+        ro = not os.access(path, os.W_OK)
+        free_b, total_b = du.free, du.total
     fst = fs_type(path)
     internal = mnt in ("/", "/System/Volumes/Data") or not os.path.realpath(mnt).startswith(os.path.realpath(volumes_root()))
     out.update(mount_point=mnt, filesystem=fst, read_only=ro, internal_disk=internal,
-               free_bytes=st.f_bavail * st.f_frsize, total_bytes=st.f_blocks * st.f_frsize,
+               free_bytes=free_b, total_bytes=total_b,
                exclusive_commit=fst not in NO_EXCLUSIVE_COMMIT_FS if fst else None)
     man = os.path.join(path, "manifest", "vault_manifest.json")
     try:

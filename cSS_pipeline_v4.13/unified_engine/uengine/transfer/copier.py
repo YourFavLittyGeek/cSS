@@ -293,7 +293,7 @@ def preflight_destination(dst: str) -> None:
     while p and not os.path.exists(p):
         p = os.path.dirname(p)
     try:
-        if os.statvfs(p or "/").f_flag & getattr(os, "ST_RDONLY", 1):
+        if hasattr(os, "statvfs") and (os.statvfs(p or "/").f_flag & getattr(os, "ST_RDONLY", 1)):
             raise ReadOnlyDestination(f"the destination {dst} is on a read-only volume; nothing can be written there")
     except OSError:
         pass

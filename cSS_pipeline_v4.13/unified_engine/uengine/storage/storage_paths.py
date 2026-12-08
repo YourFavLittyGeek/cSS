@@ -22,6 +22,16 @@ VAULT_UUID_FILE = ".percival_vault_uuid"
 _DISKUTIL = {}     # (mount point, st_dev) -> (filesystem, device node)
 
 
+def _fs_usage(path: str):
+    if hasattr(os, "statvfs"):
+        st = os.statvfs(path)
+        total = st.f_blocks * st.f_frsize
+        available = st.f_bavail * st.f_frsize
+        return total, available, total - available
+    du = shutil.disk_usage(path)
+    return du.total, du.free, du.total - du.free
+
+
 class StoragePathsService:
     """Authoritative service for storage path resolution, containment, and volume identity."""
 
@@ -52,10 +62,7 @@ class StoragePathsService:
 
     def get_internal_ssd_info(self) -> VolumeInfo:
         """Query macOS filesystem information for the internal SSD hosting the workspace."""
-        st = os.statvfs(self.workspace_root)
-        total = st.f_blocks * st.f_frsize
-        available = st.f_bavail * st.f_frsize
-        used = total - available
+        total, available, used = _fs_usage(self.workspace_root)
 
         return VolumeInfo(
             mount_point="/",
@@ -87,10 +94,7 @@ class StoragePathsService:
                 continue
 
             try:
-                st = os.statvfs(mp)
-                total = st.f_blocks * st.f_frsize
-                available = st.f_bavail * st.f_frsize
-                used = total - available
+                total, available, used = _fs_usage(mp)
 
                 # Check if internal volume link
                 is_internal = (name == "Macintosh HD" or mp == "/")
@@ -175,10 +179,7 @@ class StoragePathsService:
         if not vp or not os.path.isdir(vp):
             return None
 
-        st = os.statvfs(vp)
-        total = st.f_blocks * st.f_frsize
-        available = st.f_bavail * st.f_frsize
-        used = total - available
+        total, available, used = _fs_usage(vp)
 
         # Read UUID
         uuid_file = os.path.join(vp, VAULT_UUID_FILE)

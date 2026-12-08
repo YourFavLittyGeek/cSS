@@ -24,7 +24,15 @@ Recovery (ensure_table / ensure_missed, called under the study lock before every
                                               content is journaled as an 'external_change' baseline (provenance kept)
   file unreadable and no journal           -> RecoveryError: the reviewer is told; nothing starts empty and nothing is overwritten
 """
-import contextlib, datetime, errno, fcntl, hashlib, io, json, os, re, shutil, tempfile, threading, time
+import contextlib, datetime, errno, hashlib, io, json, os, re, shutil, tempfile, threading, time
+try:
+    import fcntl
+except ImportError:
+    fcntl = None
+try:
+    import msvcrt
+except ImportError:
+    msvcrt = None
 import pandas as pd
 
 try:                                                                     # test-only crash points (no-op unless PERCIVAL_TEST_ISOLATION=1)
@@ -152,8 +160,13 @@ def named_lock(path, timeout=LOCK_TIMEOUT_S):
             os.makedirs(os.path.dirname(path), exist_ok=True)
             fd = os.open(path, os.O_RDWR | os.O_CREAT, 0o644); deadline = time.monotonic() + timeout
             while True:
-                try: fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB); break
-                except BlockingIOError:
+                try:
+                    if fcntl is not None:
+                        fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
+                    elif msvcrt is not None:
+                        msvcrt.locking(fd, msvcrt.LK_NBLCK, 1)
+                    break
+                except (BlockingIOError, OSError):
                     if time.monotonic() > deadline:
                         os.close(fd)
                         raise LockTimeout(errno.EAGAIN, f"another reviewer window or the app is saving this study - try again ({os.path.basename(path)})")
@@ -164,7 +177,15 @@ def named_lock(path, timeout=LOCK_TIMEOUT_S):
         finally:
             L.depth -= 1
             if L.depth == 0:
-                try: fcntl.flock(L.fd, fcntl.LOCK_UN)
+                try:
+                    if fcntl is not None:
+                        fcntl.flock(L.fd, fcntl.LOCK_UN)
+                    elif msvcrt is not None:
+                        try:
+                            os.lseek(L.fd, 0, os.SEEK_SET)
+                            msvcrt.locking(L.fd, msvcrt.LK_UNLCK, 1)
+                        except OSError:
+                            pass
                 finally: os.close(L.fd); L.fd = None
     finally: L.rlock.release()
 
