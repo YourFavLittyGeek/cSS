@@ -166,8 +166,11 @@ def components(nodes, edge):
             if i < j and edge(i, j): parent[find(i)] = find(j)
     return len({find(n) for n in nodes})
 
-if "infra_core" in df.columns:        # P2.1 lists (CSS_SOFT_E1_CORE=1): only the infratentorial hard core is left out of the 0-4 score;
-    infra = df[pd.to_numeric(df.infra_core, errors="coerce") == 1].cand_id.astype(int).tolist()   # a soft-E1 object an expert accepts counts
+if "infra_core" in df.columns:        # P2.1 lists (CSS_SOFT_E1_CORE=1): left out of the 0-4 score = the infratentorial hard core, and
+    _core = pd.to_numeric(df.infra_core, errors="coerce") == 1     # any infratentorial object that was NOT softened; a soft-E1 object
+    _soft = pd.to_numeric(df.get("e1_softened", 0), errors="coerce") == 1                           # an expert accepts counts
+    _itf = (pd.to_numeric(df.infratentorial, errors="coerce") == 1) if "infratentorial" in df.columns else False
+    infra = df[_core | (_itf & ~_soft)].cand_id.astype(int).tolist()
 else:
     infra = df[df.infratentorial == 1].cand_id.astype(int).tolist() if "infratentorial" in df.columns else []
 acc_all = df[df.accept == 1] if len(df) else df

@@ -1,7 +1,7 @@
 # Percival - free-read follow-up (2026-12-07)
 
 **Development data, not a validation result.** Reference standard: **single reader (R2)**, R2's Phase A free reads. There was no joint consensus session (owner decision).
-**Study-020 is left out of every figure** (owner decision, 2026-12-07). Its detector runs took about 25 min and 7 GB per arm. In the first analysis it held 2 of the 141 lesions (1 shown). Every count below is therefore out of **54 exams and 139 lesions**. "Without Study-027" means without both Study-020 and Study-027: 53 exams and 96 lesions.
+**Study-020 is left out of every figure** (owner decision, 2026-12-07: **processing problem**). Its Phase A record is unchanged. What failed: its SWI series is 1072 × 1272 × 120 voxels at 0.17 mm in-plane, about 164 million voxels (about 48 times a typical exam), and is most likely an interpolated reconstruction. Nothing crashes, but every detector run takes about 25 min and 7 GB of memory, so it cannot be processed like the other exams. Fix later: resample the SWI to about 0.5 mm in-plane before detection, or choose another SWI series for this exam. In the first analysis it held 2 of the 141 lesions (1 shown). Every count below is therefore out of **54 exams and 139 lesions**. "Without Study-027" means without both Study-020 and Study-027: 53 exams and 96 lesions.
 
 The detector in the repository and in production was **not changed**. The live project was read-only, apart from step 5, and the fingerprint of review/ and work/ was checked around every run. The experiment settings ran on fresh clones only, with a patched **copy** of the detector inside the clone work folder (details at the end).
 
@@ -118,7 +118,16 @@ Rule as prepared: an object E1 would exclude stays hard-excluded when >= 50 % of
 
 ## 5. Pensieve return of Study-112, 117, 121 and 123
 
-**Blocked at the time of this commit:** the Pensieve drive was mounted at 10:37 but had disconnected (no longer listed as a disk) by the time the analyses finished. Nothing was moved or deleted; the 4 exams are untouched on the Mac. It will be done with the app's own `pensieve_move.move` (journaled copy, SHA-256 of every file compared before any Mac copy is deleted) followed by `pensieve_move.check` (every file read back from the drive) as soon as the drive is connected again.
+**Done on 2026-12-07** (the drive was connected again). The move used the app's own `pensieve_move.move`: a journaled copy, and the SHA-256 of every file compared before any Mac copy was deleted. Then `pensieve_move.check` read every file back from the drive.
+
+| Exam | Files | Freed on the Mac | Check |
+|---|---|---|---|
+| Study-112 | 39 | 66 MB | 39 identical |
+| Study-117 | 17 | 31 MB | 17 identical |
+| Study-121 | 32 | 61 MB | 32 identical |
+| Study-123 | 32 | 58 MB | 32 identical |
+
+No file was kept back. Each exam's marker reads "in_pensieve". The review files (calls, scores, final records) stay on the Mac as usual. (Earlier, at the time of the follow-up commit, this step was blocked because the drive had disconnected.)
 
 ## 6. Which code does the app icon run? (read-only)
 

@@ -102,7 +102,7 @@ def cmd_run(a):
         args = ((man.get("detect") or {}).get("args") or [s, "-2.5", "85", "3"])
         clone = os.path.join(Wd, f"{s}_{os.getpid()}_{int(time.time())}")
         try:
-            _, src = CR.clone_inputs(B, s, clone, None)
+            _, src = CR.clone_inputs(B, s, clone, a.pensieve or None)   # MRI on Pensieve: sha256-verified read-only copy
         except Exception as e:
             json.dump(dict(study=s, status=f"blocked: inputs not available ({str(e)[:120]})"), open(po, "w")); shutil.rmtree(clone, ignore_errors=True); continue
         swi = next((p for p in (os.path.join(clone, "data", f"{s}_swi.nii"), os.path.join(clone, "data", f"{s}_swi.nii.gz")) if os.path.exists(p)), None)
@@ -194,7 +194,7 @@ def analyse(B, rv, s, swi, snaps, rec, marked):
                           N21_e1_soft_shown=sum(1 for r in rowsN.values() if str(r.get("soft_rule_first") or "").startswith("E1@")),
                           R1_objects_identical_in_N21=sum(1 for v in oR1.values() if v in set(oN.values())))
     # (b) soft E1 with a hard core: every E1-excluded N21 object has >= 50 % infratentorial voxels; every E1-soft shown object < 50 %
-    SEGc = grid.load(os.path.join(B, "work", f"{s}_seg_swispace.nii.gz")); INFRA = (7, 8, 46, 47, 16, 15)
+    SEGc = grid.load(os.path.join(os.path.dirname(os.path.dirname(swi)), "work", f"{s}_seg_swispace.nii.gz")); INFRA = (7, 8, 46, 47, 16, 15)   # labels: the clone's copy (Pensieve exams too)
     XN = grid.load(os.path.join(snaps["N21"], f"{s}_excluded.nii.gz")); LN = SS["N21"]["shown"]
     xr = MV.rows(os.path.join(snaps["N21"], f"{s}_excluded.csv")) if os.path.exists(os.path.join(snaps["N21"], f"{s}_excluded.csv")) else []
     hard = [float(np.isin(SEGc[XN == int(r["excl_id"])], INFRA).mean()) for r in xr if str(r.get("rule_version", "")).startswith("E1@") and XN is not None]
@@ -318,7 +318,7 @@ def main(argv=None):
     sub = ap.add_subparsers(dest="cmd", required=True)
     r = sub.add_parser("run"); r.add_argument("--base", default="~/Percival_project"); r.add_argument("--workdir", required=True)
     r.add_argument("--ref-scripts", required=True); r.add_argument("--out", required=True); r.add_argument("--studies", default="")
-    r.add_argument("--python", default=sys.executable); r.add_argument("--timeout", type=int, default=7200)
+    r.add_argument("--python", default=sys.executable); r.add_argument("--pensieve", default=""); r.add_argument("--timeout", type=int, default=7200)
     s = sub.add_parser("summary"); s.add_argument("--out", required=True)
     a = ap.parse_args(argv)
     return cmd_run(a) if a.cmd == "run" else cmd_summary(a)

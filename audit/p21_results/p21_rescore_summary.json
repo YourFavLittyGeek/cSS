@@ -1,0 +1,342 @@
+{
+ "tool": "p21_rescore/1.0",
+ "run_at": "2026-12-07 23:16:44",
+ "label": "development data; every shown object accepted (scoring check, not a reading)",
+ "excluded": {
+  "Study-020": "processing problem (owner decision 2026-12-07): SWI 1072 x 1272 x 120 at 0.17 mm in-plane = 164 M voxels (about 48 x a typical exam); every detector run takes about 25 min and 7 GB"
+ },
+ "exams": 65,
+ "completed": 65,
+ "not_completed": [],
+ "hash_check": {
+  "with_reference": 65,
+  "all_files_equal": 65,
+  "files": [
+   "review/{s}_candidates.csv",
+   "review/{s}_excluded.csv",
+   "review/{s}_candidates.nii.gz",
+   "review/{s}_excluded.nii.gz",
+   "work/{s}_dropped.csv",
+   "work/{s}_gen.nii.gz",
+   "work/{s}_dark.nii.gz",
+   "work/{s}_dropped.nii.gz"
+  ],
+  "differing": []
+ },
+ "score_changes": {
+  "vs_d631e66_rule": [
+   "Study-010",
+   "Study-027",
+   "Study-037",
+   "Study-039",
+   "Study-040",
+   "Study-048",
+   "Study-064",
+   "Study-066",
+   "Study-070",
+   "Study-075",
+   "Study-077",
+   "Study-078",
+   "Study-083",
+   "Study-090",
+   "Study-091",
+   "Study-095",
+   "Study-096",
+   "Study-098",
+   "Study-102",
+   "Study-104",
+   "Study-108",
+   "Study-112",
+   "Study-117"
+  ],
+  "vs_3c02e63_rule": []
+ },
+ "soft_e1": {
+  "objects": 497,
+  "exams_with": 63,
+  "with_infratentorial_flag_1": 33,
+  "exams_with_flag_1": [
+   "Study-010",
+   "Study-027",
+   "Study-037",
+   "Study-039",
+   "Study-040",
+   "Study-048",
+   "Study-064",
+   "Study-066",
+   "Study-070",
+   "Study-075",
+   "Study-077",
+   "Study-078",
+   "Study-083",
+   "Study-090",
+   "Study-091",
+   "Study-095",
+   "Study-096",
+   "Study-098",
+   "Study-102",
+   "Study-104",
+   "Study-108",
+   "Study-112",
+   "Study-117"
+  ],
+  "infra_core_1_listed": 0,
+  "infratentorial_not_softened_listed": 0
+ },
+ "per_exam": {
+  "Study-010": {
+   "d631e66": [
+    4,
+    65
+   ],
+   "new": [
+    4,
+    66
+   ],
+   "soft_e1_flag_1": 1
+  },
+  "Study-027": {
+   "d631e66": [
+    4,
+    25
+   ],
+   "new": [
+    4,
+    26
+   ],
+   "soft_e1_flag_1": 1
+  },
+  "Study-037": {
+   "d631e66": [
+    4,
+    63
+   ],
+   "new": [
+    4,
+    64
+   ],
+   "soft_e1_flag_1": 1
+  },
+  "Study-039": {
+   "d631e66": [
+    4,
+    33
+   ],
+   "new": [
+    4,
+    34
+   ],
+   "soft_e1_flag_1": 1
+  },
+  "Study-040": {
+   "d631e66": [
+    4,
+    21
+   ],
+   "new": [
+    4,
+    21
+   ],
+   "soft_e1_flag_1": 1
+  },
+  "Study-048": {
+   "d631e66": [
+    4,
+    51
+   ],
+   "new": [
+    4,
+    52
+   ],
+   "soft_e1_flag_1": 1
+  },
+  "Study-064": {
+   "d631e66": [
+    4,
+    83
+   ],
+   "new": [
+    4,
+    84
+   ],
+   "soft_e1_flag_1": 1
+  },
+  "Study-066": {
+   "d631e66": [
+    4,
+    63
+   ],
+   "new": [
+    4,
+    66
+   ],
+   "soft_e1_flag_1": 4
+  },
+  "Study-070": {
+   "d631e66": [
+    4,
+    21
+   ],
+   "new": [
+    4,
+    22
+   ],
+   "soft_e1_flag_1": 1
+  },
+  "Study-075": {
+   "d631e66": [
+    4,
+    64
+   ],
+   "new": [
+    4,
+    65
+   ],
+   "soft_e1_flag_1": 1
+  },
+  "Study-077": {
+   "d631e66": [
+    4,
+    57
+   ],
+   "new": [
+    4,
+    59
+   ],
+   "soft_e1_flag_1": 2
+  },
+  "Study-078": {
+   "d631e66": [
+    4,
+    60
+   ],
+   "new": [
+    4,
+    60
+   ],
+   "soft_e1_flag_1": 2
+  },
+  "Study-083": {
+   "d631e66": [
+    4,
+    77
+   ],
+   "new": [
+    4,
+    78
+   ],
+   "soft_e1_flag_1": 1
+  },
+  "Study-090": {
+   "d631e66": [
+    4,
+    83
+   ],
+   "new": [
+    4,
+    84
+   ],
+   "soft_e1_flag_1": 3
+  },
+  "Study-091": {
+   "d631e66": [
+    4,
+    65
+   ],
+   "new": [
+    4,
+    66
+   ],
+   "soft_e1_flag_1": 1
+  },
+  "Study-095": {
+   "d631e66": [
+    4,
+    68
+   ],
+   "new": [
+    4,
+    68
+   ],
+   "soft_e1_flag_1": 1
+  },
+  "Study-096": {
+   "d631e66": [
+    4,
+    77
+   ],
+   "new": [
+    4,
+    78
+   ],
+   "soft_e1_flag_1": 1
+  },
+  "Study-098": {
+   "d631e66": [
+    4,
+    49
+   ],
+   "new": [
+    4,
+    49
+   ],
+   "soft_e1_flag_1": 2
+  },
+  "Study-102": {
+   "d631e66": [
+    4,
+    12
+   ],
+   "new": [
+    4,
+    13
+   ],
+   "soft_e1_flag_1": 1
+  },
+  "Study-104": {
+   "d631e66": [
+    4,
+    57
+   ],
+   "new": [
+    4,
+    57
+   ],
+   "soft_e1_flag_1": 1
+  },
+  "Study-108": {
+   "d631e66": [
+    4,
+    73
+   ],
+   "new": [
+    4,
+    75
+   ],
+   "soft_e1_flag_1": 2
+  },
+  "Study-112": {
+   "d631e66": [
+    4,
+    72
+   ],
+   "new": [
+    4,
+    74
+   ],
+   "soft_e1_flag_1": 2
+  },
+  "Study-117": {
+   "d631e66": [
+    4,
+    37
+   ],
+   "new": [
+    4,
+    38
+   ],
+   "soft_e1_flag_1": 1
+  }
+ },
+ "note": "score tuples are (multifocality 0-4, foci); d631e66 rule leaves every infratentorial == 1 object out; the owner rule leaves out infra_core == 1, or infratentorial == 1 and not e1_softened"
+}
