@@ -1,5 +1,8 @@
 # Message for Claude Mac: OVERNIGHT JOB = P2.2c merge + P2.3 + P2.4 + new build (saved 2026-12-09)
 
+> **SUPERSEDED 2026-12-09 by `FINAL_JOB_FOR_CLAUDE_MAC_2026-12-09.md`. Do not send this one.** A second check found real free-read loss
+> data and the ridge3p experiment (0 marks recovered), which change the detector part.
+
 One message, sent once in the evening. Claude Mac works through the night without stopping for approval and leaves a morning
 report and a new app zip. It does NOT install the build, touch real data, merge into the release branches beyond what is stated,
 or pin the detector: those stay for the owner in the morning.

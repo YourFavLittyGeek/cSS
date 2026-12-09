@@ -1,5 +1,8 @@
 # Message for Claude Mac: P2.4 detector (ALBUS) and LUMOS repair (saved 2026-12-09, not sent yet)
 
+> **SUPERSEDED 2026-12-09 by `FINAL_JOB_FOR_CLAUDE_MAC_2026-12-09.md`. Do not send this one.** A second check found real free-read loss
+> data and the ridge3p experiment (0 marks recovered), which change the detector part.
+
 Send this AFTER P2.3 (`MESSAGE_FOR_CLAUDE_MAC_P2.3.md`). It replaces P2.3 item 10 (LUMOS): if P2.3 is not finished yet, tell
 Claude Mac to skip item 10 there and do part L here instead.
 
