@@ -1,0 +1,369 @@
+{
+ "tool": "final_l/1.0",
+ "claim": "development data, single expert reader, patient-grouped cross-validation on clones; evaluation only, no model registered",
+ "rule": "LUMOS re-admitted only if the mean lower 95 % bound of the paired AUC difference > 0 AND top-30 cSS patients not fewer (5 seeds)",
+ "design": "component out-of-fold logits (5 patient folds per seed); combiner cross-fitted on the out-of-fold table with the same folds; unread candidates scored by the fold model of their patient",
+ "labelled": 1761,
+ "unread": 4,
+ "patients": 106,
+ "seeds": [
+  {
+   "seed": 0,
+   "NOX": {
+    "auc": 0.8914964206193615,
+    "fold_auc": 0.8864534754608039,
+    "top30_css_patients": 45,
+    "css_patients": 46,
+    "top30_css_lesions": 136,
+    "css_lesions": 191,
+    "albus_top30_css_patients": 44,
+    "unread_in_top30": 4,
+    "lost_vs_albus": []
+   },
+   "NOX+LUMOS": {
+    "auc": 0.9067010263552413,
+    "fold_auc": 0.9010659560293138,
+    "top30_css_patients": 45,
+    "css_patients": 46,
+    "top30_css_lesions": 136,
+    "css_lesions": 191,
+    "albus_top30_css_patients": 44,
+    "unread_in_top30": 4,
+    "lost_vs_albus": []
+   },
+   "ALBUS+NOX": {
+    "auc": 0.8851005508786559,
+    "fold_auc": 0.8826115922718187,
+    "top30_css_patients": 45,
+    "css_patients": 46,
+    "top30_css_lesions": 136,
+    "css_lesions": 191,
+    "albus_top30_css_patients": 44,
+    "unread_in_top30": 4,
+    "lost_vs_albus": []
+   },
+   "ALBUS+NOX+LUMOS": {
+    "auc": 0.9059203931552662,
+    "fold_auc": 0.9029535864978903,
+    "top30_css_patients": 45,
+    "css_patients": 46,
+    "top30_css_lesions": 136,
+    "css_lesions": 191,
+    "albus_top30_css_patients": 44,
+    "unread_in_top30": 4,
+    "lost_vs_albus": []
+   },
+   "NOX+LUMOS_minus_NOX": {
+    "auc_delta": 0.015204605735879784,
+    "ci95": [
+     0.0004813165840266976,
+     0.03974266793218852
+    ],
+    "top30_patients_delta": 0
+   },
+   "ALBUS+NOX+LUMOS_minus_ALBUS+NOX": {
+    "auc_delta": 0.020819842276610268,
+    "ci95": [
+     0.005394438670378707,
+     0.04691836959331214
+    ],
+    "top30_patients_delta": 0
+   },
+   "lumos_coverage": {
+    "labelled_with_depth": 1758,
+    "labelled": 1761,
+    "image_oof_finite": 1758
+   }
+  },
+  {
+   "seed": 1,
+   "NOX": {
+    "auc": 0.9116376442619024,
+    "fold_auc": 0.9097844406990153,
+    "top30_css_patients": 45,
+    "css_patients": 46,
+    "top30_css_lesions": 136,
+    "css_lesions": 191,
+    "albus_top30_css_patients": 44,
+    "unread_in_top30": 4,
+    "lost_vs_albus": []
+   },
+   "NOX+LUMOS": {
+    "auc": 0.9155895998367767,
+    "fold_auc": 0.9183890712321476,
+    "top30_css_patients": 45,
+    "css_patients": 46,
+    "top30_css_lesions": 136,
+    "css_lesions": 191,
+    "albus_top30_css_patients": 44,
+    "unread_in_top30": 4,
+    "lost_vs_albus": []
+   },
+   "ALBUS+NOX": {
+    "auc": 0.9106751590096603,
+    "fold_auc": 0.9106936928945267,
+    "top30_css_patients": 45,
+    "css_patients": 46,
+    "top30_css_lesions": 136,
+    "css_lesions": 191,
+    "albus_top30_css_patients": 44,
+    "unread_in_top30": 4,
+    "lost_vs_albus": []
+   },
+   "ALBUS+NOX+LUMOS": {
+    "auc": 0.9182597202139645,
+    "fold_auc": 0.9222922026080014,
+    "top30_css_patients": 45,
+    "css_patients": 46,
+    "top30_css_lesions": 136,
+    "css_lesions": 191,
+    "albus_top30_css_patients": 44,
+    "unread_in_top30": 4,
+    "lost_vs_albus": []
+   },
+   "NOX+LUMOS_minus_NOX": {
+    "auc_delta": 0.003951955574874266,
+    "ci95": [
+     -0.005485117921959368,
+     0.01576889275845723
+    ],
+    "top30_patients_delta": 0
+   },
+   "ALBUS+NOX+LUMOS_minus_ALBUS+NOX": {
+    "auc_delta": 0.007584561204304174,
+    "ci95": [
+     -0.0028429769847258756,
+     0.02245359501927386
+    ],
+    "top30_patients_delta": 0
+   },
+   "lumos_coverage": {
+    "labelled_with_depth": 1758,
+    "labelled": 1761,
+    "image_oof_finite": 1758
+   }
+  },
+  {
+   "seed": 2,
+   "NOX": {
+    "auc": 0.9060490202166257,
+    "fold_auc": 0.906546615807682,
+    "top30_css_patients": 45,
+    "css_patients": 46,
+    "top30_css_lesions": 136,
+    "css_lesions": 191,
+    "albus_top30_css_patients": 44,
+    "unread_in_top30": 4,
+    "lost_vs_albus": []
+   },
+   "NOX+LUMOS": {
+    "auc": 0.8997640358736438,
+    "fold_auc": 0.9091413110973121,
+    "top30_css_patients": 45,
+    "css_patients": 46,
+    "top30_css_lesions": 136,
+    "css_lesions": 191,
+    "albus_top30_css_patients": 44,
+    "unread_in_top30": 4,
+    "lost_vs_albus": []
+   },
+   "ALBUS+NOX": {
+    "auc": 0.8928758349670448,
+    "fold_auc": 0.9051051184245542,
+    "top30_css_patients": 45,
+    "css_patients": 46,
+    "top30_css_lesions": 136,
+    "css_lesions": 191,
+    "albus_top30_css_patients": 44,
+    "unread_in_top30": 4,
+    "lost_vs_albus": []
+   },
+   "ALBUS+NOX+LUMOS": {
+    "auc": 0.8979322091032476,
+    "fold_auc": 0.9094074336911204,
+    "top30_css_patients": 45,
+    "css_patients": 46,
+    "top30_css_lesions": 136,
+    "css_lesions": 191,
+    "albus_top30_css_patients": 44,
+    "unread_in_top30": 4,
+    "lost_vs_albus": []
+   },
+   "NOX+LUMOS_minus_NOX": {
+    "auc_delta": -0.006284984342981859,
+    "ci95": [
+     -0.01562603329899566,
+     0.00682987934545066
+    ],
+    "top30_patients_delta": 0
+   },
+   "ALBUS+NOX+LUMOS_minus_ALBUS+NOX": {
+    "auc_delta": 0.005056374136202746,
+    "ci95": [
+     -0.005801679153427952,
+     0.019642619102456616
+    ],
+    "top30_patients_delta": 0
+   },
+   "lumos_coverage": {
+    "labelled_with_depth": 1758,
+    "labelled": 1761,
+    "image_oof_finite": 1758
+   }
+  },
+  {
+   "seed": 3,
+   "NOX": {
+    "auc": 0.9053216120075579,
+    "fold_auc": 0.9083209542602487,
+    "top30_css_patients": 45,
+    "css_patients": 46,
+    "top30_css_lesions": 136,
+    "css_lesions": 191,
+    "albus_top30_css_patients": 44,
+    "unread_in_top30": 4,
+    "lost_vs_albus": []
+   },
+   "NOX+LUMOS": {
+    "auc": 0.9130702836004932,
+    "fold_auc": 0.9155710263175398,
+    "top30_css_patients": 45,
+    "css_patients": 46,
+    "top30_css_lesions": 136,
+    "css_lesions": 191,
+    "albus_top30_css_patients": 44,
+    "unread_in_top30": 4,
+    "lost_vs_albus": []
+   },
+   "ALBUS+NOX": {
+    "auc": 0.8982648652964188,
+    "fold_auc": 0.9051504334523203,
+    "top30_css_patients": 45,
+    "css_patients": 46,
+    "top30_css_lesions": 136,
+    "css_lesions": 191,
+    "albus_top30_css_patients": 44,
+    "unread_in_top30": 4,
+    "lost_vs_albus": []
+   },
+   "ALBUS+NOX+LUMOS": {
+    "auc": 0.9135049543595702,
+    "fold_auc": 0.916280513491342,
+    "top30_css_patients": 45,
+    "css_patients": 46,
+    "top30_css_lesions": 137,
+    "css_lesions": 191,
+    "albus_top30_css_patients": 44,
+    "unread_in_top30": 4,
+    "lost_vs_albus": []
+   },
+   "NOX+LUMOS_minus_NOX": {
+    "auc_delta": 0.007748671592935352,
+    "ci95": [
+     -0.0066486729573083745,
+     0.028683448229347826
+    ],
+    "top30_patients_delta": 0
+   },
+   "ALBUS+NOX+LUMOS_minus_ALBUS+NOX": {
+    "auc_delta": 0.01524008906315144,
+    "ci95": [
+     -0.0009777827983720676,
+     0.0413839109963919
+    ],
+    "top30_patients_delta": 0
+   },
+   "lumos_coverage": {
+    "labelled_with_depth": 1758,
+    "labelled": 1761,
+    "image_oof_finite": 1758
+   }
+  },
+  {
+   "seed": 4,
+   "NOX": {
+    "auc": 0.908049392791562,
+    "fold_auc": 0.9108605420282778,
+    "top30_css_patients": 45,
+    "css_patients": 46,
+    "top30_css_lesions": 136,
+    "css_lesions": 191,
+    "albus_top30_css_patients": 44,
+    "unread_in_top30": 4,
+    "lost_vs_albus": []
+   },
+   "NOX+LUMOS": {
+    "auc": 0.9133319731391213,
+    "fold_auc": 0.9185403857678734,
+    "top30_css_patients": 45,
+    "css_patients": 46,
+    "top30_css_lesions": 136,
+    "css_lesions": 191,
+    "albus_top30_css_patients": 44,
+    "unread_in_top30": 4,
+    "lost_vs_albus": []
+   },
+   "ALBUS+NOX": {
+    "auc": 0.9048248454257556,
+    "fold_auc": 0.9121923068386123,
+    "top30_css_patients": 45,
+    "css_patients": 46,
+    "top30_css_lesions": 136,
+    "css_lesions": 191,
+    "albus_top30_css_patients": 44,
+    "unread_in_top30": 4,
+    "lost_vs_albus": []
+   },
+   "ALBUS+NOX+LUMOS": {
+    "auc": 0.9183972181071419,
+    "fold_auc": 0.9225134841187046,
+    "top30_css_patients": 45,
+    "css_patients": 46,
+    "top30_css_lesions": 136,
+    "css_lesions": 191,
+    "albus_top30_css_patients": 44,
+    "unread_in_top30": 4,
+    "lost_vs_albus": []
+   },
+   "NOX+LUMOS_minus_NOX": {
+    "auc_delta": 0.00528258034755924,
+    "ci95": [
+     -0.004909719213103342,
+     0.022169965734660173
+    ],
+    "top30_patients_delta": 0
+   },
+   "ALBUS+NOX+LUMOS_minus_ALBUS+NOX": {
+    "auc_delta": 0.013572372681386335,
+    "ci95": [
+     -0.0003694983946805063,
+     0.037153840447332075
+    ],
+    "top30_patients_delta": 0
+   },
+   "lumos_coverage": {
+    "labelled_with_depth": 1758,
+    "labelled": 1761,
+    "image_oof_finite": 1758
+   }
+  }
+ ],
+ "summary": {
+  "NOX+LUMOS_minus_NOX": {
+   "auc_delta_mean": 0.0051805657816533564,
+   "ci95_lower_mean": -0.006437645361468009,
+   "ci95_upper_mean": 0.02263897080002088,
+   "top30_patients_delta_mean": 0.0,
+   "readmit": false
+  },
+  "ALBUS+NOX+LUMOS_minus_ALBUS+NOX": {
+   "auc_delta_mean": 0.012454647872330993,
+   "ci95_lower_mean": -0.000919499732165539,
+   "ci95_upper_mean": 0.03351046703175332,
+   "top30_patients_delta_mean": 0.0,
+   "readmit": false
+  }
+ },
+ "seconds": 619,
+ "excluded": null
+}
