@@ -163,6 +163,7 @@ SET.setdefault("source_cleanup", "after_processing"); SET.setdefault("source_kee
 SET.setdefault("percival_autocycle", False)   # Stage 6: automatic training cycles OFF by default (pilot)
 SET.setdefault("percival_cycle_n", 5); SET.setdefault("percival_test_fraction", 0.2); SET.setdefault("percival_learn_from", "labelled")
 import percival_gui as PG                             # v5.22 Percival Score (local)
+import lost_review as LRV                            # FINAL JOB M3: "Lost lesions review" page (local gallery; tags never calls)
 import pathway_rules as PR                            # 2026-11-25: method requirements, tried / not tried, next method
 import blind_gate as BG                               # Phase 3A.2: per-study AI outputs withheld until the study's blind review is complete
 try: import openpyxl, openpyxl.workbook, openpyxl.styles, openpyxl.comments   # v5.24: imported once at start-up - a first import from two
@@ -3716,6 +3717,10 @@ class H(BaseHTTPRequestHandler):
                 if p and p["status"] in ("running", "paused") and os.path.exists(rl) and os.path.getmtime(rl) >= p.get("started", 0):
                     t += "\n----- live pipeline log (logs/" + q["code"] + "_run.log) -----\n" + open(rl, errors="replace").read()[-20000:]
                 return self.send(dict(text=IDG.redact_text(t, SET, B)))
+            if u.path == "/lost_review": return self.send(LRV.page(LRV.gallery_dir(SET), SET.get("theme", "dark"), lockbox_hidden), ctype="text/html; charset=utf-8")   # FINAL JOB M3
+            if u.path == "/api/lost_review/picture":
+                b_ = LRV.picture(LRV.gallery_dir(SET), q.get("name", ""), lockbox_hidden)
+                return self.send(b_, ctype="image/png") if b_ is not None else self.send(dict(error="not found"), 404)
             if u.path == "/qc":
                 done = [p["code"] for p in PAT if os.path.exists(f"{AD}/qc/{p['code']}.png") and not lockbox_hidden(p["code"])]; c = q.get("code", done[0] if done else "")   # P2.2c
                 i = done.index(c) if c in done else 0; th = SET.get("theme", "dark")
@@ -3791,6 +3796,7 @@ class H(BaseHTTPRequestHandler):
         u = urlparse(self.path); d = json.loads(self.rfile.read(int(self.headers.get("Content-Length", 0))) or b"{}")
         if (lr := lockbox_request_refused(d, self.path)): return self.send(lr, 403)                          # P2.2b; P2.2c: path too
         try:
+            if u.path == "/api/lost_review/tag": return self.send(LRV.save_tag(LRV.gallery_dir(SET), d, lockbox_hidden))   # FINAL JOB M3: tags file, never calls
             if u.path == "/api/pick": path, err = pick(d.get("kind", "folder"), d.get("prompt", "Choose")); return self.send(dict(path=path, error=err))
             if u.path == "/api/scan":
                 if not os.path.isdir(d["path"]): return self.send(dict(error=f"not a folder: {d['path']}"))
