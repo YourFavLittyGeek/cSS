@@ -84,6 +84,8 @@ class Weights(unittest.TestCase):
         np.testing.assert_allclose(MT.calibration_weights(R), [1.0, 6.0, 1.0, 1.0])             # no patient cap in calibration
         many = [dict(patient="A")] * 40
         np.testing.assert_allclose(MT.training_weights(many), np.full(40, 0.5))                 # training keeps the patient cap
+        for bad in (0, -0.2):                                                                   # review R4: a bad inclusion probability is refused
+            with self.assertRaises(ValueError): MT.label_weights([dict(patient="A", incl_p=bad)])
 
     def test_same_threshold_rule_and_unbiased_calibration(self):
         R = rows(n_pat=40, per=(3, 60), seed=4)
@@ -138,6 +140,22 @@ class Recipe(unittest.TestCase):
         self.assertEqual(m["discovery"]["chosen"], "stack_reg"); self.assertEqual(m["component_config"]["NOX"]["char_kind"], "logistic")
         self.assertIsNone(m["component_config"]["LUMOS"]["image_kind"]); self.assertIn("auc", m["acquisition_shortcut"])
         with self.assertRaises(ValueError): MT.train_cycle(R, "v_x", cnn_epochs=0, nested=False, recipe="nope")
+
+    def test_extra_seeds_never_use_rejected_marks(self):
+        """review B1: when the first fold seed rejects the NOX marks, the 4 extra seeds must get no marks either"""
+        R = rows(n_pat=24, seed=9)
+        XC = [dict(study=f"S{q:02d}", cand_id="missed_1", patient=f"P{q:02d}", y=1, char={k: 0.0 for k in MT.CHAR}) for q in range(24)]
+        seen = []; real = MT.component_oof
+        def spy(rs, **k):
+            Z, fam = real(rs, **k)
+            seen.append(len(k.get("char_extra") or []))
+            if len(seen) == 1:
+                fam.setdefault("char", {})["missed_marks"] = dict(used=False, reason="test: rejected by seed 0")
+            return Z, fam
+        with mock.patch.object(MT, "component_oof", side_effect=spy):
+            MT.train_cycle(R, "v_b1", seed=0, cnn_epochs=0, nested=False, recipe="frozen-v1", char_extra=XC)
+        self.assertEqual(len(seen), 5); self.assertGreater(seen[0], 0)
+        self.assertEqual(seen[1:], [0, 0, 0, 0])
 
 
 class NestedMarks(unittest.TestCase):

@@ -212,6 +212,8 @@ def cmd_pair(a):
     from uengine.percival import meta as MT, learners as LR, cnn as CNN
     from uengine.ml_component import MathRecalibration
     D = load(a); L = D["labelled"]; U = D["unread"]; t0 = time.time()
+    from collections import Counter as _C
+    MISSED = dict(_C(str(m["study"]) for m in D["marks"] if m["y"] == 1))     # review R3: drawn missed cSS count in the top-30 denominator
     y = np.array([r["y"] for r in L], float); g = np.array([str(r["patient"]) for r in L]); w = MT.training_weights(L)
     CC = list(MT.CHAR_NEW); XL = MT.X_of(L, CC, "char"); XU = MT.X_of(U, CC, "char") if U else np.zeros((0, len(CC)))
     mL = np.array([MT._num(r.get("math")) for r in L]); mU = np.array([MT._num(r.get("math")) for r in U])
@@ -249,7 +251,7 @@ def cmd_pair(a):
                 sL[te] = st.logit({c: v[te] for c, v in Z.items()})
                 teU = np.where(np.isin(gU, np.unique(g[te])))[0]
                 if len(teU): sU[teU] = st.logit({c: v[teU] for c, v in ZU.items()})
-            ex = MT.exams_for_top30(L, sL, U, sU)
+            ex = MT.exams_for_top30(L, sL, U, sU, missed=MISSED)
             t30 = MT.top30_all(ex, ("model", "albus"))
             res[name] = dict(auc=_auc(y, sL), fold_auc=MT.V.fold_auc(y[np.isfinite(sL)], sL[np.isfinite(sL)], FID[np.isfinite(sL)]),
                              top30_css_patients=t30["model"]["css_patients_found"], css_patients=t30["model"]["css_patients"],

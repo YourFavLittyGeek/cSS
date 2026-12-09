@@ -16,7 +16,8 @@ or unknown the runner refuses (it never silently runs as the plain detector).
 Experiments (each targets one part-M bucket; thresholds are the detector's own z_thr / Z_LOW / ridge percentiles unless stated):
   DLOC    darkness against the lesion's own surroundings: z_loc = (I - mean of a 1.5-4 mm ring) / scan MAD; seeds where z_loc < z_thr and
           the ridge passes but today's z does not (dark against its neighbourhood incl. CSF, not against the 10 mm cortex reference)
-  DSCALE  regional scale: z_reg = (I - local cortex reference) / regional MAD (10 mm, cortex reference voxels), the regional MAD used only
+  DSCALE  regional scale: z_reg = (I - local cortex reference) / regional scale (10 mm Gaussian-weighted mean absolute deviation x
+          sqrt(pi/2) of the cortex reference voxels, the sigma scale of the scan's 1.4826 MAD; review B2 fix), the regional scale used only
           where it is SMALLER than the scan MAD (never below half of it); seeds where z_reg passes and z does not
   ZRIM2   narrower skull-strip rim for generation only: pial-band voxels 2-3 mm from the brain-mask edge become searchable (rim sub-reason)
   ZWM6    wider white-matter tolerance: WM / deep-nucleus voxels 4-6 mm from the search zone (sub-reason "WM beyond +4 mm"); E5 / E25 apply
@@ -29,11 +30,11 @@ import sys
 HERE = os.path.dirname(os.path.abspath(__file__))
 DETECTOR = os.path.join(HERE, "detect_css.py")
 PINNED = "7077663dffb1e4d2412bced25813382cb2192c755e1fc94bf3955a45dcf59bd3"      # = uengine.provenance.DETECTOR_SHA256
-VERSION = "exp-runner/1.0"
+VERSION = "exp-runner/1.1"
 EXPERIMENTS = ("DLOC", "DSCALE", "ZRIM2", "ZWM6", "DSURF")
 
 EXP_BLOCK = '''
-EXP_ID = os.environ.get("CSS_EXP", ""); EXP_STATS = dict(id=EXP_ID, runner="exp-runner/1.0")
+EXP_ID = os.environ.get("CSS_EXP", ""); EXP_STATS = dict(id=EXP_ID, runner="exp-runner/1.1")
 _eb = brain & ~rim
 if EXP_ID == "DLOC":
     def _boxmean(a, r_mm):
@@ -47,10 +48,10 @@ if EXP_ID == "DLOC":
 elif EXP_ID == "DSCALE":
     _ref = Ic - z * sd; _rv = _cref & (z > Z_LOW)
     _w = ndi.gaussian_filter(_rv.astype(np.float32), _sig)
-    _var = ndi.gaussian_filter((_rv * (Ic - _ref) ** 2).astype(np.float32), _sig) / np.maximum(_w, 1e-6)
-    _sdl = np.clip(1.4826 * 0.7979 * np.sqrt(_var), 0.5 * sd, sd); _sdl = np.where(_w > 0.05, _sdl, sd)
+    _mad = ndi.gaussian_filter((_rv * np.abs(Ic - _ref)).astype(np.float32), _sig) / np.maximum(_w, 1e-6)   # local mean absolute deviation
+    _sdl = np.clip(1.2533 * _mad, 0.5 * sd, sd); _sdl = np.where(_w > 0.05, _sdl, sd)    # x sqrt(pi/2) = sigma scale, as sd = 1.4826 MAD
     _zr = (Ic - _ref) / _sdl; EXP_STATS.update(regional_sd_median_ratio=round(float(np.median(_sdl[zone_gen]) / sd), 3) if zone_gen.any() else None)
-    EXP_HI = zone_gen & (_zr < z_thr) & (R > r_hi) & ~strong; EXP_LO = zone_gen & (_zr < Z_LOW) & (R > r_lo); del _ref, _rv, _w, _var, _sdl, _zr
+    EXP_HI = zone_gen & (_zr < z_thr) & (R > r_hi) & ~strong; EXP_LO = zone_gen & (_zr < Z_LOW) & (R > r_lo); del _ref, _rv, _w, _mad, _sdl, _zr
 elif EXP_ID == "ZRIM2":
     _zx = brain & (dist_mm >= 2.0) & (dist_mm < RIM_MM) & shell & ~zone_gen
     EXP_HI = _zx & (z < z_thr) & (R > r_hi); EXP_LO = (zone_gen | _zx) & (z < Z_LOW) & (R > r_lo); EXP_STATS.update(added_zone_voxels=int(_zx.sum())); del _zx

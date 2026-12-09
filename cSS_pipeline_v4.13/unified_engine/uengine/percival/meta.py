@@ -193,6 +193,8 @@ def label_weights(rows):
         p = r.get("incl_p")
         try: p = float(p)
         except (TypeError, ValueError): p = 1.0
+        if np.isfinite(p) and p <= 0:                               # review R4: a zero / negative inclusion probability is a bad record,
+            raise ValueError(f"label with incl_p={p} (must be > 0)")   # never silently a weight of 1 / INCL_MIN
         out.append(1.0 / min(1.0, max(INCL_MIN, p)) if np.isfinite(p) else 1.0)
     return np.array(out, float)
 
@@ -998,6 +1000,10 @@ def train_cycle(rows, version, seed=0, cnn_epochs=30, progress=None, mins=None, 
     TM = [r for r in (char_extra or []) if str(r["patient"]) in test_p or r.get("test")]                 # locked-test marks: evaluation only
     Z, fam = component_oof(dev, seed=seed, cnn_epochs=cnn_epochs, progress=say, char_cols=CC, image_extra=XI, char_extra=XC,
                            compare_outline=(RC or {}).get("compare_outline", True), **kinds)
+    MO = fam.pop("_mark_oof", None) or {}
+    if not ((fam.get("image") or {}).get("missed_marks") or {}).get("used"): XI = []      # the marks did not help LUMOS this cycle
+    if not ((fam.get("char") or {}).get("missed_marks") or {}).get("used"): XC = []       # ... NOX
+    # (review B1, 2026-12-09: decided BEFORE the extra fold seeds, so seeds 1-4 never train on marks that seed 0 rejected)
     seed_runs = 1
     if RC and RC.get("seeds", 1) > 1:                                # T9: 5 fold seeds, component out-of-fold log-odds averaged (each still out-of-fold)
         acc = {c: [Z[c]] for c in ("math", "char")}
@@ -1007,9 +1013,6 @@ def train_cycle(rows, version, seed=0, cnn_epochs=30, progress=None, mins=None, 
         with np.errstate(all="ignore"):
             for c in acc: Z[c] = np.nanmean(np.vstack(acc[c]), axis=0)
         seed_runs = RC["seeds"]
-    MO = fam.pop("_mark_oof", None) or {}
-    if not ((fam.get("image") or {}).get("missed_marks") or {}).get("used"): XI = []      # the marks did not help LUMOS this cycle
-    if not ((fam.get("char") or {}).get("missed_marks") or {}).get("used"): XC = []       # ... NOX
     comp_metrics = {c: metrics(y, sigmoid(Z[c]), g) for c in COMPONENTS}
     FID = fam.pop("_fid", None)
     say("meta-model discovery", 0.62); D, oofs, MFID = discover(Z, y, g, w, seed=seed, fid=FID)
@@ -1113,7 +1116,11 @@ def train_cycle(rows, version, seed=0, cnn_epochs=30, progress=None, mins=None, 
                                                   image_extra=image_extra and [r for r in image_extra if str(r["patient"]) in dev_p and not r.get("test")],
                                                   char_extra=char_extra and [r for r in char_extra if str(r["patient"]) in dev_p and not r.get("test")],
                                                   force_meta=(RC or {}).get("meta"), unlabelled=unlabelled)
-        model["nested"]["top30"] = nested_top30(dev, _NA, unlabelled)
+        _mk = {(str(r["study"]), str(r.get("cand_id"))) for r in list(image_extra or char_extra or [])      # one source: no double count
+               if str(r.get("patient")) in dev_p and not r.get("test") and float(r.get("y", 1)) == 1 and r.get("study") is not None}
+        _missed = {}
+        for st, _c in _mk: _missed[st] = _missed.get(st, 0) + 1         # review R3: expert-marked missed cSS stay in the top-30 denominator
+        model["nested"]["top30"] = nested_top30(dev, _NA, unlabelled, missed=_missed)
     model["informative"] = bool(D.get("informative"))
     model["validation_method"] = V.METHOD_VERSION
     if d2:                                                             # P1 D2: no test evaluation inside a training cycle
