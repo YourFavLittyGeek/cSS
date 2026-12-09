@@ -53,8 +53,8 @@ judged on whether it adds to NOX. Evaluation only: no model is registered, promo
 ## 1. Rules (hard; from `HANDOVER.md`)
 
 - Read `HANDOVER.md` and `CLAUDE.md` (package root) first. Their rules win over this document.
-- **Branch:** create `claude/lumos-3d` from `origin/claude/percival-final` at commit `48f0707` (or the latest commit there when you
-  start - write the base commit into the progress file). Push only to `claude/lumos-3d`. Never merge anything. No force-push, no
+- **Branch:** create `claude/lumos-fix` from `origin/claude/percival-final` at commit `48f0707` (or the latest commit there when you
+  start - write the base commit into the progress file). Push only to `claude/lumos-fix`. Never merge anything. No force-push, no
   reset / clean / rebase. Explicit `git add <file>`, never `git add -A` / `git add .`.
 - Never commit `.claude/`, `docs/handover_claude/`, `docs/engineering/PHASE1_TRANSFER_ENGINE_PLAN.md`,
   `docs/engineering/PHASE3A_GROUND_TRUTH_PLAN.md`.
