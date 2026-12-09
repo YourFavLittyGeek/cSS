@@ -194,5 +194,53 @@ class T5Unread(PGBase):
         self.assertIn("trained before", r.stdout)
 
 
+# ------------------------------------------------------------------ T6
+class T6Inclusion(PGBase):
+    PATIENTS = ("S1",)
+
+    def test_plan_incl_p(self):
+        import review_web as RW
+        P = RW.sample_plan("SX", list(range(1, 101)), write=False); m = RW.plan_incl_p(P)
+        self.assertEqual(len(m), 40)
+        for i in P["top"]: self.assertEqual(m[str(i)], 1.0)
+        for i in P["mid"]: self.assertAlmostEqual(m[str(i)], 5 / 30)
+        for i in P["tail"]: self.assertAlmostEqual(m[str(i)], 5 / 40)
+        P = RW.sample_plan("SY", list(range(1, 51)), write=False); m = RW.plan_incl_p(P, completion=[45])
+        for i in P["mid"]: self.assertAlmostEqual(m[str(i)], 1.0 if i == 45 else 5 / 20)
+        self.assertEqual(RW.plan_incl_p(RW.sample_plan("SZ", list(range(1, 21)), write=False)), {str(i): 1.0 for i in range(1, 21)})
+        self.assertIn('fin["incl_p"] = plan_incl_p(', src("scripts/review_web.py"))
+
+    def test_label_inclusion_sources(self):
+        of, info = PG.label_inclusion("S1")
+        self.assertEqual(of(3, "Dr A"), (1.0, "no_plan")); self.assertEqual(info["training_review_reads"], 0)
+        write(self.b, "review/S1_final_Dr_A.json", json.dumps(dict(reviewer="Dr A", sample_plan="review/S1_sample_plan.json",
+                                                                       incl_p={"1": 1.0, "35": 5 / 30, "80": 0.125})))
+        write(self.b, "review/S1_final_Dr_B.json", json.dumps(dict(reviewer="Dr B")))                      # a full read
+        of, info = PG.label_inclusion("S1")
+        self.assertEqual(info["training_review_reads"], 1)
+        self.assertEqual(of(1, "Dr A"), (1.0, "sample_plan")); self.assertAlmostEqual(of(35, "Dr A")[0], 5 / 30)
+        self.assertEqual(of(80, "Dr A"), (0.125, "sample_plan"))
+        self.assertEqual(of(50, "Dr A"), (1.0, "outside_sample"))                                         # opened outside the sample
+        self.assertEqual(of(35, "Dr B"), (1.0, "full_read"))
+        self.assertAlmostEqual(of(35, "")[0], 5 / 30)                                                     # consensus label: the study's plan
+        self.assertEqual(of("missed_3", "Dr A"), (1.0, "full_read"))
+
+    def test_plan_recomputed_when_the_final_has_no_map(self):
+        import review_web as RW
+        old = RW.B
+        try:
+            RW.B = self.b; P = RW.sample_plan("S1", list(range(1, 101)), write=True)
+        finally: RW.B = old
+        write(self.b, "review/S1_final_Dr_A.json", json.dumps(dict(reviewer="Dr A", sample_plan="review/S1_sample_plan.json")))
+        of, _ = PG.label_inclusion("S1")
+        self.assertAlmostEqual(of(P["mid"][0], "Dr A")[0], 5 / 30); self.assertAlmostEqual(of(P["tail"][0], "Dr A")[0], 5 / 40)
+
+    def test_train_wiring_and_engine_weight(self):
+        s = src("app/percival_gui.py"); i = s.index("def _train(reason):"); body = s[i:s.index("\ndef ", i + 10)]
+        self.assertIn("incl_p=_ip, incl_source=_is", body); self.assertIn('M["data"]["inclusion"] = dict(by_source=INCL', body)
+        self.assertIn("labels without a recorded sample plan count as included with probability 1", body)
+        self.assertEqual(list(MT.label_weights([dict(incl_p=5 / 30), dict(incl_p=1.0), dict()])), [6.0, 1.0, 1.0])
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -1499,7 +1499,7 @@ def _train(reason):
         integ = integrity([x["code"] for x in SL if x["n_labelled"] or x.get("n_missed")])     # v5.24: conflicts / duplicates over EVERY labelled study
         dup = set(integ["duplicates"]) & set(sel); rows, exs = [], []
         log(f"cycle started ({reason}): {len(sel)} studies with eligible labels", 0.01)
-        S = CTX["SET"]; ex = set(S.get("learner_exclude", [])); marks = []; cmarks = []; UL = []        # UL: T5 unread candidates
+        S = CTX["SET"]; ex = set(S.get("learner_exclude", [])); marks = []; cmarks = []; UL = []; INCL = {}        # UL: T5 unread candidates; INCL: T6 labels by inclusion source
         SEAL = _sealed(); n_seal = 0
         for k, c in enumerate(sel):
             if str(IDS().patient(c) or "") in SEAL:                    # 2026-11-26: fresh test cohort, sealed until opened once
@@ -1516,10 +1516,11 @@ def _train(reason):
             _pt = bool(IDS().patient(c)) and _partition(IDS().patient(c)) == "test"
             rj = _lumos_rejects(c, _pt) if IDS().patient(c) else []
             if rj: marks += rj; log(f"{CTX['label'](c)}: {len(rj)} rejected LUMOS suggestion(s) used as 'not cSS' image examples", 0.01 + 0.06 * (k + 1) / len(sel))
-            used = set()
+            used = set(); incl_of, _ = label_inclusion(c)                    # T6: inclusion probability of each label (sample plan)
             for e in E:
                 if e["components"]["meta"] and e["cand_id"] in g:
-                    r = dict(g[e["cand_id"]], y=e["y"])
+                    _ip, _is = incl_of(e["cand_id"], e.get("reviewer", "")); INCL[_is] = INCL.get(_is, 0) + 1
+                    r = dict(g[e["cand_id"]], y=e["y"], incl_p=_ip, incl_source=_is)
                     if not e["components"]["image"]: r["maps"] = None; r["maps_ext"] = None   # Stage 2: an ineligible image is ineligible on either outline
                     rows.append(r); used.add(e["cand_id"])
             UL += unlabelled_rows(g, used)                                   # T5: every other candidate of this exam (ranked, never a label)
@@ -1562,11 +1563,15 @@ def _train(reason):
         feats, frozen = component_configs()                                   # Stage 2: active approved NOX feature set + frozen families
         if feats: log(f"NOX feature set {feats['nox_version']}: {len(feats['char'])} measurements", 0.08)
         if frozen: log("frozen components (component registry): " + ", ".join(f"{k}={v}" for k, v in frozen.items()), 0.08)
+        if INCL: log("label inclusion (T6): " + ", ".join(f"{n} {k.replace('_', ' ')}" for k, n in sorted(INCL.items()))
+                     + " - labels without a recorded sample plan count as included with probability 1", 0.08)
         log(f"top 30 over all candidates: {len(UL)} unread candidate(s) of the development exams are ranked with the labelled ones (T5)", 0.08)
         M = MT.train_cycle(rows, v, cnn_epochs=int(os.environ.get("CSS_PERCIVAL_EPOCHS", "30")), progress=lambda m, p: log(m, p), mins=_env_min(),
                            features=feats, frozen=frozen, previous=_model_any(), image_extra=marks, char_extra=cmarks,
                            test_css_patients={p_ for p_, k in patient_classes().items() if k == "css"}, unlabelled=UL)
         M["data"]["unlabelled_candidates"] = len(UL)
+        M["data"]["inclusion"] = dict(by_source=INCL, without_recorded_plan=sum(v for k, v in INCL.items() if k in ("no_plan", "full_read", "outside_sample")),
+                                      meaning={k: INCL_SOURCES[k] for k in INCL}, rule="top 30 -> 1; ranks 31-60 -> 5/30; tail -> 5/n_tail (T6)")
         M["data"].update(dataset=man["id"], dataset_hash_manifest=man["content_hash"], eligibility_rules=EL.RULES_VERSION,
                          split=man.get("split"), leakage_audit=dict(passed=audit["passed"], checks=audit["checks"]),
                          feature_schema=DS.FEATURE_SCHEMA, patch_spec=DS.PATCH_SPEC, code_version=_code_version())
@@ -1603,6 +1608,50 @@ def _train(reason):
         try: _transition("failed", error=f"{type(e).__name__}: {str(e)[:300]}", stage="failed")
         except RuntimeError: pass
         log(f"failed: {e}"); _run_end("failed", error=f"{type(e).__name__}: {str(e)[:500]}", dataset=locals().get("man", {}).get("id") if isinstance(locals().get("man"), dict) else None)
+
+
+INCL_SOURCES = dict(sample_plan="shown by the training sample plan (top 30 / completion read -> 1; sampled ranks -> inverse-inclusion weight)",
+                    outside_sample="read outside the training sample (opened by the reader): counted as included for certain",
+                    full_read="full read (every candidate shown)", no_plan="no recorded sample plan: counted as included for certain")
+
+
+def _plan_map(sid, fin):
+    """{cand_id (int): p} of one training-review final record: the map recorded at the final save (review_web T6), else recomputed from the
+    study's saved sample plan with the same rule"""
+    m = fin.get("incl_p")
+    if isinstance(m, dict) and m:
+        out = {}
+        for k, v in m.items():
+            try: out[int(k)] = float(v)
+            except (TypeError, ValueError): pass
+        return out
+    pl = _jl(os.path.join(B(), "review", f"{sid}_sample_plan.json"), None)
+    if not pl: return {}
+    import review_web as RW_
+    return {int(k): v for k, v in RW_.plan_incl_p(pl).items()}
+
+
+def label_inclusion(sid):
+    """FINAL JOB T6: the inclusion probability of each label of one study, from the sample plan that drew it -> (fn(cand_id, reviewer) ->
+    (incl_p, source), summary). A reviewer whose final record names a sample plan read in training-review mode: plan probability (or 1 for a
+    candidate opened outside the sample); any other read = full read (1); a study without any training-review record = no recorded plan (1)."""
+    import review_web as RW_
+    TR = {}
+    for f in glob.glob(os.path.join(B(), "review", f"{sid}_final_*.json")):
+        fin = _jl(f, {}) or {}
+        if fin.get("sample_plan") or fin.get("incl_p"): TR[RW_.slug(str(fin.get("reviewer") or ""))] = _plan_map(sid, fin)
+    merged = {}
+    for m in TR.values(): merged.update(m)
+    def of(cid, reviewer=""):
+        if isinstance(cid, str) and not cid.lstrip("-").isdigit(): return 1.0, "full_read"       # missed-cSS marks: drawn freely, not sampled
+        if not TR: return 1.0, "no_plan"
+        rv = RW_.slug(str(reviewer or "")) if str(reviewer or "").strip() else ""
+        m = TR.get(rv, merged) if rv else merged
+        if rv and rv not in TR: return 1.0, "full_read"
+        p = m.get(int(cid))
+        if p is None: return 1.0, "outside_sample"
+        return float(p), "sample_plan"
+    return of, dict(training_review_reads=len(TR))
 
 
 def unlabelled_rows(g, used):

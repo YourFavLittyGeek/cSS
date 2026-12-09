@@ -169,6 +169,19 @@ def completion_ids(sid, ids=None):
     return c if ids is None else c & {int(i) for i in ids}
 
 
+def plan_incl_p(plan, completion=()):
+    """FINAL JOB T6 (P2.3 item 6): the inclusion probability of every candidate the training sample shows - top TRAIN_TOP -> 1; the sampled
+    ranks TRAIN_TOP+1..TRAIN_MID_END -> k_mid / pool size (5/30); the sampled tail -> k_tail / n_tail; a top-30 completion candidate -> 1
+    (included for certain once it is in a top 30). -> {cand_id (str): p}. Candidates outside the sample are not in the map."""
+    n = int(plan.get("n_candidates") or 0); mid, tail = list(plan.get("mid") or []), list(plan.get("tail") or [])
+    n_mid = max(0, min(n, TRAIN_MID_END) - TRAIN_TOP); n_tail = max(0, n - TRAIN_MID_END)
+    out = {str(int(i)): 1.0 for i in plan.get("top") or []}
+    out.update({str(int(i)): (len(mid) / n_mid if n_mid else 1.0) for i in mid})
+    out.update({str(int(i)): (len(tail) / n_tail if n_tail else 1.0) for i in tail})
+    out.update({str(int(i)): 1.0 for i in completion})
+    return out
+
+
 def shown_ids(s, blind=False):
     """P2.2 item 10: the candidates the reviewer is SHOWN: the training sample in training-review mode; otherwise every listed candidate
     (a blind read has no budget; the display budget of a second look only folds objects away, it does not hide them from the list)"""
@@ -1744,7 +1757,9 @@ class H(BaseHTTPRequestHandler):
                     _sh = shown_ids(s, blind); fin["n_shown"] = len(_sh); fin["shown_all_called"] = _sh <= set(int(k) for k in c)   # P2.2 item 10
                     try: fin["active_seconds"] = round(max(0.0, min(float(d.get("active_seconds") or 0), 86400.0)), 1)
                     except (TypeError, ValueError): fin["active_seconds"] = None
-                    if TRAIN_REVIEW and not blind: fin["sample_plan"] = os.path.relpath(f"{B}/review/{s.sid}_sample_plan.json", B)
+                    if TRAIN_REVIEW and not blind:
+                        fin["sample_plan"] = os.path.relpath(f"{B}/review/{s.sid}_sample_plan.json", B)
+                        fin["incl_p"] = plan_incl_p(sample_plan(s.sid, [int(i) for i in s.df.cand_id]), completion_ids(s.sid, s.df.cand_id))   # T6
                     if blind: fin["meter_visible"] = 0
                     au = s.load_audit(rev); xd, _ = s._excluded(); why = dict(zip(xd.excl_id, xd.reason)) if len(xd) else {}
                     fin["audit_n_shown"] = len(s.audit_ids(rev)) if d.get("read_mode") == "validation" else 0
