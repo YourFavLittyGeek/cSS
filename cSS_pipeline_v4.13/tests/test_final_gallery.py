@@ -63,5 +63,24 @@ class M2Groups(unittest.TestCase):
         self.assertEqual(GR.protocol(dict(field_T=1.5, slice_mm=3.0, inplane_mm=0.9)), "1.5 T, 3.0 mm slices, thick (> 2 x in-plane)")
 
 
+class DTable(unittest.TestCase):
+    def test_table_and_verdict(self):
+        import final_d_table as DT
+        def les(src, n, base, arm, rank=None):
+            fb = dict(cls=base, bucket="shown_unflagged" if base == "shown" else "never_generated:zone", rank=5 if base == "shown" else None)
+            return dict(source=src, lesion=n, fate=dict(BASE=fb, X=dict(cls=arm, rank=rank if arm == "shown" else None, bucket="x")))
+        obj = dict(X=dict(extra=3, extra_top30=1, extra_top50=2, base_shown=10, base_shown_kept_identical=10, base_excluded=2, base_excluded_kept_identical=2))
+        per = [dict(study="S1", marked=True, free_read=True, objects=obj, lesions=[les("marked", 1, "never_generated", "shown", 40), les("free_read", 1, "never_generated", "shown", 10)]),
+               dict(study="S2", marked=False, free_read=True, objects=obj, lesions=[les("free_read", 1, "never_generated", "shown", 12), les("free_read", 2, "never_generated", "shown", 60),
+                                                                                  les("free_read", 3, "shown", "shown", 5)])]
+        t = DT.arm_table(per, "X")
+        self.assertEqual(t["TUNE/all"]["b_newly_shown"]["lesions"], 1)
+        self.assertEqual(t["JUDGE/all"]["b_newly_shown"]["lesions"], 2)            # S1 free-read is in a marked exam -> not in JUDGE
+        self.assertEqual(t["JUDGE/all"]["d_top30"], dict(base_lesions=1, arm_lesions=2, base_patients=1, arm_patients=1))
+        self.assertTrue(DT.verdict(t)["accepted"], DT.verdict(t))
+        per[1]["lesions"][2]["fate"]["X"] = dict(cls="never_generated", bucket="x")   # a BASE-shown lesion lost -> rejected
+        v = DT.verdict(DT.arm_table(per, "X")); self.assertFalse(v["accepted"]); self.assertIn("(a) a lesion or object lost", v["failed_because"])
+
+
 if __name__ == "__main__":
     unittest.main()
