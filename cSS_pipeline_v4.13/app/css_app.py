@@ -1548,6 +1548,7 @@ def pg_get(op, q):
     if op == "completion_read": return PG.completion_read()                                    # FINAL JOB T5: top-30 completion read list
     if op == "recipe": return PG.recipe_state()                                                # FINAL JOB T9: the training recipe
     if op == "cycle_report": return PG.cycle_report(q.get("version") or None)                  # FINAL JOB T12: per-cycle paired report
+    if op == "lockbox_final": return PG.lockbox_final_state()                                  # FINAL JOB T14: final evaluation state
     if op == "albus_misses": return PG.albus_miss_report()                                    # 2026-11-25 which rule / gate loses the marked cSS                                   # 2026-11-25 LUMOS second look gate
     if op == "architecture": return PG.architecture_state()                                  # architecture: honest component states
     if op == "contracts": return PG.candidate_contracts(q.get("code", ""))                      # PERCIVAL candidate contracts (no patient ids)
@@ -1630,6 +1631,8 @@ def pg_post(op, d):
         if op == "missed_lesion":                                                             # Phase 3A.5: disabled (it wrote unvalidated rows)
             return dict(ok=False, error="disabled: missed-cSS marks are recorded in the reviewer (validated, one journaled file per reviewer)")
         if op == "completion_publish": return PG.completion_publish()                          # FINAL JOB T5: list -> reviewer (training-review mode)
+        if op == "lockbox_open_once": return PG.lockbox_open_once(d.get("version", ""), d.get("model_hash", ""), d.get("plan", ""), d.get("by", ""),
+                                                                  d.get("reason", ""), d.get("confirm", ""))     # FINAL JOB T14 (owner action, once)
         if op == "recipe_set": return PG.recipe_set(d.get("name", ""), d.get("by", ""), d.get("reason", ""), d.get("confirm", ""))   # FINAL JOB T9 (owner action)
         if op == "component_freeze": return PG.component_freeze(d.get("component", ""), d.get("by", ""), d.get("reason", ""), d.get("confirm", ""))       # Stage 2
         if op == "component_rollback": return PG.component_rollback(d.get("component", ""), d.get("by", ""), d.get("reason", ""), d.get("confirm", ""))

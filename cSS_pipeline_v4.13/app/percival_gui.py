@@ -2862,6 +2862,141 @@ def component_status(M):
     return out
 
 
+# ------------------------------------------------------------------ FINAL JOB T14: the final lockbox evaluation (opened ONCE)
+LOCKBOX_LOCK = threading.Lock()
+
+
+def _lb_rec(name): return P("lockbox_final", name)
+
+
+def lockbox_final_state():
+    """what the final evaluation needs and whether it already happened (no patient identifiers)"""
+    from uengine.percival import lockbox as LB
+    S = LB.sealed(B())
+    ev = _jl(_lb_rec("evaluation.json"), None); op = _jl(_lb_rec("opened.json"), None)
+    spent = bool(op) or any(e.get("kind") == "evaluation_authorized" for e in LB.events(B()))
+    return dict(sealed=bool(S), n_patients=(S or {}).get("n_patients"), plan_sha256=(S or {}).get("plan_sha256"), opened=spent,
+                models={v: model_sha256(v) for v in versions()},
+                evaluation=ev, confirm_phrase=LB.EVAL_CONFIRM,
+                needs=["a sealed lockbox with its pre-registered plan file", "the frozen model: version + the sha256 of its model.json",
+                       f"the typed phrase '{LB.EVAL_CONFIRM}', your name and a reason"],
+                note="the lockbox is opened once: the evaluation runs immediately and is recorded; a second opening is refused")
+
+
+def model_sha256(version):
+    from uengine.percival import lockbox as LB
+    f = P("registry", os.path.basename(str(version or "")), "model.json")
+    return LB.file_sha256(f) if os.path.isfile(f) else None
+
+
+def lockbox_open_once(version, model_hash, plan_path, by, reason, confirm, evaluator=None):
+    """FINAL JOB T14 (P2.3 item 14; audit plan 5.5): ONE owner action. Requires a sealed lockbox, the frozen model (its model.json must hash to
+    model_hash), the sealed plan file (sha256 = the seal's), the typed phrase OPEN LOCKBOX ONCE, a named person and a reason. Authorises
+    through lockbox.authorize_evaluation (append-only event; a second authorisation for the plan is refused), records the opening, evaluates
+    ONCE (evaluator(model) -> dict; default lockbox_evaluate) and records the result. Any later call is refused - also when the evaluation failed."""
+    from uengine.percival import lockbox as LB
+    with LOCKBOX_LOCK:
+        st = lockbox_final_state()
+        if st["opened"]: return dict(ok=False, error="the lockbox was already opened - it is spent; the recorded evaluation stays the only one", evaluation=st["evaluation"])
+        if not st["sealed"]: return dict(ok=False, error="no sealed lockbox")
+        if confirm != LB.EVAL_CONFIRM: return dict(ok=False, error=f"type exactly '{LB.EVAL_CONFIRM}'")
+        if str(by or "").strip().lower() in LB.AUTOMATED or not str(reason or "").strip(): return dict(ok=False, error="a named person and a reason are required")
+        M = load(os.path.basename(str(version or "")))
+        if not M: return dict(ok=False, error="unknown model version")
+        sha = model_sha256(version)
+        if not model_hash or str(model_hash).strip().lower() != sha: return dict(ok=False, error="the model file does not match the frozen model hash (sha256 of model.json)")
+        if (status_all().get(M["version"]) or {}).get("status") == "rejected": return dict(ok=False, error="a rejected model cannot be evaluated")
+        try: auth = LB.authorize_evaluation(sha, plan_path, by, reason, confirm, base=B())
+        except LB.LockboxViolation as e: return dict(ok=False, error=str(e))
+        opened = dict(model=M["version"], model_sha256=sha, by=str(by).strip(), reason=str(reason).strip(), plan_sha256=auth["plan_sha256"],
+                      at=time.strftime("%Y-%m-%d %H:%M:%S"))
+        os.makedirs(P("lockbox_final"), exist_ok=True)
+        fd = os.open(_lb_rec("opened.json"), os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o644)
+        with os.fdopen(fd, "w") as f: json.dump(opened, f, indent=1)
+        _event("approval", opened["by"], lockbox_opened=True, model=M["version"], model_sha256=sha, plan_sha256=auth["plan_sha256"])
+        try: result = (evaluator or lockbox_evaluate)(M)
+        except Exception as e: result = dict(error=f"{type(e).__name__}: {str(e)[:300]}")
+        rec = dict(opened, result=result, schema="percival-lockbox-final/1", note="the one authorised final evaluation of the sealed lockbox")
+        fd = os.open(_lb_rec("evaluation.json"), os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o644)
+        with os.fdopen(fd, "w") as f: json.dump(rec, f, indent=1, default=float)
+        return dict(ok=True, evaluation=rec)
+
+
+def _lockbox_rows(code):
+    """rows of one lockbox exam for scoring (candidate list + acquisition; no image patches, no cache written)"""
+    import pandas as pd
+    from uengine.percival.meta import CHAR, acquisition_features
+    cand = pd.read_csv(os.path.join(B(), "review", f"{code}_candidates.csv"))
+    acq = acquisition_features(_jl(os.path.join(B(), "review", f"{code}_qc.json"), {}) or {}); rows = []
+    for _, r in cand.iterrows():
+        ch = {}
+        for c in CHAR:
+            src_ = "volume_mm3" if c == "log_volume_mm3" else c
+            v = r.get(src_) if src_ in cand.columns else None
+            try: v = None if v is None or not np.isfinite(float(v)) else float(v)
+            except (TypeError, ValueError): v = None
+            ch[c] = float(np.log(max(v, 1.0))) if c == "log_volume_mm3" and v is not None else v
+        rows.append(dict(study=code, cand_id=int(r["cand_id"]), math=_score_v4(r, cand.columns), char=dict(ch, **acq), pred={}, maps=None, maps_ext=None,
+                         hemi=str(r.get("hemi", "")), patient=None, test=False))
+    return rows
+
+
+def _free_read_reference(code):
+    """the owner's blind free read of one exam (Phase A record, percival/reference_standard/records.jsonl; the latest record of the exam)
+    matched to the candidates with MATCH_RULE (reference_audit/tools/clone_reconcile.py) -> (labels {cand_id: 0/1}, missed lesions) or None"""
+    recs = [r for r in (_read_jsonl(os.path.join(B(), "percival", "reference_standard", "records.jsonl"))) if r.get("study") == code and r.get("phase") == "A"]
+    if not recs: return None
+    R = recs[-1]
+    tools = os.path.join(os.path.dirname(CTX["SC"]), "reference_audit", "tools")
+    if tools not in sys.path: sys.path.insert(0, tools)
+    import clone_reconcile as CR_
+    grid = CR_.Grid(os.path.join(B(), "data", f"{code}_swi.nii")); lab = grid.load(os.path.join(B(), "review", f"{code}_candidates.nii.gz"))
+    cents = CR_.label_centroids(lab, grid) if lab is not None else {}
+    pos, missed = set(), 0
+    for les in R.get("lesions") or []:
+        fp = CR_.footprint(dict(les, points=json.dumps(les.get("points") or [])), grid.shape)
+        hit = CR_.match(fp, lab, grid, centroids=cents)
+        if hit: pos |= set(hit)
+        else: missed += 1
+    ids = sorted(int(i) for i in np.unique(lab) if i > 0) if lab is not None else []
+    return {i: int(i in pos) for i in ids}, missed
+
+
+def _read_jsonl(p):
+    if not os.path.exists(p): return []
+    with open(p) as f: return [json.loads(x) for x in f if x.strip()]
+
+
+def lockbox_evaluate(M):
+    """the pre-registered final metrics on the lockbox exams: PERCIVAL (the frozen model) and ALBUS, top 30 per exam over ALL candidates
+    against the owner's blind free read, + candidate AUCs. Runs only inside lockbox_open_once (after the authorisation)."""
+    from uengine.percival import lockbox as LB, meta as MT
+    codes = [p_["code"] for p_ in CTX["patients"]() if LB.exam_blocked(p_["code"], B())]
+    exams, not_processed, no_ref, y_all, sm, sa = [], 0, 0, [], [], []
+    for c in codes:
+        if not os.path.exists(os.path.join(B(), "review", f"{c}_candidates.csv")): not_processed += 1; continue
+        ref = _free_read_reference(c)
+        if ref is None: no_ref += 1; continue
+        labels, missed = ref; rows = _lockbox_rows(c)
+        for r in rows: r["patient"] = (IDS().patient(c) or c)
+        S = {x["cand_id"]: x.get("percival_score") for x in MT.score_rows(M, rows)}
+        e = dict(patient=str(rows[0]["patient"]) if rows else c, missed=missed, labels={str(k): v for k, v in labels.items()},
+                 scores=dict(model={str(r["cand_id"]): (np.nan if S.get(r["cand_id"]) is None else float(S[r["cand_id"]])) for r in rows},
+                             albus={str(r["cand_id"]): (np.nan if r["math"] is None else float(r["math"])) for r in rows}))
+        exams.append(e)
+        for r in rows:
+            if r["cand_id"] in labels: y_all.append(labels[r["cand_id"]]); sm.append(e["scores"]["model"][str(r["cand_id"])]); sa.append(e["scores"]["albus"][str(r["cand_id"])])
+    y, sm, sa = np.array(y_all, float), np.array(sm, float), np.array(sa, float)
+    def _auc(s):
+        m = np.isfinite(s)
+        return MT.auc(y[m], s[m]) if m.sum() >= 5 and len(np.unique(y[m])) == 2 else None
+    return dict(exams_in_lockbox=len(codes), exams_evaluated=len(exams), not_processed=not_processed, without_free_read=no_ref,
+                top30=MT.top30_all(exams, ("model", "albus")) if exams else None, candidate_auc=dict(percival=_auc(sm), albus=_auc(sa)),
+                candidates=int(len(y)), css_candidates=int(y.sum()) if len(y) else 0,
+                reference="owner's blind free read (Phase A), each mark one lesion, matched to candidates with MATCH_RULE",
+                basis="top 30 per exam over ALL candidates; frozen model; scored once")
+
+
 # ------------------------------------------------------------------ FINAL JOB T9: the training recipe (one fixed recipe for the cycles)
 RECIPE_CONFIRM = "CHANGE RECIPE"
 DEFAULT_RECIPE = "frozen-v1"

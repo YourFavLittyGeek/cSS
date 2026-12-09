@@ -489,5 +489,78 @@ class L4ConfirmedPatch(unittest.TestCase):
         self.assertIn('origin="mark", patch_origin="confirmed"', s)
 
 
+# ------------------------------------------------------------------ T14
+class T14LockboxOnce(PGBase):
+    PATIENTS = ("X001", "X002", "X003", "X004")
+
+    def setUp(self):
+        super().setUp()
+        from test_p22b import make_project
+        import nibabel as nib
+        import pandas as pd
+        import _engine_fixtures as FX
+        make_project(self.b); self.plan = os.path.join(self.b, "plan.md")                       # X003 / X004 = lockbox exams (synthetic)
+        sh = (60, 30, 10); lab = np.zeros(sh, np.int16); rows = []; rng = np.random.default_rng(1)
+        for k in range(8):
+            cid = k + 1; lab[2 + 7 * k:4 + 7 * k, 5:8, 3:5] = cid              # > 5 mm apart (MATCH_RULE centroid)
+            rows.append(dict(cand_id=cid, score_v4=float(8 - k), hemi="L", volume_mm3=30.0, **{c: float(rng.normal()) for c in MT.CHAR if c != "log_volume_mm3"}))
+        os.makedirs(os.path.join(self.b, "data"), exist_ok=True)
+        nib.save(nib.Nifti1Image(np.full(sh, 100.0, np.float32), np.eye(4)), os.path.join(self.b, "data", "X003_swi.nii"))
+        nib.save(nib.Nifti1Image(lab, np.eye(4)), os.path.join(self.b, "review", "X003_candidates.nii.gz"))
+        pd.DataFrame(rows).to_csv(os.path.join(self.b, "review", "X003_candidates.csv"), index=False)
+        rec = dict(phase="A", study="X003", lesions=[dict(shape="rect", plane="axial", slice=3, points=[[[2, 5, 3], [3, 7, 3]]], hemisphere="L"),
+                                                     dict(shape="point", plane="axial", slice=9, points=[[[58, 28, 9]]], hemisphere="L")])
+        write(self.b, "percival/reference_standard/records.jsonl", json.dumps(rec) + "\n")
+        M = MT.train_cycle(FX.rows(10, 10), "v001", cnn_epochs=0, mins=dict(studies=1, candidates=1, per_class=1), nested=False)
+        PG._js(PG.P("registry", "v001", "model.json"), M); self.sha = PG.model_sha256("v001")
+
+    def test_refusals_leave_the_lockbox_unopened(self):
+        from uengine.percival import lockbox as LB
+        C = LB.EVAL_CONFIRM
+        for args in (("v001", self.sha, self.plan, "Owner", "final", "open lockbox"), ("v001", self.sha, self.plan, "", "final", C),
+                     ("v001", self.sha, self.plan, "claude", "final", C), ("v001", self.sha, self.plan, "Owner", " ", C),
+                     ("v001", "0" * 64, self.plan, "Owner", "final", C), ("v001", "", self.plan, "Owner", "final", C), ("v999", self.sha, self.plan, "Owner", "final", C),
+                     ("v001", self.sha, write(self.b, "other_plan.md", "another plan"), "Owner", "final", C)):
+            r = PG.lockbox_open_once(*args, evaluator=lambda M: self.fail("must not evaluate"))
+            self.assertFalse(r["ok"], args)
+        self.assertFalse(PG.lockbox_final_state()["opened"]); self.assertFalse(os.path.exists(PG.P("lockbox_final", "evaluation.json")))
+
+    def test_opens_once_evaluates_records_and_refuses_again(self):
+        from uengine.percival import lockbox as LB
+        st = PG.lockbox_final_state(); self.assertTrue(st["sealed"]); self.assertFalse(st["opened"])
+        r = PG.lockbox_open_once("v001", self.sha, self.plan, "Owner", "final evaluation", LB.EVAL_CONFIRM)
+        self.assertTrue(r["ok"], r); E = r["evaluation"]; R = E["result"]
+        self.assertEqual((E["model"], E["model_sha256"], E["by"]), ("v001", self.sha, "Owner"))
+        self.assertNotIn("error", R, R); self.assertEqual(PG._free_read_reference("X003"), ({i: int(i == 1) for i in range(1, 9)}, 1))
+        self.assertEqual((R["exams_in_lockbox"], R["exams_evaluated"], R["not_processed"]), (2, 1, 1))
+        self.assertEqual(R["css_candidates"], 1); self.assertEqual(R["candidates"], 8)
+        t = R["top30"]["model"]; self.assertEqual((t["css_patients"], t["css_lesions"], t["css_lesions_in_top"]), (1, 2, 1))   # the unmatched mark counts as missed
+        self.assertTrue(os.path.exists(PG.P("lockbox_final", "evaluation.json"))); self.assertTrue(PG.lockbox_final_state()["opened"])
+        self.assertTrue(any(e.get("kind") == "evaluation_authorized" for e in LB.events(self.b)))
+        r2 = PG.lockbox_open_once("v001", self.sha, self.plan, "Owner", "again", LB.EVAL_CONFIRM, evaluator=lambda M: self.fail("must not evaluate"))
+        self.assertFalse(r2["ok"]); self.assertIn("already opened", r2["error"])
+        self.assertEqual(json.load(open(PG.P("lockbox_final", "evaluation.json")))["result"]["exams_evaluated"], 1)    # the record is never replaced
+
+    def test_failed_evaluation_still_spends_the_lockbox(self):
+        from uengine.percival import lockbox as LB
+        def boom(M): raise RuntimeError("synthetic failure")
+        r = PG.lockbox_open_once("v001", self.sha, self.plan, "Owner", "final", LB.EVAL_CONFIRM, evaluator=boom)
+        self.assertTrue(r["ok"]); self.assertIn("synthetic failure", r["evaluation"]["result"]["error"])
+        self.assertFalse(PG.lockbox_open_once("v001", self.sha, self.plan, "Owner", "retry", LB.EVAL_CONFIRM)["ok"])
+
+    def test_routes_and_screen(self):
+        a = src("app/css_app.py"); self.assertIn('if op == "lockbox_open_once": return PG.lockbox_open_once(', a); self.assertIn('if op == "lockbox_final": return PG.lockbox_final_state()', a)
+        self.assertIn("OPEN LOCKBOX ONCE", src("unified_engine/uengine/percival/lockbox.py"))
+        if NODE is None: return
+        from uengine.percival import lockbox as LB
+        f = js_fn("pvLockboxFinalCard", "\nasync function pvLockboxFinal(")
+        pre = "const esc=x=>String(x??'');const g3=v=>v==null?'-':(+v).toFixed(3);"
+        r = run_js(pre + f + f";process.stdout.write(pvLockboxFinalCard({json.dumps(PG.lockbox_final_state())}))")
+        self.assertEqual(r.returncode, 0, r.stderr); self.assertIn("type OPEN LOCKBOX ONCE", r.stdout); self.assertIn("Open the lockbox once", r.stdout)
+        PG.lockbox_open_once("v001", self.sha, self.plan, "Owner", "final", LB.EVAL_CONFIRM)
+        r = run_js(pre + f + f";process.stdout.write(pvLockboxFinalCard({json.dumps(PG.lockbox_final_state(), default=float)}))")
+        self.assertIn("Opened once", r.stdout); self.assertNotIn("pv-lb-go", r.stdout); self.assertIn("PERCIVAL (frozen)", r.stdout)
+
+
 if __name__ == "__main__":
     unittest.main()
