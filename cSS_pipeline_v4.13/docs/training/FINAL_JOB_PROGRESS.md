@@ -44,3 +44,19 @@ Job: `docs/training/FINAL_JOB_FOR_CLAUDE_MAC_2026-12-09.md` + owner review of 20
 - helper agent 0e4a714: test_p22 T7Seal setUp (empty audit list), test_p22b B4B5Buttons (n=2), test_p22c test_app_sends_no_n ->
   test_app_sends_n, test_split_mix test_whole_path / test_screen_steps / wiring (owner-changed behaviour). Later agent commits: in its report.
 - pre-existing failure: test_pensieve_move (AppleDouble files on the volume; passes alone).
+
+## App-side T items (helper agent, report received)
+All 11 commits listed above; tests/test_final_app_training.py (36 tests); NO existing test changed; full isolated suite at 00:39
+(before the owner's no-test-batch note): 1005 tests, 0 failures. Extra: ml_component.MathRecalibration fits on finite scores only (T13a);
+main session then fixed monotone_irls the same way (0285b9d, test run deferred).
+Engine notes (not built): a truly paired new-vs-previous cycle comparison needs train_cycle to store nested held-out scores per candidate.
+
+## Owner questions collected so far (report section 9 / 5; safest option taken)
+- Cohorts (0e4a714): seal field blank with 120 hint (not pre-filled); audit code list ships as plain study codes; leftover fresh cohort
+  stays sealed; old "Process N imported" button unchanged (no seal needed); CLI seal keeps n default = all; release requires
+  development_only first; audit list ranges like "M02-M11" not expanded.
+- App T items: training sample read inside the blind initial read (reader sees which candidates are sampled); completion-read candidates
+  added after the initial read are read in the second look (not primary ground truth); labels outside the sample / full reads -> incl_p 1;
+  frozen recipe ignores registry-frozen families (logged); T14 reference = one lesion per free-read mark, latest Phase A record; the
+  detector-loss section shows the tool's exam set; T14 model hash shown next to the box (no separate "freeze final model" action).
+- Registration: see above - proposals (a)/(b) not built (finding differs from the premise).
