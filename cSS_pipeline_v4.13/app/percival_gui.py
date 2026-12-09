@@ -960,7 +960,7 @@ def confirmed_mark_rows(sid, E=None):
     _acq = acquisition_features(_jl(os.path.join(B(), "review", f"{sid}_qc.json"), {}) or {})
     for k in keys:
         r = A["marks"][k]
-        out.append(dict(study=sid, cand_id=k, patient=pat, test=test, y=1, math=None, origin="mark", hemi=str((r.get("measurements") or {}).get("hemi", "")),
+        out.append(dict(study=sid, cand_id=k, patient=pat, test=test, y=1, math=None, origin="mark", patch_origin="confirmed", hemi=str((r.get("measurements") or {}).get("hemi", "")),
                         char=dict(_char_from(r.get("measurements") or {}, r.get("uscore")), **_acq), maps=C.get(f"{k}|{r['object_sha']}"),
                         how=r.get("source", ""), object_sha=r["object_sha"]))
     return out
@@ -1513,7 +1513,7 @@ def _train(reason):
         integ = integrity([x["code"] for x in SL if x["n_labelled"] or x.get("n_missed")])     # v5.24: conflicts / duplicates over EVERY labelled study
         dup = set(integ["duplicates"]) & set(sel); rows, exs = [], []
         log(f"cycle started ({reason}): {len(sel)} studies with eligible labels", 0.01)
-        S = CTX["SET"]; ex = set(S.get("learner_exclude", [])); marks = []; cmarks = []; UL = []; INCL = {}        # UL: T5 unread candidates; INCL: T6 labels by inclusion source
+        S = CTX["SET"]; ex = set(S.get("learner_exclude", [])); marks = []; cmarks = []; UL = []; INCL = {}; MORIG = {}        # UL: T5 unread candidates; INCL: T6 labels by inclusion source
         SEAL = _sealed(); n_seal = 0
         for k, c in enumerate(sel):
             if str(IDS().patient(c) or "") in SEAL:                    # 2026-11-26: fresh test cohort, sealed until opened once
@@ -1523,9 +1523,8 @@ def _train(reason):
             cr = confirmed_mark_rows(c, E) if IDS().patient(c) else []
             if cr: cmarks += cr; log(f"{CTX['label'](c)}: {len(cr)} confirmed ALBUS re-detection(s) of missed cSS (NOX / PERCIVAL)", 0.01 + 0.06 * (k + 1) / len(sel))
             mk = _lumos_marks(c, E)
-            if cr:                                       # LUMOS sees ALBUS's confirmed object instead of the drawn region
-                best = {r["cand_id"]: r for r in cr if r.get("maps") is not None}
-                mk = [dict(m, maps=best[m["cand_id"]]["maps"], how=best[m["cand_id"]]["how"]) if m["cand_id"] in best else m for m in mk]
+            mk = mark_patches(mk, cr)                    # L4: LUMOS sees ALBUS's confirmed object instead of the drawn region (origin recorded)
+            for m in mk: MORIG[m["origin"]] = MORIG.get(m["origin"], 0) + 1
             if mk: marks += mk; log(f"{CTX['label'](c)}: {len(mk)} expert-marked missed cSS used as LUMOS image examples", 0.01 + 0.06 * (k + 1) / len(sel))
             _pt = bool(IDS().patient(c)) and _partition(IDS().patient(c)) == "test"
             rj = _lumos_rejects(c, _pt) if IDS().patient(c) else []
@@ -1586,6 +1585,7 @@ def _train(reason):
                            features=feats, frozen=frozen, previous=_model_any(), image_extra=marks, char_extra=cmarks,
                            test_css_patients={p_ for p_, k in patient_classes().items() if k == "css"}, unlabelled=UL, recipe=RCP)
         M["data"]["unlabelled_candidates"] = len(UL)
+        M["data"]["mark_patch_origin"] = dict(MORIG, rule="a mark ALBUS re-detected as an expert-confirmed object teaches LUMOS with that object's patch (L4)")
         M["data"]["inclusion"] = dict(by_source=INCL, without_recorded_plan=sum(v for k, v in INCL.items() if k in ("no_plan", "full_read", "outside_sample")),
                                       meaning={k: INCL_SOURCES[k] for k in INCL}, rule="top 30 -> 1; ranks 31-60 -> 5/30; tail -> 5/n_tail (T6)")
         M["data"].update(dataset=man["id"], dataset_hash_manifest=man["content_hash"], eligibility_rules=EL.RULES_VERSION,
@@ -1669,6 +1669,15 @@ def label_inclusion(sid):
         if p is None: return 1.0, "outside_sample"
         return float(p), "sample_plan"
     return of, dict(training_review_reads=len(TR))
+
+
+def mark_patches(mk, cr):
+    """FINAL JOB L4: the LUMOS positives of expert-marked missed cSS. A mark that ALBUS re-detected as an expert-CONFIRMED object (cr:
+    confirmed_mark_rows) uses that object's patch (origin 'confirmed', object_sha kept); every other mark keeps the patch of its drawn
+    footprint (origin 'drawn')."""
+    best = {r["cand_id"]: r for r in (cr or []) if r.get("maps") is not None}
+    return [dict(m, maps=best[m["cand_id"]]["maps"], how=best[m["cand_id"]].get("how", ""), origin="confirmed", object_sha=best[m["cand_id"]].get("object_sha"))
+            if m["cand_id"] in best else dict(m, origin="drawn") for m in (mk or [])]
 
 
 def unlabelled_rows(g, used):

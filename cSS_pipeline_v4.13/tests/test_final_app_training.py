@@ -471,5 +471,23 @@ class T12CycleReport(PGBase):
         self.assertIn("no trained model yet", r.stdout); self.assertIn("not available", r.stdout)
 
 
+# ------------------------------------------------------------------ L4
+class L4ConfirmedPatch(unittest.TestCase):
+    def test_confirmed_object_patch_replaces_the_drawn_one(self):
+        drawn = np.zeros((3, 49, 25), np.float32); obj = np.ones((3, 49, 25), np.float32)
+        mk = [dict(cand_id="missed_1", maps=drawn, y=1), dict(cand_id="missed_2", maps=drawn, y=1), dict(cand_id="missed_3", maps=drawn, y=1)]
+        cr = [dict(cand_id="missed_1", maps=obj, how="redetect", object_sha="abc"), dict(cand_id="missed_3", maps=None, object_sha="def")]
+        out = {m["cand_id"]: m for m in PG.mark_patches(mk, cr)}
+        self.assertEqual(out["missed_1"]["origin"], "confirmed"); self.assertIs(out["missed_1"]["maps"], obj); self.assertEqual(out["missed_1"]["object_sha"], "abc")
+        self.assertEqual(out["missed_2"]["origin"], "drawn"); self.assertIs(out["missed_2"]["maps"], drawn)
+        self.assertEqual(out["missed_3"]["origin"], "drawn")                                   # confirmed but no object patch: the drawn one stays
+        self.assertEqual([m["origin"] for m in PG.mark_patches(mk, [])], ["drawn"] * 3)
+
+    def test_wiring(self):
+        s = src("app/percival_gui.py"); i = s.index("def _train(reason):"); body = s[i:s.index("\ndef ", i + 10)]
+        self.assertTrue("mk = mark_patches(mk, cr)" in body and 'M["data"]["mark_patch_origin"]' in body)
+        self.assertIn('origin="mark", patch_origin="confirmed"', s)
+
+
 if __name__ == "__main__":
     unittest.main()
