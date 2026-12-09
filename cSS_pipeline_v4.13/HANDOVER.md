@@ -314,6 +314,11 @@ resume file `docs/training/FINAL_JOB_PROGRESS.md`. Results (codes / counts only)
 - INCIDENT (my error): ~/percival_code_only was deleted with rm -rf during the job and rebuilt from git (index = HEAD = 2e0f5ca)
   with the same .git link; the 7 untracked docs were restored from session transcripts (byte sizes match); its .claude/ and any
   git-ignored files are lost. Never delete or overwrite that folder; put code copies in a new scratch path.
+- 2026-12-09 owner approval: merged (ff) into claude/phase0-safety + main at 2ed2103, rebuilt Percival_v5.25-dev_2ed2103.zip and installed
+  (rollback ~/PERCIVAL_releases/rollback_506d408). Lockbox NOT sealed, cycle 1 NOT started (owner: wait for the word).
+- After the merge (claude/percival-final, NOT merged): the blind first read of a training review hides sample membership - only the
+  sample (+ completion read) gets blinded ids (review_blind.Ctx only=), the other candidates are not listed / painted / callable;
+  membership shows in the second look. Test T11 changed accordingly.
 - Build: `Percival_v5.25-dev_db1f764.zip` in `~/PERCIVAL_releases` (sha256 5ea8cf24bd32027066bb8385df530379660729cf4591f0c69b6dd30ce3554e7e; from db1f764, 650 files; inside: P24_SOFT_GATES = False, detect_css.py 7077663d) (built, not installed).
 
 ## 6. Open items / next steps (ask the user before starting)

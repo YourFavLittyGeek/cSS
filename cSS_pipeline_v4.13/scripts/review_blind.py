@@ -116,13 +116,18 @@ def released_in_app(base, sid):
 
 class Ctx:
     """per request: whether this reviewer is blind for this study, and the id translation both ways"""
-    def __init__(self, base, s, reviewer, audit_rows=()):
+    def __init__(self, base, s, reviewer, audit_rows=(), only=None):
+        """only: callable -> set of candidate ids the blind initial read may see (training review: the sample + completion read). The
+        other candidates get NO blinded id during the initial read: not listed, not painted, every request on them refused - so the
+        reader cannot tell sampled from unsampled candidates (owner 2026-12-09). They appear in the second look."""
         self.reviewer = str(reviewer or "").strip(); self.ph = phase(base, s.sid, self.reviewer); self.blind = self.ph["phase"] == INITIAL
         self.released = released_in_app(base, s.sid)                    # the app showed this study's AI results without a blind read
         self.t2b, self.b2t = {}, {}
         if not self.blind: return
+        keep = None if only is None else {int(i) for i in only()}
         keys, true = [], []
-        for _, r in s.df.iterrows(): keys.append(cand_key(r)); true.append(int(r.cand_id))
+        for _, r in s.df.iterrows():
+            if keep is None or int(r.cand_id) in keep: keys.append(cand_key(r)); true.append(int(r.cand_id))
         for excl_id, vol in audit_rows: keys.append(excl_key(excl_id, vol)); true.append(AUDIT_OFFSET + int(excl_id))
         m = mapping(base, s.sid, self.reviewer, keys)
         self.t2b = {t: m[k] for k, t in zip(keys, true)}; self.b2t = {b: t for t, b in self.t2b.items()}

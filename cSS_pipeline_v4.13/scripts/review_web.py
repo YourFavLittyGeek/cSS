@@ -449,8 +449,8 @@ class Study:
         xd, _ = self._excluded(); ids = set(self.audit_ids(reviewer))
         return [(int(r.excl_id), float(r.get("volume_mm3", 0) or 0)) for _, r in xd.iterrows() if int(r.excl_id) in ids] if len(xd) else []
 
-    def ctx(self, reviewer):
-        return RB.Ctx(B, self, reviewer, self.audit_rows(reviewer))
+    def ctx(self, reviewer):                     # training review: the blind initial read sees only the sample (membership hidden, owner 2026-12-09)
+        return RB.Ctx(B, self, reviewer, self.audit_rows(reviewer), only=(lambda: shown_ids(self, blind=True)) if TRAIN_REVIEW else None)
 
     # ---------- Phase 3A.3: independent whole-study search for missed cSS (no detector output shown) ----------
     def ws_state(self, reviewer):
@@ -1195,12 +1195,11 @@ def meta(sid, reviewer, mode=""):
     except Exception: orat = {}
     d["outline"] = {(ctx.to_blind(k) if ctx.blind else k): v for k, v in orat.items() if not ctx.blind or ctx.to_blind(k)}
     if not ctx.blind: return d
-    d["cands"] = sorted((RB.redact_cand(c, ctx) for c in d["cands"]), key=lambda c: c["id"])
-    if TRAIN_REVIEW and mode != "validation" and len(s.df):                    # FINAL JOB T11: the training-review read IS the blind initial read -
-        sh = shown_ids(s, blind=True)                                          # the sample (+ completion read) shown, every other candidate one click
-        for c in d["cands"]:                                                   # away; no rank, flag or score is sent (blinded ids, shuffled order)
-            c["prio"] = dict(rank=None, below_budget=ctx.to_true(c["id"]) not in sh, in_sample=ctx.to_true(c["id"]) in sh, flagged=False, flag_rule="", flags="", gate="")
-        d.update(budget="training sample", train_review=True)
+    d["cands"] = sorted((RB.redact_cand(c, ctx) for c in d["cands"] if ctx.to_blind(c["id"])), key=lambda c: c["id"])
+    if TRAIN_REVIEW and mode != "validation" and len(s.df):                    # FINAL JOB T11: the training-review read IS the blind initial read.
+        d.update(budget=0, train_review=True)                                  # Owner 2026-12-09: sample membership hidden until the read is complete -
+                                                                               # only the sample (+ completion read) is sent, with no in-sample / below-
+                                                                               # budget mark, rank, flag or score; the rest appear in the second look
     d.update(calls=RB.redact_calls(d["calls"], ctx), percival=None, ai_score=None, calls_rule="", import_sources=[],
              missed=RB.redact_missed(d["missed"], ctx), reader_score=RB.redact_score(d["reader_score"]), final=RB.redact_final(d["final"]))
     return d

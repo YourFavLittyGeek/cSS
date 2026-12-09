@@ -353,9 +353,14 @@ class T11TrainingReviewBlind(unittest.TestCase):
             st, body = srv.raw("GET", "/api/meta?study=S1&reviewer=Dr%20A"); m = json.loads(body)
             self.assertTrue(m["blind"]); self.assertTrue(m["train_review"]); self.assertIsNone(m["percival"]); self.assertIsNone(m["ai_score"])
             for x in LEAK: self.assertNotIn(x, body.decode())
-            ins = [c for c in m["cands"] if not c["prio"]["below_budget"]]
-            self.assertEqual(len(m["cands"]), 70); self.assertEqual(len(ins), 40)                    # top 30 + 5 + 5, the rest one click away
-            self.assertTrue(all(c["prio"]["rank"] is None for c in m["cands"]))                      # no rank in the blind read
+            ins = m["cands"]                                                                          # owner 2026-12-09: membership hidden in the
+            self.assertEqual(len(ins), 40)                                                            # blind read - only the sample (top 30 + 5 + 5)
+            self.assertTrue(all("prio" not in c for c in ins)); self.assertEqual(m["budget"], 0)      # is sent: no in-sample / below-budget mark, no rank
+            for x in ("in_sample", "below_budget", "training sample", '"rank"'): self.assertNotIn(x, body.decode())
+            st, lb = srv.raw("GET", "/api/labels?study=S1&reviewer=Dr%20A")                          # the 30 unsampled candidates are not painted
+            L = np.frombuffer(lb, "<u2"); self.assertEqual(sorted(set(L[L > 0].tolist())), sorted(c["id"] for c in ins))
+            hidden = next(k for k in range(1, 200) if k not in {c["id"] for c in ins})
+            self.assertIn("error", srv.post("/api/call", dict(study="S1", reviewer="Dr A", cand_id=hidden, call="cSS")))
             st, body = srv.raw("GET", "/api/second_look?study=S1&reviewer=Dr%20A"); self.assertNotIn("SENTINEL", body.decode())
             for k, c in enumerate(ins): srv.post("/api/call", dict(study="S1", reviewer="Dr A", cand_id=c["id"], call="cSS" if k == 0 else "Normal"))
             r = srv.post("/api/finish", dict(study="S1", reviewer="Dr A", final=True))
@@ -364,6 +369,8 @@ class T11TrainingReviewBlind(unittest.TestCase):
             self.assertEqual(srv.post("/api/unblind", dict(study="S1", reviewer="Dr A"))["read_phase"]["phase"], "second_look")
             st, body = srv.raw("GET", "/api/meta?study=S1&reviewer=Dr%20A"); m2 = json.loads(body)
             self.assertFalse(m2["blind"]); self.assertIsNone(m2["percival"]); self.assertIsNone(m2["ai_score"])  # second look in training mode: still no score
+            self.assertEqual(len(m2["cands"]), 70); self.assertEqual(sum(c["prio"]["in_sample"] for c in m2["cands"]), 40)   # membership shown after the read
+            self.assertEqual(sum(c["prio"]["below_budget"] for c in m2["cands"]), 30)
             self.assertNotIn("SENTINEL_PERCIVAL", body.decode())
         finally: srv.stop()
         fin = json.load(open(os.path.join(self.b, "review", "S1_final_Dr_A.json")))
