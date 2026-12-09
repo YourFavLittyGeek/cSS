@@ -52,19 +52,30 @@ class TestLumosTrace(unittest.TestCase):
         self.assertFalse(m[25, 12, 10])
         self.assertGreater(res["added_voxels"], 20)
 
-    def test_tube_continuation_stops(self):
-        shape = (50, 50, 20)
+    def test_4x_long_thin_css_recovers_fully_while_surface_leaving_vein_stops(self):
+        shape = (60, 40, 20)
         vox = (1.0, 1.0, 1.0)
         x, y, z = np.meshgrid(np.arange(shape[0]), np.arange(shape[1]), np.arange(shape[2]), indexing="ij")
-        pial_sd = np.zeros(shape, dtype=np.float32)  # everything inside band to test tube rule
-        z_map = np.zeros(shape, dtype=np.float32)
-        # Long thin 1x1x1 tube along x from 5 to 45
-        z_map[5:46, 25, 10] = -3.0
+        pial_sd = (y - 20.0).astype(np.float32)  # pial surface at y = 20
+        cortex = (pial_sd >= -2.5) & (pial_sd <= 0.5)
+
+        # Case A: thin cSS band 4x longer than seed (seed x=10..15 [5mm], band x=10..35 [25mm])
+        z_css = np.zeros(shape, dtype=np.float32)
+        z_css[10:36, 19:21, 10] = -2.5
         obj = np.zeros(shape, dtype=bool)
-        obj[5:9, 25, 10] = True
-        cortex = np.zeros(shape, dtype=bool)  # outside cortex -> vein-like
-        res = LT.trace_lesion(obj, z_map, pial_sd, vox, cortex_mask=cortex, max_geodesic_mm=40.0, stop_on_tube=True, shell_step_mm=5.0)
-        self.assertIn("vein_like_continuation", res["stop_reasons"])
+        obj[10:15, 19:21, 10] = True
+        res_css = LT.trace_lesion(obj, z_css, pial_sd, vox, cortex_mask=cortex, max_geodesic_mm=30.0, stop_on_tube=True)
+        self.assertNotIn("vein_like_continuation", res_css["stop_reasons"])
+        self.assertTrue(res_css["mask"][34, 20, 10])
+
+        # Case B: from the same seed, a vein leaves the cortex normal to the surface into CSF/WM (y=20..32)
+        z_vein = np.zeros(shape, dtype=np.float32)
+        z_vein[10:15, 19:21, 10] = -2.5
+        z_vein[12:14, 20:33, 10] = -2.5  # crosses out into CSF (y > 20, outside cortex)
+        pial_band_wide = (-1.0, 15.0)
+        res_vein = LT.trace_lesion(obj, z_vein, pial_sd, vox, cortex_mask=cortex, pial_band=pial_band_wide,
+                                   max_geodesic_mm=30.0, stop_on_tube=True, shell_step_mm=4.0)
+        self.assertIn("vein_like_continuation", res_vein["stop_reasons"])
 
     def test_thick_slice_requires_inplane_overlap(self):
         shape = (20, 20, 6)
@@ -151,28 +162,29 @@ class TestLumos3DModelsAndSelection(unittest.TestCase):
     def test_ensemble_and_shuffled_control(self):
         from uengine.percival.meta import auc as _auc
         rng = np.random.default_rng(42)
-        n = 30
+        n = 36
         X = rng.normal(0, 0.2, size=(n, 11, 64, 64, 11)).astype(np.float32)
-        y = np.array([0, 1] * 15, dtype=np.float32)
+        y = np.array([0, 1] * 18, dtype=np.float32)
         # Put clear signal in positives at n=5
         X[y == 1, 0, 28:36, 28:36, 5] = -1.5
 
-        ens = LM.Lumos3DEnsemble(n_seeds=2, arch="3d_ribbon", epochs=5, pretrain_epochs=2, batch_size=8, device="cpu")
-        ens.fit(X, y, X_unlabeled=X)
-        scores, stds = ens.logit_and_std(X)
-        self.assertEqual(scores.shape, (n,))
-        self.assertTrue(np.all(np.isfinite(scores)))
-        self.assertGreater(_auc(y, scores), 0.90)
+        tr, te = slice(0, 24), slice(24, 36)
+        ens = LM.Lumos3DEnsemble(n_seeds=2, arch="3d_ribbon", epochs=6, pretrain_epochs=2, batch_size=8, device="cpu")
+        ens.fit(X[tr], y[tr], X_unlabeled=X[tr])
+        te_scores, _ = ens.logit_and_std(X[te])
+        self.assertEqual(te_scores.shape, (12,))
+        self.assertTrue(np.all(np.isfinite(te_scores)))
+        self.assertGreater(_auc(y[te], te_scores), 0.85)
 
-        # Shuffled-image control: permute images across candidates (labels fixed) -> AUC must fall near 0.5
+        # Shuffled-image control: permute images across candidates (labels fixed), score HELD-OUT data -> ~0.5
         perm = rng.permutation(n)
         X_shuf = X[perm]
-        ens_s = LM.Lumos3DEnsemble(n_seeds=2, arch="3d_ribbon", epochs=5, pretrain_epochs=0, batch_size=8, device="cpu")
-        ens_s.fit(X_shuf[:20], y[:20])
-        shuf_scores = ens_s.logit(X_shuf[20:])
-        shuf_auc = _auc(y[20:], shuf_scores)
-        self.assertGreaterEqual(shuf_auc, 0.20)
-        self.assertLessEqual(shuf_auc, 0.80)
+        ens_s = LM.Lumos3DEnsemble(n_seeds=2, arch="3d_ribbon", epochs=6, pretrain_epochs=0, batch_size=8, device="cpu")
+        ens_s.fit(X_shuf[tr], y[tr])
+        shuf_scores = ens_s.logit(X_shuf[te])
+        shuf_auc = _auc(y[te], shuf_scores)
+        self.assertGreaterEqual(shuf_auc, 0.25)
+        self.assertLessEqual(shuf_auc, 0.75)
 
     def test_selection_floor(self):
         rng = np.random.default_rng(0)

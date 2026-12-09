@@ -70,12 +70,14 @@ def _local_normal(grad_pack, aff, xyz, prev_n=None):
 
 def unfold_ribbon_grid(center_world, u0, v0, n0, pial_sd, aff, vox,
                        size_uv=RIBBON_SIZE_UV, step_uv=RIBBON_STEP_UV,
-                       n_steps=RIBBON_N_STEPS, n_range=RIBBON_N_RANGE):
+                       n_steps=RIBBON_N_STEPS, n_range=RIBBON_N_RANGE, grad_pack=None):
     """Step along the curved cortical surface from center_world to build a (U, V, N, 3) world-coordinate grid.
 
     Uses 2-D tangent stepping + projection onto the local pial_sd level set so a curved gyrus unfolds flat.
+    Pass precomputed `grad_pack` from `_smoothed_pial_grad` to avoid recomputing per candidate.
     """
-    grad_pack = _smoothed_pial_grad(pial_sd, aff, vox)
+    if grad_pack is None:
+        grad_pack = _smoothed_pial_grad(pial_sd, aff, vox)
     psd_s = grad_pack[0]
     psd0 = float(_sample_scalar(psd_s, aff, center_world.reshape(1, 3), order=1, cval=0.0)[0])
     if not np.isfinite(psd0):
@@ -143,25 +145,70 @@ def cube_grid(center_world, size=CUBE_SIZE, spacing_mm=1.0):
     return (np.asarray(center_world, float) + np.stack([X, Y, Z], axis=-1)).astype(np.float32)
 
 
-def _normalize_z(swi, seg, obj_mask, scale=None):
-    """Compute scan-MAD darkness z-score volume, clipped to [-8, 4] and divided by 4."""
+def compute_study_z_vol(swi, seg, vox, scale=None, sigma_mm=10.0):
+    """Compute local-cortex-referenced darkness z-score volume once per study (as in detect_css.py).
+
+    Uses 2-pass normalized Gaussian convolution of cortex intensities (sigma=10 mm) divided by scan cortical MAD.
+    """
     I = np.asarray(swi, np.float32)
     if scale is not None and scale.get("clip"):
         I = np.minimum(I, float(scale["clip"]))
+    sd = float(scale["sd"]) if (scale and scale.get("sd")) else (
+        float(1.4826 * np.median(np.abs(I[I > 0] - np.median(I[I > 0]))) + 1e-6) if (I > 0).any() else 1.0
+    )
+    fallback_mu = float(scale["mu"]) if (scale and scale.get("mu")) else (float(np.median(I[I > 0])) if (I > 0).any() else 0.0)
+
     if seg is not None:
         L = np.asarray(seg)
-        ctx = LD.is_cortex(L) & (I > 0) & ~np.asarray(obj_mask, bool)
+        ctx = (LD.is_cortex(L) & (I > 0)).astype(np.float32)
         if ctx.sum() >= 20:
-            mu = float(np.median(I[ctx]))
+            sig = np.maximum(float(sigma_mm) / np.asarray(vox, float), 0.5)
+            num = ndi.gaussian_filter(I * ctx, sigma=sig)
+            den = ndi.gaussian_filter(ctx, sigma=sig)
+            # Second pass for smooth extrapolation near cortical boundary
+            num = ndi.gaussian_filter(num, sigma=sig * 0.5)
+            den = ndi.gaussian_filter(den, sigma=sig * 0.5)
+            local_mu = np.where(den > 1e-4, num / np.maximum(den, 1e-4), fallback_mu)
         else:
-            mu = float(scale["mu"]) if scale else float(np.median(I[I > 0])) if (I > 0).any() else 0.0
+            local_mu = fallback_mu
     else:
-        mu = float(scale["mu"]) if scale else float(np.median(I[I > 0])) if (I > 0).any() else 0.0
-    sd = float(scale["sd"]) if (scale and scale.get("sd")) else (
-        float(1.4826 * np.median(np.abs(I[I > 0] - mu)) + 1e-6) if (I > 0).any() else 1.0
-    )
-    z = np.clip((I - mu) / max(sd, 1e-6), -8.0, 4.0) / 4.0
+        local_mu = fallback_mu
+
+    z = np.clip((I - local_mu) / max(sd, 1e-6), -8.0, 4.0) / 4.0
     return z.astype(np.float32)
+
+
+def _normalize_z(swi, seg, obj_mask, scale=None, vox=(1.0, 1.0, 1.0)):
+    """Backward-compatible wrapper calling compute_study_z_vol."""
+    return compute_study_z_vol(swi, seg, vox=vox, scale=scale)
+
+
+def fit_midsagittal_plane(seg, aff, swi=None):
+    """Fit the brain's mid-sagittal plane (p0_world, n_mid_unit) from hemisphere labels or brain mask."""
+    if seg is not None:
+        L = np.asarray(seg)
+        lh = ((L >= 1000) & (L < 2000)) | (L == 3) | (L == 2)
+        rh = (L >= 2000) | (L == 42) | (L == 41)
+        if lh.sum() >= 50 and rh.sum() >= 50:
+            c_l = SAP.to_world(aff, np.argwhere(lh).mean(0))
+            c_r = SAP.to_world(aff, np.argwhere(rh).mean(0))
+            p0 = 0.5 * (c_l + c_r)
+            n_mid = _unit(c_r - c_l)
+            return p0, n_mid
+    # Fallback: brain mask centroid and world x-axis
+    if swi is not None and (np.asarray(swi) > 0).any():
+        c_b = SAP.to_world(aff, np.argwhere(np.asarray(swi) > 0).mean(0))
+        return c_b, np.array([1.0, 0.0, 0.0], dtype=np.float64)
+    return np.zeros(3, dtype=np.float64), np.array([1.0, 0.0, 0.0], dtype=np.float64)
+
+
+def mirror_frame_across_plane(center_world, u0, v0, n0, p0, n_mid):
+    """Reflect a world point and its (u, v, n) frame across the mid-sagittal plane (p0, n_mid)."""
+    def _ref_pt(p):
+        return p - 2.0 * float((p - p0) @ n_mid) * n_mid
+    def _ref_vec(v):
+        return _unit(v - 2.0 * float(v @ n_mid) * n_mid)
+    return _ref_pt(center_world), _ref_vec(u0), _ref_vec(v0), _ref_vec(n0)
 
 
 def _normalize_aux(arr, seg, brain):
@@ -228,23 +275,39 @@ def sample_volumes(grid_xyz, swi_aff, z_vol, pial_sd, cand_mask, trace_mask,
 
 
 def extract_candidate_inputs(swi_img, pial_img, cand_mask, trace_mask, seg_img=None,
-                             phase_img=None, flair_img=None, scale=None, slice_thickness_mm=None):
-    """Extract both the unfolded cortical ribbon (11, 64, 64, 11) and native 3-D cube (13, 40, 40, 40)."""
-    swi_arr = np.asarray(swi_img.dataobj, np.float32)
+                             phase_img=None, flair_img=None, scale=None, slice_thickness_mm=None,
+                             precomp=None):
+    """Extract unfolded cortical ribbon (11, 64, 64, 11), native 3-D cube (13, 40, 40, 40), and mirrored ribbon z.
+
+    Pass `precomp` dict from `precompute_study_maps` to avoid recomputing z_vol, grad_pack, and mid_plane per candidate.
+    """
     swi_aff = swi_img.affine
     vox = np.array(pial_img.header.get_zooms()[:3], float)
-    pial_arr = np.asarray(pial_img.dataobj, np.float32)
-    seg_arr = np.asarray(seg_img.dataobj, np.int32) if seg_img is not None else None
-    seg_aff = seg_img.affine if seg_img is not None else swi_aff
-    tissue = ((seg_arr > 0) & (seg_arr != 24)) if seg_arr is not None else None
+    if precomp is not None:
+        pial_arr = precomp["pial_arr"]
+        seg_arr = precomp["seg_arr"]
+        seg_aff = precomp["seg_aff"]
+        tissue = precomp["tissue"]
+        z_vol = precomp["z_vol"]
+        ph_vol = precomp["ph_vol"]
+        fl_vol = precomp["fl_vol"]
+        grad_pack = precomp["grad_pack"]
+        mid_plane = precomp["mid_plane"]
+    else:
+        swi_arr = np.asarray(swi_img.dataobj, np.float32)
+        pial_arr = np.asarray(pial_img.dataobj, np.float32)
+        seg_arr = np.asarray(seg_img.dataobj, np.int32) if seg_img is not None else None
+        seg_aff = seg_img.affine if seg_img is not None else swi_aff
+        tissue = ((seg_arr > 0) & (seg_arr != 24)) if seg_arr is not None else None
+        z_vol = compute_study_z_vol(swi_arr, seg_arr, vox=vox, scale=scale)
+        brain = swi_arr > 0
+        ph_vol = _normalize_aux(np.asarray(phase_img.dataobj, np.float32), seg_arr, brain) if phase_img is not None else None
+        fl_vol = _normalize_aux(np.asarray(flair_img.dataobj, np.float32), seg_arr, brain) if flair_img is not None else None
+        grad_pack = _smoothed_pial_grad(pial_arr, pial_img.affine, vox)
+        mid_plane = fit_midsagittal_plane(seg_arr, swi_aff, swi=swi_arr)
 
     fr = SAP.frame(np.asarray(cand_mask, bool), pial_arr, pial_img.affine, vox, tissue)
-    z_vol = _normalize_z(swi_arr, seg_arr, cand_mask, scale=scale)
-    brain = swi_arr > 0
-    ph_vol = _normalize_aux(np.asarray(phase_img.dataobj, np.float32), seg_arr, brain) if phase_img is not None else None
-    fl_vol = _normalize_aux(np.asarray(flair_img.dataobj, np.float32), seg_arr, brain) if flair_img is not None else None
-
-    r_grid = unfold_ribbon_grid(fr["center_world"], fr["u"], fr["v"], fr["n"], pial_arr, pial_img.affine, vox)
+    r_grid = unfold_ribbon_grid(fr["center_world"], fr["u"], fr["v"], fr["n"], pial_arr, pial_img.affine, vox, grad_pack=grad_pack)
     c_grid = cube_grid(fr["center_world"])
 
     ribbon = sample_volumes(
@@ -261,25 +324,51 @@ def extract_candidate_inputs(swi_img, pial_img, cand_mask, trace_mask, seg_img=N
         flair=fl_vol, flair_aff=(flair_img.affine if flair_img is not None else None),
         slice_thickness_mm=slice_thickness_mm, is_cube=True,
     )
-    return dict(ribbon=ribbon, cube=cube, frame=fr, ribbon_grid=r_grid)
+
+    # Mirrored ribbon across the brain's mid-sagittal plane
+    mc, mu, mv, mn = mirror_frame_across_plane(fr["center_world"], fr["u"], fr["v"], fr["n"], *mid_plane)
+    mr_grid = unfold_ribbon_grid(mc, mu, mv, mn, pial_arr, pial_img.affine, vox, grad_pack=grad_pack)
+    mirror_z_ribbon = np.nan_to_num(_sample_scalar(z_vol, swi_aff, mr_grid, order=1, cval=0.0), nan=0.0)
+
+    return dict(ribbon=ribbon, cube=cube, mirror_ribbon_z=mirror_z_ribbon, frame=fr, ribbon_grid=r_grid)
 
 
-def build_context_vector(cand_row, patient_rows, z_vol=None, swi_aff=None, center_world=None):
+def precompute_study_maps(swi_img, pial_img, seg_img=None, phase_img=None, flair_img=None, scale=None):
+    """Precompute study-level maps (z_vol, grad_pack, mid_plane, aux) once per exam."""
+    swi_arr = np.asarray(swi_img.dataobj, np.float32)
+    vox = np.array(pial_img.header.get_zooms()[:3], float)
+    pial_arr = np.asarray(pial_img.dataobj, np.float32)
+    seg_arr = np.asarray(seg_img.dataobj, np.int32) if seg_img is not None else None
+    seg_aff = seg_img.affine if seg_img is not None else swi_img.affine
+    tissue = ((seg_arr > 0) & (seg_arr != 24)) if seg_arr is not None else None
+    z_vol = compute_study_z_vol(swi_arr, seg_arr, vox=vox, scale=scale)
+    brain = swi_arr > 0
+    ph_vol = _normalize_aux(np.asarray(phase_img.dataobj, np.float32), seg_arr, brain) if phase_img is not None else None
+    fl_vol = _normalize_aux(np.asarray(flair_img.dataobj, np.float32), seg_arr, brain) if flair_img is not None else None
+    grad_pack = _smoothed_pial_grad(pial_arr, pial_img.affine, vox)
+    mid_plane = fit_midsagittal_plane(seg_arr, swi_img.affine, swi=swi_arr)
+    return dict(pial_arr=pial_arr, seg_arr=seg_arr, seg_aff=seg_aff, tissue=tissue,
+                z_vol=z_vol, ph_vol=ph_vol, fl_vol=fl_vol, grad_pack=grad_pack, mid_plane=mid_plane)
+
+
+def build_context_vector(cand_row, patient_rows, mirror_ribbon_z=None, cand_ribbon_z=None):
     """Build patient-only context vector (no other patients' labels).
 
     Features:
-      0: mirror hemisphere z-score (mean z at mirrored (-x, y, z) if z_vol provided, else 0)
-      1: log1p(n_other_candidates_in_patient)
-      2: fraction of patient candidates on same hemisphere
-      3: spatial spread (std of world centroids in mm / 50.0, or 0)
-      4..7: coarse lobe one-hot (frontal, parietal, temporal, occipital/other)
+      0: mirror hemisphere ribbon min z (in central band)
+      1: mirror hemisphere ribbon mean z minus candidate ribbon mean z (asymmetry)
+      2: log1p(n_other_candidates_in_patient)
+      3: fraction of patient candidates on same hemisphere
+      4: spatial spread (std of world centroids in mm / 50.0, or 0)
+      5..8: coarse lobe one-hot (frontal, parietal, temporal, occipital/other)
     """
-    mirror_z = 0.0
-    if z_vol is not None and swi_aff is not None and center_world is not None:
-        mw = np.array([-float(center_world[0]), float(center_world[1]), float(center_world[2])], dtype=np.float32)
-        val = float(_sample_scalar(z_vol, swi_aff, mw.reshape(1, 3), order=1, cval=0.0)[0])
-        if np.isfinite(val):
-            mirror_z = val
+    if mirror_ribbon_z is not None:
+        mir_min = float(np.min(mirror_ribbon_z[16:48, 16:48, 3:8]))
+        mir_mean = float(np.mean(mirror_ribbon_z[16:48, 16:48, 3:8]))
+        cand_mean = float(np.mean(cand_ribbon_z[16:48, 16:48, 3:8])) if cand_ribbon_z is not None else mir_mean
+        asym = mir_mean - cand_mean
+    else:
+        mir_min, asym = 0.0, 0.0
 
     n_other = max(0, len(patient_rows) - 1)
     hemi = (cand_row.get("char") or {}).get("hemi") or cand_row.get("hemi")
@@ -301,4 +390,4 @@ def build_context_vector(cand_row, patient_rows, z_vol=None, swi_aff=None, cente
         1.0 if "tempor" in lobe_str else 0.0,
         1.0 if ("occip" in lobe_str or not any(k in lobe_str for k in ("front", "pariet", "tempor"))) else 0.0,
     ]
-    return np.array([mirror_z, float(np.log1p(n_other)), same_h, spread] + lobe_oh, dtype=np.float32)
+    return np.array([mir_min, asym, float(np.log1p(n_other)), same_h, spread] + lobe_oh, dtype=np.float32)

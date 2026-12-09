@@ -35,30 +35,39 @@ def _26_offsets(vox, thick_slice_rule=False):
 
 
 def _is_tube_continuation(grown_mask, obj_mask, cortex_mask, pial_sd, vox):
-    """Check if the grown structure has become a round tube crossing the sulcus (vein-like continuation)."""
+    """Judge ONLY the added voxels (grown_mask & ~obj_mask) for vein-like continuation.
+
+    Growth length alone is never evidence of a vein. The added part is vein-like if:
+    1. It leaves the cortex (low cortex share AND long axis along pial normal / deep into WM or CSF), OR
+    2. Its cross-section is round (tube-shaped) AND it leaves the cortex / turns normal to the surface.
+    """
     added = grown_mask & ~obj_mask
     if added.sum() < 6:
         return False, {}
-    coords = np.argwhere(grown_mask)
+    coords = np.argwhere(added)
     s1, s2, s3, ev = css_shape.principal(coords, vox)
-    o1 = css_shape.principal(np.argwhere(obj_mask), vox)[0]
     vmax = float(np.max(vox))
     cls = css_shape.classify3d(s1, s2, s3, vmax)
-    cont = s1 / max(o1, 1e-6)
-    ctx = float(cortex_mask[grown_mask].mean()) if cortex_mask is not None else 1.0
+    ctx_added = float(cortex_mask[added].mean()) if cortex_mask is not None else 1.0
     cos_n = np.nan
+    mean_abs_psd = np.nan
     if pial_sd is not None:
         g = np.stack(np.gradient(pial_sd.astype(np.float32), *vox))
-        cen = tuple(np.round(coords.mean(0)).astype(int).clip(0, np.array(grown_mask.shape) - 1))
+        cen = tuple(np.round(coords.mean(0)).astype(int).clip(0, np.array(added.shape) - 1))
         n_vec = g[(slice(None),) + cen]
         n_norm = float(np.linalg.norm(n_vec))
         if n_norm > 1e-6:
             cos_n = abs(float(ev[:, 0] @ (n_vec / n_norm)))
-    is_tube = (cls == "TUBE") or (s1 / max(s2, 1e-6) >= 2.5 and s2 / max(s3, 1e-6) <= 2.0 and cont >= 1.8)
-    # Crossing the sulcus / leaving cortex makes tube-like continuation much more likely
-    vein_like = bool(is_tube and (cont >= 1.8 or ctx < 0.35 or (np.isfinite(cos_n) and cos_n > 0.65)))
-    info = dict(cls=cls, s1=round(s1, 1), s2=round(s2, 1), s3=round(s3, 1), cont=round(cont, 2), ctx=round(ctx, 2),
-                cos_n=round(cos_n, 2) if np.isfinite(cos_n) else None)
+        mean_abs_psd = float(np.mean(np.abs(pial_sd[added])))
+
+    leaves_cortex = (ctx_added < 0.25) and (
+        (np.isfinite(cos_n) and cos_n > 0.65) or (np.isfinite(mean_abs_psd) and mean_abs_psd > 2.5)
+    )
+    round_tube = (s1 / max(s2, 1e-6) >= 2.5) and (s2 / max(s3, 1e-6) <= 1.8) and (s3 >= 1.5 * vmax)
+    vein_like = bool(leaves_cortex or (round_tube and (ctx_added < 0.40 or (np.isfinite(cos_n) and cos_n > 0.55))))
+    info = dict(cls=cls, s1=round(s1, 1), s2=round(s2, 1), s3=round(s3, 1), ctx_added=round(ctx_added, 2),
+                cos_n=round(cos_n, 2) if np.isfinite(cos_n) else None,
+                mean_abs_psd=round(mean_abs_psd, 2) if np.isfinite(mean_abs_psd) else None)
     return vein_like, info
 
 
