@@ -176,6 +176,46 @@ def patient_weights(rows, cap=20):
     n = Counter(r["patient"] for r in rows); return np.array([min(1.0, cap / n[r["patient"]]) for r in rows])
 
 
+# FINAL JOB T6 (P2.3 item 6; audit finding 2, verified: meta.py calibrated the SAVED model with patient-capped weights while nested.py
+# calibrated each fold unweighted and chose thresholds with thresholds() instead of stable_thresholds()). One rule for both now:
+#   training (components + meta-model)  = patient cap x inverse inclusion probability of the label
+#   calibration                          = inverse inclusion probability only (no patient cap: calibration targets the real candidate rate)
+#   thresholds                           = choose_thresholds() = intelligence.stable_thresholds
+# Inclusion probability (sample_plan, recorded on every training-review label as incl_p): top 30 -> 1; ranks 31-60 -> 5/30; tail -> 5/n_tail.
+# A label without incl_p (a full read, the free reads, every label before P2.3) counts as included with probability 1.
+INCL_MIN = 1e-3
+
+
+def label_weights(rows):
+    """inverse inclusion probability per label (1.0 when the label carries no incl_p)"""
+    out = []
+    for r in rows:
+        p = r.get("incl_p")
+        try: p = float(p)
+        except (TypeError, ValueError): p = 1.0
+        out.append(1.0 / min(1.0, max(INCL_MIN, p)) if np.isfinite(p) else 1.0)
+    return np.array(out, float)
+
+
+def training_weights(rows):
+    return patient_weights(rows) * label_weights(rows)
+
+
+def calibration_weights(rows):
+    """None when every label was included with probability 1 (unweighted Platt, as the nested check always did)"""
+    w = label_weights(rows)
+    return None if np.allclose(w, 1.0) else w
+
+
+def calibration_basis(rows):
+    return "inverse inclusion probability" if calibration_weights(rows) is not None else "unweighted (every label included with probability 1)"
+
+
+def choose_thresholds(y, p, g, seed=0):
+    """the ONE threshold rule of the saved model and of every nested fold (FINAL JOB T6)"""
+    return IN.stable_thresholds(y, p, g, sens_spec, seed=seed)
+
+
 # ------------------------------------------------------------------ inputs
 def X_of(rows, cols, key):
     return np.array([[(r.get(key) or {}).get(c, np.nan) if (r.get(key) or {}).get(c) is not None else np.nan for c in cols] for r in rows], float)
@@ -323,7 +363,7 @@ class Components:
         return outline_rows(rows, self.image_outline)
 
     def fit(self, rows, seed=0, image_logit_oof=None, char_logit_oof=None, cnn_epochs=30, image_extra=None, char_extra=None):
-        y = np.array([r["y"] for r in rows], float); g = [r["patient"] for r in rows]; w = patient_weights(rows)
+        y = np.array([r["y"] for r in rows], float); g = [r["patient"] for r in rows]; w = training_weights(rows)   # T6
         NF = CI.NOX.features(rows, char_cols=self.char_cols)
         self.math = MathRecalibration().fit(CI.ALBUS.features(rows)["math"], y, w)
         Xc = NF["char"]; Xf, yf, gf, wf, self.n_char_marks = _with_char_marks(Xc, y, np.asarray(g), w, char_extra, set(map(str, g)), self.char_cols)
@@ -410,14 +450,17 @@ def component_oof(rows, k=5, seed=0, cnn_epochs=30, progress=None, char_kinds=No
     image_extra: image patches of expert-marked missed cSS (rows dict(patient, maps, y=1)); added to LUMOS's training folds for the
     training patients only; every out-of-fold prediction and metric stays on candidates."""
     say = progress or (lambda *a: None); CC = list(char_cols or CHAR_NEW)
-    char_kinds = char_kinds or LR.CHAR_KINDS; image_kinds = image_kinds or LR.IMAGE_KINDS
-    y = np.array([r["y"] for r in rows], float); g = np.array([r["patient"] for r in rows]); w = patient_weights(rows); F = folds(g, k, seed, y)
+    char_kinds = char_kinds or LR.CHAR_KINDS; image_kinds = LR.IMAGE_KINDS if image_kinds is None else list(image_kinds)   # [] = LUMOS off (T9 recipe)
+    y = np.array([r["y"] for r in rows], float); g = np.array([r["patient"] for r in rows]); w = training_weights(rows); F = folds(g, k, seed, y)   # T6
     FID = V.fold_ids(len(rows), F)
     Xc = X_of(rows, CC, "char"); M, have = maps_of(rows); rep = {}
     # 1. LUMOS families (with the expert-marked missed cSS: compared on the SAME folds with and without them, used only when they do not
     #    make LUMOS worse on the candidates - a drawn mark gives a patch that only partly resembles a detector candidate's)
     pos_marks = [r for r in (image_extra or []) if r.get("maps") is not None and float(r.get("y", 1)) == 1.0]
     def lumos(extra, MM=None, HV=None):
+        if not image_kinds:                                     # FINAL JOB T9: LUMOS out of the recipe -> no image model is fitted at all
+            nan_ = np.full(len(rows), np.nan)
+            return {None: nan_}, {None: nan_.copy()}, [], np.zeros(len(rows), bool), None, {}, [], {}
         MM = M if MM is None else MM; HV = have if HV is None else HV
         img = {kd: np.full(len(rows), np.nan) for kd in image_kinds}; spr = {kd: np.full(len(rows), np.nan) for kd in image_kinds}; n_mk = []
         hm = {kd: [] for kd in image_kinds}                     # LUMOS checks the marks: P(cSS) of the marks of the held-out patients
@@ -726,7 +769,7 @@ def check_partitions(rows):
 MODULE_OF = dict(math="ALBUS", char="NOX", image="LUMOS")
 
 
-def module_report(comp_metrics, families, previous=None):
+def module_report(comp_metrics, families, previous=None, paired=None):
     """2026-11-25 one learning loop per module: every module is evaluated ON ITS OWN (development, patient-grouped out-of-fold) and compared with
     the same module in the previous model. NOX and LUMOS: 'improved' when the cross-validated log loss is lower than the previous version's
     (adopting a module version - component_freeze - requires it); ALBUS is not trained here (its loop = detector versions measured against
@@ -740,10 +783,18 @@ def module_report(comp_metrics, families, previous=None):
         if k == "math": rec.update(verdict="not trained here", loop="detector versions are evaluated against expert truth (ALBUS evaluation); a version that loses a detected cSS is rejected")
         elif cur.get("logloss") is None: rec.update(verdict="not evaluable", loop="retrained every cycle; adopted only when better than its previous version")
         elif old.get("logloss") is None: rec.update(verdict="first version", loop="retrained every cycle; adopted only when better than its previous version")
+        elif (paired or {}).get(k) and (paired[k].get("delta") is not None):
+            # FINAL JOB T7 (audit finding 3, verified: the old verdict subtracted the previous model's log loss measured on ITS OWN patients):
+            # the previous version's configuration and this one are refitted on the SAME patients and the SAME folds of this cycle
+            pk = paired[k]; d, se = pk["delta"], pk["se"]
+            v = "improved" if d < -se else ("worse" if d > se else "no measurable change")
+            rec.update(delta_logloss=round(float(d), 4), delta_se=round(float(se), 4), verdict=v, comparison="paired: same patients, same folds (T7)",
+                       compared=pk.get("what"), loop="retrained every cycle; adopted only when better than its previous version (paired)")
         else:
-            d = cur["logloss"] - old["logloss"]
-            rec.update(delta_logloss=round(float(d), 4), verdict="improved" if d < 0 else "not improved",
-                       loop="retrained every cycle; adopted only when better than its previous version")
+            rec.update(delta_logloss=None, verdict="not compared",
+                       note="no paired comparison on the same patients and folds was possible (the old cross-dataset log-loss difference is no longer used - T7)",
+                       old_unpaired_delta_logloss=round(float(cur["logloss"] - old["logloss"]), 4),
+                       loop="retrained every cycle; adopted only when better than its previous version (paired)")
         if k == "image":
             mk = (families.get("image") or {}).get("missed_marks") or {}
             npos = int(mk.get("positives", mk.get("available")) or 0)
@@ -798,8 +849,124 @@ def test_block(model):
     return t
 
 
+# ------------------------------------------------------------------ FINAL JOB T5 / T7 / T8 / T9
+RECIPES = {
+    # P2.3 item 9 / audit plan 5.2: ONE recipe for the cycles - weights are learned each cycle, the model types are NOT re-chosen
+    "frozen-v1": dict(char_kind="logistic", image_kinds=[], meta="stack_reg", seeds=5, compare_outline=False,
+                      note="NOX penalised logistic; LUMOS out of the combiner until it passes the diagnostic and the paired re-admission (part L); "
+                           "PERCIVAL stack_reg; component out-of-fold predictions averaged over 5 fold seeds; recipe review only by an explicit owner action"),
+}
+
+
+def _tab_oof(rows, cols, kind, F, w, seed=0):
+    """NOX out-of-fold log-odds of one configuration (feature list + family) on the GIVEN folds"""
+    X = X_of(rows, cols, "char"); y = np.array([r["y"] for r in rows], float); g = np.array([r["patient"] for r in rows]); out = np.full(len(rows), np.nan)
+    for tr, te in F:
+        if len(np.unique(y[tr])) < 2: continue
+        m = LR.fit_tabular(kind, X[tr], y[tr], g[tr], w[tr], cols, seed)
+        if m is None: continue
+        hv = np.isfinite(X[te]).any(1)
+        if hv.any(): out[te[hv]] = m.logit(X[te][hv])
+    return out
+
+
+def paired_modules(dev, FID, previous, cur_cols, cur_kind, seed=0):
+    """T7: NOX of the previous model (its feature list + family) vs this cycle's NOX, both refitted on THIS cycle's patients and folds"""
+    if not previous or FID is None: return {}
+    pc = (previous.get("features") or {}).get("char"); pk = ((previous.get("component_config") or {}).get("NOX") or {}).get("char_kind")
+    if not pc or not pk: return {}
+    F = [(np.where(FID != f)[0], np.where(FID == f)[0]) for f in sorted(set(np.asarray(FID).tolist()))]
+    w = training_weights(dev); y = np.array([r["y"] for r in dev], float); g = np.array([r["patient"] for r in dev])
+    a = _tab_oof(dev, list(pc), pk, F, w, seed); b = _tab_oof(dev, list(cur_cols), cur_kind, F, w, seed)
+    d, se = paired_logloss(y, a, b, g)
+    return {"char": dict(delta=d, se=se, what=f"previous NOX ({pk}, {len(pc)} measurements) vs this NOX ({cur_kind}, {len(cur_cols)} measurements)")}
+
+
+def acquisition_shortcut(rows, k=5, seed=0, n_boot=500):
+    """T8 shortcut check: can the ACQUISITION alone (TE, field, slice thickness, sequence + missing indicators) predict whether a patient has
+    cSS? One row per patient (any candidate labelled cSS = cSS patient), patient-level stratified CV of a penalised logistic -> AUC with a
+    patient bootstrap 95 % interval. ~0.5 = no shortcut; clearly above 0.5 = the scanner tells the answer (NOX must not see it)."""
+    from collections import defaultdict
+    P = defaultdict(lambda: dict(y=0.0, x=None))
+    for r in rows:
+        q = P[str(r["patient"])]; q["y"] = max(q["y"], float(r.get("y") or 0))
+        if q["x"] is None: q["x"] = [((r.get("char") or {}).get(c)) for c in ACQ_FEATURES]
+    pats = sorted(P); y = np.array([P[p]["y"] for p in pats]); X = np.array([[np.nan if v is None else float(v) for v in P[p]["x"]] for p in pats], float)
+    if len(pats) < 10 or min(y.sum(), (1 - y).sum()) < 3: return dict(n_patients=len(pats), auc=None, note="too few patients of each class")
+    keep = [j for j in range(X.shape[1]) if np.isfinite(X[:, j]).any() and np.nanstd(X[:, j]) > 0]
+    if not keep: return dict(n_patients=len(pats), auc=0.5, note="acquisition identical for every patient: it cannot be a shortcut")
+    F = folds(np.array(pats), k, seed, y); oof = np.full(len(pats), np.nan)
+    cols = [ACQ_FEATURES[j] for j in keep]
+    for tr, te in F:
+        if len(np.unique(y[tr])) < 2: continue
+        m = LR.fit_tabular("logistic", X[tr][:, keep], y[tr], np.array(pats)[tr], np.ones(len(tr)), cols, seed)
+        if m is not None: oof[te] = m.logit(X[te][:, keep])
+    fin = np.isfinite(oof); a = auc(y[fin], oof[fin])
+    rng = np.random.default_rng(seed); bs = []
+    idx = np.where(fin)[0]
+    for _ in range(n_boot):
+        b = rng.choice(idx, len(idx))
+        if len(np.unique(y[b])) == 2: bs.append(auc(y[b], oof[b]))
+    lo, hi = (float(np.percentile(bs, 2.5)), float(np.percentile(bs, 97.5))) if bs else (None, None)
+    return dict(n_patients=int(fin.sum()), css_patients=int(y[fin].sum()), auc=None if a is None else float(a), ci95=[lo, hi], features=cols,
+                shortcut=bool(lo is not None and lo > 0.5), basis="patient-level stratified CV, acquisition features only (T8)")
+
+
+def top30_all(exams, orderings=("model", "albus"), k=30):
+    """T5: the reader's view. exams: [dict(patient, scores={ordering: {cand_id: score}} over ALL candidates of the exam, labels={cand_id: 0/1}
+    (read candidates only), missed=n cSS lesions the reader drew that no candidate covers)]. Per ordering: cSS patients with a cSS candidate in
+    their exam's top k, cSS lesions in the top k (missed marks count in the denominator), and UNREAD candidates inside each top k (a top-k figure
+    is exact only when that count is 0 - the top-30 completion read lists them)."""
+    out = {}
+    css_pat = {str(e["patient"]) for e in exams if any(v == 1 for v in (e.get("labels") or {}).values()) or (e.get("missed") or 0) > 0}
+    n_les = sum(sum(1 for v in (e.get("labels") or {}).values() if v == 1) + int(e.get("missed") or 0) for e in exams)
+    for o in orderings:
+        found, les, unread, unread_ex = set(), 0, 0, 0
+        for e in exams:
+            sc = (e.get("scores") or {}).get(o) or {}
+            top = sorted(sc, key=lambda c: (-float(sc[c]) if sc[c] is not None and np.isfinite(float(sc[c])) else np.inf, str(c)))[:k]
+            L = e.get("labels") or {}
+            hit = [c for c in top if L.get(c) == 1]; les += len(hit)
+            if hit: found.add(str(e["patient"]))
+            u = sum(1 for c in top if c not in L); unread += u; unread_ex += int(u > 0)
+        out[o] = dict(css_patients=len(css_pat), css_patients_found=len(found & css_pat), css_patients_lost=sorted(css_pat - found),
+                      css_lesions=n_les, css_lesions_in_top=les, unread_in_top=unread, exams_with_unread_in_top=unread_ex, exact=unread == 0, k=k)
+    if len(orderings) >= 2:                                               # cSS patients the first ordering loses that the second finds
+        a, b = orderings[0], orderings[1]
+        out[f"{a}_loses_vs_{b}"] = sorted(set(out[a]["css_patients_lost"]) - set(out[b]["css_patients_lost"]))
+    return out
+
+
+def exams_for_top30(rows, logit, unlabelled=None, u_logit=None, missed=None):
+    """labelled rows (+ their scores) and the unread candidates (+ their scores) -> top30_all exams; ALBUS order = score_v4 (math)"""
+    E = {}
+    def ex(r): return E.setdefault(str(r["study"]), dict(patient=str(r["patient"]), scores=dict(model={}, albus={}), labels={}, missed=int((missed or {}).get(str(r["study"]), 0))))
+    for r, v in zip(rows, logit):
+        e = ex(r); c = str(r["cand_id"]); e["labels"][c] = int(r["y"]); e["scores"]["model"][c] = float(v); e["scores"]["albus"][c] = _num(r.get("math"))
+    for r, v in zip(unlabelled or [], u_logit if u_logit is not None else []):
+        e = ex(r); c = str(r["cand_id"])
+        if c in e["labels"]: continue
+        e["scores"]["model"][c] = float(v); e["scores"]["albus"][c] = _num(r.get("math"))
+    return list(E.values())
+
+
+def _num(v):
+    try: v = float(v)
+    except (TypeError, ValueError): return float("nan")
+    return v
+
+
+def nested_top30(dev, arrays, unlabelled=None, missed=None):
+    """T5: top 30 per exam of the nested held-out scores, ranked over ALL candidates (read + unread) of each development exam"""
+    try:
+        lg = arrays.get("logit"); ul = arrays.get("unlabelled_logit")
+        return top30_all(exams_for_top30(dev, lg, unlabelled, ul, missed), ("model", "albus"))
+    except Exception as e:
+        return dict(error=f"{type(e).__name__}: {str(e)[:120]}")
+
+
 def train_cycle(rows, version, seed=0, cnn_epochs=30, progress=None, mins=None, nested=True, features=None, frozen=None, previous=None, image_extra=None,
-                char_extra=None, test_css_patients=None):
+                char_extra=None, test_css_patients=None, recipe=None, unlabelled=None):
     """one complete, reproducible training cycle -> model dict (components + meta + calibration + thresholds + full report)"""
     mins = mins or dict(studies=MIN_STUDIES, candidates=MIN_CANDIDATES, per_class=MIN_PER_CLASS)
     d2 = d2_enabled()
@@ -813,30 +980,45 @@ def train_cycle(rows, version, seed=0, cnn_epochs=30, progress=None, mins=None, 
     LB.assert_no_lockbox(list(rows) + list(image_extra or []) + list(char_extra or []), "train_cycle")
     test = [r for r in rows if r.get("test")]; dev = [r for r in rows if not r.get("test")]
     if len(dev) < 10: raise ValueError(f"too few development candidates ({len(dev)})")
-    y = np.array([r["y"] for r in dev], float); g = np.array([r["patient"] for r in dev]); w = patient_weights(dev)
+    y = np.array([r["y"] for r in dev], float); g = np.array([r["patient"] for r in dev]); w = training_weights(dev)   # T6
     if min(y.sum(), (1 - y).sum()) < 3: raise ValueError(f"both classes are needed (cSS {int(y.sum())}, not cSS {int((1 - y).sum())})")
     say = progress or (lambda *a: None); say("component out-of-fold predictions", 0.08)
     CC = list((features or {}).get("char") or CHAR_NEW)            # P2.2 item 3: built-in default = CHAR_NEW                # Stage 2: the approved NOX feature set (component registry), else built-in
     FZ = {k: v for k, v in (frozen or {}).items() if v}            # Stage 2: frozen component families (component registry) - no re-selection
     kinds = dict(char_kinds=[FZ["char"]] if "char" in FZ else None, image_kinds=[FZ["image"]] if "image" in FZ else None)
+    RC = RECIPES.get(recipe) if recipe else None                     # T9: frozen recipe - no re-selection of the model types
+    if recipe and RC is None: raise ValueError(f"unknown recipe {recipe!r}")
+    if RC: kinds = dict(char_kinds=[RC["char_kind"]], image_kinds=list(RC["image_kinds"]))
     dev_p = {str(r["patient"]) for r in dev}; test_p = {str(r["patient"]) for r in test}
     XI = [r for r in (image_extra or []) if str(r["patient"]) in dev_p and str(r["patient"]) not in test_p and not r.get("test")]   # never a test patient
     XC = [r for r in (char_extra or []) if str(r["patient"]) in dev_p and str(r["patient"]) not in test_p and not r.get("test")]
     TM = [r for r in (char_extra or []) if str(r["patient"]) in test_p or r.get("test")]                 # locked-test marks: evaluation only
-    Z, fam = component_oof(dev, seed=seed, cnn_epochs=cnn_epochs, progress=say, char_cols=CC, image_extra=XI, char_extra=XC, **kinds)
+    Z, fam = component_oof(dev, seed=seed, cnn_epochs=cnn_epochs, progress=say, char_cols=CC, image_extra=XI, char_extra=XC,
+                           compare_outline=(RC or {}).get("compare_outline", True), **kinds)
+    seed_runs = 1
+    if RC and RC.get("seeds", 1) > 1:                                # T9: 5 fold seeds, component out-of-fold log-odds averaged (each still out-of-fold)
+        acc = {c: [Z[c]] for c in ("math", "char")}
+        for sd in range(1, RC["seeds"]):
+            Zs, _f = component_oof(dev, seed=seed + 7919 * sd, cnn_epochs=cnn_epochs, char_cols=CC, image_extra=XI, char_extra=XC, compare_outline=False, compare_marks=False, **kinds)
+            for c in acc: acc[c].append(Zs[c])
+        with np.errstate(all="ignore"):
+            for c in acc: Z[c] = np.nanmean(np.vstack(acc[c]), axis=0)
+        seed_runs = RC["seeds"]
     MO = fam.pop("_mark_oof", None) or {}
     if not ((fam.get("image") or {}).get("missed_marks") or {}).get("used"): XI = []      # the marks did not help LUMOS this cycle
     if not ((fam.get("char") or {}).get("missed_marks") or {}).get("used"): XC = []       # ... NOX
     comp_metrics = {c: metrics(y, sigmoid(Z[c]), g) for c in COMPONENTS}
     FID = fam.pop("_fid", None)
     say("meta-model discovery", 0.62); D, oofs, MFID = discover(Z, y, g, w, seed=seed, fid=FID)
-    chosen = D["chosen"]; meta_oof = oofs[chosen]
+    chosen = D["chosen"]
+    if RC: D["chosen_by_comparison"] = chosen; chosen = RC["meta"]; D["chosen"] = chosen; D["chosen_by"] = f"frozen recipe {recipe}"
+    meta_oof = oofs[chosen]
     # Platt calibration with a mild ridge on the slope (CAL_LAMBDA): without it, separable development data drive the slope to
     # infinity and every score to 0 or 100 (seen in v5.22: calibration slope 7.9 on the test cohort).
     # 2026-11-28: the slope is estimated WITHIN the held-out folds (one intercept per fold) - validation.calibrate; never reverses the order
-    cal = V.calibrate(meta_oof, y, MFID, w, CAL_LAMBDA); cal["weights"] = "patient-capped"   # P2.2 item 1: same patient weights as the meta-model
+    cal = V.calibrate(meta_oof, y, MFID, calibration_weights(dev), CAL_LAMBDA); cal["weights"] = calibration_basis(dev)   # T6: no patient cap (was P2.2 "patient-capped")
     if cal["clamped"]: say("calibration: no positive slope within the folds - held at the minimum (order kept); the model is flagged", 0.7)
-    p_dev = sigmoid(cal["a"] + cal["b"] * meta_oof); th = IN.stable_thresholds(y, p_dev, g, sens_spec, seed=seed)
+    p_dev = sigmoid(cal["a"] + cal["b"] * meta_oof); th = choose_thresholds(y, p_dev, g, seed)   # T6: the same rule as every nested fold
     say("PERCIVAL analyses: ablation, disagreement, reliability", 0.66)
     intel = dict(provenance=IN.PROVENANCE, overlap=IN.overlap(), ablation=IN.ablation(Z, y, g, INDEP, [(np.where(MFID != f)[0], np.where(MFID == f)[0]) for f in sorted(set(MFID.tolist()))], auc, seed=seed),
                  disagreement=IN.disagreement(Z, y, COMPONENTS), reliability=IN.reliability(y, p_dev), families=fam,
@@ -899,7 +1081,11 @@ def train_cycle(rows, version, seed=0, cnn_epochs=30, progress=None, mins=None, 
         LUMOS=dict(image_kind=fam["image"]["chosen"], outline=((fam["image"].get("outline") or {}).get("chosen", "core")), epochs=cnn_epochs, frozen="image" in FZ, registry_version=(features or {}).get("lumos_version", "v000")),
         PERCIVAL=dict(meta=chosen))
     model["component_interface"] = CI.describe(model)
-    model["modules"] = module_report(comp_metrics, fam, previous)
+    try: _pm = paired_modules(dev, FID, previous, CC, fam["char"]["chosen"], seed)
+    except Exception as e: _pm = {}; say(f"paired module comparison not possible ({type(e).__name__})", 0.86)
+    model["modules"] = module_report(comp_metrics, fam, previous, paired=_pm)
+    model["recipe"] = dict(name=recipe, **RC, seed_runs=seed_runs) if RC else dict(name=None, note="per-cycle model-family selection (no frozen recipe)")
+    model["acquisition_shortcut"] = acquisition_shortcut(dev, seed=seed)
     # Stage 3 small-data honesty (development cohort only; the locked test cohort is not used here)
     from . import analysis as AN
     model["missing_data"] = AN.by_availability(Z, y, p_dev, g)
@@ -920,8 +1106,11 @@ def train_cycle(rows, version, seed=0, cnn_epochs=30, progress=None, mins=None, 
     if nested:
         say("nested cross-fitting of the whole procedure (development cohort)", 0.72)
         from . import nested as NS
-        model["nested"], _ = NS.nested_crossfit(dev, seed=seed, cnn_epochs=cnn_epochs, progress=lambda m, p: say(m, 0.72 + 0.12 * p), char_cols=CC, kinds=kinds,
-                                                image_extra=XI, char_extra=XC)
+        model["nested"], _NA = NS.nested_crossfit(dev, seed=seed, cnn_epochs=cnn_epochs, progress=lambda m, p: say(m, 0.72 + 0.12 * p), char_cols=CC, kinds=kinds,
+                                                  image_extra=image_extra and [r for r in image_extra if str(r["patient"]) in dev_p and not r.get("test")],
+                                                  char_extra=char_extra and [r for r in char_extra if str(r["patient"]) in dev_p and not r.get("test")],
+                                                  force_meta=(RC or {}).get("meta"), unlabelled=unlabelled)
+        model["nested"]["top30"] = nested_top30(dev, _NA, unlabelled)
     model["informative"] = bool(D.get("informative"))
     model["validation_method"] = V.METHOD_VERSION
     if d2:                                                             # P1 D2: no test evaluation inside a training cycle

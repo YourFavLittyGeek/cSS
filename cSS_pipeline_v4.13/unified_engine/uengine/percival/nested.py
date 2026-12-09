@@ -98,10 +98,13 @@ def _stability(sup):
 
 
 def nested_crossfit(dev, k_outer=K_OUTER, k_inner=K_INNER, seed=0, cnn_epochs=30, progress=None, ablations=True, char_cols=None, kinds=None,
-                    image_extra=None, char_extra=None):
-    """-> report dict (JSON-serialisable) and arrays dict (held-out predictions, for tests)"""
+                    image_extra=None, char_extra=None, force_meta=None, unlabelled=None):
+    """-> report dict (JSON-serialisable) and arrays dict (held-out predictions, for tests). force_meta: the frozen recipe's combiner (T9).
+    unlabelled: the development patients' candidates WITHOUT a label (T5) - scored by the fold model of their patient (arrays["unlabelled_logit"])
+    so the top 30 of each exam can be ranked over ALL its candidates"""
+    u_logit = np.full(len(unlabelled or []), np.nan)
     say = progress or (lambda *a: None)
-    y = np.array([r["y"] for r in dev], float); g = np.array([str(r["patient"]) for r in dev]); w = MT.patient_weights(dev)
+    y = np.array([r["y"] for r in dev], float); g = np.array([str(r["patient"]) for r in dev]); w = MT.training_weights(dev)   # FINAL JOB T6
     F = MT.folds(g, k_outer, seed + 101, y)                              # 2026-11-28: stratified by patient cSS status
     Zout = {c: np.full(len(dev), np.nan) for c in MT.COMPONENTS}
     lg_out = np.full(len(dev), np.nan); p_out = np.full(len(dev), np.nan); band = np.array([None] * len(dev), dtype=object)
@@ -116,18 +119,29 @@ def nested_crossfit(dev, k_outer=K_OUTER, k_inner=K_INNER, seed=0, cnn_epochs=30
             continue
         sub = lambda m, p: say(f"nested fold {i + 1}/{len(F)}: {m}", (i + p) / len(F))
         # step 2: the whole development procedure on the outer-training patients only
-        Zin, fam = MT.component_oof(R, k=k_inner, seed=seed + 1000 * (i + 1), cnn_epochs=cnn_epochs, progress=lambda m, p: sub(m, 0.7 * p), char_cols=char_cols, image_extra=image_extra, compare_marks=False,
-                                    char_extra=char_extra, **(kinds or {})); fam.pop("_mark_oof", None); fid_in = fam.pop("_fid", None)
+        # FINAL JOB T13 (audit finding 9, verified): the marks decision was inherited from the outer cycle (compare_marks=False), which had
+        # seen every outer fold's held-out patients. Now each outer fold re-decides it on its own outer-training patients (same rule).
+        tr_p = set(map(str, g[tr]))
+        XIi = [r for r in (image_extra or []) if str(r.get("patient")) in tr_p]; XCi = [r for r in (char_extra or []) if str(r.get("patient")) in tr_p]
+        Zin, fam = MT.component_oof(R, k=k_inner, seed=seed + 1000 * (i + 1), cnn_epochs=cnn_epochs, progress=lambda m, p: sub(m, 0.7 * p), char_cols=char_cols, image_extra=XIi or None, compare_marks=True,
+                                    char_extra=XCi or None, **(kinds or {})); fam.pop("_mark_oof", None); fid_in = fam.pop("_fid", None)
+        XIi = XIi if ((fam.get("image") or {}).get("missed_marks") or {}).get("used") else []
+        XCi = XCi if ((fam.get("char") or {}).get("missed_marks") or {}).get("used") else []
         ytr, gtr, wtr = y[tr], g[tr], w[tr]
-        C = MT.Components(fam["char"]["chosen"], fam["image"]["chosen"], char_cols=char_cols, image_outline=((fam["image"].get("outline") or {}).get("chosen", "core"))).fit(R, seed, cnn_epochs=cnn_epochs, image_extra=image_extra, char_extra=char_extra)   # marks of outer-training patients only
+        C = MT.Components(fam["char"]["chosen"], fam["image"]["chosen"], char_cols=char_cols, image_outline=((fam["image"].get("outline") or {}).get("chosen", "core"))).fit(R, seed, cnn_epochs=cnn_epochs, image_extra=XIi, char_extra=XCi)   # marks of outer-training patients only, as decided in this fold
         D, oofs_in, mfid = MT.discover(Zin, ytr, gtr, wtr, k=k_inner, seed=seed + 1000 * (i + 1), fid=fid_in)
-        chosen = D["chosen"]; Mm = MT.Meta(chosen).fit(Zin, ytr, gtr, wtr)
-        cv_ = MT.V.calibrate(oofs_in[chosen], ytr, mfid, None, MT.CAL_LAMBDA); cal = dict(a=cv_["a"], b=cv_["b"], clamped=cv_["clamped"])   # within-fold slope, never reversed
-        p_in = sigmoid(cal["a"] + cal["b"] * oofs_in[chosen]); th = MT.thresholds(ytr, p_in)
+        chosen = force_meta or D["chosen"]; Mm = MT.Meta(chosen).fit(Zin, ytr, gtr, wtr)
+        cv_ = MT.V.calibrate(oofs_in[chosen], ytr, mfid, MT.calibration_weights(R), MT.CAL_LAMBDA); cal = dict(a=cv_["a"], b=cv_["b"], clamped=cv_["clamped"])   # T6: the saved model's weighting
+        p_in = sigmoid(cal["a"] + cal["b"] * oofs_in[chosen]); th = MT.choose_thresholds(ytr, p_in, gtr, seed)   # T6: the saved model's threshold rule
         sub("held-out scoring", 0.9)
         # step 3: apply once to the held-out patients - nothing is refitted here
         Zt = C.predict(T)
         for c in MT.COMPONENTS: Zout[c][te] = Zt[c]
+        if unlabelled:                                                    # T5: the held-out patients' UNREAD candidates, scored by this fold's models
+            te_p = set(map(str, g[te])); UT = [j for j, r in enumerate(unlabelled) if str(r.get("patient")) in te_p]
+            if UT:
+                Zu = C.predict([unlabelled[j] for j in UT]); lu = Mm.logit(Zu)
+                for jj, j in enumerate(UT): u_logit[j] = lu[jj]
         lt = Mm.logit(Zt); lg_out[te] = lt; pt = sigmoid(cal["a"] + cal["b"] * lt); p_out[te] = pt
         band[te] = np.where(pt < th["red_below"], "red", np.where(pt >= th["green_from"], "green", "yellow"))
         for name in abl_out:
@@ -138,6 +152,7 @@ def nested_crossfit(dev, k_outer=K_OUTER, k_inner=K_INNER, seed=0, cnn_epochs=30
         prov.append(dict(fold=i, train_patients=len(set(gtr)), heldout_patients=sorted(set(g[te])), n_train=int(len(tr)), n_heldout=int(len(te)),
                          train_hash=hashlib.sha256(json.dumps(sorted(set(gtr))).encode()).hexdigest()[:12],
                          families=dict(char=fam["char"]["chosen"], image=fam["image"]["chosen"]),
+                         marks_used=dict(lumos=len(XIi), nox=len(XCi), decided="in this outer fold (T13)"),
                          meta=chosen, informative=bool(D.get("informative")), calibration=cal, thresholds=dict(red_below=th["red_below"], green_from=th["green_from"]),
                          fitted_on="outer-training patients only (families, penalties, imputation, scaling, meta-model, calibration, thresholds)"))
     fin = np.isfinite(p_out)
@@ -172,5 +187,5 @@ def nested_crossfit(dev, k_outer=K_OUTER, k_inner=K_INNER, seed=0, cnn_epochs=30
                percival=pipe, components=comps, ablation=abl, folds=prov,
                basis="nested patient-grouped cross-validation on the development cohort (held-out patients never influence any fitted or "
                      "selected quantity of their fold); internal estimate - not an independent or clinical validation")
-    arrays = dict(p=p_out, logit=lg_out, Z=Zout, band=band, ablation=abl_out, folds=F)
+    arrays = dict(p=p_out, logit=lg_out, Z=Zout, band=band, ablation=abl_out, folds=F, unlabelled_logit=u_logit)
     return rep, arrays
