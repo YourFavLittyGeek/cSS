@@ -38,7 +38,9 @@ src = lambda rel: open(os.path.join(ROOT, rel)).read()
 class T1Weights(unittest.TestCase):
     def test_weights_are_passed(self):
         s = src("unified_engine/uengine/percival/meta.py")
-        self.assertIn("V.calibrate(meta_oof, y, MFID, w, CAL_LAMBDA)", s)
+        # FINAL JOB T6 (owner, 2026-12-09): calibration still gets weights, now the inverse-inclusion weights without the patient cap
+        self.assertIn("V.calibrate(meta_oof, y, MFID, calibration_weights(dev), CAL_LAMBDA)", s)
+        self.assertIn("MT.V.calibrate(oofs_in[chosen], ytr, mfid, MT.calibration_weights(R), MT.CAL_LAMBDA)", src("unified_engine/uengine/percival/nested.py"))
         self.assertIn("y[idx], g[idx], w[idx])", s)
         self.assertIn("np.asarray(w, float)[te]", src("unified_engine/uengine/ml_component.py"))
 
