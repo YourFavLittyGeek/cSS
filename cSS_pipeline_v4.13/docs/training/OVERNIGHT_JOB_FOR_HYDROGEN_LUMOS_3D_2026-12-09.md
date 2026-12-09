@@ -76,22 +76,41 @@ judged on whether it adds to NOX. Evaluation only: no model is registered, promo
 - **Privacy:** study codes only (Study-NNN). Never MRN, names, accession numbers, dates of birth, or user paths in commits, logs,
   results, or pictures. Check every result file with a grep before committing (as Claude Mac does: `grep -c "Users\|MRN"`).
 - Clone work folder outside the project; delete MRI-derived files after each exam / pass; keep only numbers and study codes.
-- One heavy job at a time. Do not run the test suite while a clone pass runs.
+- One heavy job at a time on this Mac, counting Claude Mac's jobs (section below). Do not run the test suite while any clone pass runs.
 
-### Data on this machine (check first)
-This is a Windows 11 workstation, CPU only (no CUDA). Before Part A2:
-1. Look for a development-data copy the owner prepared for you (owner will give the path in the message that sends this job; if
-   none is given, look for a `PERCIVAL_DEV_COPY` setting or folder and stop looking after that). Never search the whole disk.
-2. If it is there: verify it holds the development exams (detector `work/` outputs: z map, zone, `ID_gen`, candidate tables, the
-   patches, reader calls and free-read marks), that no lockbox study is in it, and fingerprint it (file list + sha256 of the tables)
-   at start and end to prove it was not changed. Work on clones only.
-3. If it is NOT there: do every code part with synthetic phantoms, and write `reference_audit/tools/lumos3d_run_all.py` so Claude
-   Mac (or the owner) can run Parts A2-B6 on the Mac with one command after the FINAL JOB ends. Say this clearly in the report. Do
-   not invent numbers.
+### Machine, data and sharing it with Claude Mac (UPDATED: Hydrogen runs on the owner's Mac)
+You run on the SAME Mac as Claude Mac (Apple M3, 36 GB RAM, FreeSurfer 8.2, conda env `css`). Claude Mac's FINAL JOB is running there
+now (M pass on clones in `~/PERCIVAL_FINAL/`, then the D pass, then tests and the build). Two agents on one laptop must not get in each
+other's way. In past runs, two heavy jobs at once froze this Mac (about 90 GB swap). So:
 
-Python: if PyTorch (CPU) is available or can be installed into a SEPARATE research environment (not the app's env), you may use it
-for the evaluation models. Record the version. The app's numpy CNN stays as it is. If LUMOS-3D wins, the report must say what it
-would cost to bring it into the app (torch CPU dependency, or export to ONNX, or a numpy port) - do not do that port tonight.
+1. **Own git worktree.** Never switch branches or edit files in `~/percival_code_only` or `~/Projects/cSS-p22b` (Claude Mac's), and
+   never in the live project. Make your own: `git worktree add ~/Projects/cSS-lumos-fix claude/lumos-fix` (from any existing clone of the
+   repository; fetch `origin claude/lumos-fix` first) and work only there.
+2. **Own clone folder:** `~/PERCIVAL_LUMOS/` (outside every project). Never write into `~/PERCIVAL_FINAL/` or `~/Percival_project`.
+3. **Data source:** the live project `~/Percival_project` is READ-ONLY for you. Fingerprint what you read at start and end (file list +
+   sha256 of the review / label tables you use) and prove it did not change. Copy the development exams you need into
+   `~/PERCIVAL_LUMOS/` (APFS clone `cp -c` where possible), work only on the copies, delete MRI-derived copies after each pass. The
+   lockbox (120 sealed patients) and the fresh / test cohort are never copied or read: use the app's lockbox guard / audit list. Claude
+   Mac's tool `reference_audit/tools/final_l.py` already gathers the development candidates on clones: reuse its gather step.
+4. **Do not compete for the CPU.** Before every heavy step (cloning, patch / ribbon building, training, a clone pass, the test suite)
+   check whether Claude Mac is running one: look at `docs/training/FINAL_JOB_PROGRESS.md` on `origin/claude/percival-final` and at the
+   processes (`pgrep -fl "final_m.py|final_l.py|detect_css|recon-all|mri_synthseg|run_tests"`). Read only; never stop, kill or renice
+   Claude Mac's processes or any app / reviewer process.
+   - While Claude Mac runs a clone pass: do only light work (reading code, writing code, phantom unit tests of your own new files that
+     take seconds, the A1 measurement script on small batches), under `nice -n 15` with at most 2 threads
+     (`OMP_NUM_THREADS=2 MKL_NUM_THREADS=2 VECLIB_MAXIMUM_THREADS=2`, torch `set_num_threads(2)`).
+   - Heavy steps (training, full clone passes): when Claude Mac is not running a heavy job, still `nice -n 10`, at most 6 threads, and
+     check free memory first (`vm_stat` / `memory_pressure`): do not start if free + inactive memory is under 8 GB; stop your own job
+     cleanly (checkpoint) if memory pressure turns critical.
+   - Never two heavy jobs of your own at once. No FreeSurfer runs at all.
+   - If Claude Mac's job is still busy late in the night, finish all code + phantoms first, then run the real-data parts in the gaps;
+     what does not fit, leave as one command (`reference_audit/tools/lumos3d_run_all.py`) and say so in the report.
+5. Never touch ports 8765-8773, 8800, 8830, 8831 or the running app.
+
+Python: work in a SEPARATE research conda env (e.g. `lumos3d`), never install into `css`. PyTorch is allowed there; on this Mac the
+`mps` device (Apple GPU) may be used for training if it works for 3-D convs, else CPU. Record versions and device. The app's numpy CNN
+stays as it is. If LUMOS-3D wins, the report must say what it would cost to bring it into the app (torch dependency, ONNX export, or a
+numpy port) - do not do that port tonight.
 
 ---------------------------------------------------------------------------------------------------------------------------------
 
