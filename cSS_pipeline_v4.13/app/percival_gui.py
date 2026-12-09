@@ -758,7 +758,8 @@ def _fresh_info():
     mem = set(map(str, ((S.get("fresh") or {}).get("members") or [])))
     early = {c: sum(1 for p_, k in cl.items() if k == c and (S.get("assignment") or {}).get(p_) == "test" and p_ not in mem) for c in ("css", "no_css")}
     return dict(policy=S.get("policy", "random"), fresh=fr, early_test=early, target=SP.FRESH_TARGET, policy_log=(S.get("policy_log") or [])[-5:],
-                confirm_dev_only=SP.CONFIRM_DEV_ONLY, confirm_fresh=SP.CONFIRM_FRESH, confirm_open=SP.CONFIRM_OPEN)
+                confirm_dev_only=SP.CONFIRM_DEV_ONLY, confirm_release=SP.CONFIRM_RELEASE, release=SP.release_plan(P()), split_mode=S.get("mode", "hash"),
+                released=S.get("release"), fresh_retired=SP.FRESH_RETIRED)      # P2.3 item 2: fresh_test / OPEN FINAL TEST retired (no phrases sent)
 
 
 def test_group_policy(policy, by, reason, confirm, target=None):
@@ -769,7 +770,17 @@ def test_group_policy(policy, by, reason, confirm, target=None):
     return dict(ok=True, policy=S["policy"], version=S["version"])
 
 
+def test_group_release(by, reason, confirm):
+    """P2.3 item 3: owner action - release the internal-validation group into development (split.release_internal_validation; new version)"""
+    from uengine.percival import split as SP
+    try: S = SP.release_internal_validation(P(), by, reason, confirm)
+    except (SP.SplitError, PermissionError) as e: return dict(ok=False, error=str(e))
+    _event("config_changed", by, split=S["version"], internal_validation_released=S["release"]["n_released"]); _LCACHE.clear()
+    return dict(ok=True, version=S["version"], released=S["release"]["n_released"])
+
+
 def test_group_open(by, reason, confirm):
+    """P2.3 item 2: OPEN FINAL TEST is retired - split.open_final always refuses with the reason (kept as a route so old screens get a clear answer)"""
     from uengine.percival import split as SP
     try: S = SP.open_final(P(), by, reason, confirm)
     except (SP.SplitError, PermissionError) as e: return dict(ok=False, error=str(e))

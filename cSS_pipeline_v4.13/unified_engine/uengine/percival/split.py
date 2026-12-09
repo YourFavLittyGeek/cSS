@@ -6,6 +6,9 @@ Stored in the project's Percival store: percival/split/vNNN.json (one file per s
   new version    changing the test fraction needs new_version() (typed confirmation + person + reason). Every patient that was 'test' in
                  the previous version stays 'test' (an evaluated test patient is never moved into development); additional patients may
                  become 'test'. Models record the split version they were trained with.
+                 P2.3 (owner decisions 2026-12-09): the ONE exception is release_internal_validation() (typed phrase, name, reason): a new
+                 version with the old test group in development; afterwards new_version / balance are refused. The fresh_test cohort and
+                 open_final are retired (refused). The final test is the sealed lockbox (lockbox.py), which the split never touches.
   leakage_audit  run on the dataset before training; training refuses to start when it fails: a patient in both partitions, the same
                  examination (image fingerprint) in both, a study held out by another split tool (study_meta.csv 'test', uscore held-out)
                  used for development, an example without a patient, a label that is not expert ground truth, a candidate listed twice.
@@ -92,11 +95,20 @@ def partition_of(store, patient, default_fraction=0.2):
         return S["assignment"][p]
 
 
+def _refuse_after_release(S):
+    """P2.3 item 3: once the internal-validation group was released into development (owner decision 2026-12-09: ONE final test = the sealed
+    lockbox), no new internal test group is created by new_version or balance - they would move development patients into a test group."""
+    if (S or {}).get("mode") == "released":
+        raise SplitError("refused: the internal-validation group was released into development (owner decision: the only final test is the sealed "
+                         "lockbox) - a new internal test group is not created")
+
+
 def new_version(store, fraction, by, reason, confirm):
     if confirm != CONFIRM_NEW: raise PermissionError(f"refused: type exactly '{CONFIRM_NEW}' to confirm")
     if not str(by or "").strip() or not str(reason or "").strip(): raise SplitError("refused: a name and a reason are required")
     with _LOCK:
         old = current(store) or dict(assignment={})
+        _refuse_after_release(old)
         keep = [p for p, part in old["assignment"].items() if part == "test"]
         return create(store, fraction, str(by).strip(), str(reason).strip(), patients=sorted(old["assignment"]), carry_test=keep, carry=_carry(old))
 
@@ -136,6 +148,7 @@ def balance(store, classes, by, reason, confirm, frozen=(), min_per_class=5):
     if confirm != CONFIRM_BALANCE: raise PermissionError(f"refused: type exactly '{CONFIRM_BALANCE}' to confirm")
     if not str(by or "").strip() or not str(reason or "").strip(): raise SplitError("refused: a name and a reason are required")
     with _LOCK:
+        _refuse_after_release(current(store))
         plan = balance_plan(store, classes, frozen, min_per_class)
         if not plan["add"]: raise SplitError("nothing to balance: " + ("; ".join(f"{c}: {w}" for c, w in plan["short"].items()) or "every class already has enough test patients"))
         old = current(store) or dict(assignment={}, test_fraction=0.2)
@@ -159,6 +172,12 @@ def balance(store, classes, by, reason, confirm, frozen=(), min_per_class=5):
 #                   test cohort until its finished reviews hold FRESH_TARGET patients with cSS AND FRESH_TARGET without; then it closes
 #                   and new patients go to development again. The fresh cohort is SEALED: never trained on and never evaluated until
 #                   it is closed and opened ONCE (typed confirmation, person, reason).
+#
+# P2.3 item 2 (owner decision 2026-12-09): ONE final test only = the sealed lockbox (lockbox.py). The fresh_test cohort is RETIRED: it can no
+# longer be started and OPEN FINAL TEST is refused (FRESH_RETIRED). Nothing on disk is changed: a fresh record written earlier stays readable
+# (fresh_state) and its members stay sealed (sealed() - never trained on), so no data is lost and no protected patient leaks into training.
+FRESH_RETIRED = ("retired (owner decision 2026-12-09): there is ONE final test only - the sealed lockbox of never-touched patients; "
+                 "the fresh test cohort can no longer be started or opened")
 CONFIRM_DEV_ONLY = "NEW PATIENTS TO DEVELOPMENT"
 CONFIRM_FRESH = "START FRESH TEST COHORT"
 CONFIRM_OPEN = "OPEN FINAL TEST"
@@ -183,9 +202,10 @@ def set_policy(store, policy, by, reason, confirm, target=FRESH_TARGET):
         cur = S.get("policy", "random"); now = time.strftime("%Y-%m-%d %H:%M:%S")
         if policy == "development_only":
             if confirm != CONFIRM_DEV_ONLY: raise PermissionError(f"refused: type exactly '{CONFIRM_DEV_ONLY}' to confirm")
-            if cur != "random": raise SplitError(f"refused: the split is already '{cur}'")
+            if cur not in ("random", "fresh_test"): raise SplitError(f"refused: the split is already '{cur}'")   # P2.3: also out of the retired fresh_test
         elif policy == "fresh_test":
-            if confirm != CONFIRM_FRESH: raise PermissionError(f"refused: type exactly '{CONFIRM_FRESH}' to confirm")
+            raise SplitError("refused: the fresh test cohort is " + FRESH_RETIRED)
+            if confirm != CONFIRM_FRESH: raise PermissionError(f"refused: type exactly '{CONFIRM_FRESH}' to confirm")   # noqa (kept for reference)
             if cur != "development_only": raise SplitError("refused: switch new patients to development first (the fresh cohort follows the development phase)")
             if S.get("fresh"): raise SplitError("refused: a fresh test cohort was already started (there is only one final test)")
             t = int(target)
@@ -216,7 +236,9 @@ def sealed(store):
 
 
 def open_final(store, by, reason, confirm):
-    by, reason = _who(by, reason)
+    """P2.3 item 2: RETIRED - always refused (FRESH_RETIRED). The lockbox is opened once through lockbox.authorize_evaluation instead."""
+    raise SplitError("refused: OPEN FINAL TEST is " + FRESH_RETIRED + " (the lockbox is opened once through its own authorisation)")
+    by, reason = _who(by, reason)                                                       # noqa: unreachable, kept for reference
     if confirm != CONFIRM_OPEN: raise PermissionError(f"refused: type exactly '{CONFIRM_OPEN}' to confirm")
     with _LOCK:
         S = current(store) or {}; F = S.get("fresh")
@@ -224,6 +246,63 @@ def open_final(store, by, reason, confirm):
         if not F.get("closed"): raise SplitError("refused: the fresh test cohort is not complete yet")
         if F.get("opened"): raise SplitError(f"refused: the final test was already opened ({F['opened']['at']})")
         F["opened"] = dict(at=time.strftime("%Y-%m-%d %H:%M:%S"), by=by, reason=reason); _save_current(store, S); return S
+
+
+# ------------------------------------------------------------------ P2.3 item 3: release the internal-validation group into development
+# What it changes: the module rule "every patient that was 'test' in the previous version stays 'test'" (new_version / balance carry the
+# test patients) is deliberately broken ONCE, by the owner: a NEW split version is written in which every patient of the previous version is
+# 'development' (mode 'released'); the previous version file is kept unchanged (history: which patients were the internal-validation group,
+# the consultation log percival/split/test_consultations.jsonl and the models' recorded split versions stay as they were).
+# Why it is allowed: that group was consulted for several model versions and rebalanced by outcome (lockbox.historical_test_status), so it
+# was internal validation, never a final test; the owner decided (2026-12-09) that the only final test is the sealed lockbox.
+# What stays protected: (1) the lockbox - a separate sealed cohort (lockbox.py: salted hashes, assert_no_lockbox in every training cycle,
+# hidden and refused everywhere in the app) - is NOT part of the split and is not touched; (2) members of a fresh test cohort recorded earlier
+# stay sealed (sealed()); (3) studies held out by other split tools (held_out_elsewhere) are still refused by leakage_audit; (4) after the
+# release new_version / balance are refused (no new internal test group), and new patients go to development (the release requires the
+# development_only policy first).
+CONFIRM_RELEASE = "RELEASE INTERNAL VALIDATION"
+
+
+def release_plan(store):
+    """-> dict(version, policy, test, development, released) counts only; nothing is written"""
+    S = current(store) or dict(assignment={})
+    A = S.get("assignment") or {}; F = S.get("fresh") or {}
+    fresh = set() if F.get("opened") else set(map(str, F.get("members", [])))
+    test = sorted(p for p, part in A.items() if part == "test" and p not in fresh)
+    return dict(version=S.get("version"), policy=S.get("policy", "random"), mode=S.get("mode", "hash"), test=len(test),
+                development=sum(1 for part in A.values() if part == "development"), released=len(test), fresh_sealed=len(fresh),
+                already_released=S.get("mode") == "released")
+
+
+def release_internal_validation(store, by, reason, confirm):
+    """owner action: a NEW split version with the internal-validation (old locked test) group in development. Typed CONFIRM_RELEASE, a name and a
+    reason; refused unless new patients already go to development (policy development_only) and unless there is a test group to release.
+    Members of an earlier fresh test cohort stay 'test' and sealed. The lockbox is not part of the split and is unaffected."""
+    if confirm != CONFIRM_RELEASE: raise PermissionError(f"refused: type exactly '{CONFIRM_RELEASE}' to confirm")
+    by, reason = _who(by, reason)
+    with _LOCK:
+        old = current(store)
+        if not old: raise SplitError("refused: there is no split yet - nothing to release")
+        if old.get("mode") == "released": raise SplitError("refused: the internal-validation group was already released")
+        if old.get("policy", "random") != "development_only":
+            raise SplitError("refused: first send new patients to development (policy development_only), otherwise new patients would still go to test")
+        F = old.get("fresh") or {}
+        fresh = set() if F.get("opened") else set(map(str, F.get("members", [])))
+        rel = sorted(p for p, part in old["assignment"].items() if part == "test" and p not in fresh)
+        if not rel: raise SplitError("refused: the split has no internal-validation (test) patient to release")
+        S = create(store, old.get("test_fraction", 0.2), by, reason, patients=(), carry_test=sorted(fresh), carry=_carry(old))
+        S["assignment"] = {p: ("test" if p in fresh else "development") for p in old["assignment"]}
+        now = time.strftime("%Y-%m-%d %H:%M:%S")
+        S.update(mode="released", carried_test=sorted(fresh),
+                 rule="every patient is development (internal-validation group released by the owner); new patients: development; "
+                      "members of an earlier fresh test cohort stay test and sealed; the lockbox is a separate sealed cohort",
+                 release=dict(at=now, by=by, reason=reason, from_version=old["version"], from_assignment_sha256=old.get("assignment_sha256"),
+                              n_released=len(rel), released_digest=hashlib.sha256(json.dumps(rel).encode()).hexdigest()[:16],
+                              note="the previous version file is kept unchanged"))
+        S.setdefault("policy_log", []).append(dict(frm=old.get("policy", "random"), to=S.get("policy", "development_only"), at=now, by=by,
+                                                   reason=f"released {len(rel)} internal-validation patient(s) into development: {reason}"))
+        _save_current(store, S)
+        return S
 
 
 def held_out_elsewhere(base):

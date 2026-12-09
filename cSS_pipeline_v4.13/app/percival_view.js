@@ -954,7 +954,7 @@ async function pvTestGroup(el){const T=await api("/api/percival/test_group"),C=T
     <b>Balance</b> adds development patients of the short class in a fixed hash order: only patients whose expert review is finished and that no model was ever trained on; the current test patients stay; at least 8 per class stay for training. A new split version is written (the old one is kept).</p>
    <table><tr><th>Patients</th><th>test</th><th>development</th><th>test after balancing</th></tr>${row("css","with cSS")}${row("no_css","without cSS")}</table>
    <p class="note">Split ${esc(T.version||"—")} (${esc(T.mode||"hash")})${T.unclassified?` · ${T.unclassified} patient(s) without a finished review are not counted`:""}${Object.keys(Pn.short||{}).length?" · still short: "+Object.entries(Pn.short).map(([k,v])=>`${k==="css"?"with cSS":"without cSS"} ${esc(v)}`).join("; "):""}</p>
-   <div class="row"><button class="btn" id="pv-tg-bal" ${Pn.add?"":"disabled"}>Balance the test group (+${Pn.add||0} patient${Pn.add===1?"":"s"})…</button></div>
+   <div class="row"><button class="btn" id="pv-tg-bal" ${Pn.add&&T.split_mode!=="released"?"":"disabled"}>Balance the test group (+${Pn.add||0} patient${Pn.add===1?"":"s"})…</button></div>
    ${pvSplitPolicy(T)}`;
   const b=document.getElementById("pv-tg-bal");if(b)b.onclick=async()=>{const by=await uiPrompt("Your name (recorded):",arWho()||"");if(!by)return;const why=await uiPrompt("Reason:");if(!why)return;
     const c=await uiPrompt(`Type ${T.confirm} to write the balanced split:`);const r=await api("/api/percival/test_group_balance",{by,reason:why,confirm:c});
@@ -962,20 +962,21 @@ async function pvTestGroup(el){const T=await api("/api/percival/test_group"),C=T
   const ask=async(url,body,phrase)=>{const by=await uiPrompt("Your name (recorded):",arWho()||"");if(!by)return;const why=await uiPrompt("Reason:");if(!why)return;
     const c=await uiPrompt(`Type ${phrase} to confirm:`);if(c===null)return;const r=await api(url,Object.assign(body,{by,reason:why,confirm:c}));toast(r.ok?"recorded":esc(r.error),!r.ok);pvTestGroup(el)};
   const d1=document.getElementById("pv-tg-dev");if(d1)d1.onclick=()=>ask("/api/percival/test_group_policy",{policy:"development_only"},T.confirm_dev_only);
-  const d2=document.getElementById("pv-tg-fresh");if(d2)d2.onclick=async ()=>{const t=await uiPrompt("Patients per class in the fresh test cohort (with cSS AND without):",String(T.target||30));if(!t)return;ask("/api/percival/test_group_policy",{policy:"fresh_test",target:+t},T.confirm_fresh)};
-  const d3=document.getElementById("pv-tg-open");if(d3)d3.onclick=async ()=>{if(!await uiConfirm("Open the final test? This is done ONCE: from now on the fresh cohort is evaluated at the next training cycle and no model change may be made because of its result."))return;ask("/api/percival/test_group_open",{},T.confirm_open)}}
-// 2026-11-26 the user's "mix": early-warning test group + development phase + ONE fresh, sealed, consecutive test cohort
-function pvSplitPolicy(T){const pol=T.policy||"random",F=T.fresh,E=T.early_test||{};
+  const d4=document.getElementById("pv-tg-rel");if(d4)d4.onclick=async ()=>{const R=T.release||{};if(!await uiConfirm(`Release the internal-validation group (${R.released||0} patient(s)) into development? A new split version is written (the old one is kept). From then on every patient except the sealed lockbox trains, and no new internal test group can be created.`))return;ask("/api/percival/test_group_release",{},T.confirm_release)}}
+// 2026-11-26 the user's "mix"; P2.3 (owner decisions 2026-12-09): ONE final test = the sealed lockbox; the fresh test cohort and OPEN FINAL TEST
+// are retired (no button; the routes refuse); new patients -> development; the internal-validation group can be released into development.
+function pvSplitPolicy(T){const pol=T.policy||"random",F=T.fresh,E=T.early_test||{},R=T.release||{},rel=T.split_mode==="released";
   const step=(n,on,done,txt)=>`<li style="margin:3px 0;${on?"font-weight:600":done?"":"opacity:.6"}">${done?'<span class="ok">✓</span>':on?'<span class="pulse">●</span>':'<span class="note">○</span>'} ${txt}</li>`;
-  const fs=F?`${F.members} patients in the fresh cohort · reviewed: ${F.css} with cSS, ${F.no_css} without (target ${F.target_per_class} + ${F.target_per_class})${F.unreviewed?` · ${F.unreviewed} not reviewed yet`:""}`:"";
-  return `<h4 style="margin:14px 0 4px">Split plan (develop first, then one fresh test cohort)</h4>
+  const now=pol==="random"?"about 1 in 5 go to the internal-validation test group (hash rule)":pol==="development_only"?"development":"fresh test cohort (retired setting - switch to development)";
+  return `<h4 style="margin:14px 0 4px">Split plan (one final test: the sealed lockbox)</h4>
+   <p data-pv="policy-now" style="margin:4px 0 6px"><b>New patients now go to:</b> <span class="${pol==="development_only"?"ok":"warn"}">${now}</span>${pol!=="development_only"?' <button class="b sm" id="pv-tg-dev">Send new patients to development…</button>':""}</p>
    <ol style="margin:4px 0 6px;padding-left:20px;list-style:none">
-    ${step(1,pol==="random",pol!=="random",`<b>Early-warning test group</b>: the current test patients stay locked (${E.css??0} with cSS, ${E.no_css??0} without) and are evaluated at every milestone.`)}
-    ${step(2,pol==="development_only",pol==="fresh_test",`<b>Development phase</b>: every new patient goes to development (about 150 patients). ${pol==="random"?'<button class="b sm" id="pv-tg-dev">Send new patients to development…</button>':""}`)}
-    ${step(3,pol==="fresh_test"&&F&&!F.closed,!!(F&&F.closed),`<b>Fresh test cohort</b>: every new patient in order (never chosen by cSS status) until ${T.target||30} with cSS AND ${T.target||30} without are reviewed; SEALED - never trained on, never evaluated. ${pol==="development_only"?'<button class="b sm" id="pv-tg-fresh">Start the fresh test cohort…</button>':""}${F?`<br><span class="note">${fs}</span>`:""}`)}
-    ${step(4,!!(F&&F.closed&&!F.opened),!!(F&&F.opened),`<b>Final test, opened once</b>${F&&F.opened?` · opened ${esc(F.opened.at)} by ${esc(F.opened.by)}`:""}. ${F&&F.closed&&!F.opened?'<button class="b sm" id="pv-tg-open">Open the final test…</button>':""}`)}
+    ${step(1,!rel&&pol==="random",rel||pol!=="random",`<b>New patients to development</b>${pol==="development_only"?" (done)":""}: every new patient trains.`)}
+    ${step(2,!rel&&pol==="development_only",rel,`<b>Internal-validation group</b>: ${rel?`released into development${T.released?` (${T.released.n_released} patient(s), ${esc(T.released.at)} by ${esc(T.released.by)})`:""}`:`${E.css??0} with cSS, ${E.no_css??0} without - consulted before, so internal validation only, never a final test. ${pol==="development_only"&&R.released?`<button class="b sm" id="pv-tg-rel">Release it into development…</button>`:""}`}`)}
+    ${step(3,false,false,`<b>Final test</b>: the sealed lockbox only (Processing &gt; Before detection: lockbox), opened once with a frozen model.`)}
    </ol>
-   <p class="note">Each step needs your name, a reason and a typed phrase; no patient ever changes group. New patients: ${pol==="random"?"about 1 in 5 to test (hash rule)":pol==="development_only"?"development":F&&F.closed?"development (fresh cohort complete)":"fresh test cohort (sealed)"}.</p>`}
+   ${F?`<p class="note">An earlier fresh test cohort is on record (${F.members} patient(s)); its members stay sealed and are never trained on. ${esc(T.fresh_retired||"")}</p>`:""}
+   <p class="note">Each step needs your name, a reason and a typed phrase. The fresh test cohort and "Open the final test" are retired (one final test only).</p>`}
 async function pvPlan(el){const E=await api("/api/percival/evaluation_plan");const P=E.plan,C=E.consultations||[];
   el.innerHTML=`<p class="note" style="margin-top:0">The locked test cohort supports acceptance <b>once per pre-registered milestone</b>; every consultation is recorded.
    Automatic training cycles are off by default for the pilot.</p>

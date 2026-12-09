@@ -309,9 +309,10 @@ class C4Selection(unittest.TestCase):
             self.assertEqual(LS.plan_selection(b, dev, n=100, date_of=lambda c: "", duplicates=0)["counts"]["selected"], 100)
         finally: shutil.rmtree(b)
 
-    def test_app_sends_no_n(self):
+    def test_app_sends_n(self):
+        # P2.3 item 1 (owner decision 2026-12-09): the app now always sends the typed number of patients (blank refused); before P2.3 it sent none
         h = open(os.path.join(ROOT, "app", "css_app.html")).read()
-        self.assertIn('api("/api/lockbox/dry_run",{})', h)
+        self.assertIn('api("/api/lockbox/dry_run",{n})', h); self.assertIn("n:d.n", h); self.assertNotIn('api("/api/lockbox/dry_run",{})', h)
 
 
 class C5Performance(AppBase):

@@ -1640,6 +1640,7 @@ def pg_post(op, d):
         if op == "test_group_balance": return PG.test_group_balance(d.get("by", ""), d.get("reason", ""), d.get("confirm", ""))
         if op == "test_group_policy": return PG.test_group_policy(str(d.get("policy", "")), d.get("by", ""), d.get("reason", ""), d.get("confirm", ""), d.get("target"))
         if op == "test_group_open": return PG.test_group_open(d.get("by", ""), d.get("reason", ""), d.get("confirm", ""))
+        if op == "test_group_release": return PG.test_group_release(d.get("by", ""), d.get("reason", ""), d.get("confirm", ""))   # P2.3 item 3
         if op == "split_new_version": return PG.split_new_version(float(d.get("fraction", 0)), d.get("by", ""), d.get("reason", ""), d.get("confirm", ""))   # 3D
         if op == "dataset_export": return PG.export_dataset(str(d.get("id", "")))
         return dict(ok=False, error=f"unknown {op}")
@@ -3522,6 +3523,54 @@ def process_imported(codes=None):
     return dict(ok=True, n=n, lockbox_skipped=skipped)
 
 
+PROCESS_NEXT_SEED = "percival-process-next-v1"
+PROCESS_NEXT_DEFAULT = 60
+
+
+def process_next_plan(n=PROCESS_NEXT_DEFAULT):
+    """P2.3 item 4: the next n imported DEVELOPMENT exams in a fixed seeded order (sha256(seed|code)) - nothing is changed here.
+    Refused without a sealed lockbox (before the seal every unprocessed exam is a lockbox candidate; processing it would make it development).
+    An exam qualifies only when: status 'imported', not archived / retired, no detector output yet (review/<code>_candidates.csv), an identity
+    record exists (its patient is known) and lockbox.exam_blocked says it is not a lockbox exam (fail closed: any failing check = blocked).
+    -> dict(ok, codes, skipped={reason: count}, remaining) - counts and study codes only"""
+    from uengine.percival import lockbox as _LB
+    if not _LB.sealed(B):
+        return dict(ok=False, error="seal the lockbox first: before the seal every imported exam may still be drawn into the lockbox (Processing > Seal lockbox)")
+    try: idx = _LB._registry_index(B)
+    except Exception: return dict(ok=False, error="identity registry unreadable - nothing queued (fail closed)")
+    skipped = dict(lockbox=0, processed=0, no_identity=0)
+    elig = []
+    with LOCK: imp = [p["code"] for p in PAT if p.get("status") == "imported" and not p.get("archived") and not p.get("retired")]
+    for c in imp:
+        if lockbox_hidden(c) or _LB.exam_blocked(c, B): skipped["lockbox"] += 1; continue
+        if os.path.exists(os.path.join(B, "review", f"{c}_candidates.csv")): skipped["processed"] += 1; continue
+        if not idx.get(str(c)): skipped["no_identity"] += 1; continue
+        elig.append(c)
+    elig.sort(key=lambda c: hashlib.sha256(f"{PROCESS_NEXT_SEED}|{c}".encode()).hexdigest())
+    return dict(ok=True, codes=elig[:int(n)], skipped=skipped, remaining=max(0, len(elig) - int(n)), eligible=len(elig), n=int(n), seed=PROCESS_NEXT_SEED)
+
+
+def process_next(n=None):
+    """P2.3 item 4 owner action "Process next N imported exams" (default 60): queue the process_next_plan exams (status 'waiting' -> the normal
+    processing queue, next_to_start / lockbox gate unchanged). Each exam is checked again under the lock just before it is queued."""
+    t = str(n if n is not None else "").strip()
+    try: n = int(t) if t else PROCESS_NEXT_DEFAULT
+    except (TypeError, ValueError): return dict(ok=False, error="N must be a whole number")
+    if not 1 <= n <= 500: return dict(ok=False, error="N must be between 1 and 500")
+    plan = process_next_plan(n)
+    if not plan["ok"]: return plan
+    from uengine.percival import lockbox as _LB
+    q = 0; want = set(plan["codes"])
+    with LOCK:
+        for p in PAT:
+            c = p.get("code")
+            if c not in want or p.get("status") != "imported": continue
+            if lockbox_hidden(c) or _LB.exam_blocked(c, B) or os.path.exists(os.path.join(B, "review", f"{c}_candidates.csv")): continue
+            p.update(status="waiting", note=f"queued by 'Process next {n}' (development, seeded order)"); q += 1
+        save_pat()
+    return dict(ok=True, n=q, requested=n, skipped=plan["skipped"], remaining=plan["remaining"], seed=plan["seed"])
+
+
 SEAL_DRY = {}                                                            # dry-run token -> digest of the selection it showed
 def _seal_dev_codes():
     """development exams = every exam that already has detector output (review/<code>_candidates.csv): the 117 of the owner's decision
@@ -3536,6 +3585,16 @@ def _seal_plan(n=None):
     if busy: sel["problems"].append(f"{len(busy)} new exam(s) are queued or being processed - hold them first (Processing > Hold), the seal must come before detection")
     dig = hashlib.sha256(json.dumps(dict(p=sorted(sel["patients"]), e=sorted(c for v in sel["exams_by_patient"].values() for c in v), n=n), sort_keys=True).encode()).hexdigest()
     return sel, dig
+
+
+def _seal_n(v):
+    """P2.3 item 1: the number of patients to seal - a whole number >= 1 typed by the owner. -> (n, error)"""
+    t = str(v if v is not None else "").strip()
+    if not t: return None, "type the number of patients to seal (owner decision 2026-12-09: 120) - a blank number is refused"
+    try: n = int(t)
+    except (TypeError, ValueError): return None, "the number of patients to seal must be a whole number"
+    if str(n) != t.lstrip("+") or n < 1: return None, "the number of patients to seal must be a whole number of at least 1"
+    return n, ""
 
 
 def lockbox_post(op, d):
@@ -3560,11 +3619,15 @@ def lockbox_post(op, d):
             path, err = pick("file", "Choose the pre-registered evaluation plan for the lockbox")
             if not path: return dict(ok=False, error=err or "cancelled")
             return dict(ok=True, path=path, name=os.path.basename(path))
-        n = d.get("n"); n = int(n) if str(n or "").strip() else None
+        if op in ("dry_run", "seal"):                                   # P2.3 item 1: n is required - never the old silent "all of them"
+            n, nerr = _seal_n(d.get("n"))
+            if nerr: return dict(ok=False, error=nerr, need_n=True)
         if op == "dry_run":
             sel, dig = _seal_plan(n); tok = secrets.token_hex(8); SEAL_DRY.clear(); SEAL_DRY[tok] = dig
-            return dict(ok=True, token=tok, counts=sel["counts"], problems=sel["problems"], can_seal=not sel["problems"], phrase=LB_.CONFIRM,
-                        rule="development = every patient with an exam that already has detector output; lockbox = the other patients (seeded order), all of their exams")
+            return dict(ok=True, token=tok, n=n, counts=sel["counts"], touched=sel.get("touched", {}), after=sel.get("after", {}), problems=sel["problems"],
+                        can_seal=not sel["problems"], phrase=LB_.CONFIRM,
+                        rule="development = every patient with an exam that was processed, called, marked, free-read or used in an audit result; "
+                             "lockbox = the first n of the other (never-touched) patients in a fixed seeded order, all of their exams")
         if op == "seal":
             if LB_.sealed(B): return dict(ok=False, error="a lockbox is already sealed")
             tok = str(d.get("token", ""))
@@ -3818,6 +3881,7 @@ class H(BaseHTTPRequestHandler):
                     save_pat(); CUR["hold"] = ""
                 return self.send(dict(ok=True, n=n))
             if u.path == "/api/process_imported": return self.send(process_imported(d.get("codes")))                    # P2.2b
+            if u.path == "/api/process_next": return self.send(process_next(d.get("n")))                                  # P2.3 item 4
             if u.path.startswith("/api/lockbox/"): return self.send(lockbox_post(u.path[13:], d))                      # P2.2b
             if u.path == "/api/install": return self.send(install_zip(d["path"]))
             if u.path == "/api/rollback": return self.send(rollback())

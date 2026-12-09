@@ -1175,7 +1175,9 @@ function actName(code){const p=(S.patients||[]).find(x=>x.code===code)||{},i=p.i
 function lockboxCard(nImp){return `<div class="card" data-lb="card"><h2>Before detection: lockbox</h2>
    <p class="note">Order for new exams: import with "Import only, do not process" → check the two reports → Seal lockbox (dry run first) → Process the imported exams. Sealed lockbox exams are hidden everywhere and are never processed here; only the blind free read opens them.</p>
    <div class="row"><button class="b" id="lbdup" data-lb="dup">Duplicate-patient report</button><button class="b" id="lbunl" data-lb="unl">Unlinked-exam report</button><button class="b wb" id="lbseal" data-lb="seal">Seal lockbox…</button>
-   ${nImp?`<button class="b pri" id="lbproc" data-lb="proc">Process ${nImp} imported exam(s) ▶</button>`:""}<span class="note" id="lbst"></span></div></div>`}
+   ${nImp?`<button class="b pri" id="lbproc" data-lb="proc">Process ${nImp} imported exam(s) ▶</button>`:""}<span class="note" id="lbst"></span></div>
+   ${nImp?`<div class="row" data-lb="next"><span class="lab">Process next</span><input id="lbnextn" type="number" min="1" max="500" value="60" style="width:70px"><span class="note">imported development exams</span><button class="b" id="lbnext" data-lb="nextgo">Process next N ▶</button>
+   <span class="note">P2.3: only after the lockbox is sealed; development exams only, in a fixed seeded order; never a lockbox exam, never one already processed.</span></div>`:""}</div>`}
 function lbList(a){return a&&a.length?a.map(esc).join(", "):"none"}
 function lockboxBind(v){
   api("/api/lockbox/status",{}).then(r=>{const e=$("#lbst");if(e&&r.ok)e.textContent=r.sealed?`sealed ${r.sealed_at} · ${r.n_patients} patient(s) · ${r.hidden} exam(s) hidden`:"not sealed"}).catch(()=>{});
@@ -1187,22 +1189,37 @@ function lockboxBind(v){
   $("#lbunl")&&($("#lbunl").onclick=async()=>{const r=await api("/api/lockbox/unlinked",{});if(!r.ok)return toast(esc(r.error),1);const R=r.report;
     show("Unlinked-exam report",`<p><b>${R.n_unlinked}</b> of ${R.n} exam(s) have no verified or declared patient link.</p><p class="note">No identity record: ${lbList(R.missing)}</p><p class="note">Assumed one patient per study: ${lbList(R.assumed)}</p><p class="note">Registered without a basis: ${lbList(R.unconfirmed)}</p><p class="note">Link every exam before sealing.</p>`)});
   $("#lbproc")&&($("#lbproc").onclick=async()=>{if(!await uiConfirm("Start processing every imported exam now? (Sealed lockbox exams are never processed here.)"))return;const r=await api("/api/process_imported",{});toast(`${r.n} exam(s) queued${r.lockbox_skipped?` · ${r.lockbox_skipped} lockbox exam(s) left out`:""}`);render()});
+  $("#lbnext")&&($("#lbnext").onclick=async()=>{const n=String($("#lbnextn").value||"").trim()||"60";if(!await uiConfirm(`Queue the next ${esc(n)} imported development exam(s) for processing (fixed seeded order; sealed lockbox exams and already processed exams are never taken)?`))return;
+    const r=await api("/api/process_next",{n});if(!r.ok)return toast(esc(r.error),1);const k=r.skipped||{};toast(`${r.n} exam(s) queued · ${r.remaining} development exam(s) left${k.lockbox?` · ${k.lockbox} lockbox exam(s) left out`:""}${k.no_identity?` · ${k.no_identity} without an identity record left out`:""}`);render()});
   $("#lbseal")&&($("#lbseal").onclick=()=>sealDlg())}
-async function sealDlg(){const d=await api("/api/lockbox/dry_run",{});if(!d.ok)return toast(esc(d.error),1);const c=d.counts||{};let plan="";
-  $("#dlg").innerHTML=`<h2>Seal lockbox · step 1: dry run</h2><p class="note">Nothing has been written. ${esc(d.rule)}.</p>
-   <table><tr><td>Development exams (already processed)</td><td><b>${c.development_studies}</b></td></tr><tr><td>Development patients</td><td><b>${c.development_patients}</b></td></tr>
-   <tr><td>Patients that would be sealed</td><td><b>${c.selected}</b></td></tr><tr><td>Their exams (all exams of each patient)</td><td><b>${c.lockbox_exams}</b></td></tr></table>
-   ${d.problems.length?`<div class="banner e" style="display:block"><b>Cannot seal yet</b><br>${d.problems.map(esc).join("<br>")}</div>`:`<div class="banner" style="display:block"><b>Step 2: seal</b> - this cannot be undone.</div>
+// P2.3 item 1: the owner types the number of patients to seal (blank refused by the server too); the dry run shows n and the development /
+// lockbox patient and exam counts, and how many touched patients (processed, called, marked, free-read, audit) were kept out of the pool.
+async function sealDlg(n0){const close=()=>$("#shade").style.display="none";
+  $("#dlg").innerHTML=`<h2>Seal lockbox · step 1: number of patients</h2><p class="note">Owner decision 2026-12-09: one final test = the lockbox of 120 patients. Only patients never processed, labelled or used in any experiment can be drawn.</p>
+   <div class="row"><span class="lab">Number of patients to seal</span><input id="sdn" type="number" min="1" step="1" value="${esc(n0||"")}" placeholder="e.g. 120" style="width:90px"></div>
+   <div class="row"><span class="sp"></span><button class="b" data-x="1">Cancel</button><button class="b pri" id="sddry">Dry run</button></div>`;
+  $("#shade").style.display="flex";$("#dlg").querySelector("[data-x]").onclick=close;
+  $("#sddry").onclick=async()=>{const n=String($("#sdn").value||"").trim();if(!n)return toast("type the number of patients to seal",1);
+    const d=await api("/api/lockbox/dry_run",{n});if(!d.ok)return toast(esc(d.error),1);sealStep2(d)}}
+async function sealStep2(d){const c=d.counts||{},A=d.after||{},T=d.touched||{},why=T.exams_by_reason||{};let plan="";const close=()=>$("#shade").style.display="none";
+  $("#dlg").innerHTML=`<h2>Seal lockbox · dry run for n = ${esc(d.n)}</h2><p class="note">Nothing has been written. ${esc(d.rule)}.</p>
+   <table><tr><th></th><th>patients</th><th>exams</th></tr>
+   <tr><td>Development after the seal</td><td><b>${A.development_patients}</b></td><td><b>${A.development_exams}</b></td></tr>
+   <tr><td>Lockbox (sealed)</td><td><b>${A.lockbox_patients}</b></td><td><b>${A.lockbox_exams}</b></td></tr>
+   <tr><td class="note">of which already processed (development)</td><td class="note">${c.development_patients}</td><td class="note">${c.development_studies}</td></tr>
+   <tr><td class="note">touched, kept out of the lockbox pool</td><td class="note">${T.patients_excluded||0}</td><td class="note">${Object.entries(why).map(([k,v])=>`${esc(k)} ${v}`).join(" · ")||"—"}</td></tr>
+   <tr><td class="note">never-touched patients available</td><td class="note">${c.candidates}</td><td></td></tr></table>
+   ${d.problems.length?`<div class="banner e" style="display:block"><b>Cannot seal yet</b><br>${d.problems.map(esc).join("<br>")}</div>`:`<div class="banner" style="display:block"><b>Step 2: seal ${esc(d.n)} patient(s)</b> - this cannot be undone.</div>
    <div class="row"><span class="lab">Evaluation plan</span><button class="b" id="sdplan">Choose the plan file…</button><span class="note" id="sdpn">none chosen</span></div>
    <div class="row"><span class="lab">Your name</span><input id="sdby" value="${esc(localStorage.getItem("cssapp_reviewer")||"")}"></div>
    <div class="row"><span class="lab">Reason</span><input id="sdre" style="width:60%" placeholder="e.g. sealed final evaluation set before detection"></div>
    <div class="row"><span class="lab">Type ${esc(d.phrase)}</span><input id="sdph" placeholder="${esc(d.phrase)}"></div>`}
-   <div class="row"><span class="sp"></span><button class="b" data-x="1">Cancel</button>${d.can_seal?`<button class="b danger" id="sdgo">Seal lockbox</button>`:""}</div>`;
-  $("#shade").style.display="flex";$("#dlg").querySelector("[data-x]").onclick=()=>$("#shade").style.display="none";
+   <div class="row"><span class="sp"></span><button class="b" id="sdback">Change n</button><button class="b" data-x="1">Cancel</button>${d.can_seal?`<button class="b danger" id="sdgo">Seal lockbox</button>`:""}</div>`;
+  $("#shade").style.display="flex";$("#dlg").querySelector("[data-x]").onclick=close;$("#sdback").onclick=()=>sealDlg(d.n);
   $("#sdplan")&&($("#sdplan").onclick=async()=>{const r=await api("/api/lockbox/plan",{});if(!r.ok)return toast(esc(r.error),1);plan=r.path;$("#sdpn").textContent=r.name});
   $("#sdgo")&&($("#sdgo").onclick=async()=>{const ph=$("#sdph").value;if(ph!==d.phrase)return toast(`type exactly ${esc(d.phrase)}`,1);if(!plan)return toast("choose the evaluation plan file",1);
-    const r=await api("/api/lockbox/seal",{token:d.token,plan,by:$("#sdby").value.trim(),reason:$("#sdre").value.trim(),confirm:ph});
-    if(!r.ok)return toast(esc(r.error),1);$("#shade").style.display="none";toast(`Lockbox sealed: ${r.n_patients} patient(s); ${r.hidden} exam(s) now hidden`);render()})}
+    const r=await api("/api/lockbox/seal",{token:d.token,n:d.n,plan,by:$("#sdby").value.trim(),reason:$("#sdre").value.trim(),confirm:ph});
+    if(!r.ok)return toast(esc(r.error),1);close();toast(`Lockbox sealed: ${r.n_patients} patient(s); ${r.hidden} exam(s) now hidden`);render()})}
 async function activityView(v){const [U,D]=await Promise.all([api("/api/u/state").catch(()=>({jobs:{}})),api("/api/proc/studies").catch(()=>({studies:[]}))]);if(V!=="act")return;
   const P=S.patients.filter(p=>!p.archived&&!p.retired),sy=S.sys,z=S.mem_zones,par=S.settings.parallel||1,rec=S.rec,now=Date.now()/1000;const att=[],run=[],wait=[],done=[],imp=[];
   const btn=(c,l,cls)=>`<button class="b sm ${cls||""}" ${c}>${l}</button>`;

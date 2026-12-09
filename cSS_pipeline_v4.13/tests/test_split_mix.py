@@ -34,22 +34,21 @@ class TestMix(unittest.TestCase):
         SP.set_policy(st, "development_only", "Dr A", "mix: develop first", SP.CONFIRM_DEV_ONLY)
         self.assertEqual([SP.partition_of(st, f"N{i}") for i in range(30)], ["development"] * 30)      # never test in this phase
         self.assertEqual(SP.partition_of(st, "E1"), "test")                                            # early-warning group stays
-        with self.assertRaises(SP.SplitError): SP.set_policy(st, "fresh_test", "Dr A", "why", SP.CONFIRM_FRESH, target=5)   # >= 10
-        SP.set_policy(st, "fresh_test", "Dr A", "final test", SP.CONFIRM_FRESH, target=10)
-        with self.assertRaises(SP.SplitError): SP.set_policy(st, "fresh_test", "Dr A", "again", SP.CONFIRM_FRESH)
-        fresh = [f"F{i}" for i in range(25)]
-        self.assertEqual([SP.partition_of(st, p) for p in fresh], ["test"] * 25)                        # consecutive, all of them
-        self.assertEqual(SP.sealed(st), set(fresh))
-        cl = {p: ("css" if i % 3 == 0 else "no_css") for i, p in enumerate(fresh[:20])}                   # 7 cSS, 13 without reviewed
-        f = SP.fresh_state(st, cl); self.assertIsNone(f["closed"]); self.assertEqual((f["css"], f["no_css"], f["unreviewed"]), (7, 13, 5))
-        with self.assertRaises(SP.SplitError): SP.open_final(st, "Dr A", "why", SP.CONFIRM_OPEN)          # not complete
-        cl.update({p: "css" for p in fresh[20:]}); f = SP.fresh_state(st, cl)
-        self.assertTrue(f["closed"]); self.assertEqual(SP.partition_of(st, "AFTER"), "development")      # complete: back to development
-        self.assertEqual(SP.partition_of(st, "F3"), "test")                                              # nobody changes group
-        with self.assertRaises(PermissionError): SP.open_final(st, "Dr A", "why", "open")
-        SP.open_final(st, "Dr A", "cohort complete", SP.CONFIRM_OPEN); self.assertEqual(SP.sealed(st), set())
-        with self.assertRaises(SP.SplitError): SP.open_final(st, "Dr A", "twice", SP.CONFIRM_OPEN)        # once only
-        log = SP.current(st)["policy_log"]; self.assertEqual([x["to"] for x in log], ["development_only", "fresh_test"])
+        # P2.3 item 2 (owner decision 2026-12-09, ONE final test = the lockbox): the fresh test cohort is retired - it can no longer be
+        # started and OPEN FINAL TEST is refused. (Before P2.3 this test walked the whole fresh-cohort path; that path no longer exists.)
+        with self.assertRaises(SP.SplitError) as e: SP.set_policy(st, "fresh_test", "Dr A", "final test", SP.CONFIRM_FRESH, target=10)
+        self.assertIn("retired", str(e.exception))
+        with self.assertRaises(SP.SplitError) as e: SP.open_final(st, "Dr A", "why", SP.CONFIRM_OPEN)
+        self.assertIn("retired", str(e.exception))
+        self.assertEqual([SP.partition_of(st, f"F{i}") for i in range(25)], ["development"] * 25)        # no fresh cohort: development
+        self.assertEqual(SP.sealed(st), set())
+        # a fresh cohort recorded BEFORE P2.3 stays readable and sealed (never trained on); opening it stays refused
+        S = SP.current(st); S["fresh"] = dict(started="2026-11-26", by="Dr A", reason="r", target_per_class=10, members=["F1", "F2"], closed=None, opened=None)
+        S["assignment"].update(F1="test", F2="test"); SP._save_current(st, S)
+        f = SP.fresh_state(st, {"F1": "css"}); self.assertEqual((f["members"], f["css"], f["unreviewed"]), (2, 1, 1))
+        self.assertEqual(SP.sealed(st), {"F1", "F2"}); self.assertEqual(SP.partition_of(st, "F1"), "test")
+        with self.assertRaises(SP.SplitError): SP.open_final(st, "Dr A", "why", SP.CONFIRM_OPEN)
+        log = SP.current(st)["policy_log"]; self.assertEqual([x["to"] for x in log], ["development_only"])
 
     def test_policy_survives_a_balance(self):
         SP.set_policy(self.st, "development_only", "Dr A", "mix", SP.CONFIRM_DEV_ONLY)
@@ -65,23 +64,26 @@ class TestAppWiring(unittest.TestCase):
         self.assertIn("SEAL = _sealed()", body); self.assertIn("in SEAL", body)
         i = src.index("def _shadow(version):"); self.assertIn("not in SEAL", src[i:i + 1200])
         app = open(os.path.join(ROOT, "app", "css_app.py")).read()
-        for op in ('"test_group_policy"', '"test_group_open"'): self.assertIn(op, app)
+        for op in ('"test_group_policy"', '"test_group_open"', '"test_group_release"'): self.assertIn(op, app)
 
     @unittest.skipIf(NODE is None, "node is not installed")
     def test_screen_steps(self):
-        js = open(os.path.join(ROOT, "app", "percival_view.js")).read(); a = js.index("function pvSplitPolicy(T)"); b = js.index("\n", js.index("`}", a))
+        js = open(os.path.join(ROOT, "app", "percival_view.js")).read(); a = js.index("function pvSplitPolicy(T)"); b = js.index("\nasync function pvPlan", a)
         def html(T):
             code = "const esc=x=>String(x);" + js[a:b] + f";process.stdout.write(pvSplitPolicy({json.dumps(T)}))"
             r = subprocess.run([NODE, "-e", code], capture_output=True, text=True, timeout=30)
             if r.returncode: raise RuntimeError(r.stderr)
             return r.stdout
-        h = html(dict(policy="random", early_test=dict(css=5, no_css=5), target=30))
+        # P2.3 item 2: current policy on screen; the fresh-cohort and open-final-test buttons are gone (one final test = the lockbox)
+        h = html(dict(policy="random", early_test=dict(css=5, no_css=5), target=30, release=dict(released=10)))
         self.assertIn("pv-tg-dev", h); self.assertNotIn("pv-tg-fresh", h); self.assertIn("5 with cSS, 5 without", h)
-        h = html(dict(policy="development_only", target=30)); self.assertIn("pv-tg-fresh", h); self.assertNotIn("pv-tg-dev", h)
-        F = dict(members=12, css=3, no_css=7, unreviewed=2, target_per_class=30, closed=None, opened=None)
-        h = html(dict(policy="fresh_test", fresh=F, target=30)); self.assertIn("12 patients in the fresh cohort", h); self.assertNotIn("pv-tg-open", h)
-        h = html(dict(policy="fresh_test", fresh=dict(F, closed="2027-01-01"), target=30)); self.assertIn("pv-tg-open", h)
-
+        self.assertIn("New patients now go to:", h); self.assertIn("1 in 5", h); self.assertNotIn("pv-tg-rel", h)    # release needs development_only first
+        h = html(dict(policy="development_only", target=30, release=dict(released=10))); self.assertNotIn("pv-tg-fresh", h); self.assertNotIn("pv-tg-dev", h)
+        self.assertIn("pv-tg-rel", h)
+        F = dict(members=12, css=3, no_css=7, unreviewed=2, target_per_class=30, closed="2027-01-01", opened=None)
+        h = html(dict(policy="fresh_test", fresh=F, target=30)); self.assertIn("12 patient(s)", h); self.assertNotIn("pv-tg-open", h); self.assertIn("pv-tg-dev", h)
+        h = html(dict(policy="development_only", split_mode="released", released=dict(n_released=9, at="t", by="Dr A"), release=dict(released=0)))
+        self.assertIn("released into development (9 patient(s)", h); self.assertNotIn("pv-tg-rel", h)
 
 if __name__ == "__main__":
     unittest.main()

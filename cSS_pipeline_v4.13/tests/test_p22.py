@@ -206,8 +206,12 @@ class T7Seal(unittest.TestCase):
         os.makedirs(os.path.join(self.b, "app_data", "identity"))                       # P2.2b: the guards also read the registry (patient check)
         json.dump(self.R, open(os.path.join(self.b, "app_data", "identity", "registry.json"), "w"))
         self._env = mock.patch.dict(os.environ, {"CSS_BASE": self.b}); self._env.start()     # restored in tearDown
+        # P2.3 item 2: the synthetic codes Study-001..005 are also real codes in the committed audit list (audit_used_codes.txt), which would
+        # (correctly) keep them out of the lockbox; this fixture tests the selection itself, so it uses an empty audit list
+        aud = os.path.join(self.b, "audit_used_codes.txt"); open(aud, "w").write("# empty\n")
+        self._aud = mock.patch.object(LS, "AUDIT_USED_FILE", aud); self._aud.start()
 
-    def tearDown(self): self._env.stop(); shutil.rmtree(self.b)
+    def tearDown(self): self._aud.stop(); self._env.stop(); shutil.rmtree(self.b)
 
     def test_selection(self):
         sel = LS.plan_selection(self.b, ["Study-001"], registry=self.R, date_of=self.dates.get, duplicates=0)

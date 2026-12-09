@@ -216,24 +216,26 @@ class B4B5Buttons(AppBase):
 
     def test_seal_dry_run_first_then_phrase(self):
         self.pat("X001", "done"); self.pat("X003", "imported"); self.pat("X004", "imported")
-        st, r = self.post("/api/lockbox/seal", dict(token="nope", plan=self.plan, by="owner", reason="r", confirm=LB.CONFIRM))
+        # P2.3 item 1: every dry run / seal now carries the typed number of patients (n = 2 here); a blank n is tested in test_final_cohorts.py
+        st, r = self.post("/api/lockbox/seal", dict(token="nope", n=2, plan=self.plan, by="owner", reason="r", confirm=LB.CONFIRM))
         self.assertFalse(r["ok"]); self.assertIn("dry run first", r["error"])
-        _, d = self.post("/api/lockbox/dry_run", {}); self.assertTrue(d["can_seal"]); self.assertEqual(d["phrase"], "SEAL LOCKBOX")
+        _, d = self.post("/api/lockbox/dry_run", dict(n=2)); self.assertTrue(d["can_seal"]); self.assertEqual(d["phrase"], "SEAL LOCKBOX")
         self.assertEqual((d["counts"]["development_patients"], d["counts"]["selected"]), (1, 2)); self.assertIsNone(LB.sealed(self.b))
-        _, r = self.post("/api/lockbox/seal", dict(token=d["token"], plan=self.plan, by="owner", reason="r", confirm="seal lockbox"))
+        _, r = self.post("/api/lockbox/seal", dict(token=d["token"], n=2, plan=self.plan, by="owner", reason="r", confirm="seal lockbox"))
         self.assertFalse(r["ok"]); self.assertIn("SEAL LOCKBOX", r["error"]); self.assertIsNone(LB.sealed(self.b))
-        _, r = self.post("/api/lockbox/seal", dict(token=d["token"], plan=self.plan, by="owner", reason="r", confirm="SEAL LOCKBOX"))
+        _, r = self.post("/api/lockbox/seal", dict(token=d["token"], n=2, plan=self.plan, by="owner", reason="r", confirm="SEAL LOCKBOX"))
         self.assertTrue(r["ok"], r); self.assertEqual(r["n_patients"], 2); self.assertTrue(LB.sealed(self.b))
         self.assertEqual(r["hidden"], 2); self.assertNotIn("pB", json.dumps(r))
         self.assertEqual(css_app.process_imported()["lockbox_skipped"], 2)
 
     def test_seal_refused_when_selection_changed_or_queued(self):
         self.pat("X001", "done"); self.pat("X003", "imported"); self.pat("X004", "waiting")
-        _, d = self.post("/api/lockbox/dry_run", {}); self.assertFalse(d["can_seal"]); self.assertTrue(any("hold them first" in p for p in d["problems"]))
+        _, d = self.post("/api/lockbox/dry_run", dict(n=2)); self.assertFalse(d["can_seal"]); self.assertTrue(any("hold them first" in p for p in d["problems"]))
         css_app.pget("X004")["status"] = "imported"
-        _, d = self.post("/api/lockbox/dry_run", {}); self.assertTrue(d["can_seal"])
-        write_registry(self.b, [("X001", "pA"), ("X003", "pB"), ("X004", "pC"), ("X008", "pE")])         # a new exam after the dry run
-        _, r = self.post("/api/lockbox/seal", dict(token=d["token"], plan=self.plan, by="owner", reason="r", confirm="SEAL LOCKBOX"))
+        _, d = self.post("/api/lockbox/dry_run", dict(n=2)); self.assertTrue(d["can_seal"])
+        # new exams after the dry run (P2.3: with n = 2 a new patient alone might not change the pick, so pB also gets a second exam)
+        write_registry(self.b, [("X001", "pA"), ("X003", "pB"), ("X004", "pC"), ("X008", "pE"), ("X009", "pB")])
+        _, r = self.post("/api/lockbox/seal", dict(token=d["token"], n=2, plan=self.plan, by="owner", reason="r", confirm="SEAL LOCKBOX"))
         self.assertFalse(r["ok"]); self.assertIn("changed since the dry run", r["error"]); self.assertIsNone(LB.sealed(self.b))
 
     def test_training_review_mode(self):
