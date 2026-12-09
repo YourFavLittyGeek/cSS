@@ -342,6 +342,9 @@ class NoAlbus:
 def _fit_image(kind, M, y, g, seed, epochs):
     from .cnn import FOOTPRINT_NEW                                      # P2.2 item 2: new training without the footprint map
     if kind == "pixel_logistic": return PixelLogistic(seed, use_footprint=FOOTPRINT_NEW).fit(M, y, g)
+    if kind == "cnn_depth_ensemble":                                       # FINAL JOB L3: lumos-depth1 input (rows' maps must be depth maps); opt-in, not in IMAGE_KINDS
+        from .cnn import DepthEnsemble
+        return DepthEnsemble(seed).fit(M, y, g, epochs=epochs)
     if kind == "cnn_ensemble":                                             # Stage 3: augmented, class-balanced seed ensemble (LUMOS registry)
         from .cnn import SeedEnsemble
         return SeedEnsemble(seed, use_footprint=FOOTPRINT_NEW).fit(M, y, g, epochs=epochs)
