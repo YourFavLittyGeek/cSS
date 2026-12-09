@@ -41,9 +41,14 @@ class TestLumosTrace(unittest.TestCase):
 
         res = LT.trace_lesion(obj, z_map, pial_sd, vox, cortex_mask=cortex, grow_z=-1.5, pial_band=(-1.0, 4.0), max_geodesic_mm=25.0)
         m = res["mask"]
+        true_lesion = (np.arange(shape[0])[:, None, None] >= 10) & (np.arange(shape[0])[:, None, None] <= 30) & (np.abs(y - 20) <= 1) & (z == 10)
+        dice_before = 2.0 * (obj & true_lesion).sum() / max(obj.sum() + true_lesion.sum(), 1)
+        dice_after = 2.0 * (m & true_lesion).sum() / max(m.sum() + true_lesion.sum(), 1)
+        self.assertLess(dice_before, 0.40)
+        self.assertGreater(dice_after, 0.85)
         # Should recover x=15..30 along y=19..21
         self.assertTrue(m[28, 20, 10])
-        # Should NOT leak into deep WM at y=12 (pial_sd = -8 < -1.0)
+        # Should NOT leak into deep WM vein at y=12 (pial_sd = -8 < -1.0)
         self.assertFalse(m[25, 12, 10])
         self.assertGreater(res["added_voxels"], 20)
 
@@ -106,11 +111,11 @@ class TestLumos3DInputs(unittest.TestCase):
         self.assertEqual(cube.shape, (len(LI.CUBE_CHANNELS), 40, 40, 40))
 
         # Check that the unfolded ribbon has the dark band (negative z, ch 0) centred near n=5 (pial_sd ~ 0)
-        # across the central u/v strip, much straighter than in raw space
+        # along the curved circumference axis u (iu in 16..48), straight along the sheet (std of argmin_n <= 1.0 step)
         z_rib = rib[0]
-        # At the center slice of v (or u), the minimum along n should be near n_idx in {4, 5, 6}
-        mid_profile = z_rib[32, 24:40, :].mean(axis=0)
-        self.assertIn(int(np.argmin(mid_profile)), (4, 5, 6))
+        n_mins = [int(np.argmin(z_rib[iu, 32, :])) for iu in range(16, 48)]
+        self.assertTrue(all(n in (4, 5, 6) for n in n_mins), f"curved band did not unfold straight: {n_mins}")
+        self.assertLessEqual(float(np.std(n_mins)), 1.0)
         # Slice thickness channel in cube should be 2.5 / 5.0 = 0.5
         self.assertAlmostEqual(float(cube[11, 0, 0, 0]), 0.5, places=4)
 
@@ -144,19 +149,30 @@ class TestLumos3DModelsAndSelection(unittest.TestCase):
         self.assertEqual(sc.shape, (4, 64, 64, 11))
 
     def test_ensemble_and_shuffled_control(self):
+        from uengine.percival.meta import auc as _auc
         rng = np.random.default_rng(42)
-        n = 24
+        n = 30
         X = rng.normal(0, 0.2, size=(n, 11, 64, 64, 11)).astype(np.float32)
-        y = np.array([0] * 12 + [1] * 12, dtype=np.float32)
+        y = np.array([0, 1] * 15, dtype=np.float32)
         # Put clear signal in positives at n=5
         X[y == 1, 0, 28:36, 28:36, 5] = -1.5
 
-        ens = LM.Lumos3DEnsemble(n_seeds=2, arch="3d_ribbon", epochs=4, pretrain_epochs=2, batch_size=8, device="cpu")
+        ens = LM.Lumos3DEnsemble(n_seeds=2, arch="3d_ribbon", epochs=5, pretrain_epochs=2, batch_size=8, device="cpu")
         ens.fit(X, y, X_unlabeled=X)
         scores, stds = ens.logit_and_std(X)
         self.assertEqual(scores.shape, (n,))
         self.assertTrue(np.all(np.isfinite(scores)))
-        self.assertGreater(scores[y == 1].mean(), scores[y == 0].mean())
+        self.assertGreater(_auc(y, scores), 0.90)
+
+        # Shuffled-image control: permute images across candidates (labels fixed) -> AUC must fall near 0.5
+        perm = rng.permutation(n)
+        X_shuf = X[perm]
+        ens_s = LM.Lumos3DEnsemble(n_seeds=2, arch="3d_ribbon", epochs=5, pretrain_epochs=0, batch_size=8, device="cpu")
+        ens_s.fit(X_shuf[:20], y[:20])
+        shuf_scores = ens_s.logit(X_shuf[20:])
+        shuf_auc = _auc(y[20:], shuf_scores)
+        self.assertGreaterEqual(shuf_auc, 0.20)
+        self.assertLessEqual(shuf_auc, 0.80)
 
     def test_selection_floor(self):
         rng = np.random.default_rng(0)
