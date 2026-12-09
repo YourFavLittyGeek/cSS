@@ -1,6 +1,6 @@
 # HANDOVER - resume here (Percival / cSS pipeline)
 
-Last updated: 2026-12-02 (ridge3p experiment + NOX-3D step 1 after 72bd2bf).
+Last updated: 2026-12-09 (FINAL JOB on branch claude/percival-final, section 5f; NOT merged).
 Read this first, then CLAUDE.md (project science + history). Do not trust older handover notes over the code
 (docs/handover_claude/ and the Gemini handover overstate features - verify in code).
 
@@ -298,6 +298,23 @@ Read this first, then CLAUDE.md (project science + history). Do not trust older 
   New MRI Workstation app/workstation_view.js (worklist with review-state chips, Up next, blind-read packets). tests/test_ui_speed.py.
   Commit 6605a2f, suite 723 / 0 failures. Zip Percival_v5.25-dev_6605a2f.zip (sha256 8868e5d0ece8cdddb7b3f865dd84427fb918e5c030b4911b29f8fd441d39b33c).
   Pitfall: kill only YOUR test server by PID (check `ps -o command=`), the user's reviewers listen on 8765-8771.
+
+## 5f. FINAL JOB 2026-12-09 (branch `claude/percival-final`, worktree `~/Projects/cSS-p22b`; NOT merged, NOT installed)
+Spec `docs/training/FINAL_JOB_FOR_CLAUDE_MAC_2026-12-09.md`; report `docs/training/FINAL_JOB_REPORT.md` (read it first);
+resume file `docs/training/FINAL_JOB_PROGRESS.md`. Results (codes / counts only) in `audit/final_results/`.
+- P2.2c merged (2e0f5ca on claude/phase0-safety + main, owner-authorised). Everything after it is on claude/percival-final only.
+- T1-T15 training-engine / cohort / Model Center items, L1-L6 LUMOS (depth1 input; L6 not passed -> LUMOS stays OFF),
+  M1-M4 lost-lesion analysis + "Lost lesions review" page (/lost_review; gallery local only, ~/PERCIVAL_FINAL/gallery),
+  detector experiments in scripts/detect_css_exp.py (CSS_EXP=DLOC/DSCALE/ZRIM2/ZWM6/DSURF, add-only, opt-in; detect_css.py pinned
+  7077663d, unchanged). D pass: DLOC and DSURF both NOT accepted.
+- D1 soft gates: back to OPT-IN (P24_SOFT_GATES = False; setting "p24_soft_gates": true). Under CSS_SOFT_GATES the G0_tiny gate
+  (detect_css.py:893) hard-drops 3-4 voxel objects that pass the mm3 gate on 6 mm slices (Study-058: 62 -> 47 shown).
+- Clone harness: reference_audit/tools/final_m.py (run --pass m|d), final_d_table.py, final_m2_groups.py. Clone work folder
+  ~/PERCIVAL_FINAL (outside the project; MRI caches deleted). Code copy used for the runs: ~/PERCIVAL_FINAL/code_copy_2026-12-09.
+- INCIDENT (my error): ~/percival_code_only was deleted with rm -rf during the job and rebuilt from git (index = HEAD = 2e0f5ca)
+  with the same .git link; the 7 untracked docs were restored from session transcripts (byte sizes match); its .claude/ and any
+  git-ignored files are lost. Never delete or overwrite that folder; put code copies in a new scratch path.
+- Build: `Percival_v5.25-dev_db1f764.zip` in `~/PERCIVAL_releases` (sha256 5ea8cf24bd32027066bb8385df530379660729cf4591f0c69b6dd30ce3554e7e; from db1f764, 650 files; inside: P24_SOFT_GATES = False, detect_css.py 7077663d) (built, not installed).
 
 ## 6. Open items / next steps (ask the user before starting)
 1. User reported the app WINDOW froze after "Use Percival_project" (server answered, page idle, no JS error in

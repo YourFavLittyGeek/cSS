@@ -18,8 +18,8 @@ Job: `docs/training/FINAL_JOB_FOR_CLAUDE_MAC_2026-12-09.md` + owner review of 20
 | v1 LUMOS kind (owner 3) | answered | | v1 evaluation (209242f): pixel_logistic in all 5 outer folds, LUMOS alone 0.50 nested; L1: that model's output varies (1,751 distinct values) but carries no signal - the selection rule picked a model that learns nothing |
 | Registration gate (owner 1) | measured read-only; finding differs from the premise | 0ee75f6 | see "Registration gate" below |
 | M3 gallery + M4 | gallery done (83 pictures, 22 exams, local only); M4: DLOC (G5) + DSURF (G6, all 1.5 T 3 mm) chosen | 0214314, 35e96b2, 1b88a32 | orientation check 1.0 in all 22 exams; tests/test_final_lost_review.py NOT YET RUN (no test batches during clone passes) |
-| D experiments | D pass RUNNING: DLOC, DSURF on 65 exams | 1298cd9, bdb48af, a026bad, c1a7e99 | log `~/PERCIVAL_FINAL/d_run.log`; not run: ZWM6 / ZRIM2 / DSCALE (0 target lesions without Study-027), REREG (registration not the cause). D-OUTLINE: the M pass ran older code without extent ids -> measured in the D pass |
-| Suite, build, report | todo | | |
+| D experiments | done: DLOC + DSURF 65/65, both NOT accepted; D1 cause confirmed (Study-058 clone: all 15 lost objects G0_tiny, 3-4 voxels) | 1298cd9, bdb48af, a026bad, c1a7e99, db1f764 | DLOC fails (b), DSURF fails (c)+(d); D-OUTLINE 9 lesions / 8 patients all inside a shown candidate extent; ZWM6 / ZRIM2 / DSCALE / REREG not run (reasons in report) |
+| Suite, build, report | done | this commit | final files 106/0; full suite 1007 tests, 1 failure = test_pensieve_move (AppleDouble, passes alone); zip Percival_v5.25-dev_db1f764.zip sha256 5ea8cf24...554e7e, NOT installed; report sections 1-10 complete |
 
 ## INCIDENT 2026-12-09 ~03:27 (my error) - owner's deployed checkout ~/percival_code_only deleted
 - I ran `rm -rf ~/percival_code_only`, wrongly taking it for my own code copy (to make a fresh copy for the D pass).
@@ -30,9 +30,8 @@ Job: `docs/training/FINAL_JOB_FOR_CLAUDE_MAC_2026-12-09.md` + owner review of 20
   docs/engineering/PHASE1_TRANSFER_ENGINE_PLAN.md, docs/engineering/PHASE3A_GROUND_TRUTH_PLAN.md and the five
   docs/handover_claude/*.md files (the folder's only untracked files in every git status of this job).
 - Lost: the folder's .claude/ (untracked, Claude Code settings of sessions started there) and any git-ignored files.
-- Repair: after the D pass (which now runs from a code copy at that path) the copy moves to ~/PERCIVAL_FINAL/, the
-  folder is rebuilt from git (same .git link, files written from the index = 2e0f5ca) and the recovered files are put
-  back; result + git status go into the report.
+- Repair DONE 07:27: copy moved to ~/PERCIVAL_FINAL/code_copy_2026-12-09; folder rebuilt (same .git link, checkout-index from the
+  index = 2e0f5ca); 7 recovered docs restored; git status there = the 3 untracked items it showed before.
 
 ## Registration gate (owner item 1)
 - Code (css_qc.py:225-231): registration_ok is set only when anatomy != "SWI-only" AND edge_agreement_mm AND label_shift_mm are measured;
