@@ -611,9 +611,8 @@ def component_freeze(comp, by, reason, confirm):
     comp = str(comp).upper()
     if comp not in ("NOX", "LUMOS"): return dict(ok=False, error="only NOX and LUMOS have trainable configurations (ALBUS changes go through SHADOW)")
     mr = ((M.get("modules") or {}).get(comp) or {})                        # 2026-11-25 per-module loop: adopt only an improved version
-    if mr.get("verdict") == "not improved":
-        return dict(ok=False, error=f"{comp} in model {M.get('version')} did not improve on its previous version (log loss {mr.get('logloss'):.3f} vs "
-                                    f"{mr.get('previous_logloss'):.3f}) - not adopted; the active {comp} version stays")
+    ok_, why_ = freeze_allowed(mr)                                         # FINAL JOB T7: the PAIRED verdict decides
+    if not ok_: return dict(ok=False, error=f"{comp} in model {M.get('version')}: {why_} - not adopted; the active {comp} version stays", verdict=mr.get("verdict"))
     cc = M["component_config"][comp]; cur = dict(CR.active(P(), comp).get("config") or {})
     cfg = dict(cur, **({"char_kind": cc["char_kind"], "feature_set": cc["feature_set"]} if comp == "NOX" else {"image_kind": cc["image_kind"]}),
                frozen_from_model=M["version"], component_sha256=(M.get("component_versions") or {}).get("char" if comp == "NOX" else "image", {}).get("sha256"))
@@ -622,6 +621,21 @@ def component_freeze(comp, by, reason, confirm):
                        component_metrics=(M.get("component_metrics") or {}).get("char" if comp == "NOX" else "image")))
     except CR.RegistryError as e: return dict(ok=False, error=str(e))
     return dict(ok=True, version=V["version"], config=cfg)
+
+
+def freeze_allowed(mr):
+    """FINAL JOB T7 (P2.3 item 7; audit finding 3): may this module version be frozen? Only when the PAIRED comparison (previous
+    configuration and this one refitted on the SAME patients and folds - meta.paired_modules) says 'improved', or when there is no previous
+    version ('first version'). The old cross-dataset log-loss difference (different patients) never decides. -> (allowed, reason)"""
+    v = (mr or {}).get("verdict")
+    if v == "first version": return True, "first version"
+    if v == "improved" and "paired" in str(mr.get("comparison") or ""): return True, "improved (paired)"
+    if v == "improved": return False, "the 'improved' verdict of this model is the old unpaired comparison (different patients) - train a new cycle for a paired verdict"
+    if v == "worse": return False, f"worse than its previous version on the same patients and folds (paired log-loss difference {mr.get('delta_logloss')} +/- {mr.get('delta_se')})"
+    if v == "no measurable change": return False, "no measurable change against its previous version on the same patients and folds (paired)"
+    if v == "not improved": return False, "not improved (old unpaired comparison) - train a new cycle for a paired verdict"
+    if v == "not compared": return False, "no paired comparison with its previous version was possible"
+    return False, f"verdict '{v or 'none'}' - only a paired 'improved' or a first version can be frozen"
 
 
 def component_rollback(comp, by, reason, confirm):

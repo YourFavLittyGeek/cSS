@@ -242,5 +242,38 @@ class T6Inclusion(PGBase):
         self.assertEqual(list(MT.label_weights([dict(incl_p=5 / 30), dict(incl_p=1.0), dict()])), [6.0, 1.0, 1.0])
 
 
+# ------------------------------------------------------------------ T7
+class T7PairedFreeze(PGBase):
+    def test_rule(self):
+        A = PG.freeze_allowed
+        self.assertTrue(A(dict(verdict="first version"))[0])
+        self.assertTrue(A(dict(verdict="improved", comparison="paired: same patients, same folds (T7)"))[0])
+        for mr in (dict(verdict="improved"), dict(verdict="worse", comparison="paired"), dict(verdict="no measurable change", comparison="paired"),
+                   dict(verdict="not compared"), dict(verdict="not improved"), dict(verdict="not evaluable"), {}, None):
+            self.assertFalse(A(mr)[0], mr)
+
+    def test_freeze_uses_the_paired_verdict(self):
+        from uengine.percival import component_registry as CR
+        import _engine_fixtures as FX
+        MINS = dict(studies=1, candidates=1, per_class=1)
+        M1 = MT.train_cycle(FX.rows(10, 10), "v001", cnn_epochs=0, mins=MINS, nested=False)
+        M2 = MT.train_cycle(FX.rows(12, 10, seed=4), "v002", cnn_epochs=0, mins=MINS, nested=False, previous=json.loads(json.dumps(M1, default=float)))
+        nox = M2["modules"]["NOX"]; self.assertIn("paired", nox.get("comparison", "")); self.assertIn(nox["verdict"], ("improved", "worse", "no measurable change"))
+        for verdict, ok in (("worse", False), ("no measurable change", False), ("improved", True)):
+            M = copy.deepcopy(M2); M["modules"]["NOX"]["verdict"] = verdict
+            PG._js(PG.P("registry", "v002", "model.json"), M)
+            r = PG.component_freeze("NOX", "Dr A", "freeze", CR.CONFIRM)
+            self.assertEqual(r["ok"], ok, (verdict, r))
+            if ok: CR.rollback(PG.P(), "NOX", "Dr A", "undo", CR.CONFIRM)
+            else: self.assertIn("not adopted", r["error"])
+        M = copy.deepcopy(M2); M["modules"]["NOX"].pop("comparison"); M["modules"]["NOX"]["verdict"] = "improved"     # old unpaired 'improved'
+        PG._js(PG.P("registry", "v002", "model.json"), M)
+        r = PG.component_freeze("NOX", "Dr A", "freeze", CR.CONFIRM); self.assertFalse(r["ok"]); self.assertIn("unpaired", r["error"])
+
+    def test_screen_shows_paired(self):
+        js = src("app/percival_view.js")
+        self.assertIn("paired: same patients, same folds", js); self.assertIn("worse - previous version kept", js); self.assertIn("no measurable change - previous version kept", js)
+
+
 if __name__ == "__main__":
     unittest.main()
