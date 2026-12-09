@@ -630,6 +630,28 @@ def component_rollback(comp, by, reason, confirm):
     except CR.RegistryError as e: return dict(ok=False, error=str(e))
 
 
+def _score_v4(r, columns):
+    """T13a (FINAL JOB; audit finding 10): ALBUS's score_v4 of one candidate row, or None when the column is absent / empty / not a
+    finite number. Before, a missing score became 0.0 - a real (very low) score. Every consumer treats None as missing
+    (component_api.ALBUS.features -> NaN; metrics / top-30 / meta-model missing indicators skip or flag it)."""
+    if "score_v4" not in columns: return None
+    try: v = float(r["score_v4"])
+    except (TypeError, ValueError): return None
+    return v if np.isfinite(v) else None
+
+
+def _score_v4_now(cp):
+    """{cand_id: score_v4 or None} read fresh from the candidate list (cheap; the list is part of the cache key) - so a cache written
+    before T13a (0.0 for a missing score) is corrected without re-extracting patches. None when the list cannot be read."""
+    try:
+        import pandas as pd
+        cand = pd.read_csv(cp)
+        if "cand_id" not in cand.columns: return None
+        return {int(r["cand_id"]): _score_v4(r, cand.columns) for _, r in cand.iterrows()}
+    except Exception:
+        return None
+
+
 def _gather(sid, labelled=True):
     if lockbox_blocked(sid): return []                                     # P2.2 item 8: no rows, no cache for a lockbox exam
     import pandas as pd
@@ -672,7 +694,7 @@ def _gather(sid, labelled=True):
             for c in [c_ for c_ in EXTRA if "*" in c_]:                     # Stage 4: approved interaction = product of two measurements
                 a_, b_ = c.split("*", 1); ch[c] = None if ch.get(a_) is None or ch.get(b_) is None else float(ch[a_]) * float(ch[b_])
             tier = r.get("review_tier") if "review_tier" in cand.columns else None
-            rows.append(dict(study=sid, cand_id=cid, math=float(r["score_v4"]) if "score_v4" in cand.columns and not pd.isna(r["score_v4"]) else 0.0,
+            rows.append(dict(study=sid, cand_id=cid, math=_score_v4(r, cand.columns),           # T13a: a missing score_v4 stays missing (was 0.0)
                              hemi=str(r["hemi"]) if "hemi" in cand.columns else "", pred=pred.get(cid, {}), char=ch, has_maps=cid in maps, has_maps_ext=cid in maps_ext,
                              extent={e: _extent_value(EXM.get(cid), e) for e in EXTENT_ROW},
                              albus=dict(review_tier=None if tier is None or (isinstance(tier, float) and np.isnan(tier)) else str(int(float(tier)))),
@@ -684,13 +706,14 @@ def _gather(sid, labelled=True):
         key = RCG.file_key(deps, B()) + key_tail                                  # the extent may have been made just now: key = the inputs as cached
         C = dict(key=key, v=11, rows=rows, marks=marks); _js(cj, C)
     with np.load(cz) as Zf: Z = {k: Zf[k] for k in Zf.files}
+    SV = _score_v4_now(cp)                                                    # T13a: caches written before this build hold 0.0 for a missing score
     rows = []; pat = IDS().patient(sid)
     test = bool(pat) and _partition(pat) == "test"                           # no patient: never trained on (eligibility); 3D split authority
     from uengine.percival.meta import acquisition_features                     # P2.2 item 3: acquisition (TE, field, slice, sequence), read fresh
     _acq = acquisition_features(_jl(os.path.join(B(), "review", f"{sid}_qc.json"), {}) or {})
     for r in C["rows"]:
         rows.append(dict(r, patient=pat, test=test, maps=Z.get(str(r["cand_id"])), maps_ext=Z.get(f"ext_{r['cand_id']}"),
-                         char=dict(r.get("char") or {}, **_acq)))
+                         char=dict(r.get("char") or {}, **_acq), **({"math": SV.get(int(r["cand_id"]))} if SV is not None else {})))
     if labelled:
         L, _ = _labels(sid); rows = [dict(r, y=L[r["cand_id"]]) for r in rows if r["cand_id"] in L]
     return rows

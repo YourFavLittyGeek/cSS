@@ -159,7 +159,11 @@ class MathRecalibration:
     def x(self, s): return np.log(np.clip(np.asarray(s, float), 0, None) + self.eps)
 
     def fit(self, s, y, w=None):
-        self.a, self.b, self.clamped = monotone_irls(self.x(s), y, 1e-6, w); return self
+        x = self.x(s); m = np.isfinite(x)
+        if not m.all():                          # FINAL JOB T13a: a missing score_v4 (NaN) is left out of the fit (nan_to_num made it log x = 0)
+            if m.sum() < 2: return self          # nothing to learn from: the defaults stay
+            x, y = x[m], np.asarray(y, float)[m]; w = None if w is None else np.asarray(w, float)[m]
+        self.a, self.b, self.clamped = monotone_irls(x, y, 1e-6, w); return self
 
     def logit(self, s): return self.a + self.b * self.x(s)
 
