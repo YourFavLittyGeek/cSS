@@ -46,5 +46,22 @@ class Gallery(unittest.TestCase):
             FG.main(["--base", proj, "--m-out", d, "--workdir", os.path.join(proj, "w"), "--gallery", os.path.join(proj, "g")])
 
 
+class M2Groups(unittest.TestCase):
+    def test_group_rules(self):
+        import final_m2_groups as GR
+        sh = lambda **k: dict(dict(wm_deep=0, cortex=0.8, csf=0.1, outside_brain=0, rim=0, zone_gen=1), **k)  # noqa: E731
+        base = dict(z_p5=-3.0, ring_z_min=-3.2, sato_max_pct=95, pial_sd=dict(median=-1.0), share=sh())
+        self.assertEqual(GR.group_of(None), "G0")
+        self.assertEqual(GR.group_of(dict(base, share=sh(wm_deep=0.9), pial_sd=dict(median=-9))), "G1")
+        self.assertEqual(GR.group_of(dict(base, share=sh(rim=0.4, outside_brain=0.2))), "G2")
+        self.assertEqual(GR.group_of(dict(base, share=sh(wm_deep=0.6), pial_sd=dict(median=-3))), "G3")
+        self.assertEqual(GR.group_of(dict(base, z_p5=-1.5)), "G4")
+        self.assertEqual(GR.group_of(dict(base, z_p5=-2.2, ring_z_min=-2.8)), "G5")
+        self.assertEqual(GR.group_of(dict(base, sato_max_pct=60)), "G6")
+        self.assertEqual(GR.group_of(dict(base, z_p5=-2.2, ring_z_min=-2.3)), "G7")
+        self.assertEqual(GR.group_of(base), "G8")
+        self.assertEqual(GR.protocol(dict(field_T=1.5, slice_mm=3.0, inplane_mm=0.9)), "1.5 T, 3.0 mm slices, thick (> 2 x in-plane)")
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -155,6 +155,10 @@ def main(argv=None):
                 if rc:
                     raise RuntimeError(f"{name} rc={rc}")
                 dest = os.path.join(snapdir, name); PCR.snap(clone, s, dest)
+                for pat in ("work/{s}_gen.nii.gz",):
+                    q = os.path.join(clone, pat.format(s=s))
+                    if os.path.exists(q):
+                        shutil.copy2(q, os.path.join(dest, os.path.basename(q)))
                 npz = os.path.join(clone, "work", f"{s}_m2maps.npz")
                 if os.path.exists(npz):
                     shutil.move(npz, os.path.join(dest, "m2maps.npz"))
@@ -163,6 +167,11 @@ def main(argv=None):
             SS = {k: CR.study_sets(grid, d, d) for k, d in snaps.items()}
             SEG = grid.load(os.path.join(clone, "work", f"{s}_seg_swispace.nii.gz"))
             maps = FM.Maps(os.path.join(snaps["MEAS"], "m2maps.npz"), grid)
+            # orientation self-check: the dump's generation zone (oriented by Maps) must equal generation bit 1 of the detector's own
+            # gen.nii.gz loaded through the reviewer grid; any disagreement means M2 numbers / pictures are misplaced for this exam
+            gen = grid.load(os.path.join(snaps["MEAS"], f"{s}_gen.nii.gz"))
+            agree = float(np.mean(((maps.masks & 16) > 0) == ((np.asarray(gen).astype(np.uint8) & 1) > 0)))
+            index.setdefault("orientation_check", {})[s] = round(agree, 5)
             FPS = lesion_footprints(B, rv, s, grid, SS, SEG, recs.get(s), marked.get(s))
             shown = SS["MEAS"]["shown"]; excl = SS["MEAS"]["excl"] if SS["MEAS"]["excl"] is not None else np.zeros(grid.shape, np.int32)
             for L in L0:
