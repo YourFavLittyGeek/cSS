@@ -21,6 +21,19 @@ Job: `docs/training/FINAL_JOB_FOR_CLAUDE_MAC_2026-12-09.md` + owner review of 20
 | D experiments | D pass RUNNING: DLOC, DSURF on 65 exams | 1298cd9, bdb48af, a026bad, c1a7e99 | log `~/PERCIVAL_FINAL/d_run.log`; not run: ZWM6 / ZRIM2 / DSCALE (0 target lesions without Study-027), REREG (registration not the cause). D-OUTLINE: the M pass ran older code without extent ids -> measured in the D pass |
 | Suite, build, report | todo | | |
 
+## INCIDENT 2026-12-09 ~03:27 (my error) - owner's deployed checkout ~/percival_code_only deleted
+- I ran `rm -rf ~/percival_code_only`, wrongly taking it for my own code copy (to make a fresh copy for the D pass).
+  It was the owner's deployed checkout of claude/phase0-safety (its .git file points to the worktree metadata of
+  ~/Projects/cSS-unified-score-ml).
+- Not lost: every commit / branch / the index (they live in ~/Projects/cSS/.git; HEAD = index = origin = 2e0f5ca).
+- Recovered byte-exact (sizes match) from earlier session transcripts into ~/PERCIVAL_RECOVERED_2026-12-09/docs/:
+  docs/engineering/PHASE1_TRANSFER_ENGINE_PLAN.md, docs/engineering/PHASE3A_GROUND_TRUTH_PLAN.md and the five
+  docs/handover_claude/*.md files (the folder's only untracked files in every git status of this job).
+- Lost: the folder's .claude/ (untracked, Claude Code settings of sessions started there) and any git-ignored files.
+- Repair: after the D pass (which now runs from a code copy at that path) the copy moves to ~/PERCIVAL_FINAL/, the
+  folder is rebuilt from git (same .git link, files written from the index = 2e0f5ca) and the recovered files are put
+  back; result + git status go into the report.
+
 ## Registration gate (owner item 1)
 - Code (css_qc.py:225-231): registration_ok is set only when anatomy != "SWI-only" AND edge_agreement_mm AND label_shift_mm are measured;
   detect_css.py:1263 stops only when T1 anatomy and registration_ok is False.
