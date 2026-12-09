@@ -76,9 +76,19 @@ def protocol(acq):
 
 
 def main(argv=None):
-    ap = argparse.ArgumentParser(); ap.add_argument("--out", required=True); a = ap.parse_args(argv)
-    O = os.path.abspath(os.path.expanduser(a.out))
+    ap = argparse.ArgumentParser(); ap.add_argument("--out", required=True)
+    ap.add_argument("--base", default="~/Percival_project", help="read-only: review/<study>_qc.json for anatomy / label shift / edge bias")
+    a = ap.parse_args(argv)
+    O = os.path.abspath(os.path.expanduser(a.out)); B = os.path.abspath(os.path.expanduser(a.base))
     per = [json.load(open(p)) for p in sorted(glob.glob(os.path.join(O, "per", "*.json")))]
+    QC = {}
+    for r in per:
+        q = os.path.join(B, "review", f"{r.get('study')}_qc.json")
+        try:
+            d = json.load(open(q))
+        except (OSError, ValueError):
+            d = {}
+        QC[r.get("study")] = d
     rows = []
     for r in per:
         for x in r.get("lesions", []):
@@ -86,7 +96,13 @@ def main(argv=None):
             if f.get("cls") in ("shown", None):
                 continue
             m = x.get("m2")
-            rows.append(dict(study=r["study"], source=x["source"], bucket=f.get("bucket"), group=group_of(m), protocol=protocol(r.get("acquisition") or {}),
+            q = QC.get(r["study"]) or {}
+            ls = q.get("label_shift_mm", (r.get("acquisition") or {}).get("label_shift_mm")); eb = q.get("edge_bias_mm")
+            reg = dict(anatomy=q.get("anatomy") or "unknown",
+                       label_shift="not measured" if ls is None else ("> 1.5 mm" if ls > 1.5 else "<= 1.5 mm"),
+                       edge_bias="not measured" if eb is None else ("|bias| > 1.5 mm" if abs(eb) > 1.5 else "|bias| <= 1.5 mm"),
+                       registration_ok=str(q.get("registration_ok")))
+            rows.append(dict(study=r["study"], source=x["source"], bucket=f.get("bucket"), group=group_of(m), protocol=protocol(r.get("acquisition") or {}), reg=reg,
                              orientation=(m or {}).get("surface_orientation"), lobe=x.get("lobe"), five_class=x.get("five_class")))
     out = dict(tool="final_m2_groups/1.0", label="development data, lesions NOT shown under the current defaults (BASE); single-reader free-read reference",
                groups=dict(GROUPS), target=TARGET, tables={})
@@ -106,11 +122,29 @@ def main(argv=None):
             orient = defaultdict(Counter)
             for x in R:
                 orient[x["group"]][x["orientation"] or "not measured"] += 1
-            out["tables"][f"{src}/{keep_name}"] = dict(
+            regx = {}
+            for key in ("label_shift", "edge_bias", "anatomy", "registration_ok"):
+                t = defaultdict(lambda: dict(lesions=0, patients=set(), buckets=Counter()))
+                for x in R:
+                    v = t[x["reg"][key]]; v["lesions"] += 1; v["patients"].add(x["study"]); v["buckets"][x["bucket"]] += 1
+                regx[key] = {k: dict(lesions=v["lesions"], patients=len(v["patients"]), buckets=dict(v["buckets"])) for k, v in sorted(t.items())}
+            out["tables"][f"{src}/{keep_name}"] = dict(by_registration=regx,
                 lesions_not_shown=len(R), patients=len({x["study"] for x in R}),
                 by_group={k: dict(name=n, lesions=c.get(k, 0), patients=len(pats.get(k, ())), buckets=dict(bybucket.get(k, {})), orientation=dict(orient.get(k, {})))
                           for k, n in GROUPS if c.get(k)},
                 by_protocol={p: dict(v) for p, v in sorted(prot.items())})
+    exams = defaultdict(lambda: dict(exams=0, lesions=0, not_shown=0))
+    for r in per:
+        if "lesions" not in r:
+            continue
+        q = QC.get(r["study"]) or {}; ls = q.get("label_shift_mm")
+        k = f"{q.get('anatomy') or 'unknown'} / " + ("not measured" if ls is None else ("> 1.5 mm" if ls > 1.5 else "<= 1.5 mm"))
+        e = exams[k]; e["exams"] += 1; e["lesions"] += len(r["lesions"])
+        e["not_shown"] += sum(1 for x in r["lesions"] if ((x.get("fate") or {}).get("BASE") or {}).get("cls") not in ("shown", None))
+    out["exams_by_anatomy_and_shift"] = dict(exams)
+    out["exams_by_anatomy_and_shift_codes"] = {k: sorted(r["study"] for r in per if "lesions" in r and
+                                                         f"{(QC.get(r['study']) or {}).get('anatomy') or 'unknown'} / " + ("not measured" if (QC.get(r['study']) or {}).get('label_shift_mm') is None else ("> 1.5 mm" if (QC.get(r['study']) or {}).get('label_shift_mm') > 1.5 else "<= 1.5 mm")) == k)
+                                               for k in exams}
     json.dump(out, open(os.path.join(O, "final_m2_groups.json"), "w"), indent=1)
     t = out["tables"]["both/all"]; t2 = out["tables"]["both/excluding_Study-027"]
     print(f"lesions not shown: {t['lesions_not_shown']} in {t['patients']} patients (without Study-027: {t2['lesions_not_shown']} in {t2['patients']})")
@@ -118,6 +152,9 @@ def main(argv=None):
         if k in t["by_group"]:
             v = t["by_group"][k]; v2 = t2["by_group"].get(k, dict(lesions=0, patients=0))
             print(f"{k} {n}: {v['lesions']} lesions / {v['patients']} patients (w/o 027: {v2['lesions']} / {v2['patients']}) -> {TARGET[k]}")
+    for k, v in out["exams_by_anatomy_and_shift"].items():
+        print(f"exams {k}: {v['exams']} exams, {v['lesions']} lesions, {v['not_shown']} not shown")
+    print(json.dumps(t["by_registration"]["label_shift"]))
     return 0
 
 
