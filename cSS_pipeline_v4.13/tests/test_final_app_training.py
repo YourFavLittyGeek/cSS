@@ -562,5 +562,13 @@ class T14LockboxOnce(PGBase):
         self.assertIn("Opened once", r.stdout); self.assertNotIn("pv-lb-go", r.stdout); self.assertIn("PERCIVAL (frozen)", r.stdout)
 
 
+# ------------------------------------------------------------------ T15
+class T15Wording(unittest.TestCase):
+    def test_model_center_explains_experimental(self):
+        js = src("app/percival_view.js"); i = js.index('data-pv="d2-wording"'); t = js[i:i + 900]
+        for w in ("experimental", "lockbox", "once", "one frozen model", "development patients only", "not a failure"): self.assertIn(w, t)
+        self.assertIn("No model becomes active by itself", js)                                 # existing wording kept (check_app_percival)
+
+
 if __name__ == "__main__":
     unittest.main()
