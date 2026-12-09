@@ -1,0 +1,185 @@
+{
+ "tool": "final_l/1.0",
+ "claim": "development data, single expert reader, patient-grouped cross-validation on clones; evaluation only, no model registered",
+ "labelled": 1756,
+ "patients": 105,
+ "css": 136,
+ "valid_patch_share_by_slice_mm": {
+  "<=1.5": {
+   "candidates": 323,
+   "swi2": 1.0,
+   "depth1": 1.0
+  },
+  "<=2.5": {
+   "candidates": 1066,
+   "swi2": 1.0,
+   "depth1": 1.0
+  },
+  "<=3.0": {
+   "candidates": 364,
+   "swi2": 1.0,
+   "depth1": 1.0
+  },
+  ">3.0": {
+   "candidates": 3,
+   "swi2": 0.0,
+   "depth1": 0.0
+  },
+  "unknown": {
+   "candidates": 0,
+   "swi2": null,
+   "depth1": null
+  }
+ },
+ "positives": {
+  "candidates_with_swi2_patch": 134,
+  "drawn_marks_with_patch": 45,
+  "confirmed_redetections_with_patch": 0
+ },
+ "origin_auc_drawn": 0.5696517412935324,
+ "origin_rule": "marks used by LUMOS only if origin AUC <= 0.75",
+ "variants": {
+  "swi2_pixel_before": {
+   "n": 1753,
+   "css": 134,
+   "auc": 0.57162150950006,
+   "fold_auc": 0.5740209903370475,
+   "logit_sd": 0.7221,
+   "logit_iqr": [
+    -0.6353,
+    0.2239
+   ],
+   "distinct_values": 1752,
+   "constant_output": false,
+   "penalty": [
+    {
+     "chosen": 21.544346900318832,
+     "at_grid_edge": false
+    },
+    {
+     "chosen": 21.544346900318832,
+     "at_grid_edge": false
+    },
+    {
+     "chosen": 21.544346900318832,
+     "at_grid_edge": false
+    },
+    {
+     "chosen": 21.544346900318832,
+     "at_grid_edge": false
+    },
+    {
+     "chosen": 21.544346900318832,
+     "at_grid_edge": false
+    }
+   ],
+   "overfit_train_auc": 0.8131613756613757,
+   "shuffled_labels_auc": 0.408290570572862,
+   "baseline_patch_min": 0.4941552275681506
+  },
+  "swi2_pixel_fixed": {
+   "n": 1753,
+   "css": 134,
+   "auc": 0.5522341965281683,
+   "fold_auc": 0.5918905173609506,
+   "logit_sd": 0.2219,
+   "logit_iqr": [
+    -0.1133,
+    0.0699
+   ],
+   "distinct_values": 1727,
+   "constant_output": false,
+   "penalty": [
+    {
+     "chosen": 10000.0,
+     "at_grid_edge": true
+    },
+    {
+     "chosen": 10000.0,
+     "at_grid_edge": true
+    },
+    {
+     "chosen": 1000.0,
+     "at_grid_edge": false
+    },
+    {
+     "chosen": 10000.0,
+     "at_grid_edge": true
+    },
+    {
+     "chosen": 3162.2776601683795,
+     "at_grid_edge": false
+    }
+   ],
+   "overfit_train_auc": 0.7268518518518519,
+   "shuffled_labels_auc": 0.41902100303313555,
+   "baseline_patch_min": 0.4941552275681506
+  },
+  "swi2_cnn_ensemble": {
+   "n": 1753,
+   "css": 134,
+   "auc": 0.7300480303854415,
+   "fold_auc": 0.7227564843497156,
+   "logit_sd": 0.7351,
+   "logit_iqr": [
+    -1.0296,
+    -0.0676
+   ],
+   "distinct_values": 1749,
+   "constant_output": false,
+   "penalty": [
+    null,
+    null,
+    null,
+    null,
+    null
+   ],
+   "overfit_train_auc": 0.9546957671957672,
+   "shuffled_labels_auc": 0.5323915987867458,
+   "baseline_patch_min": 0.4941552275681506
+  },
+  "depth1_cnn_ensemble": {
+   "n": 1753,
+   "css": 134,
+   "auc": 0.8112617886478662,
+   "fold_auc": 0.8123584076933746,
+   "logit_sd": 1.6541,
+   "logit_iqr": [
+    -2.2892,
+    0.0205
+   ],
+   "distinct_values": 1751,
+   "constant_output": false,
+   "penalty": [
+    null,
+    null,
+    null,
+    null,
+    null
+   ],
+   "overfit_train_auc": 0.9996693121693122,
+   "shuffled_labels_auc": 0.45899544075847465,
+   "baseline_min_z_vs_cortex": 0.32621942787606134
+  }
+ },
+ "nox_alone_auc_same_rows": 0.8903231663035585,
+ "acquisition_shortcut": {
+  "n_patients": 105,
+  "css_patients": 44,
+  "auc": 0.3809612518628912,
+  "ci95": [
+   0.27887834948066687,
+   0.48826333841463415
+  ],
+  "features": [
+   "acq_te_ms",
+   "acq_field_t",
+   "acq_slice_mm",
+   "acq_seq_swi"
+  ],
+  "shortcut": false,
+  "basis": "patient-level stratified CV, acquisition features only (T8)"
+ },
+ "seconds": 647,
+ "excluded": "Study-027"
+}
