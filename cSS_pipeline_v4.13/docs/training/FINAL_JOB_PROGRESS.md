@@ -7,8 +7,8 @@ Job: `docs/training/FINAL_JOB_FOR_CLAUDE_MAC_2026-12-09.md` + owner review of 20
 | Item | Status | Commit | Next step / notes |
 |---|---|---|---|
 | 1 Merge P2.2c | done | 2e0f5ca on claude/phase0-safety + main (ff, pushed) | merge suite: 1 environmental failure (test_pensieve_move, AppleDouble files; passes alone) |
-| M1/M2 run | running (13/65 exams) | d5adae3 | `final_m.py run` from `~/percival_code_only`; log `~/PERCIVAL_FINAL/m_run.log`; `chain_after_m.sh` then runs summary, M2 groups, gallery |
-| D1 soft gates default | done (code) | d5adae3 | `pipe_env` adds CSS_SOFT_GATES=1; rollback `p24_soft_gates: false`; measured as arm D1 in the M pass |
+| M1/M2 run | done, 65/65 exams, 0 failed, MEAS identical to BASE 65/65 | d5adae3, 1b88a32 | BASE: 83 of 189 lesions not shown in 22 patients (without Study-027: 45 in 21). Groups (w/o 027): G1 deep WM 12, G8 lost later 23, G6 no ridge 6, G4 not dark 2, G5 DLOC target 2, G3/G2/G7 0 |
+| D1 soft gates default | FINDING WRONG on real data -> back to opt-in | d5adae3, 1b88a32 | M pass arm D1: 0 lesions lost, 4 TUNE + 2 JUDGE newly shown, median extra top-50 0; BUT Study-058 62 -> 47 shown objects (8 of top 30): G0_tiny hard-drops < 5-voxel objects that pass the mm3 gate on 6 mm slices. P24_SOFT_GATES = False; `p24_soft_gates: true` opts in. Proposed fix (not built, detector pinned): G0_tiny only when the object also fails G1 |
 | T1-T4 cohorts | done | 0e4a714 | owner questions -> report |
 | T5-T9, T11-T13 engine | done | efd8f83, c1a7e99 (review fixes B1 / B2 / R3 / R4) | |
 | T5, T6, T7, T9, T11, T12, T13a, L4, T14, T15, Model Center diagnosis rule (app) | done by helper agent, report pending | 045d5e8 030bec6 135f712 4fc6760 01f4fb8 da1df6b 54aa378 a38016d e489c00 babfd57 2ae68ba | review the agent's report + diff; push |
@@ -17,8 +17,8 @@ Job: `docs/training/FINAL_JOB_FOR_CLAUDE_MAC_2026-12-09.md` + owner review of 20
 | L6 paired (clones) | done, all + without Study-027 | bef0cee, 3019491 | NOX+LUMOS-depth1 minus NOX: +0.005 [-0.006, +0.023] (w/o 027 +0.006 [-0.007, +0.023]); top-30 cSS patients unchanged -> NOT re-admitted, LUMOS stays off. L clone cache deleted after commit |
 | v1 LUMOS kind (owner 3) | answered | | v1 evaluation (209242f): pixel_logistic in all 5 outer folds, LUMOS alone 0.50 nested; L1: that model's output varies (1,751 distinct values) but carries no signal - the selection rule picked a model that learns nothing |
 | Registration gate (owner 1) | measured read-only; finding differs from the premise | 0ee75f6 | see "Registration gate" below |
-| M3 gallery + M4 | tools + app page done | 0214314, 35e96b2, (lost review page) | gallery after the M pass; tests/test_final_lost_review.py NOT YET RUN (no test batches during clone passes) |
-| D experiments | tools done | 1298cd9, bdb48af, a026bad, c1a7e99 | owner 2: only the 1-2 experiments M4 supports, after the M pass + gallery; one detector job at a time; no test batches during clone passes |
+| M3 gallery + M4 | gallery done (83 pictures, 22 exams, local only); M4: DLOC (G5) + DSURF (G6, all 1.5 T 3 mm) chosen | 0214314, 35e96b2, 1b88a32 | orientation check 1.0 in all 22 exams; tests/test_final_lost_review.py NOT YET RUN (no test batches during clone passes) |
+| D experiments | D pass RUNNING: DLOC, DSURF on 65 exams | 1298cd9, bdb48af, a026bad, c1a7e99 | log `~/PERCIVAL_FINAL/d_run.log`; not run: ZWM6 / ZRIM2 / DSCALE (0 target lesions without Study-027), REREG (registration not the cause). D-OUTLINE: the M pass ran older code without extent ids -> measured in the D pass |
 | Suite, build, report | todo | | |
 
 ## Registration gate (owner item 1)
@@ -31,7 +31,9 @@ Job: `docs/training/FINAL_JOB_FOR_CLAUDE_MAC_2026-12-09.md` + owner review of 20
 - Whole-volume check on 3 of them: label mask vs SWI brain mask Dice 0.96-0.97, centroid offset <= 1.2 mm, labels 99.9-100 % inside the
   brain -> no global 5-7 mm label offset; the shift number looks like an edge-fit artefact on SWI-only labels (to confirm on the gallery).
 - Study-027 = T1 recon-all, label shift 0.26 mm, registration_ok True: not a registration case.
-- Cross-tab (13 exams so far): 56 of 57 lost lesions are in exams with shift <= 1.5 mm.
+- Cross-tab, all 65 exams: shift > 1.5 mm (14 SWI-only exams) 5 of 25 lesions not shown (20 %); shift <= 1.5 mm T1 (49 exams) 40 of 115
+  (35 %); Study-027 (T1 recon-all, 0.26 mm) 38 of 48. Edge bias |b| <= 1.5 mm for all 83 not-shown lesions. -> losses do NOT
+  concentrate in high-shift exams; REREG not run.
 - Proposal (a) "registration_ok = False whenever label_shift_mm > limit" would only change SWI-only exams (T1 exams are already gated) and
   would refuse 22 of 117 exams on a number that looks unreliable there; proposal (b) REREG (bbregister) needs a T1 - these exams have none.
   Not built; reported with the alternatives.
