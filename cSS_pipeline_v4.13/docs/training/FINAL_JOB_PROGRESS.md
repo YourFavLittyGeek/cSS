@@ -17,7 +17,7 @@ Job: `docs/training/FINAL_JOB_FOR_CLAUDE_MAC_2026-12-09.md` + owner review of 20
 | L6 paired (clones) | running | 95a9e5e | NOX vs NOX+LUMOS-depth1, 5 seeds, all and without Study-027; log `~/PERCIVAL_FINAL/l_pair.log`. LUMOS stays off unless it passes |
 | v1 LUMOS kind (owner 3) | answered | | v1 evaluation (209242f): pixel_logistic in all 5 outer folds, LUMOS alone 0.50 nested; L1: that model's output varies (1,751 distinct values) but carries no signal - the selection rule picked a model that learns nothing |
 | Registration gate (owner 1) | measured read-only; finding differs from the premise | 0ee75f6 | see "Registration gate" below |
-| M3 gallery + M4 | tools done | 0214314, 35e96b2 | gallery after the M pass; app page "Lost lesions review" next |
+| M3 gallery + M4 | tools + app page done | 0214314, 35e96b2, (lost review page) | gallery after the M pass; tests/test_final_lost_review.py NOT YET RUN (no test batches during clone passes) |
 | D experiments | tools done | 1298cd9, bdb48af, a026bad, c1a7e99 | owner 2: only the 1-2 experiments M4 supports, after the M pass + gallery; one detector job at a time; no test batches during clone passes |
 | Suite, build, report | todo | | |
 
