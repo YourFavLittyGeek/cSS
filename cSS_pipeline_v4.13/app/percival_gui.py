@@ -1577,12 +1577,14 @@ def _train(reason):
         feats, frozen = component_configs()                                   # Stage 2: active approved NOX feature set + frozen families
         if feats: log(f"NOX feature set {feats['nox_version']}: {len(feats['char'])} measurements", 0.08)
         if frozen: log("frozen components (component registry): " + ", ".join(f"{k}={v}" for k, v in frozen.items()), 0.08)
+        RCP = current_recipe()                                                # FINAL JOB T9: frozen recipe (default frozen-v1)
+        log(f"training recipe: {RCP or 'per-cycle selection'}" + (" - it decides the model types (frozen component families are not used)" if RCP and frozen else ""), 0.08)
         if INCL: log("label inclusion (T6): " + ", ".join(f"{n} {k.replace('_', ' ')}" for k, n in sorted(INCL.items()))
                      + " - labels without a recorded sample plan count as included with probability 1", 0.08)
         log(f"top 30 over all candidates: {len(UL)} unread candidate(s) of the development exams are ranked with the labelled ones (T5)", 0.08)
         M = MT.train_cycle(rows, v, cnn_epochs=int(os.environ.get("CSS_PERCIVAL_EPOCHS", "30")), progress=lambda m, p: log(m, p), mins=_env_min(),
                            features=feats, frozen=frozen, previous=_model_any(), image_extra=marks, char_extra=cmarks,
-                           test_css_patients={p_ for p_, k in patient_classes().items() if k == "css"}, unlabelled=UL)
+                           test_css_patients={p_ for p_, k in patient_classes().items() if k == "css"}, unlabelled=UL, recipe=RCP)
         M["data"]["unlabelled_candidates"] = len(UL)
         M["data"]["inclusion"] = dict(by_source=INCL, without_recorded_plan=sum(v for k, v in INCL.items() if k in ("no_plan", "full_read", "outside_sample")),
                                       meaning={k: INCL_SOURCES[k] for k in INCL}, rule="top 30 -> 1; ranks 31-60 -> 5/30; tail -> 5/n_tail (T6)")
@@ -2729,6 +2731,48 @@ def second_review(sid):
 
 
 # ------------------------------------------------------------------ Stage 6: validation governance
+# ------------------------------------------------------------------ FINAL JOB T9: the training recipe (one fixed recipe for the cycles)
+RECIPE_CONFIRM = "CHANGE RECIPE"
+DEFAULT_RECIPE = "frozen-v1"
+PER_CYCLE = "per-cycle"                       # the pre-P2.3 behaviour: model families / combiner re-chosen every cycle
+
+
+def recipe_state():
+    """the recipe the next training cycle uses: frozen-v1 unless the owner changed it (percival/recipe.json, owner action recipe_set)"""
+    from uengine.percival import meta as MT
+    R = _jl(P("recipe.json"), None) or {}
+    name = R.get("name") or DEFAULT_RECIPE
+    options = sorted(MT.RECIPES) + [PER_CYCLE]
+    return dict(name=name, default=DEFAULT_RECIPE, is_default=name == DEFAULT_RECIPE and not R, set_by=R.get("by"), reason=R.get("reason"), at=R.get("at"),
+                spec=MT.RECIPES.get(name), options=options, confirm_phrase=RECIPE_CONFIRM,
+                note=("one fixed recipe for the training cycles: the weights are learned each cycle, the model types are not re-chosen; "
+                      "changing it is an owner decision (typed phrase, name, reason) and is logged"))
+
+
+def current_recipe():
+    """-> the recipe name for meta.train_cycle(recipe=...), or None for per-cycle selection"""
+    n = recipe_state()["name"]; return None if n == PER_CYCLE else n
+
+
+def recipe_set(name, by, reason, confirm):
+    """owner action: change the training recipe (named person, reason, typed phrase CHANGE RECIPE); recorded in percival/recipe.json,
+    percival/recipe_history.jsonl and the project event log"""
+    from uengine.percival import component_registry as CR, meta as MT
+    name = str(name or "").strip()
+    if confirm != RECIPE_CONFIRM: return dict(ok=False, error=f"type exactly '{RECIPE_CONFIRM}'")
+    if str(by or "").strip().lower() in CR.AUTOMATED or not str(by or "").strip(): return dict(ok=False, error="a named person is required")
+    if not str(reason or "").strip(): return dict(ok=False, error="a reason is required")
+    if name not in MT.RECIPES and name != PER_CYCLE: return dict(ok=False, error=f"unknown recipe '{name}' (choose one of {', '.join(sorted(MT.RECIPES) + [PER_CYCLE])})")
+    cur = recipe_state()
+    if name == cur["name"]: return dict(ok=False, error=f"the recipe is already '{name}'")
+    rec = dict(name=name, previous=cur["name"], by=str(by).strip(), reason=str(reason).strip(), at=time.strftime("%Y-%m-%d %H:%M:%S"))
+    _js(P("recipe.json"), rec)
+    os.makedirs(P(), exist_ok=True)
+    with open(P("recipe_history.jsonl"), "a") as f: f.write(json.dumps(rec) + "\n")
+    _event("config_changed", rec["by"], recipe=name, previous=rec["previous"], reason=rec["reason"])
+    return dict(ok=True, recipe=recipe_state())
+
+
 PLAN_CONFIRM = "REGISTER EVALUATION PLAN"
 PLAN_TEMPLATE = dict(
     schema="percival-evaluation-plan/1.0",

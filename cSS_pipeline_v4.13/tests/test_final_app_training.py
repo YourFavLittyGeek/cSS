@@ -132,7 +132,7 @@ class T5Unread(PGBase):
 
     def test_train_wiring(self):
         s = src("app/percival_gui.py"); i = s.index("def _train(reason):"); body = s[i:s.index("\ndef ", i + 10)]
-        self.assertIn("UL += unlabelled_rows(g, used)", body); self.assertIn("unlabelled=UL)", body)
+        self.assertTrue("UL += unlabelled_rows(g, used)" in body and "unlabelled=UL" in body)
         self.assertIn('M["data"]["unlabelled_candidates"] = len(UL)', body)
 
     def _project(self):
@@ -273,6 +273,38 @@ class T7PairedFreeze(PGBase):
     def test_screen_shows_paired(self):
         js = src("app/percival_view.js")
         self.assertIn("paired: same patients, same folds", js); self.assertIn("worse - previous version kept", js); self.assertIn("no measurable change - previous version kept", js)
+
+
+# ------------------------------------------------------------------ T9
+class T9Recipe(PGBase):
+    def test_default_is_frozen_v1(self):
+        R = PG.recipe_state(); self.assertEqual(R["name"], "frozen-v1"); self.assertTrue(R["is_default"])
+        self.assertEqual(PG.current_recipe(), "frozen-v1"); self.assertIn("per-cycle", R["options"]); self.assertEqual(R["spec"]["meta"], "stack_reg")
+
+    def test_change_needs_phrase_name_reason_and_is_logged(self):
+        from uengine import event_log as EV
+        for args in (("per-cycle", "Dr A", "why", "change recipe"), ("per-cycle", "", "why", PG.RECIPE_CONFIRM), ("per-cycle", "percival", "why", PG.RECIPE_CONFIRM),
+                     ("per-cycle", "Dr A", "  ", PG.RECIPE_CONFIRM), ("bogus", "Dr A", "why", PG.RECIPE_CONFIRM), ("frozen-v1", "Dr A", "why", PG.RECIPE_CONFIRM)):
+            r = PG.recipe_set(*args); self.assertFalse(r["ok"], args)
+        self.assertEqual(PG.current_recipe(), "frozen-v1"); self.assertFalse(os.path.exists(PG.P("recipe.json")))
+        r = PG.recipe_set("per-cycle", "Dr A", "recipe review after cycle 2", PG.RECIPE_CONFIRM); self.assertTrue(r["ok"], r)
+        self.assertIsNone(PG.current_recipe()); self.assertEqual(PG.recipe_state()["set_by"], "Dr A")
+        ev = [e for e in EV.read(PG.P()) if e["type"] == "config_changed" and e["payload"].get("recipe")]
+        self.assertEqual(ev[-1]["payload"], dict(recipe="per-cycle", previous="frozen-v1", reason="recipe review after cycle 2")); self.assertEqual(ev[-1]["actor"], "Dr A")
+        self.assertTrue(PG.recipe_set("frozen-v1", "Dr A", "back", PG.RECIPE_CONFIRM)["ok"])
+        self.assertEqual(len(open(PG.P("recipe_history.jsonl")).read().splitlines()), 2); self.assertEqual(PG.current_recipe(), "frozen-v1")
+
+    def test_wiring(self):
+        s = src("app/percival_gui.py"); i = s.index("def _train(reason):"); body = s[i:s.index("\ndef ", i + 10)]
+        self.assertIn("RCP = current_recipe()", body); self.assertIn("unlabelled=UL, recipe=RCP)", body)
+        a = src("app/css_app.py"); self.assertIn('if op == "recipe": return PG.recipe_state()', a); self.assertIn('if op == "recipe_set": return PG.recipe_set(', a)
+
+    @unittest.skipIf(NODE is None, "node is not installed")
+    def test_card(self):
+        f = js_fn("pvRecipeCard", "\nasync function pvRecipe(")
+        r = run_js("const esc=x=>String(x??'');" + f + f";process.stdout.write(pvRecipeCard({json.dumps(PG.recipe_state())}))")
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertIn('data-pv="recipe-name">frozen-v1<', r.stdout); self.assertIn("type CHANGE RECIPE", r.stdout); self.assertIn("default", r.stdout)
 
 
 if __name__ == "__main__":

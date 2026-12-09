@@ -1546,6 +1546,7 @@ def pg_get(op, q):
     if op == "shadow": return PG.shadow_summaries()                                          # v5.24 Percival shadow mode                        # only on request: reads other projects' patients.json
     if op == "second_look": return PG.second_look_status()
     if op == "completion_read": return PG.completion_read()                                    # FINAL JOB T5: top-30 completion read list
+    if op == "recipe": return PG.recipe_state()                                                # FINAL JOB T9: the training recipe
     if op == "albus_misses": return PG.albus_miss_report()                                    # 2026-11-25 which rule / gate loses the marked cSS                                   # 2026-11-25 LUMOS second look gate
     if op == "architecture": return PG.architecture_state()                                  # architecture: honest component states
     if op == "contracts": return PG.candidate_contracts(q.get("code", ""))                      # PERCIVAL candidate contracts (no patient ids)
@@ -1628,6 +1629,7 @@ def pg_post(op, d):
         if op == "missed_lesion":                                                             # Phase 3A.5: disabled (it wrote unvalidated rows)
             return dict(ok=False, error="disabled: missed-cSS marks are recorded in the reviewer (validated, one journaled file per reviewer)")
         if op == "completion_publish": return PG.completion_publish()                          # FINAL JOB T5: list -> reviewer (training-review mode)
+        if op == "recipe_set": return PG.recipe_set(d.get("name", ""), d.get("by", ""), d.get("reason", ""), d.get("confirm", ""))   # FINAL JOB T9 (owner action)
         if op == "component_freeze": return PG.component_freeze(d.get("component", ""), d.get("by", ""), d.get("reason", ""), d.get("confirm", ""))       # Stage 2
         if op == "component_rollback": return PG.component_rollback(d.get("component", ""), d.get("by", ""), d.get("reason", ""), d.get("confirm", ""))
         if op == "evaluation_plan": return PG.evaluation_plan_save(d.get("plan") or {}, d.get("by", ""), d.get("reason", ""), d.get("confirm", ""))   # Stage 6
