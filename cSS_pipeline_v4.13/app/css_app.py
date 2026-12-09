@@ -115,6 +115,12 @@ PIPE_ENV_PRODUCTION = dict(CSS_V53="1", CSS_ZONE2="1", CSS_CONF="1", NOVIEW="1")
 P21_SOFT_E1_CORE = True                     # owner decision 2026-12-07: ADOPT
 PIPE_ENV = dict(PIPE_ENV_PRODUCTION, CSS_CONF="0", CSS_E12_INPUTS="1", CSS_SOFT_RULES="1", CSS_SOFT_RULES_ORDER="1", CSS_ZONE_WM_MM="4")
 if P21_SOFT_E1_CORE: PIPE_ENV["CSS_SOFT_E1_CORE"] = "1"
+# FINAL JOB D1 (owner authorisation 2026-12-09; newly processed exams only - existing lists are never re-run): CSS_SOFT_GATES="1" - an object
+#   failing a generation gate (G1 volume, G2 slices, G3 elongation) is shown LAST with soft_gate_fail instead of being dropped (P1 arm C: gate
+#   losses 10 -> 2; add-only: every other object stays voxel-identical and keeps its rank). Rollback: setting "p24_soft_gates": false (only this
+#   switch) or "pipeline_defaults": "production".
+P24_SOFT_GATES = True
+if P24_SOFT_GATES: PIPE_ENV["CSS_SOFT_GATES"] = "1"
 def pipe_env(settings=None):
     s = settings or {}
     if s.get("pipeline_defaults") == "production": return dict(PIPE_ENV_PRODUCTION)
@@ -123,6 +129,7 @@ def pipe_env(settings=None):
     if s.get("p21_zone_wm") is False: e.pop("CSS_ZONE_WM_MM", None)
     if s.get("p21_soft_e1_core") is True: e["CSS_SOFT_E1_CORE"] = "1"
     elif s.get("p21_soft_e1_core") is False: e.pop("CSS_SOFT_E1_CORE", None)
+    if s.get("p24_soft_gates") is False: e.pop("CSS_SOFT_GATES", None)
     return e
 
 # ------------------------------------------------------------------ persistence
