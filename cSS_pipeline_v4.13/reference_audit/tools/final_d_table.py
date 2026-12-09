@@ -95,6 +95,13 @@ def main(argv=None):
                exams=len(per), whole_exam_lost=[r["study"] for r in per if r.get("whole_exam_lost")], experiments={})
     for arm in arms:
         t = arm_table(per, arm); t["verdict"] = verdict(t); res["experiments"][arm] = t
+    # D-OUTLINE (metric check, no detector change): BASE lesions whose mark lies in a SHOWN candidate's grown extent but not its core
+    oi = [(r["study"], x["fate"]["BASE"]) for r in per for x in r.get("lesions", []) if (x.get("fate", {}).get("BASE") or {}).get("cls") == "outline_incomplete"]
+    res["d_outline"] = dict(lesions=len(oi), patients=len({s for s, _ in oi}),
+                            covered_by_a_shown_candidate_extent=sum(1 for _, f in oi if f.get("extent_rank") is not None),
+                            extent_rank_top30=sum(1 for _, f in oi if (f.get("extent_rank") or 999) <= 30),
+                            extent_rank_top50=sum(1 for _, f in oi if (f.get("extent_rank") or 999) <= 50),
+                            without_Study027=sum(1 for s, _ in oi if s != "Study-027"))
     json.dump(res, open(os.path.join(O, "final_d_table.json"), "w"), indent=1)
     for arm, t in res["experiments"].items():
         v = t["verdict"]

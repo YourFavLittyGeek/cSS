@@ -303,8 +303,14 @@ def _fate(fps, S, G, grid, k, gen_arr):
     if f["cls"] == "never_generated" and SHORT.get(f.get("stage")) == "zone":
         f["zone_sub"] = zone_sub(gen_arr, np.vstack([x for x in fp if len(x)]) if any(len(x) for x in fp) else np.zeros((0, 3), int))
     f["bucket"] = bucket(f)
-    return dict(bucket=f["bucket"], cls=f["cls"], rank=f.get("rank"), flagged=f.get("flagged"), rules=f.get("rules"), gates=f.get("gates"),
-                stage=f.get("stage"), zone_sub=f.get("zone_sub"), centroid_only=f.get("centroid_only"))
+    out = dict(bucket=f["bucket"], cls=f["cls"], rank=f.get("rank"), flagged=f.get("flagged"), rules=f.get("rules"), gates=f.get("gates"),
+               stage=f.get("stage"), zone_sub=f.get("zone_sub"), centroid_only=f.get("centroid_only"))
+    if f["cls"] == "outline_incomplete" and S.get("extent") is not None:
+        # D-OUTLINE: which SHOWN candidate's grown extent covers the mark, and its rank (the reviewer sees that candidate there)
+        ids = sorted({i for x in fp for i in CR.fate(x, S, grid)["extent"]})
+        rk = FA.ranks_of(S, ids) if ids else []
+        out.update(extent_ids=len(ids), extent_rank=min(rk) if rk else None)
+    return out
 
 
 def analyse(B, rv, s, swi, snaps, rec, marked, pass_):
