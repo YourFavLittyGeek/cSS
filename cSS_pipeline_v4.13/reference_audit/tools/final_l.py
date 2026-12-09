@@ -96,7 +96,12 @@ def cmd_gather(a):
 
 def load(a):
     import pickle
-    with open(os.path.join(a.work, "state", "l_rows.pkl"), "rb") as f: return pickle.load(f)
+    with open(os.path.join(a.work, "state", "l_rows.pkl"), "rb") as f: D = pickle.load(f)
+    ex = {x for x in (getattr(a, "exclude", "") or "").split(",") if x}
+    if ex:                                                  # e.g. --exclude Study-027: every number also without the dominant exam
+        for k in ("labelled", "unread", "marks", "cmarks"):
+            D[k] = [r for r in D[k] if str(r.get("study")) not in ex]
+    return D
 
 
 # ------------------------------------------------------------------ L1 diagnosis
@@ -203,7 +208,7 @@ def cmd_diag(a):
     except Exception as e: out["nox_error"] = f"{type(e).__name__}: {e}"
     out["acquisition_shortcut"] = MT.acquisition_shortcut(L)
     out["seconds"] = round(time.time() - t0)
-    js(os.path.join(a.out, "final_l1_diagnosis.json"), out)
+    js(os.path.join(a.out, "final_l1_diagnosis" + (("_without_" + a.exclude.replace(",", "_")) if a.exclude else "") + ".json"), dict(out, excluded=a.exclude or None))
     return 0
 
 
@@ -279,7 +284,7 @@ def cmd_pair(a):
     out = dict(tool=TOOL, claim=CLAIM, rule="LUMOS re-admitted only if the mean lower 95 % bound of the paired AUC difference > 0 AND top-30 cSS patients not fewer (5 seeds)",
                design="component out-of-fold logits (5 patient folds per seed); combiner cross-fitted on the out-of-fold table with the same folds; unread candidates scored by the fold model of their patient",
                labelled=len(L), unread=len(U), patients=len(set(g)), seeds=per_seed, summary=summ, seconds=round(time.time() - t0))
-    js(os.path.join(a.out, "final_l6_pair.json"), out)
+    js(os.path.join(a.out, "final_l6_pair" + (("_without_" + a.exclude.replace(",", "_")) if a.exclude else "") + ".json"), dict(out, excluded=a.exclude or None))
     print(json.dumps(summ, indent=1))
     return 0
 
@@ -289,6 +294,7 @@ def main(argv=None):
     ap.add_argument("cmd", choices=("prepare", "gather", "diag", "pair"))
     ap.add_argument("--base", default=os.path.expanduser("~/Percival_project")); ap.add_argument("--work", required=True); ap.add_argument("--out", default="")
     ap.add_argument("--pensieve", default=""); ap.add_argument("--epochs", type=int, default=20); ap.add_argument("--seeds", type=int, default=5); ap.add_argument("--boot", type=int, default=1000)
+    ap.add_argument("--exclude", default="", help="study codes left out of diag / pair (e.g. Study-027); output file names get a suffix")
     a = ap.parse_args(argv)
     a.work = os.path.abspath(os.path.expanduser(a.work)); a.base = os.path.abspath(os.path.expanduser(a.base))
     if not V1.FA._outside(a.base, a.work): sys.exit("refusing: the work folder must be outside the project and not synced")
