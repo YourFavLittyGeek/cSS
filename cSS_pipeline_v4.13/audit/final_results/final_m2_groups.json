@@ -1,0 +1,1267 @@
+{
+ "tool": "final_m2_groups/1.0",
+ "label": "development data, lesions NOT shown under the current defaults (BASE); single-reader free-read reference",
+ "groups": {
+  "G1": "deep in white matter (more than 5 mm under the cortex surface)",
+  "G2": "outside the brain mask or in the skull-strip rim",
+  "G3": "white matter just under the cortex (within 5 mm)",
+  "G4": "not dark at all (darkest 5 % brighter than z -2)",
+  "G5": "dark against its own surroundings, not against the 10 mm cortex reference",
+  "G6": "dark enough, but no line-shaped ridge",
+  "G7": "faint (between the weak and the strong darkness threshold)",
+  "G8": "dark and ridge-like, lost at a later step (gate / rule / split / seed)",
+  "G0": "no measurement (outline not evaluable or no dump)"
+ },
+ "target": {
+  "G3": "D-ZONE ZWM6",
+  "G2": "D-ZONE ZRIM2 (rim part only)",
+  "G5": "D-DARK DLOC",
+  "G6": "D-SEED DSURF (thick slices) / none",
+  "G7": "D-DARK DSCALE",
+  "G1": "none (check marks in the gallery)",
+  "G4": "none (not findable by darkness)",
+  "G8": "see bucket (D1 soft gates for gate losses)",
+  "G0": "none"
+ },
+ "tables": {
+  "free_read/all": {
+   "by_registration": {
+    "label_shift": {
+     "<= 1.5 mm": {
+      "lesions": 65,
+      "patients": 14,
+      "buckets": {
+       "outline_incomplete": 7,
+       "never_generated:darkness": 27,
+       "never_generated:zone (WM / deep label beyond the +4 mm zone)": 12,
+       "never_generated:seed": 8,
+       "removed_by_gate": 8,
+       "never_generated:ridge": 2,
+       "never_generated:zone (beyond the pial band)": 1
+      }
+     },
+     "> 1.5 mm": {
+      "lesions": 3,
+      "patients": 3,
+      "buckets": {
+       "outline_incomplete": 1,
+       "never_generated:zone (beyond the pial band)": 1,
+       "never_generated:darkness": 1
+      }
+     }
+    },
+    "edge_bias": {
+     "|bias| <= 1.5 mm": {
+      "lesions": 68,
+      "patients": 17,
+      "buckets": {
+       "outline_incomplete": 8,
+       "never_generated:darkness": 28,
+       "never_generated:zone (WM / deep label beyond the +4 mm zone)": 12,
+       "never_generated:seed": 8,
+       "removed_by_gate": 8,
+       "never_generated:ridge": 2,
+       "never_generated:zone (beyond the pial band)": 2
+      }
+     }
+    },
+    "anatomy": {
+     "SWI-only": {
+      "lesions": 3,
+      "patients": 3,
+      "buckets": {
+       "outline_incomplete": 1,
+       "never_generated:zone (beyond the pial band)": 1,
+       "never_generated:darkness": 1
+      }
+     },
+     "T1": {
+      "lesions": 29,
+      "patients": 13,
+      "buckets": {
+       "outline_incomplete": 7,
+       "never_generated:darkness": 6,
+       "never_generated:zone (WM / deep label beyond the +4 mm zone)": 5,
+       "removed_by_gate": 4,
+       "never_generated:ridge": 2,
+       "never_generated:seed": 4,
+       "never_generated:zone (beyond the pial band)": 1
+      }
+     },
+     "T1 recon-all": {
+      "lesions": 36,
+      "patients": 1,
+      "buckets": {
+       "never_generated:darkness": 21,
+       "never_generated:zone (WM / deep label beyond the +4 mm zone)": 7,
+       "never_generated:seed": 4,
+       "removed_by_gate": 4
+      }
+     }
+    },
+    "registration_ok": {
+     "None": {
+      "lesions": 3,
+      "patients": 3,
+      "buckets": {
+       "outline_incomplete": 1,
+       "never_generated:zone (beyond the pial band)": 1,
+       "never_generated:darkness": 1
+      }
+     },
+     "True": {
+      "lesions": 65,
+      "patients": 14,
+      "buckets": {
+       "outline_incomplete": 7,
+       "never_generated:darkness": 27,
+       "never_generated:zone (WM / deep label beyond the +4 mm zone)": 12,
+       "never_generated:seed": 8,
+       "removed_by_gate": 8,
+       "never_generated:ridge": 2,
+       "never_generated:zone (beyond the pial band)": 1
+      }
+     }
+    }
+   },
+   "lesions_not_shown": 68,
+   "patients": 17,
+   "by_group": {
+    "G1": {
+     "name": "deep in white matter (more than 5 mm under the cortex surface)",
+     "lesions": 37,
+     "patients": 6,
+     "buckets": {
+      "never_generated:darkness": 19,
+      "never_generated:zone (WM / deep label beyond the +4 mm zone)": 10,
+      "never_generated:seed": 5,
+      "removed_by_gate": 3
+     },
+     "orientation": {
+      "not measured": 32,
+      "surface across the slices": 2,
+      "oblique": 3
+     }
+    },
+    "G3": {
+     "name": "white matter just under the cortex (within 5 mm)",
+     "lesions": 3,
+     "patients": 1,
+     "buckets": {
+      "never_generated:darkness": 2,
+      "never_generated:seed": 1
+     },
+     "orientation": {
+      "oblique": 2,
+      "surface across the slices": 1
+     }
+    },
+    "G4": {
+     "name": "not dark at all (darkest 5 % brighter than z -2)",
+     "lesions": 5,
+     "patients": 2,
+     "buckets": {
+      "never_generated:darkness": 3,
+      "removed_by_gate": 1,
+      "never_generated:ridge": 1
+     },
+     "orientation": {
+      "not measured": 1,
+      "oblique": 4
+     }
+    },
+    "G5": {
+     "name": "dark against its own surroundings, not against the 10 mm cortex reference",
+     "lesions": 1,
+     "patients": 1,
+     "buckets": {
+      "outline_incomplete": 1
+     },
+     "orientation": {
+      "oblique": 1
+     }
+    },
+    "G6": {
+     "name": "dark enough, but no line-shaped ridge",
+     "lesions": 5,
+     "patients": 4,
+     "buckets": {
+      "outline_incomplete": 2,
+      "never_generated:darkness": 1,
+      "never_generated:ridge": 1,
+      "never_generated:seed": 1
+     },
+     "orientation": {
+      "surface across the slices": 1,
+      "not measured": 4
+     }
+    },
+    "G8": {
+     "name": "dark and ridge-like, lost at a later step (gate / rule / split / seed)",
+     "lesions": 17,
+     "patients": 12,
+     "buckets": {
+      "outline_incomplete": 5,
+      "never_generated:zone (WM / deep label beyond the +4 mm zone)": 2,
+      "never_generated:darkness": 3,
+      "removed_by_gate": 4,
+      "never_generated:zone (beyond the pial band)": 2,
+      "never_generated:seed": 1
+     },
+     "orientation": {
+      "surface across the slices": 4,
+      "not measured": 12,
+      "surface parallel to the slices (normal along the slice axis)": 1
+     }
+    }
+   },
+   "by_protocol": {
+    "1.5 T, 3 mm slices, thick (> 2 x in-plane)": {
+     "G6": 5,
+     "G8": 12,
+     "G1": 6,
+     "G5": 1
+    },
+    "1.5 T, 5 mm slices, thick (> 2 x in-plane)": {
+     "G4": 1,
+     "G1": 2
+    },
+    "3 T, 1.2 mm slices, thick (> 2 x in-plane)": {
+     "G1": 29,
+     "G3": 3,
+     "G4": 4,
+     "G8": 2
+    },
+    "3 T, 2 mm slices, thick (> 2 x in-plane)": {
+     "G8": 3
+    }
+   }
+  },
+  "marked/all": {
+   "by_registration": {
+    "label_shift": {
+     "<= 1.5 mm": {
+      "lesions": 13,
+      "patients": 7,
+      "buckets": {
+       "never_generated:darkness": 2,
+       "never_generated:zone (WM / deep label beyond the +4 mm zone)": 1,
+       "never_generated:ridge": 3,
+       "removed_by_gate": 4,
+       "never_generated:seed": 3
+      }
+     },
+     "> 1.5 mm": {
+      "lesions": 2,
+      "patients": 2,
+      "buckets": {
+       "outline_incomplete": 1,
+       "never_generated:darkness": 1
+      }
+     }
+    },
+    "edge_bias": {
+     "|bias| <= 1.5 mm": {
+      "lesions": 15,
+      "patients": 9,
+      "buckets": {
+       "never_generated:darkness": 3,
+       "never_generated:zone (WM / deep label beyond the +4 mm zone)": 1,
+       "never_generated:ridge": 3,
+       "removed_by_gate": 4,
+       "outline_incomplete": 1,
+       "never_generated:seed": 3
+      }
+     }
+    },
+    "anatomy": {
+     "SWI-only": {
+      "lesions": 2,
+      "patients": 2,
+      "buckets": {
+       "outline_incomplete": 1,
+       "never_generated:darkness": 1
+      }
+     },
+     "T1": {
+      "lesions": 11,
+      "patients": 6,
+      "buckets": {
+       "never_generated:zone (WM / deep label beyond the +4 mm zone)": 1,
+       "never_generated:ridge": 3,
+       "removed_by_gate": 4,
+       "never_generated:seed": 3
+      }
+     },
+     "T1 recon-all": {
+      "lesions": 2,
+      "patients": 1,
+      "buckets": {
+       "never_generated:darkness": 2
+      }
+     }
+    },
+    "registration_ok": {
+     "None": {
+      "lesions": 2,
+      "patients": 2,
+      "buckets": {
+       "outline_incomplete": 1,
+       "never_generated:darkness": 1
+      }
+     },
+     "True": {
+      "lesions": 13,
+      "patients": 7,
+      "buckets": {
+       "never_generated:darkness": 2,
+       "never_generated:zone (WM / deep label beyond the +4 mm zone)": 1,
+       "never_generated:ridge": 3,
+       "removed_by_gate": 4,
+       "never_generated:seed": 3
+      }
+     }
+    }
+   },
+   "lesions_not_shown": 15,
+   "patients": 9,
+   "by_group": {
+    "G1": {
+     "name": "deep in white matter (more than 5 mm under the cortex surface)",
+     "lesions": 6,
+     "patients": 5,
+     "buckets": {
+      "never_generated:darkness": 3,
+      "removed_by_gate": 1,
+      "never_generated:ridge": 2
+     },
+     "orientation": {
+      "surface across the slices": 2,
+      "not measured": 4
+     }
+    },
+    "G4": {
+     "name": "not dark at all (darkest 5 % brighter than z -2)",
+     "lesions": 1,
+     "patients": 1,
+     "buckets": {
+      "never_generated:seed": 1
+     },
+     "orientation": {
+      "oblique": 1
+     }
+    },
+    "G5": {
+     "name": "dark against its own surroundings, not against the 10 mm cortex reference",
+     "lesions": 1,
+     "patients": 1,
+     "buckets": {
+      "never_generated:seed": 1
+     },
+     "orientation": {
+      "not measured": 1
+     }
+    },
+    "G6": {
+     "name": "dark enough, but no line-shaped ridge",
+     "lesions": 1,
+     "patients": 1,
+     "buckets": {
+      "never_generated:seed": 1
+     },
+     "orientation": {
+      "surface across the slices": 1
+     }
+    },
+    "G8": {
+     "name": "dark and ridge-like, lost at a later step (gate / rule / split / seed)",
+     "lesions": 6,
+     "patients": 3,
+     "buckets": {
+      "never_generated:zone (WM / deep label beyond the +4 mm zone)": 1,
+      "never_generated:ridge": 1,
+      "removed_by_gate": 3,
+      "outline_incomplete": 1
+     },
+     "orientation": {
+      "not measured": 4,
+      "surface across the slices": 1,
+      "oblique": 1
+     }
+    }
+   },
+   "by_protocol": {
+    "1.5 T, 3 mm slices, thick (> 2 x in-plane)": {
+     "G8": 5,
+     "G1": 2,
+     "G5": 1,
+     "G6": 1
+    },
+    "1.5 T, 5 mm slices, thick (> 2 x in-plane)": {
+     "G1": 1
+    },
+    "3 T, 1.2 mm slices, thick (> 2 x in-plane)": {
+     "G1": 2
+    },
+    "3 T, 2 mm slices, thick (> 2 x in-plane)": {
+     "G8": 1,
+     "G1": 1,
+     "G4": 1
+    }
+   }
+  },
+  "both/all": {
+   "by_registration": {
+    "label_shift": {
+     "<= 1.5 mm": {
+      "lesions": 78,
+      "patients": 18,
+      "buckets": {
+       "outline_incomplete": 7,
+       "never_generated:darkness": 29,
+       "never_generated:zone (WM / deep label beyond the +4 mm zone)": 13,
+       "never_generated:seed": 11,
+       "removed_by_gate": 12,
+       "never_generated:ridge": 5,
+       "never_generated:zone (beyond the pial band)": 1
+      }
+     },
+     "> 1.5 mm": {
+      "lesions": 5,
+      "patients": 4,
+      "buckets": {
+       "outline_incomplete": 2,
+       "never_generated:zone (beyond the pial band)": 1,
+       "never_generated:darkness": 2
+      }
+     }
+    },
+    "edge_bias": {
+     "|bias| <= 1.5 mm": {
+      "lesions": 83,
+      "patients": 22,
+      "buckets": {
+       "outline_incomplete": 9,
+       "never_generated:darkness": 31,
+       "never_generated:zone (WM / deep label beyond the +4 mm zone)": 13,
+       "never_generated:seed": 11,
+       "removed_by_gate": 12,
+       "never_generated:ridge": 5,
+       "never_generated:zone (beyond the pial band)": 2
+      }
+     }
+    },
+    "anatomy": {
+     "SWI-only": {
+      "lesions": 5,
+      "patients": 4,
+      "buckets": {
+       "outline_incomplete": 2,
+       "never_generated:zone (beyond the pial band)": 1,
+       "never_generated:darkness": 2
+      }
+     },
+     "T1": {
+      "lesions": 40,
+      "patients": 17,
+      "buckets": {
+       "outline_incomplete": 7,
+       "never_generated:darkness": 6,
+       "never_generated:zone (WM / deep label beyond the +4 mm zone)": 6,
+       "removed_by_gate": 8,
+       "never_generated:ridge": 5,
+       "never_generated:seed": 7,
+       "never_generated:zone (beyond the pial band)": 1
+      }
+     },
+     "T1 recon-all": {
+      "lesions": 38,
+      "patients": 1,
+      "buckets": {
+       "never_generated:darkness": 23,
+       "never_generated:zone (WM / deep label beyond the +4 mm zone)": 7,
+       "never_generated:seed": 4,
+       "removed_by_gate": 4
+      }
+     }
+    },
+    "registration_ok": {
+     "None": {
+      "lesions": 5,
+      "patients": 4,
+      "buckets": {
+       "outline_incomplete": 2,
+       "never_generated:zone (beyond the pial band)": 1,
+       "never_generated:darkness": 2
+      }
+     },
+     "True": {
+      "lesions": 78,
+      "patients": 18,
+      "buckets": {
+       "outline_incomplete": 7,
+       "never_generated:darkness": 29,
+       "never_generated:zone (WM / deep label beyond the +4 mm zone)": 13,
+       "never_generated:seed": 11,
+       "removed_by_gate": 12,
+       "never_generated:ridge": 5,
+       "never_generated:zone (beyond the pial band)": 1
+      }
+     }
+    }
+   },
+   "lesions_not_shown": 83,
+   "patients": 22,
+   "by_group": {
+    "G1": {
+     "name": "deep in white matter (more than 5 mm under the cortex surface)",
+     "lesions": 43,
+     "patients": 9,
+     "buckets": {
+      "never_generated:darkness": 22,
+      "never_generated:zone (WM / deep label beyond the +4 mm zone)": 10,
+      "never_generated:seed": 5,
+      "removed_by_gate": 4,
+      "never_generated:ridge": 2
+     },
+     "orientation": {
+      "not measured": 36,
+      "surface across the slices": 4,
+      "oblique": 3
+     }
+    },
+    "G3": {
+     "name": "white matter just under the cortex (within 5 mm)",
+     "lesions": 3,
+     "patients": 1,
+     "buckets": {
+      "never_generated:darkness": 2,
+      "never_generated:seed": 1
+     },
+     "orientation": {
+      "oblique": 2,
+      "surface across the slices": 1
+     }
+    },
+    "G4": {
+     "name": "not dark at all (darkest 5 % brighter than z -2)",
+     "lesions": 6,
+     "patients": 3,
+     "buckets": {
+      "never_generated:darkness": 3,
+      "removed_by_gate": 1,
+      "never_generated:ridge": 1,
+      "never_generated:seed": 1
+     },
+     "orientation": {
+      "not measured": 1,
+      "oblique": 5
+     }
+    },
+    "G5": {
+     "name": "dark against its own surroundings, not against the 10 mm cortex reference",
+     "lesions": 2,
+     "patients": 2,
+     "buckets": {
+      "never_generated:seed": 1,
+      "outline_incomplete": 1
+     },
+     "orientation": {
+      "not measured": 1,
+      "oblique": 1
+     }
+    },
+    "G6": {
+     "name": "dark enough, but no line-shaped ridge",
+     "lesions": 6,
+     "patients": 5,
+     "buckets": {
+      "outline_incomplete": 2,
+      "never_generated:darkness": 1,
+      "never_generated:ridge": 1,
+      "never_generated:seed": 2
+     },
+     "orientation": {
+      "surface across the slices": 2,
+      "not measured": 4
+     }
+    },
+    "G8": {
+     "name": "dark and ridge-like, lost at a later step (gate / rule / split / seed)",
+     "lesions": 23,
+     "patients": 13,
+     "buckets": {
+      "outline_incomplete": 6,
+      "never_generated:zone (WM / deep label beyond the +4 mm zone)": 3,
+      "never_generated:darkness": 3,
+      "removed_by_gate": 7,
+      "never_generated:ridge": 1,
+      "never_generated:zone (beyond the pial band)": 2,
+      "never_generated:seed": 1
+     },
+     "orientation": {
+      "surface across the slices": 5,
+      "not measured": 16,
+      "surface parallel to the slices (normal along the slice axis)": 1,
+      "oblique": 1
+     }
+    }
+   },
+   "by_protocol": {
+    "1.5 T, 3 mm slices, thick (> 2 x in-plane)": {
+     "G6": 6,
+     "G8": 17,
+     "G1": 8,
+     "G5": 2
+    },
+    "1.5 T, 5 mm slices, thick (> 2 x in-plane)": {
+     "G1": 3,
+     "G4": 1
+    },
+    "3 T, 1.2 mm slices, thick (> 2 x in-plane)": {
+     "G1": 31,
+     "G3": 3,
+     "G4": 4,
+     "G8": 2
+    },
+    "3 T, 2 mm slices, thick (> 2 x in-plane)": {
+     "G8": 4,
+     "G1": 1,
+     "G4": 1
+    }
+   }
+  },
+  "free_read/excluding_Study-027": {
+   "by_registration": {
+    "label_shift": {
+     "<= 1.5 mm": {
+      "lesions": 29,
+      "patients": 13,
+      "buckets": {
+       "outline_incomplete": 7,
+       "never_generated:darkness": 6,
+       "never_generated:zone (WM / deep label beyond the +4 mm zone)": 5,
+       "removed_by_gate": 4,
+       "never_generated:ridge": 2,
+       "never_generated:seed": 4,
+       "never_generated:zone (beyond the pial band)": 1
+      }
+     },
+     "> 1.5 mm": {
+      "lesions": 3,
+      "patients": 3,
+      "buckets": {
+       "outline_incomplete": 1,
+       "never_generated:zone (beyond the pial band)": 1,
+       "never_generated:darkness": 1
+      }
+     }
+    },
+    "edge_bias": {
+     "|bias| <= 1.5 mm": {
+      "lesions": 32,
+      "patients": 16,
+      "buckets": {
+       "outline_incomplete": 8,
+       "never_generated:darkness": 7,
+       "never_generated:zone (WM / deep label beyond the +4 mm zone)": 5,
+       "removed_by_gate": 4,
+       "never_generated:ridge": 2,
+       "never_generated:zone (beyond the pial band)": 2,
+       "never_generated:seed": 4
+      }
+     }
+    },
+    "anatomy": {
+     "SWI-only": {
+      "lesions": 3,
+      "patients": 3,
+      "buckets": {
+       "outline_incomplete": 1,
+       "never_generated:zone (beyond the pial band)": 1,
+       "never_generated:darkness": 1
+      }
+     },
+     "T1": {
+      "lesions": 29,
+      "patients": 13,
+      "buckets": {
+       "outline_incomplete": 7,
+       "never_generated:darkness": 6,
+       "never_generated:zone (WM / deep label beyond the +4 mm zone)": 5,
+       "removed_by_gate": 4,
+       "never_generated:ridge": 2,
+       "never_generated:seed": 4,
+       "never_generated:zone (beyond the pial band)": 1
+      }
+     }
+    },
+    "registration_ok": {
+     "None": {
+      "lesions": 3,
+      "patients": 3,
+      "buckets": {
+       "outline_incomplete": 1,
+       "never_generated:zone (beyond the pial band)": 1,
+       "never_generated:darkness": 1
+      }
+     },
+     "True": {
+      "lesions": 29,
+      "patients": 13,
+      "buckets": {
+       "outline_incomplete": 7,
+       "never_generated:darkness": 6,
+       "never_generated:zone (WM / deep label beyond the +4 mm zone)": 5,
+       "removed_by_gate": 4,
+       "never_generated:ridge": 2,
+       "never_generated:seed": 4,
+       "never_generated:zone (beyond the pial band)": 1
+      }
+     }
+    }
+   },
+   "lesions_not_shown": 32,
+   "patients": 16,
+   "by_group": {
+    "G1": {
+     "name": "deep in white matter (more than 5 mm under the cortex surface)",
+     "lesions": 8,
+     "patients": 5,
+     "buckets": {
+      "never_generated:zone (WM / deep label beyond the +4 mm zone)": 3,
+      "never_generated:seed": 2,
+      "never_generated:darkness": 3
+     },
+     "orientation": {
+      "not measured": 7,
+      "oblique": 1
+     }
+    },
+    "G4": {
+     "name": "not dark at all (darkest 5 % brighter than z -2)",
+     "lesions": 1,
+     "patients": 1,
+     "buckets": {
+      "never_generated:ridge": 1
+     },
+     "orientation": {
+      "oblique": 1
+     }
+    },
+    "G5": {
+     "name": "dark against its own surroundings, not against the 10 mm cortex reference",
+     "lesions": 1,
+     "patients": 1,
+     "buckets": {
+      "outline_incomplete": 1
+     },
+     "orientation": {
+      "oblique": 1
+     }
+    },
+    "G6": {
+     "name": "dark enough, but no line-shaped ridge",
+     "lesions": 5,
+     "patients": 4,
+     "buckets": {
+      "outline_incomplete": 2,
+      "never_generated:darkness": 1,
+      "never_generated:ridge": 1,
+      "never_generated:seed": 1
+     },
+     "orientation": {
+      "surface across the slices": 1,
+      "not measured": 4
+     }
+    },
+    "G8": {
+     "name": "dark and ridge-like, lost at a later step (gate / rule / split / seed)",
+     "lesions": 17,
+     "patients": 12,
+     "buckets": {
+      "outline_incomplete": 5,
+      "never_generated:zone (WM / deep label beyond the +4 mm zone)": 2,
+      "never_generated:darkness": 3,
+      "removed_by_gate": 4,
+      "never_generated:zone (beyond the pial band)": 2,
+      "never_generated:seed": 1
+     },
+     "orientation": {
+      "surface across the slices": 4,
+      "not measured": 12,
+      "surface parallel to the slices (normal along the slice axis)": 1
+     }
+    }
+   },
+   "by_protocol": {
+    "1.5 T, 3 mm slices, thick (> 2 x in-plane)": {
+     "G6": 5,
+     "G8": 12,
+     "G1": 6,
+     "G5": 1
+    },
+    "1.5 T, 5 mm slices, thick (> 2 x in-plane)": {
+     "G4": 1,
+     "G1": 2
+    },
+    "3 T, 1.2 mm slices, thick (> 2 x in-plane)": {
+     "G8": 2
+    },
+    "3 T, 2 mm slices, thick (> 2 x in-plane)": {
+     "G8": 3
+    }
+   }
+  },
+  "marked/excluding_Study-027": {
+   "by_registration": {
+    "label_shift": {
+     "<= 1.5 mm": {
+      "lesions": 11,
+      "patients": 6,
+      "buckets": {
+       "never_generated:zone (WM / deep label beyond the +4 mm zone)": 1,
+       "never_generated:ridge": 3,
+       "removed_by_gate": 4,
+       "never_generated:seed": 3
+      }
+     },
+     "> 1.5 mm": {
+      "lesions": 2,
+      "patients": 2,
+      "buckets": {
+       "outline_incomplete": 1,
+       "never_generated:darkness": 1
+      }
+     }
+    },
+    "edge_bias": {
+     "|bias| <= 1.5 mm": {
+      "lesions": 13,
+      "patients": 8,
+      "buckets": {
+       "never_generated:zone (WM / deep label beyond the +4 mm zone)": 1,
+       "never_generated:ridge": 3,
+       "removed_by_gate": 4,
+       "outline_incomplete": 1,
+       "never_generated:seed": 3,
+       "never_generated:darkness": 1
+      }
+     }
+    },
+    "anatomy": {
+     "SWI-only": {
+      "lesions": 2,
+      "patients": 2,
+      "buckets": {
+       "outline_incomplete": 1,
+       "never_generated:darkness": 1
+      }
+     },
+     "T1": {
+      "lesions": 11,
+      "patients": 6,
+      "buckets": {
+       "never_generated:zone (WM / deep label beyond the +4 mm zone)": 1,
+       "never_generated:ridge": 3,
+       "removed_by_gate": 4,
+       "never_generated:seed": 3
+      }
+     }
+    },
+    "registration_ok": {
+     "None": {
+      "lesions": 2,
+      "patients": 2,
+      "buckets": {
+       "outline_incomplete": 1,
+       "never_generated:darkness": 1
+      }
+     },
+     "True": {
+      "lesions": 11,
+      "patients": 6,
+      "buckets": {
+       "never_generated:zone (WM / deep label beyond the +4 mm zone)": 1,
+       "never_generated:ridge": 3,
+       "removed_by_gate": 4,
+       "never_generated:seed": 3
+      }
+     }
+    }
+   },
+   "lesions_not_shown": 13,
+   "patients": 8,
+   "by_group": {
+    "G1": {
+     "name": "deep in white matter (more than 5 mm under the cortex surface)",
+     "lesions": 4,
+     "patients": 4,
+     "buckets": {
+      "removed_by_gate": 1,
+      "never_generated:ridge": 2,
+      "never_generated:darkness": 1
+     },
+     "orientation": {
+      "not measured": 3,
+      "surface across the slices": 1
+     }
+    },
+    "G4": {
+     "name": "not dark at all (darkest 5 % brighter than z -2)",
+     "lesions": 1,
+     "patients": 1,
+     "buckets": {
+      "never_generated:seed": 1
+     },
+     "orientation": {
+      "oblique": 1
+     }
+    },
+    "G5": {
+     "name": "dark against its own surroundings, not against the 10 mm cortex reference",
+     "lesions": 1,
+     "patients": 1,
+     "buckets": {
+      "never_generated:seed": 1
+     },
+     "orientation": {
+      "not measured": 1
+     }
+    },
+    "G6": {
+     "name": "dark enough, but no line-shaped ridge",
+     "lesions": 1,
+     "patients": 1,
+     "buckets": {
+      "never_generated:seed": 1
+     },
+     "orientation": {
+      "surface across the slices": 1
+     }
+    },
+    "G8": {
+     "name": "dark and ridge-like, lost at a later step (gate / rule / split / seed)",
+     "lesions": 6,
+     "patients": 3,
+     "buckets": {
+      "never_generated:zone (WM / deep label beyond the +4 mm zone)": 1,
+      "never_generated:ridge": 1,
+      "removed_by_gate": 3,
+      "outline_incomplete": 1
+     },
+     "orientation": {
+      "not measured": 4,
+      "surface across the slices": 1,
+      "oblique": 1
+     }
+    }
+   },
+   "by_protocol": {
+    "1.5 T, 3 mm slices, thick (> 2 x in-plane)": {
+     "G8": 5,
+     "G1": 2,
+     "G5": 1,
+     "G6": 1
+    },
+    "1.5 T, 5 mm slices, thick (> 2 x in-plane)": {
+     "G1": 1
+    },
+    "3 T, 2 mm slices, thick (> 2 x in-plane)": {
+     "G8": 1,
+     "G1": 1,
+     "G4": 1
+    }
+   }
+  },
+  "both/excluding_Study-027": {
+   "by_registration": {
+    "label_shift": {
+     "<= 1.5 mm": {
+      "lesions": 40,
+      "patients": 17,
+      "buckets": {
+       "outline_incomplete": 7,
+       "never_generated:darkness": 6,
+       "never_generated:zone (WM / deep label beyond the +4 mm zone)": 6,
+       "removed_by_gate": 8,
+       "never_generated:ridge": 5,
+       "never_generated:seed": 7,
+       "never_generated:zone (beyond the pial band)": 1
+      }
+     },
+     "> 1.5 mm": {
+      "lesions": 5,
+      "patients": 4,
+      "buckets": {
+       "outline_incomplete": 2,
+       "never_generated:zone (beyond the pial band)": 1,
+       "never_generated:darkness": 2
+      }
+     }
+    },
+    "edge_bias": {
+     "|bias| <= 1.5 mm": {
+      "lesions": 45,
+      "patients": 21,
+      "buckets": {
+       "outline_incomplete": 9,
+       "never_generated:darkness": 8,
+       "never_generated:zone (WM / deep label beyond the +4 mm zone)": 6,
+       "removed_by_gate": 8,
+       "never_generated:ridge": 5,
+       "never_generated:seed": 7,
+       "never_generated:zone (beyond the pial band)": 2
+      }
+     }
+    },
+    "anatomy": {
+     "SWI-only": {
+      "lesions": 5,
+      "patients": 4,
+      "buckets": {
+       "outline_incomplete": 2,
+       "never_generated:zone (beyond the pial band)": 1,
+       "never_generated:darkness": 2
+      }
+     },
+     "T1": {
+      "lesions": 40,
+      "patients": 17,
+      "buckets": {
+       "outline_incomplete": 7,
+       "never_generated:darkness": 6,
+       "never_generated:zone (WM / deep label beyond the +4 mm zone)": 6,
+       "removed_by_gate": 8,
+       "never_generated:ridge": 5,
+       "never_generated:seed": 7,
+       "never_generated:zone (beyond the pial band)": 1
+      }
+     }
+    },
+    "registration_ok": {
+     "None": {
+      "lesions": 5,
+      "patients": 4,
+      "buckets": {
+       "outline_incomplete": 2,
+       "never_generated:zone (beyond the pial band)": 1,
+       "never_generated:darkness": 2
+      }
+     },
+     "True": {
+      "lesions": 40,
+      "patients": 17,
+      "buckets": {
+       "outline_incomplete": 7,
+       "never_generated:darkness": 6,
+       "never_generated:zone (WM / deep label beyond the +4 mm zone)": 6,
+       "removed_by_gate": 8,
+       "never_generated:ridge": 5,
+       "never_generated:seed": 7,
+       "never_generated:zone (beyond the pial band)": 1
+      }
+     }
+    }
+   },
+   "lesions_not_shown": 45,
+   "patients": 21,
+   "by_group": {
+    "G1": {
+     "name": "deep in white matter (more than 5 mm under the cortex surface)",
+     "lesions": 12,
+     "patients": 8,
+     "buckets": {
+      "never_generated:zone (WM / deep label beyond the +4 mm zone)": 3,
+      "removed_by_gate": 1,
+      "never_generated:ridge": 2,
+      "never_generated:darkness": 4,
+      "never_generated:seed": 2
+     },
+     "orientation": {
+      "not measured": 10,
+      "surface across the slices": 1,
+      "oblique": 1
+     }
+    },
+    "G4": {
+     "name": "not dark at all (darkest 5 % brighter than z -2)",
+     "lesions": 2,
+     "patients": 2,
+     "buckets": {
+      "never_generated:ridge": 1,
+      "never_generated:seed": 1
+     },
+     "orientation": {
+      "oblique": 2
+     }
+    },
+    "G5": {
+     "name": "dark against its own surroundings, not against the 10 mm cortex reference",
+     "lesions": 2,
+     "patients": 2,
+     "buckets": {
+      "never_generated:seed": 1,
+      "outline_incomplete": 1
+     },
+     "orientation": {
+      "not measured": 1,
+      "oblique": 1
+     }
+    },
+    "G6": {
+     "name": "dark enough, but no line-shaped ridge",
+     "lesions": 6,
+     "patients": 5,
+     "buckets": {
+      "outline_incomplete": 2,
+      "never_generated:darkness": 1,
+      "never_generated:ridge": 1,
+      "never_generated:seed": 2
+     },
+     "orientation": {
+      "surface across the slices": 2,
+      "not measured": 4
+     }
+    },
+    "G8": {
+     "name": "dark and ridge-like, lost at a later step (gate / rule / split / seed)",
+     "lesions": 23,
+     "patients": 13,
+     "buckets": {
+      "outline_incomplete": 6,
+      "never_generated:zone (WM / deep label beyond the +4 mm zone)": 3,
+      "never_generated:darkness": 3,
+      "removed_by_gate": 7,
+      "never_generated:ridge": 1,
+      "never_generated:zone (beyond the pial band)": 2,
+      "never_generated:seed": 1
+     },
+     "orientation": {
+      "surface across the slices": 5,
+      "not measured": 16,
+      "surface parallel to the slices (normal along the slice axis)": 1,
+      "oblique": 1
+     }
+    }
+   },
+   "by_protocol": {
+    "1.5 T, 3 mm slices, thick (> 2 x in-plane)": {
+     "G6": 6,
+     "G8": 17,
+     "G1": 8,
+     "G5": 2
+    },
+    "1.5 T, 5 mm slices, thick (> 2 x in-plane)": {
+     "G1": 3,
+     "G4": 1
+    },
+    "3 T, 1.2 mm slices, thick (> 2 x in-plane)": {
+     "G8": 2
+    },
+    "3 T, 2 mm slices, thick (> 2 x in-plane)": {
+     "G8": 4,
+     "G1": 1,
+     "G4": 1
+    }
+   }
+  }
+ },
+ "exams_by_anatomy_and_shift": {
+  "T1 / <= 1.5 mm": {
+   "exams": 49,
+   "lesions": 115,
+   "not_shown": 40
+  },
+  "SWI-only / > 1.5 mm": {
+   "exams": 14,
+   "lesions": 25,
+   "not_shown": 5
+  },
+  "SWI-only / <= 1.5 mm": {
+   "exams": 1,
+   "lesions": 1,
+   "not_shown": 0
+  },
+  "T1 recon-all / <= 1.5 mm": {
+   "exams": 1,
+   "lesions": 48,
+   "not_shown": 38
+  }
+ },
+ "exams_by_anatomy_and_shift_codes": {
+  "T1 / <= 1.5 mm": [
+   "Study-003",
+   "Study-021",
+   "Study-029",
+   "Study-030",
+   "Study-036",
+   "Study-037",
+   "Study-039",
+   "Study-040",
+   "Study-041",
+   "Study-042",
+   "Study-047",
+   "Study-048",
+   "Study-049",
+   "Study-054",
+   "Study-056",
+   "Study-058",
+   "Study-059",
+   "Study-060",
+   "Study-061",
+   "Study-067",
+   "Study-068",
+   "Study-070",
+   "Study-072",
+   "Study-073",
+   "Study-074",
+   "Study-075",
+   "Study-082",
+   "Study-083",
+   "Study-087",
+   "Study-092",
+   "Study-093",
+   "Study-095",
+   "Study-096",
+   "Study-098",
+   "Study-099",
+   "Study-102",
+   "Study-103",
+   "Study-105",
+   "Study-106",
+   "Study-107",
+   "Study-108",
+   "Study-109",
+   "Study-114",
+   "Study-115",
+   "Study-118",
+   "Study-121",
+   "Study-122",
+   "Study-123",
+   "Study-125"
+  ],
+  "SWI-only / > 1.5 mm": [
+   "Study-007",
+   "Study-010",
+   "Study-018",
+   "Study-035",
+   "Study-064",
+   "Study-066",
+   "Study-077",
+   "Study-078",
+   "Study-089",
+   "Study-090",
+   "Study-091",
+   "Study-104",
+   "Study-112",
+   "Study-117"
+  ],
+  "SWI-only / <= 1.5 mm": [
+   "Study-026"
+  ],
+  "T1 recon-all / <= 1.5 mm": [
+   "Study-027"
+  ]
+ }
+}

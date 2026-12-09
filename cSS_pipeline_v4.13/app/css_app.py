@@ -117,9 +117,12 @@ PIPE_ENV = dict(PIPE_ENV_PRODUCTION, CSS_CONF="0", CSS_E12_INPUTS="1", CSS_SOFT_
 if P21_SOFT_E1_CORE: PIPE_ENV["CSS_SOFT_E1_CORE"] = "1"
 # FINAL JOB D1 (owner authorisation 2026-12-09; newly processed exams only - existing lists are never re-run): CSS_SOFT_GATES="1" - an object
 #   failing a generation gate (G1 volume, G2 slices, G3 elongation) is shown LAST with soft_gate_fail instead of being dropped (P1 arm C: gate
-#   losses 10 -> 2; add-only: every other object stays voxel-identical and keeps its rank). Rollback: setting "p24_soft_gates": false (only this
-#   switch) or "pipeline_defaults": "production".
-P24_SOFT_GATES = True
+#   losses 10 -> 2). Rollback: setting "p24_soft_gates": false (only this switch) or "pipeline_defaults": "production".
+#   FINAL JOB M pass (65 development exams, clones): the premise "add-only" is FALSE on real data - with CSS_SOFT_GATES=1 objects of < 5 voxels are
+#   hard drops (G0_tiny, detect_css.py:893) although without it they pass the mm3 volume gate on thick slices (6 mm voxels: 4 voxels > 25 mm3).
+#   Study-058: 62 -> 47 shown objects, 8 of the top 30 removed (no reader lesion lost; 4 + 2 lesions newly shown elsewhere). Safest option taken:
+#   back to OPT-IN (default unchanged = OFF); setting "p24_soft_gates": true switches it on. Owner decision in FINAL_JOB_REPORT.md section 9.
+P24_SOFT_GATES = False
 if P24_SOFT_GATES: PIPE_ENV["CSS_SOFT_GATES"] = "1"
 def pipe_env(settings=None):
     s = settings or {}
@@ -129,7 +132,8 @@ def pipe_env(settings=None):
     if s.get("p21_zone_wm") is False: e.pop("CSS_ZONE_WM_MM", None)
     if s.get("p21_soft_e1_core") is True: e["CSS_SOFT_E1_CORE"] = "1"
     elif s.get("p21_soft_e1_core") is False: e.pop("CSS_SOFT_E1_CORE", None)
-    if s.get("p24_soft_gates") is False: e.pop("CSS_SOFT_GATES", None)
+    if s.get("p24_soft_gates") is True: e["CSS_SOFT_GATES"] = "1"
+    elif s.get("p24_soft_gates") is False: e.pop("CSS_SOFT_GATES", None)
     return e
 
 # ------------------------------------------------------------------ persistence

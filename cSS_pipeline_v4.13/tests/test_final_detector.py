@@ -3,7 +3,8 @@
 M2  scripts/detect_css_measure.py: the in-memory dump runner refuses any other detector version, every anchor matches once, and with the
     app's P2.1 defaults its lists, label volumes, dark map, dropped list and generation record are byte-identical to detect_css.py; the
     dump (work/ID_m2maps.npz) holds the z map the detector used (z < -2 exactly where generation bit 8 is set).
-D1  app pipe_env(): CSS_SOFT_GATES=1 is a default; "p24_soft_gates": false removes only it; "pipeline_defaults": "production" unchanged.
+D1  app pipe_env(): CSS_SOFT_GATES=1 is OPT-IN again ("p24_soft_gates": true adds only it) after the M pass showed it is not add-only on real
+    thick-slice data (G0_tiny); "pipeline_defaults": "production" unchanged.
     On PH3B the soft gates are add-only: every shown / excluded object of the P2.1 defaults is voxel-identical and keeps its rank.
 D-*  scripts/detect_css_exp.py experiment runner: see tests/test_final_exp.py."""
 import os as _o, sys as _s; _s.path.insert(0, _o.path.dirname(_o.path.abspath(__file__))); import _isolation; _isolation.activate()  # Phase 0: test isolation (must stay first)
@@ -143,11 +144,13 @@ class FinalDetector(unittest.TestCase):
         src = open(os.path.join(ROOT, "app", "css_app.py")).read()
         ns = {}
         exec(compile(src[src.index("PIPE_ENV_PRODUCTION = dict("):src.index("# ------------------------------------------------------------------ persistence")], "css_app", "exec"), ns)
-        d = ns["pipe_env"]({})
-        self.assertEqual(d.get("CSS_SOFT_GATES"), "1"); self.assertTrue(ns["P24_SOFT_GATES"])
-        off = ns["pipe_env"]({"p24_soft_gates": False})
-        self.assertEqual(off, {k: v for k, v in d.items() if k != "CSS_SOFT_GATES"})      # rollback removes only this switch
-        self.assertEqual(ns["pipe_env"]({"p24_soft_gates": "no"}), d)                      # only a real False switches it back
+        # M pass finding (real data, Study-058): soft gates are NOT add-only (G0_tiny hard-drops shown < 5-voxel objects) -> opt-in again
+        off = ns["pipe_env"]({})
+        self.assertNotIn("CSS_SOFT_GATES", off); self.assertFalse(ns["P24_SOFT_GATES"])
+        d = ns["pipe_env"]({"p24_soft_gates": True})
+        self.assertEqual(d, dict(off, CSS_SOFT_GATES="1"))                                 # opt-in adds only this switch
+        self.assertEqual(ns["pipe_env"]({"p24_soft_gates": False}), off)
+        self.assertEqual(ns["pipe_env"]({"p24_soft_gates": "yes"}), off)                   # only a real True switches it on
         self.assertEqual(ns["pipe_env"]({"pipeline_defaults": "production"}), dict(CSS_V53="1", CSS_ZONE2="1", CSS_CONF="1", NOVIEW="1"))
         self.assertEqual((d["CSS_ZONE_WM_MM"], d.get("CSS_SOFT_E1_CORE")), ("4", "1"))     # P2.1 decisions kept
 
