@@ -13,8 +13,8 @@ Job: `docs/training/FINAL_JOB_FOR_CLAUDE_MAC_2026-12-09.md` + owner review of 20
 | T5-T9, T11-T13 engine | done | efd8f83, c1a7e99 (review fixes B1 / B2 / R3 / R4) | |
 | T5, T6, T7, T9, T11, T12, T13a, L4, T14, T15, Model Center diagnosis rule (app) | done by helper agent, report pending | 045d5e8 030bec6 135f712 4fc6760 01f4fb8 da1df6b 54aa378 a38016d e489c00 babfd57 2ae68ba | review the agent's report + diff; push |
 | L code + synthetic | done | 81305cf, f151ece | |
-| L1 diagnosis (clones) | done (all exams); without Study-027 running | 6011028 | depth1 CNN OOF AUC 0.79, swi2 CNN 0.72, pixel 0.52-0.57 (varied output, no signal); NOX alone 0.91; shortcut AUC 0.45 [0.34, 0.56] -> item 8 keeps acquisition features in NOX |
-| L6 paired (clones) | running | 95a9e5e | NOX vs NOX+LUMOS-depth1, 5 seeds, all and without Study-027; log `~/PERCIVAL_FINAL/l_pair.log`. LUMOS stays off unless it passes |
+| L1 diagnosis (clones) | done, all + without Study-027 | 6011028, 3019491 | depth1 CNN OOF AUC 0.79 (w/o 027 0.81), swi2 CNN 0.72 (0.73), pixel 0.52-0.57 (varied output, no signal); NOX alone 0.91 (0.89); acquisition shortcut AUC 0.45 [0.34, 0.56] (w/o 027 0.38 [0.28, 0.49]) -> item 8 keeps acquisition features in NOX |
+| L6 paired (clones) | done, all + without Study-027 | bef0cee, 3019491 | NOX+LUMOS-depth1 minus NOX: +0.005 [-0.006, +0.023] (w/o 027 +0.006 [-0.007, +0.023]); top-30 cSS patients unchanged -> NOT re-admitted, LUMOS stays off. L clone cache deleted after commit |
 | v1 LUMOS kind (owner 3) | answered | | v1 evaluation (209242f): pixel_logistic in all 5 outer folds, LUMOS alone 0.50 nested; L1: that model's output varies (1,751 distinct values) but carries no signal - the selection rule picked a model that learns nothing |
 | Registration gate (owner 1) | measured read-only; finding differs from the premise | 0ee75f6 | see "Registration gate" below |
 | M3 gallery + M4 | tools + app page done | 0214314, 35e96b2, (lost review page) | gallery after the M pass; tests/test_final_lost_review.py NOT YET RUN (no test batches during clone passes) |
