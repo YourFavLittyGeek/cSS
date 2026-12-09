@@ -237,6 +237,7 @@ def pool_maps(M):
     return M[:, :, :bh * POOL[0], :bw * POOL[1]].reshape(N, C, POOL[0], bh, POOL[1], bw).mean(axis=(3, 5)).reshape(N, -1)
 
 
+PIXEL_LAMBDAS = np.logspace(-2, 4, 13)                    # FINAL JOB L3: was np.logspace(0, 4, 7)
 POOL_COLS = [f"m{c}_{i}_{j}" for c in range(3) for i in range(POOL[0]) for j in range(POOL[1])]
 
 
@@ -248,9 +249,19 @@ class PixelLogistic:
         from .cnn import input_maps
         M = input_maps(np.asarray(M, np.float32), self.use_footprint); Mf = M[:, :, ::-1, :]
         X = np.r_[pool_maps(M), pool_maps(Mf)]; yy = np.r_[y, y]; gg = np.r_[np.asarray(groups).astype(str)] ; gg = np.r_[gg, gg]
-        self.m = PenalizedLogistic(POOL_COLS, class_weight="balanced")
-        try: self.m.fit_nested(X, yy, gg, lambdas=np.logspace(0, 4, 7)) if len(np.unique(gg)) >= 3 else self.m.fit(X, yy, 10.0)
-        except ValueError: self.m.fit(X, yy, 10.0)
+        # FINAL JOB L3 (finding F-L4, verified): the fit used class_weight="balanced" but the penalty was chosen by fit_nested's log loss
+        # WITHOUT those weights, on logspace(0, 4) (nothing below 1), so the strongest penalties (near-constant output) were favoured on
+        # imbalanced data. Now the balanced weights are passed explicitly, so the fit AND the inner-fold log loss use the same weights; the
+        # grid reaches 1e-2; the chosen penalty and a grid-edge choice are recorded (selection_log, to_json). Kept as the BASELINE only.
+        pi = float(np.mean(yy)) if len(yy) else 0.5
+        wb = np.where(yy == 1, 0.5 / max(pi, 1e-6), 0.5 / max(1 - pi, 1e-6)) if 0 < pi < 1 else None
+        self.m = PenalizedLogistic(POOL_COLS, class_weight="none")
+        try:
+            if len(np.unique(gg)) >= 3: self.m.fit_nested(X, yy, gg, w=wb, lambdas=PIXEL_LAMBDAS)
+            else: self.m.fit(X, yy, 10.0, w=wb); self.m.selection_log = [dict(chosen=10.0, at_grid_edge=None, note="fewer than 3 patients: fixed penalty")]
+        except ValueError:
+            self.m.fit(X, yy, 10.0, w=wb); self.m.selection_log = [dict(chosen=10.0, at_grid_edge=None, note="inner folds not fittable: fixed penalty")]
+        self.selection = (self.m.selection_log or [{}])[-1]
         return self
 
     def logit(self, M, batch=None):
@@ -260,7 +271,8 @@ class PixelLogistic:
     def logit_tta(self, M):
         a, b = self.logit(M), self.logit(np.asarray(M)[:, :, ::-1, :]); return (a + b) / 2, np.abs(a - b) / 2
 
-    def to_json(self): return dict(arch="PixelLogistic(3x7x5 block means)", type="pixel_logistic", model=pl_json(self.m),
+    def to_json(self): return dict(arch="PixelLogistic(3x7x5 block means)", type="pixel_logistic", model=pl_json(self.m), selection=getattr(self, "selection", None),
+                                   weighting="balanced weights in the fit and in the penalty selection (FINAL JOB L3)" if hasattr(self, "selection") else None,
                                    use_footprint=self.use_footprint, lumos_input="lumos-swi2" if not self.use_footprint else "lumos-swi3")
 
     @classmethod
@@ -273,4 +285,10 @@ def image_model_from(d):
     if d.get("type") == "cnn_ensemble":
         from .cnn import SeedEnsemble
         return SeedEnsemble.from_json(d)
+    if d.get("type") == "cnn_depth_ensemble":                       # FINAL JOB L3: lumos-depth1
+        from .cnn import DepthEnsemble
+        return DepthEnsemble.from_json(d)
+    if d.get("type") == "cnn_depth":
+        from .cnn import DepthCNN
+        return DepthCNN.from_json(d)
     return PixelLogistic.from_json(d) if d.get("type") == "pixel_logistic" else SmallCNN.from_json(d)

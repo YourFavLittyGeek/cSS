@@ -329,7 +329,7 @@ class Components:
         Xc = NF["char"]; Xf, yf, gf, wf, self.n_char_marks = _with_char_marks(Xc, y, np.asarray(g), w, char_extra, set(map(str, g)), self.char_cols)
         self.char = LR.fit_tabular(self.char_kind, Xf, yf, gf, wf, self.char_cols, seed)
         LF = CI.LUMOS.features(self._ov(rows)); M, have = LF["image"], LF["have"]; self.image = None; self.n_marks = 0
-        if cnn_epochs and have.sum() >= 20 and len(np.unique(y[have])) == 2:
+        if self.image_kind is not None and cnn_epochs and have.sum() >= 20 and len(np.unique(y[have])) == 2:   # image_kind None = LUMOS off (L5)
             Mi, yi, gi, self.n_marks = _with_marks(M[have], y[have], np.asarray(g)[have], image_extra, set(map(str, g)))
             try: self.image = _fit_image(self.image_kind, Mi, yi, gi, seed, cnn_epochs)
             except ValueError: self.image = None
@@ -438,7 +438,9 @@ def component_oof(rows, k=5, seed=0, cnn_epochs=30, progress=None, char_kinds=No
                     except ValueError: pass
             say(f"LUMOS image models{' with the missed-cSS marks' if extra else ''} fold {i + 1}/{len(F)}", 0.1 + 0.3 * (i + 1) / len(F))
         m = _common(img); ik, ires = _select({kd: np.where(m, v, np.nan) for kd, v in img.items()}, y, g, LR.IMAGE_KINDS, FID)
-        ik = ik or image_kinds[-1]
+        if ik is None:                                          # FINAL JOB L5 (finding F-L7, verified): was "ik or image_kinds[-1]" = the CNN, the
+            img[None] = np.full(len(rows), np.nan); spr[None] = np.full(len(rows), np.nan)   # MOST complex kind, silently; now LUMOS is OFF for
+            hm[None] = []; hk[None] = {}                                                     # this model (no image input), recorded in the report
         return img, spr, n_mk, m, ik, ires, hm[ik], hk[ik]
     pats = set(map(str, g)); avail = [r for r in (image_extra or []) if r.get("maps") is not None and str(r["patient"]) in pats]
     # P2.2 item 2: origin check of the marked patches (same rule as NOX): the marks are not used when their LUMOS input reveals that
@@ -498,7 +500,8 @@ def component_oof(rows, k=5, seed=0, cnn_epochs=30, progress=None, char_kinds=No
         if use_e: img, spr, n_mk, m, ik, ires, hprob, hkey = ext; have = he
     oc["rule"] = "extent unless measurably worse (paired log-loss > 1 bootstrap SE) - same folds, same candidates; locked test never used"
     img_oof = img[ik]; spread = spr[ik]
-    rep["image"] = dict(chosen=ik, results=ires, n_with_image=int(have.sum()), outline=oc, tta_spread_median=float(np.nanmedian(spread)) if np.isfinite(spread).any() else None,
+    rep["image"] = dict(chosen=ik, lumos_off=(None if ik is not None else "no LUMOS kind could be evaluated on the folds (FINAL JOB L5: LUMOS is off for this model, never silently the last kind)"),
+                        results=ires, n_with_image=int(have.sum()), outline=oc, tta_spread_median=float(np.nanmedian(spread)) if np.isfinite(spread).any() else None,
                         rule="simplest image model within one PAIRED bootstrap SE of the best fold-stratified AUC (pixel_logistic < cnn)", compared_on=int(m.sum()),
                         missed_marks=mk)
     # 2. NOX families (+ the CONFIRMED ALBUS re-detections of expert-marked missed cSS: used only when their measurements do not reveal

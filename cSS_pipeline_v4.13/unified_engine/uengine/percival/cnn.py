@@ -88,8 +88,14 @@ def _col2im(dcols, shape, k=3):
 
 
 class SmallCNN:
+    in_shape = IN_SHAPE                                                  # lumos-depth1: DepthCNN overrides (7, 49, 17)
+
+    def _prep(self, X): return input_maps(X, getattr(self, "use_footprint", True))
+
+    def _augment(self, Xb, r): return augment(Xb, r)
+
     def __init__(self, seed=0, f1=8, f2=16, use_footprint=True):
-        r = np.random.default_rng(seed); C = IN_SHAPE[0]; self.use_footprint = bool(use_footprint)
+        r = np.random.default_rng(seed); C = self.in_shape[0]; self.use_footprint = bool(use_footprint)
         he = lambda fan: np.sqrt(2.0 / fan)
         self.p = dict(W1=(r.standard_normal((C * 9, f1)) * he(C * 9)).astype(np.float32), b1=np.zeros(f1, np.float32),
                       W2=(r.standard_normal((f1 * 9, f2)) * he(f1 * 9)).astype(np.float32), b2=np.zeros(f2, np.float32),
@@ -97,7 +103,7 @@ class SmallCNN:
         self.seed = seed; self.history = []
 
     def _forward(self, X):
-        X = input_maps(X, getattr(self, "use_footprint", True))
+        X = self._prep(X)
         N, C, H, W = X.shape; p = self.p; c = {}
         c["X1"] = _im2col(X); z1 = c["X1"] @ p["W1"] + p["b1"]; a1 = np.maximum(z1, 0).reshape(N, H, W, -1).transpose(0, 3, 1, 2); c["z1"] = z1
         H2, W2 = H // 2, W // 2; a1c = a1[:, :, :H2 * 2, :W2 * 2]; r = a1c.reshape(N, a1.shape[1], H2, 2, W2, 2)
@@ -150,7 +156,7 @@ class SmallCNN:
                 r.shuffle(idx); ep_idx = idx
             for s in range(0, len(ep_idx), batch):
                 b = ep_idx[s:s + batch]
-                if augment_data: Xb = augment(X[b], r)
+                if augment_data: Xb = self._augment(X[b], r)
                 else: Xb = X[b].copy(); flip = r.random(len(b)) < 0.5; Xb[flip] = Xb[flip][:, :, ::-1, :]
                 gr, _ = self._grads(Xb, y[b], (np.ones(len(b), np.float32) if balanced else wts[b]), l2); t += 1
                 for k in self.p:
@@ -207,3 +213,46 @@ class SeedEnsemble:
     @classmethod
     def from_json(cls, d):
         e = cls(d.get("seed", 0), d.get("k", 3), use_footprint=d.get("use_footprint", True)); e.members = [SmallCNN.from_json(m) for m in d["members"]]; return e
+
+
+# ------------------------------------------------------------------ FINAL JOB L2 / L3: lumos-depth1 (uengine.percival.lumos_depth)
+class DepthCNN(SmallCNN):
+    """SmallCNN on the lumos-depth1 maps (7 x 49 x 17: u x n sections, labels and signed pial distance along n). No footprint map exists in
+    this input, so nothing is blanked; no 7 x 5 pooling; augmentation = lumos_depth.augment_depth (u-flip, intensity, +-1 voxel along n)."""
+    in_shape = (7, 49, 17)
+
+    def _prep(self, X): return np.asarray(X, np.float32)
+
+    def _augment(self, Xb, r):
+        from .lumos_depth import augment_depth
+        return augment_depth(Xb, r)
+
+    def __init__(self, seed=0, f1=8, f2=16, use_footprint=False):
+        super().__init__(seed, f1, f2, use_footprint=False)
+
+    def to_json(self):
+        from .lumos_depth import DEPTH_CHANNELS, LUMOS_INPUT_DEPTH
+        d = super().to_json(); d.update(type="cnn_depth", in_shape=list(self.in_shape), channels=list(DEPTH_CHANNELS), use_footprint=False,
+                                        lumos_input=LUMOS_INPUT_DEPTH); return d
+
+    @classmethod
+    def from_json(cls, d):
+        m = cls(d.get("seed", 0)); m.p = {k: np.array(v, np.float32) for k, v in d["params"].items()}; m.history = d.get("history", []); return m
+
+
+class DepthEnsemble(SeedEnsemble):
+    """the augmented seed ensemble (as SeedEnsemble) of DepthCNN members: the lumos-depth1 LUMOS (FINAL JOB L3)"""
+    def __init__(self, seed=0, k=3, use_footprint=False): super().__init__(seed, k, use_footprint=False)
+
+    def fit(self, X, y, groups, epochs=40, **kw):
+        self.members = [DepthCNN(self.seed + 17 * j).fit(X, y, groups, epochs=epochs, augment_data=True, balanced=True) for j in range(self.k)]
+        return self
+
+    def to_json(self):
+        from .lumos_depth import AUGMENT_DEPTH_DOC, DEPTH_CHANNELS, LUMOS_INPUT_DEPTH
+        return dict(type="cnn_depth_ensemble", k=self.k, seed=self.seed, channels=list(DEPTH_CHANNELS), augment=AUGMENT_DEPTH_DOC, use_footprint=False,
+                    lumos_input=LUMOS_INPUT_DEPTH, members=[m.to_json() for m in self.members])
+
+    @classmethod
+    def from_json(cls, d):
+        e = cls(d.get("seed", 0), d.get("k", 3)); e.members = [DepthCNN.from_json(m) for m in d["members"]]; return e
