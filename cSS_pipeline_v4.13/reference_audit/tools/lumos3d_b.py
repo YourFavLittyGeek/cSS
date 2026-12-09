@@ -191,8 +191,18 @@ def cmd_eval(a):
     has_r = np.array([r.get("ribbon_path") is not None for r in L], bool)
     has_rU = np.array([r.get("ribbon_path") is not None for r in U], bool) if U else np.zeros(0, bool)
 
+    # Preload float16 ribbons once into RAM (~450 MB total) to avoid 60,000+ disk np.load calls
+    _RIB_MEM = {}
+    for r in L + U:
+        rp = r.get("ribbon_path")
+        if rp and rp not in _RIB_MEM and os.path.exists(rp):
+            _RIB_MEM[rp] = np.load(rp)
+    for _, rp in D["unlabeled_ribbons"]:
+        if rp and rp not in _RIB_MEM and os.path.exists(rp):
+            _RIB_MEM[rp] = np.load(rp)
+
     def _get_ribbons(rows, idx):
-        return np.stack([np.load(rows[i]["ribbon_path"]).astype(np.float32) for i in idx])
+        return np.stack([_RIB_MEM[rows[i]["ribbon_path"]].astype(np.float32) for i in idx])
 
     def _get_cubes(rows, idx):
         return np.stack([np.load(rows[i]["cube_path"]).astype(np.float32) for i in idx])
@@ -266,7 +276,7 @@ def cmd_eval(a):
                 if len(tr_r) < 20 or len(np.unique(y[tr_r])) < 2:
                     continue
                 tr_pats = set(g[tr].tolist())
-                unlab = np.stack([np.load(rp).astype(np.float32) for p_id, rp in D["unlabeled_ribbons"] if p_id in tr_pats]) if arm_cfg["pretrain_epochs"] > 0 else None
+                unlab = np.stack([_RIB_MEM[rp].astype(np.float32) for p_id, rp in D["unlabeled_ribbons"] if p_id in tr_pats and rp in _RIB_MEM]) if arm_cfg["pretrain_epochs"] > 0 else None
                 ens = LM.Lumos3DEnsemble(
                     n_seeds=a.ens_seeds, base_seed=sd * 100 + fi * 10,
                     arch=arm_cfg["arch"], epochs=a.epochs, pretrain_epochs=arm_cfg["pretrain_epochs"],

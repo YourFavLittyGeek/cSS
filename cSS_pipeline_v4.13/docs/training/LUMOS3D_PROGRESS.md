@@ -14,9 +14,9 @@
 | 3. Phantom unit tests (`tests/test_lumos3d_core.py`) | done | `237918c` | 7/7 passed: 4x cSS vs vein stop, curved unfold straight along u, held-out shuffled control, selection floor |
 | 4. Part A1: Measure extent gap | done | `237918c` | 71 lesions / 27 studies: median Dice 0.354, vol ratio 0.215; 92.1% missed vox z<-1.5, 99.8% in zone, 88.5% 26-conn dark zone |
 | 5. Part A2: Evaluate `lumos3d/trace.py` on clones | done | `7d72a95` | Best (`zone`, `z<-2.0`, `10mm`): held-out Dice 0.366 -> 0.444; vein stop 29.6% not-cSS vs 16.9% cSS |
-| 6. Part A3: Paired NOX vs NOX-with-trace | done | pending | 1,761 cand / 106 pts: NOX 0.9045 vs NOX+trace 0.8983, delta -0.0062 [-0.0169, +0.0025] (no gain) |
+| 6. Part A3: Paired NOX vs NOX-with-trace | done | `df6b5d7` | 1,761 cand / 106 pts: NOX 0.9045 vs NOX+trace 0.8983, delta -0.0062 [-0.0169, +0.0025] (no gain) |
 | 7. Part A4: Owner-visible pictures (20 lesions) | done | - | 20 3-plane PNGs saved in `~/PERCIVAL_LUMOS/gallery_a4/` (local, not committed) |
-| 8. Part B1-B4: Caches, training, paired NOX + LUMOS-3D | in_progress | - | Building per-study float16 ribbon & 3D cube caches (`nice -n 15`, 2 threads) |
-| 9. Part B5: Controls (shuffled, ablations, shortcut, occlusion, seg Dice) | pending | - | |
+| 8. Part B1: Ribbon & 3-D cube tensor caches | done | - | 116 exams cached in 1951.3s (~16.8s/exam avg) as float16 `.npy` in `~/PERCIVAL_LUMOS/state/tensors/` |
+| 9. Part B2-B5: Training, paired NOX+LUMOS-3D, controls | in_progress | - | Running 3 seeds x 3 ens-seeds on `mps` GPU (`nice -n 15`, 2 threads) |
 | 10. Part B6: Creative arms (if time/CPU permits) | pending | - | |
 | 11. Full isolated test suite & `LUMOS3D_REPORT.md` | pending | - | |
