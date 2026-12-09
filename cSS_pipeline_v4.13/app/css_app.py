@@ -1547,6 +1547,7 @@ def pg_get(op, q):
     if op == "second_look": return PG.second_look_status()
     if op == "completion_read": return PG.completion_read()                                    # FINAL JOB T5: top-30 completion read list
     if op == "recipe": return PG.recipe_state()                                                # FINAL JOB T9: the training recipe
+    if op == "cycle_report": return PG.cycle_report(q.get("version") or None)                  # FINAL JOB T12: per-cycle paired report
     if op == "albus_misses": return PG.albus_miss_report()                                    # 2026-11-25 which rule / gate loses the marked cSS                                   # 2026-11-25 LUMOS second look gate
     if op == "architecture": return PG.architecture_state()                                  # architecture: honest component states
     if op == "contracts": return PG.candidate_contracts(q.get("code", ""))                      # PERCIVAL candidate contracts (no patient ids)

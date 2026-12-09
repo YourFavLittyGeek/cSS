@@ -385,5 +385,91 @@ class T11TrainingReviewBlind(unittest.TestCase):
         self.assertIn("ai_score=None if blind or TRAIN_REVIEW else ai_score(s))", s)
 
 
+# ------------------------------------------------------------------ T12 + diagnosis rule
+def fake_model(v, auc, ci, found, of=10, trained=("S1", "S2"), cm=None, recipe=None):
+    return dict(version=v, created="2026-12-09", data=dict(trained_on=list(trained), unlabelled_candidates=5,
+                inclusion=dict(by_source=dict(sample_plan=30, no_plan=4), without_recorded_plan=4)),
+                nested=dict(percival=dict(auc=auc, auc_ci=ci, calib_slope=0.9, calib_intercept=-0.1, brier=0.1, n=100),
+                            ablation={"ALBUS alone": dict(auc=0.7, auc_ci=[0.6, 0.8], calib_slope=1.0, n=100, vs_percival=dict(delta_auc=-0.1, ci=[-0.2, 0.0]))},
+                            top30=dict(model=dict(css_patients=of, css_patients_found=found, css_lesions=20, css_lesions_in_top=15, unread_in_top=0, exact=True),
+                                       albus=dict(css_patients=of, css_patients_found=8, css_lesions=20, css_lesions_in_top=12, unread_in_top=2, exact=False),
+                                       model_loses_vs_albus=[]), support=dict(patients=12)),
+                component_metrics=cm or dict(char=dict(auc=0.8, auc_ci=[0.7, 0.9]), image=dict(auc=0.5, auc_ci=[0.4, 0.6])),
+                recipe=recipe or dict(name=None))
+
+
+class T12CycleReport(PGBase):
+    def reg(self, *models):
+        for M in models: PG._js(PG.P("registry", M["version"], "model.json"), M)
+
+    def test_no_model_and_detector_loss_absent(self):
+        R = PG.cycle_report(); self.assertFalse(R["available"])
+        self.assertEqual(R["detector_loss"]["text"], "not available"); self.assertFalse(R["detector_loss"]["available"])
+
+    def test_detector_loss_file(self):
+        T = {"lesions": 139, "patients": 54, "by_bucket": {"shown": {"lesions": 71, "patients": 40}, "never_generated:darkness": {"lesions": 26, "patients": 15}},
+             "shown": 71, "shown_top30": 60, "shown_top50": 66, "patients_with_a_shown_lesion": 40, "patients_with_a_lesion_in_top30": 38, "whole_exam_lost": ["X"]}
+        PG._js(PG.P("reports", "detector_loss.json"), dict(run_at="2026-12-09", label="development", tables={"BASE": {"free_read": {"all": T, "excluding_Study-027": T}}}))
+        D = PG.detector_loss_section(); self.assertTrue(D["available"]); self.assertEqual(len(D["rows"]), 2)
+        r = D["rows"][0]; self.assertEqual((r["arm"], r["source"], r["lesions"], r["patients"], r["whole_exam_lost"]), ("BASE", "free_read", 139, 54, 1))
+        self.assertEqual(r["by_bucket"]["never_generated:darkness"]["lesions"], 26)
+        PG._js(PG.P("reports", "detector_loss.json"), dict(something="else"))
+        self.assertEqual(PG.detector_loss_section()["text"], "not available")
+        self.assertNotIn("subprocess", src("app/percival_gui.py")[src("app/percival_gui.py").index("def detector_loss_section"):src("app/percival_gui.py").index("def cycle_report")])
+
+    def test_report_rows_and_stop_rule(self):
+        self.reg(fake_model("v001", 0.80, [0.75, 0.85], 6, trained=("S1",)), fake_model("v002", 0.81, [0.76, 0.86], 6), fake_model("v003", 0.80, [0.74, 0.86], 6))
+        with mock.patch.object(PG, "selection", return_value=[dict(processed=True, reviewed=False)]):
+            R = PG.cycle_report()
+        self.assertEqual(R["version"], "v003"); self.assertEqual(R["previous"], "v002"); self.assertEqual(len(R["rows"]), 3)
+        new, albus, prev = R["rows"]
+        self.assertEqual(new["auc"], 0.80); self.assertEqual(albus["basis"], "same patients, same folds (paired)"); self.assertEqual(albus["top30"]["css_patients_found"], 8)
+        self.assertTrue(prev["paired"])                                                       # v002 and v003 trained on the same patients
+        self.assertEqual(R["stop_rule"]["adds_by_cycle"], [False, False])
+        self.assertIn("stop: two cycles in a row", R["stop_rule"]["decision"]); self.assertEqual(R["inclusion"]["without_recorded_plan"], 4)
+        R2 = PG.cycle_report("v002"); self.assertFalse(R2["rows"][2]["paired"]); self.assertIn("NOT paired", R2["rows"][2]["basis"])
+        self.reg(fake_model("v004", 0.79, [0.7, 0.85], 4))
+        with mock.patch.object(PG, "selection", return_value=[dict(processed=True, reviewed=False)]):
+            self.assertIn("worse than the previous one", PG.cycle_report()["stop_rule"]["decision"])
+        with mock.patch.object(PG, "selection", return_value=[dict(processed=True, reviewed=True)]):
+            self.assertIn("every development patient has been read", PG.cycle_report()["stop_rule"]["decision"])
+        self.assertIn('if op == "cycle_report": return PG.cycle_report(', src("app/css_app.py"))
+
+    def test_component_status_rule(self):
+        M = fake_model("v001", 0.8, [0.7, 0.9], 5)
+        C = PG.component_status(M); self.assertEqual(C["NOX"]["status"], "working"); self.assertEqual(C["LUMOS"]["status"], "not diagnosed")
+        PG._js(PG.P("diagnosis", "LUMOS.json"), dict(passed=False, checks={"constant output": False}))
+        self.assertEqual(PG.component_status(M)["LUMOS"]["status"], "not working - see diagnosis")
+        PG._js(PG.P("diagnosis", "LUMOS.json"), dict(passed=True, at="2026-12-09"))
+        self.assertEqual(PG.component_status(M)["LUMOS"]["status"], "needs more data")
+        PG._js(PG.P("diagnosis", "LUMOS.json"), dict(passed="yes"))                           # only passed=True counts
+        self.assertEqual(PG.component_status(M)["LUMOS"]["status"], "not working - see diagnosis")
+        M2 = fake_model("v002", 0.8, [0.7, 0.9], 5, recipe=dict(name="frozen-v1", image_kinds=[]))
+        self.assertEqual(PG.component_status(M2)["LUMOS"]["status"], "off (recipe)")
+        for st in ("working", "needs more data", "not working - see diagnosis", "not diagnosed"): self.assertNotEqual(PG.component_status(M2)["NOX"]["status"], "")
+
+    def test_diagnosis_checks_from_l1(self):
+        good = dict(auc=0.7, constant_output=False, shuffled_labels_auc=0.52, overfit_train_auc=0.95, baseline_patch_min=0.6)
+        self.assertTrue(PG.diagnosis_checks(good)["passed"])
+        for k, v in (("constant_output", True), ("shuffled_labels_auc", 0.75), ("overfit_train_auc", 0.6), ("baseline_patch_min", 0.8)):
+            self.assertFalse(PG.diagnosis_checks(dict(good, **{k: v}))["passed"], k)
+        self.assertFalse(PG.diagnosis_checks(dict(auc=0.7))["passed"])                          # checks not run -> not passed
+        PG._js(PG.P("diagnosis", "NOX.json"), dict(good, source="final_l.py diag"))
+        self.assertTrue(PG.diagnosis_of("NOX")["passed"])
+
+    @unittest.skipIf(NODE is None, "node is not installed")
+    def test_card(self):
+        self.reg(fake_model("v001", 0.80, [0.75, 0.85], 6, trained=("S1",)), fake_model("v002", 0.81, [0.76, 0.86], 7))
+        with mock.patch.object(PG, "selection", return_value=[]): R = PG.cycle_report()
+        f = js_fn("pvCycleReport", "\n// FINAL JOB T9")
+        pre = "const esc=x=>String(x??'');const g3=v=>v==null?'-':(+v).toFixed(3);"
+        cst = src("app/percival_view.js"); cst = cst[cst.index("const PV_CST="):cst.index("\nfunction pvCycleReport")]
+        r = run_js(pre + cst + f + f";process.stdout.write(pvCycleReport({json.dumps(R, default=float)}))")
+        self.assertEqual(r.returncode, 0, r.stderr); h = r.stdout
+        for w in ("ALBUS (score_v4)", "previous version v001", "NOT paired", "Stop rule", "not available", "not diagnosed", "4 without a recorded sample plan"): self.assertIn(w, h)
+        r = run_js(pre + cst + f + ";process.stdout.write(pvCycleReport({available:false,text:'no trained model yet',detector_loss:{available:false}}))")
+        self.assertIn("no trained model yet", r.stdout); self.assertIn("not available", r.stdout)
+
+
 if __name__ == "__main__":
     unittest.main()

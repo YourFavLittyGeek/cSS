@@ -2732,6 +2732,127 @@ def second_review(sid):
 
 
 # ------------------------------------------------------------------ Stage 6: validation governance
+# ------------------------------------------------------------------ FINAL JOB T12: per-cycle paired report + detector losses
+STOP_RULE = ("keep training while the new version is not worse than the previous one on cSS patients found in the top 30; stop the cycles when "
+             "two cycles in a row add nothing beyond the interval (the previous AUC inside the new AUC's 95 % interval and no more cSS patients "
+             "found in the top 30), or when every development patient has been read")
+
+
+def _nested_row(M, name, basis):
+    N = (M or {}).get("nested") or {}; pe = N.get("percival") or {}; t = ((N.get("top30") or {}).get("model") or {})
+    return dict(name=name, version=(M or {}).get("version"), basis=basis, auc=pe.get("auc"), auc_ci=pe.get("auc_ci"), fold_auc=pe.get("fold_auc"),
+                calib_slope=pe.get("calib_slope"), calib_intercept=pe.get("calib_intercept"), brier=pe.get("brier"), n=pe.get("n"),
+                calibration_curve=pe.get("calibration_curve"), top30=t or None, patients=((N.get("support") or {}).get("patients")))
+
+
+def _adds(new, old):
+    """does `new` add something beyond the interval over `old`? -> True / False / None (not comparable)"""
+    if not new or not old or new.get("auc") is None or old.get("auc") is None or not new.get("auc_ci"): return None
+    lo, hi = new["auc_ci"]; t1, t0 = new.get("top30") or {}, old.get("top30") or {}
+    more_found = (t1.get("css_patients_found") or 0) / max(1, t1.get("css_patients") or 0) > (t0.get("css_patients_found") or 0) / max(1, t0.get("css_patients") or 0)
+    return bool(old["auc"] < lo or more_found)
+
+
+def detector_loss_section():
+    """FINAL JOB T12: the detector-loss table (part M1, reference_audit/tools/final_m.py summary) read from the OPTIONAL file
+    percival/reports/detector_loss.json ({"tables": {arm: {source: {subset: table}}}}). The app never runs the detector for it."""
+    p = P("reports", "detector_loss.json")
+    if not os.path.exists(p): return dict(available=False, text="not available", note="no percival/reports/detector_loss.json (written from the final_m.py summary)")
+    D = _jl(p, None)
+    if not isinstance(D, dict) or not isinstance(D.get("tables"), dict): return dict(available=False, text="not available", note="detector_loss.json has no 'tables'")
+    rows = []
+    for arm, by_src in sorted(D["tables"].items()):
+        for src_, by_keep in sorted((by_src or {}).items()):
+            for keep, t in sorted((by_keep or {}).items()):
+                if not isinstance(t, dict): continue
+                rows.append(dict(arm=arm, source=src_, subset=keep, lesions=t.get("lesions"), patients=t.get("patients"), shown=t.get("shown"),
+                                 shown_top30=t.get("shown_top30"), patients_with_a_lesion_in_top30=t.get("patients_with_a_lesion_in_top30"),
+                                 by_bucket=t.get("by_bucket") or {}, whole_exam_lost=len(t.get("whole_exam_lost") or [])))
+    return dict(available=True, rows=rows, label=D.get("label"), run_at=D.get("run_at"), exams_completed=D.get("exams_completed"),
+                note="computed by the detector-loss tool on its own exam set (development clones), not recomputed by the app")
+
+
+def cycle_report(version=None):
+    """FINAL JOB T12 (P2.3 item 12, audit plan 5.3 step 4): the per-cycle report - this version vs ALBUS on the SAME patients and folds (nested
+    held-out scores: AUC with CI, calibration, top 30 per exam over all candidates) and vs the previous version (its own nested estimate - paired
+    only when it covered the same patients); the written stop rule with its current decision; component status (diagnosis rule); the label
+    inclusion record; the detector-loss section."""
+    vs = versions(); v = version or (vs[-1] if vs else None)
+    M = load(v) if v else None
+    if not M: return dict(available=False, text="no trained model yet", detector_loss=detector_loss_section(), stop_rule=STOP_RULE)
+    i = vs.index(v) if v in vs else len(vs); Pm = load(vs[i - 1]) if i > 0 else None
+    N = M.get("nested") or {}; ab = (N.get("ablation") or {}).get("ALBUS alone") or {}; t30 = N.get("top30") or {}
+    new = _nested_row(M, f"PERCIVAL {v} (this version)", "nested held-out scores, development patients")
+    albus = dict(name="ALBUS (score_v4)", basis="same patients, same folds (paired)", auc=ab.get("auc"), auc_ci=ab.get("auc_ci"), calib_slope=ab.get("calib_slope"),
+                 calib_intercept=ab.get("calib_intercept"), brier=ab.get("brier"), n=ab.get("n"), top30=t30.get("albus"), vs_percival=ab.get("vs_percival"))
+    prev = None
+    if Pm:
+        same = sorted((Pm.get("data") or {}).get("trained_on") or []) == sorted((M.get("data") or {}).get("trained_on") or []) and bool((M.get("data") or {}).get("trained_on"))
+        prev = _nested_row(Pm, f"previous version {Pm.get('version')}", "same patients (paired)" if same else
+                           "its own nested estimate on its own patients - NOT paired (different patients); a paired comparison needs the nested refit of the previous recipe on this cycle's folds")
+        prev["paired"] = same
+    # stop rule over the registered cycles (consecutive pairs; unpaired across cycles unless the patients are the same)
+    hist = [_nested_row(load(x), x, "") for x in vs[:i + 1]]; adds = [_adds(b, a) for a, b in zip(hist, hist[1:])]
+    t_new, t_old = (new.get("top30") or {}), ((prev or {}).get("top30") or {})
+    worse = bool(prev and t_new and t_old and (t_new.get("css_patients_found") or 0) / max(1, t_new.get("css_patients") or 0)
+                 < (t_old.get("css_patients_found") or 0) / max(1, t_old.get("css_patients") or 0))
+    try: unread_exams = sum(1 for x in selection() if x["processed"] and not x["reviewed"] and not x.get("not_in_study_list"))
+    except Exception: unread_exams = None
+    if unread_exams == 0: decision = "stop: every development patient has been read"
+    elif worse: decision = "this version is worse than the previous one on cSS patients found in the top 30 - keep the previous version and look at why"
+    elif len(adds) >= 2 and adds[-1] is False and adds[-2] is False: decision = "stop: two cycles in a row added nothing beyond the interval"
+    elif not prev: decision = "first cycle: continue"
+    else: decision = "continue"
+    return dict(available=True, version=v, previous=(Pm or {}).get("version"), created=M.get("created"), rows=[r for r in (new, albus, prev) if r],
+                model_loses_vs_albus=t30.get("model_loses_vs_albus"), unread_scored=(M.get("data") or {}).get("unlabelled_candidates") is not None,
+                inclusion=(M.get("data") or {}).get("inclusion"), recipe=(M.get("recipe") or {}).get("name"),
+                stop_rule=dict(text=STOP_RULE, decision=decision, adds_by_cycle=adds, development_exams_not_read=unread_exams,
+                               note="comparisons between cycles are on different patient sets unless marked paired"),
+                components=component_status(M), detector_loss=detector_loss_section())
+
+
+# ------------------------------------------------------------------ Model Center diagnosis rule (FINAL JOB part T / L1)
+DIAG_CHECKS = ("constant output", "shuffled labels", "over-fit", "one-number baseline")
+
+
+def diagnosis_checks(v):
+    """L1-style checks of one diagnosis result (reference_audit/tools/final_l.py diag variant fields) -> dict(passed, checks{name: bool|None})"""
+    c = {"constant output": None if v.get("constant_output") is None else not bool(v["constant_output"]),
+         "shuffled labels": None if v.get("shuffled_labels_auc") is None else abs(float(v["shuffled_labels_auc"]) - 0.5) <= 0.1,
+         "over-fit": None if v.get("overfit_train_auc") is None else float(v["overfit_train_auc"]) >= 0.8}
+    base = v.get("baseline_patch_min", v.get("baseline_min_z_vs_cortex"))
+    c["one-number baseline"] = None if base is None or v.get("auc") is None else float(v["auc"]) > float(base)
+    return dict(passed=all(x is True for x in c.values()), checks=c)
+
+
+def diagnosis_of(comp):
+    """the stored diagnosis record of a component (percival/diagnosis/<COMPONENT>.json) or None. passed = the record's own 'passed' flag; a
+    record without it but with L1 fields is judged with diagnosis_checks."""
+    R = _jl(P("diagnosis", f"{str(comp).upper()}.json"), None)
+    if not isinstance(R, dict): return None
+    if "passed" not in R: R = dict(R, **diagnosis_checks(R))
+    return dict(R, passed=R.get("passed") is True)
+
+
+def component_status(M):
+    """Model Center status of NOX and LUMOS. 'working' when the component's out-of-fold AUC interval lies above 0.5; otherwise 'needs more data'
+    ONLY if a stored diagnosis passed (the component can learn, is not constant, does not leak, beats a one-number baseline); a failed diagnosis
+    -> 'not working - see diagnosis'; no diagnosis -> 'not diagnosed'. A component left out by the recipe is 'off (recipe)'."""
+    out = {}
+    CM = (M or {}).get("component_metrics") or {}; RC = (M or {}).get("recipe") or {}
+    for comp, key in (("NOX", "char"), ("LUMOS", "image")):
+        m = CM.get(key) or {}; ci = m.get("auc_ci"); d = diagnosis_of(comp)
+        dg = None if d is None else dict(passed=d["passed"], checks=d.get("checks"), at=d.get("at"), source=d.get("source"))
+        if comp == "LUMOS" and RC.get("name") and not (RC.get("image_kinds") or []):
+            st, why = "off (recipe)", f"LUMOS is out of the combiner in recipe {RC.get('name')} until it passes the diagnosis and the paired re-admission"
+        elif ci and ci[0] is not None and ci[0] > 0.5: st, why = "working", f"out-of-fold AUC {m.get('auc'):.3f} (95 % interval {ci[0]:.3f}-{ci[1]:.3f})"
+        elif d is None: st, why = "not diagnosed", "no evidence that it works and no diagnosis yet (constant output, shuffled labels, over-fit, one-number baseline)"
+        elif d["passed"]: st, why = "needs more data", "the diagnosis passed: the component can learn and is not broken; its interval still includes 0.5"
+        else: st, why = "not working - see diagnosis", "the diagnosis did not pass: " + (", ".join(k for k, v in (d.get("checks") or {}).items() if v is False) or "see the record")
+        out[comp] = dict(status=st, why=why, auc=m.get("auc"), auc_ci=ci, diagnosis=dg)
+    return out
+
+
 # ------------------------------------------------------------------ FINAL JOB T9: the training recipe (one fixed recipe for the cycles)
 RECIPE_CONFIRM = "CHANGE RECIPE"
 DEFAULT_RECIPE = "frozen-v1"
