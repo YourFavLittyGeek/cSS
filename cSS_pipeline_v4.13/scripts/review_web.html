@@ -596,7 +596,7 @@ function paintThumbs(){document.body.classList.toggle("thumbs",!!thumbs);if(!thu
 // are hidden behind ONE click ("below budget" toggle at the end of the strip) - never removed. No marks in a validation read (prio blank).
 let showBelow=false;
 const prioOf=c=>c.prio||{};
-const prioTip=c=>{const p=prioOf(c);return (p.flagged?`  ·  lower priority: rule ${p.flag_rule} would have excluded this object (flags ${p.flags||p.flag_rule})`:"")+(p.below_budget?`  ·  below the display budget (rank ${p.rank} > ${M.budget})`:"")};
+const prioTip=c=>{const p=prioOf(c);return (p.flagged?`  ·  lower priority: rule ${p.flag_rule} would have excluded this object (flags ${p.flags||p.flag_rule})`:"")+(p.below_budget?(p.rank!=null?`  ·  below the display budget (rank ${p.rank} > ${M.budget})`:"  ·  outside the training sample (one click away)"):"")};
 const prioMark=c=>{const p=prioOf(c);return (p.flagged?`<span class="flagmk" title="rule ${esc(p.flag_rule)} would have excluded this object">⚑</span>`:"")+(p.below_budget?'<span class="bbmk" title="below the display budget">▾</span>':"")};
 function nBelow(){return M.cands.filter(c=>prioOf(c).below_budget).length}
 function toggleBelow(){showBelow=!showBelow;buildStrip()}

@@ -307,5 +307,75 @@ class T9Recipe(PGBase):
         self.assertIn('data-pv="recipe-name">frozen-v1<', r.stdout); self.assertIn("type CHANGE RECIPE", r.stdout); self.assertIn("default", r.stdout)
 
 
+# ------------------------------------------------------------------ T11
+def build_train_study(b, sid="S1", n=70):
+    """a synthetic study with n candidates (ids 1..n = detector rank) + sentinel AI files that must never reach a training-review read"""
+    import nibabel as nib
+    import pandas as pd
+    for d in ("review", "data", "work", "percival/scores", "home"): os.makedirs(os.path.join(b, d), exist_ok=True)
+    sh = (60, 48, 24); I = np.full(sh, 100.0, np.float32); lab = np.zeros(sh, np.int16); rows = []
+    for k in range(n):
+        cid = k + 1; i, j, z = 2 + 4 * (k % 14), 2 + 9 * ((k // 14) % 5), 4 + 8 * (k // 70)
+        lab[i:i + 2, j:j + 3, z:z + 2] = cid; I[lab == cid] = 40.0
+        rows.append(dict(cand_id=cid, hemi="L" if k % 2 else "R", region="ctx-lh-postcentral", volume_mm3=float((lab == cid).sum()), vox_i=i, vox_j=j + 1,
+                         vox_k=z, extent_mm=3.0, n_slices=2, score_v4=float(100 - k), css_evidence=0.5, vein_evidence=0.2))
+    nib.save(nib.Nifti1Image(I, np.eye(4)), os.path.join(b, "data", f"{sid}_swi.nii"))
+    nib.save(nib.Nifti1Image(lab, np.eye(4)), os.path.join(b, "review", f"{sid}_candidates.nii.gz"))
+    pd.DataFrame(rows).to_csv(os.path.join(b, "review", f"{sid}_candidates.csv"), index=False)
+    json.dump(dict(model="SENTINEL_PERCIVAL_MODEL", candidates=[dict(cand_id=c["cand_id"], percival_score=12.3456) for c in rows]),
+              open(os.path.join(b, "percival", "scores", f"{sid}.json"), "w"))
+    json.dump(dict(multifocality_0_4="SENTINEL_AI_SCORE"), open(os.path.join(b, "review", f"{sid}_score_ai.json"), "w"))
+    return rows
+
+
+class T11TrainingReviewBlind(unittest.TestCase):
+    def setUp(self):
+        self.b = tempfile.mkdtemp(); self.rows = build_train_study(self.b)
+
+    def tearDown(self): shutil.rmtree(self.b, ignore_errors=True)
+
+    def test_training_review_read_is_blind_primary_and_gets_no_score(self):
+        from test_phase3a2_blind import Server
+        import review_io as RIO
+        import review_roles as RR
+        import call_ledger as CL
+        LEAK = ("SENTINEL_PERCIVAL", "SENTINEL_AI_SCORE", "12.3456")
+        srv = Server(self.b, "--train-review")
+        try:
+            st, body = srv.raw("GET", "/api/meta?study=S1&reviewer=Dr%20A"); m = json.loads(body)
+            self.assertTrue(m["blind"]); self.assertTrue(m["train_review"]); self.assertIsNone(m["percival"]); self.assertIsNone(m["ai_score"])
+            for x in LEAK: self.assertNotIn(x, body.decode())
+            ins = [c for c in m["cands"] if not c["prio"]["below_budget"]]
+            self.assertEqual(len(m["cands"]), 70); self.assertEqual(len(ins), 40)                    # top 30 + 5 + 5, the rest one click away
+            self.assertTrue(all(c["prio"]["rank"] is None for c in m["cands"]))                      # no rank in the blind read
+            st, body = srv.raw("GET", "/api/second_look?study=S1&reviewer=Dr%20A"); self.assertNotIn("SENTINEL", body.decode())
+            for k, c in enumerate(ins): srv.post("/api/call", dict(study="S1", reviewer="Dr A", cand_id=c["id"], call="cSS" if k == 0 else "Normal"))
+            r = srv.post("/api/finish", dict(study="S1", reviewer="Dr A", final=True))
+            self.assertTrue(r.get("initial_complete"), r); self.assertIsNone(r.get("ai_score"))
+            for x in LEAK: self.assertNotIn(x, json.dumps(r))
+            self.assertEqual(srv.post("/api/unblind", dict(study="S1", reviewer="Dr A"))["read_phase"]["phase"], "second_look")
+            st, body = srv.raw("GET", "/api/meta?study=S1&reviewer=Dr%20A"); m2 = json.loads(body)
+            self.assertFalse(m2["blind"]); self.assertIsNone(m2["percival"]); self.assertIsNone(m2["ai_score"])  # second look in training mode: still no score
+            self.assertNotIn("SENTINEL_PERCIVAL", body.decode())
+        finally: srv.stop()
+        fin = json.load(open(os.path.join(self.b, "review", "S1_final_Dr_A.json")))
+        self.assertEqual((fin["read_phase"], fin["ai_visible"], fin["n_shown"], fin["shown_all_called"]), ("initial", False, 40, True))
+        self.assertIn("sample_plan", fin); self.assertEqual(len(fin["incl_p"]), 40)
+        self.assertEqual(sorted(set(round(v, 4) for v in fin["incl_p"].values())), [round(5 / 30, 4), 0.5, 1.0])                      # n = 70: tail 5 of 10
+        ev, _ = RIO.read_journal(RIO.journal_path(self.b, "S1", "Dr A"))
+        calls = [e for e in ev if e.get("kind") == "call"]
+        self.assertEqual(len(calls), 40); self.assertTrue(all((e["read_phase"], e["ai_visible"]) == ("initial", False) for e in calls))
+        RR.set_role(self.b, "Dr A", "expert", "test fixture", "synthetic expert reviewer (test)", RR.CONFIRM_ROLE)
+        E = CL.effective(self.b, "S1")
+        got = [r for r in E["rows"] if r.get("history")]
+        self.assertEqual(len(got), 40)
+        self.assertTrue(all(r["provenance_class"] == "verified_blind_post_3A" and r["primary_eligible"] for r in got), [r.get("provenance_class") for r in got][:3])
+
+    def test_source_rules(self):
+        s = src("scripts/review_web.py")
+        self.assertIn("no_ai = blind or TRAIN_REVIEW", s); self.assertIn('if TRAIN_REVIEW: return set(sample_plan(s.sid, ids)["shown"])', s)
+        self.assertIn("ai_score=None if blind or TRAIN_REVIEW else ai_score(s))", s)
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -186,7 +186,7 @@ def shown_ids(s, blind=False):
     """P2.2 item 10: the candidates the reviewer is SHOWN: the training sample in training-review mode; otherwise every listed candidate
     (a blind read has no budget; the display budget of a second look only folds objects away, it does not hide them from the list)"""
     ids = [int(i) for i in s.df.cand_id] if len(s.df) else []
-    if TRAIN_REVIEW and not blind: return set(sample_plan(s.sid, ids)["shown"]) | completion_ids(s.sid, ids)
+    if TRAIN_REVIEW: return set(sample_plan(s.sid, ids)["shown"]) | completion_ids(s.sid, ids)   # FINAL JOB T11: the blind initial read reads the sample too
     return set(ids)
 
 
@@ -1196,6 +1196,11 @@ def meta(sid, reviewer, mode=""):
     d["outline"] = {(ctx.to_blind(k) if ctx.blind else k): v for k, v in orat.items() if not ctx.blind or ctx.to_blind(k)}
     if not ctx.blind: return d
     d["cands"] = sorted((RB.redact_cand(c, ctx) for c in d["cands"]), key=lambda c: c["id"])
+    if TRAIN_REVIEW and mode != "validation" and len(s.df):                    # FINAL JOB T11: the training-review read IS the blind initial read -
+        sh = shown_ids(s, blind=True)                                          # the sample (+ completion read) shown, every other candidate one click
+        for c in d["cands"]:                                                   # away; no rank, flag or score is sent (blinded ids, shuffled order)
+            c["prio"] = dict(rank=None, below_budget=ctx.to_true(c["id"]) not in sh, in_sample=ctx.to_true(c["id"]) in sh, flagged=False, flag_rule="", flags="", gate="")
+        d.update(budget="training sample", train_review=True)
     d.update(calls=RB.redact_calls(d["calls"], ctx), percival=None, ai_score=None, calls_rule="", import_sources=[],
              missed=RB.redact_missed(d["missed"], ctx), reader_score=RB.redact_score(d["reader_score"]), final=RB.redact_final(d["final"]))
     return d
@@ -1231,13 +1236,14 @@ def _meta_full(sid, reviewer, mode, s, blind=False):
                           feat={k: g(k) for k in ("darkness_z", "pial_dist_mm", "tube_ratio", "tram_frac", "extent_mm", "n_slices",
                                                   "css_evidence", "vein_evidence", "score")}))
     if audit: cands += s.audit_cands(reviewer)
-    up = "" if blind else f"{B}/percival/scores/{sid}.json"                                # v5.24 store (before: unified_engine/percival/, migrated by the app)
-    if not blind and not os.path.exists(up): up = f"{B}/unified_engine/percival/scores/{sid}.json"                # v5.22 Percival Score of the app's local model (display only, an AI prediction)
+    no_ai = blind or TRAIN_REVIEW                                                          # FINAL JOB T11: training-review reads never load PERCIVAL scores
+    up = "" if no_ai else f"{B}/percival/scores/{sid}.json"                                # v5.24 store (before: unified_engine/percival/, migrated by the app)
+    if not no_ai and not os.path.exists(up): up = f"{B}/unified_engine/percival/scores/{sid}.json"                # v5.22 Percival Score of the app's local model (display only, an AI prediction)
     try: percival = json.load(open(up)) if os.path.exists(up) else None
     except Exception: percival = None
     return dict(study=sid, studies=IDS, labels={k: STUDY_LABELS[k] for k in IDS if k in STUDY_LABELS}, percival=percival, groups=GROUPS, shape=list(s.shape), vox=s.vox, cands=cands, budget=("training sample" if tr_plan else bud), train_review=bool(tr_plan), calls=calls, mode="validation" if audit else "", open_read=OPEN_READ, note=note, qc=s.qc,
                 seqs=[dict(key=k, **{a: b for a, b in s.meta_seq.get(k, dict(label=SEQ_NAMES[k])).items()}) for k in s.avail],
-                missing_seqs=[SEQ_NAMES[k] for k in ("flair", "t1", "t2", "phase") if k not in s.avail], ai_score=None if blind else ai_score(s),
+                missing_seqs=[SEQ_NAMES[k] for k in ("flair", "t1", "t2", "phase") if k not in s.avail], ai_score=None if no_ai else ai_score(s),
                 reader_score=(_score_json(score_path(sid, reviewer)) if calls else None),
                 final=load_final(sid, reviewer) if reviewer else None, primary=primary(sid), calls_rule="" if blind else CL.effective(B, sid)["rule_text"],
                 import_sources=s.import_sources(reviewer) if reviewer else [],
@@ -1561,7 +1567,8 @@ class H(BaseHTTPRequestHandler):
             if u.path == "/api/seqmeta":
                 s = study(q["study"]); s.volume(q["seq"]); return self._send(s.meta_seq[q["seq"]])
             if u.path == "/api/struct3d": return self._send(study(q["study"]).struct3d(int(q["cand"])))
-            if u.path == "/api/second_look": return self._send(second_look(q["study"]))
+            if u.path == "/api/second_look":                                     # FINAL JOB T11: no PERCIVAL output in training-review mode
+                return self._send(dict(active=False, reasons=["training-review mode: PERCIVAL suggestions are not shown"]) if TRAIN_REVIEW else second_look(q["study"]))
             if u.path == "/api/albus_marks": return self._send(albus_marks(q["study"]))
             if u.path == "/api/uscore": return self._send(uscore_report(q["study"], int(q["cand"])))   # v5.14-gui screen B (read-only)
             if u.path == "/api/morph3d": return self._send(study(q["study"]).morph3d(int(q["cand"]), float(q.get("margin", 8)), q.get("obj", "extent")))
@@ -1742,7 +1749,7 @@ class H(BaseHTTPRequestHandler):
                 res = dict(ok=r.returncode == 0, audit=audit, text=(r.stdout + ("\n" + r.stderr[-1500:] if r.returncode else "")).strip(),
                            counts={k: sum(v == k for v in c.values()) for k in CALLS}, unread=len(s.df) - len(c),
                            missed=s.missed().to_dict("records"), reader_score=_score_json(score_path(s.sid, rev)),
-                           ai_score=None if blind else ai_score(s))
+                           ai_score=None if blind or TRAIN_REVIEW else ai_score(s))       # FINAL JOB T11
                 if d.get("final"):
                     # final save: one record per study (overwritten by a later final save) + the cohort report
                     lp = f"{B}/review/{s.sid}_review_log.csv"; nrev = 0
@@ -1757,7 +1764,7 @@ class H(BaseHTTPRequestHandler):
                     _sh = shown_ids(s, blind); fin["n_shown"] = len(_sh); fin["shown_all_called"] = _sh <= set(int(k) for k in c)   # P2.2 item 10
                     try: fin["active_seconds"] = round(max(0.0, min(float(d.get("active_seconds") or 0), 86400.0)), 1)
                     except (TypeError, ValueError): fin["active_seconds"] = None
-                    if TRAIN_REVIEW and not blind:
+                    if TRAIN_REVIEW:                                               # T11: also (above all) the blind initial read
                         fin["sample_plan"] = os.path.relpath(f"{B}/review/{s.sid}_sample_plan.json", B)
                         fin["incl_p"] = plan_incl_p(sample_plan(s.sid, [int(i) for i in s.df.cand_id]), completion_ids(s.sid, s.df.cand_id))   # T6
                     if blind: fin["meter_visible"] = 0
