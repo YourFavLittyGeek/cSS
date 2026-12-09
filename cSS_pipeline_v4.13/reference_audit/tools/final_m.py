@@ -11,6 +11,7 @@ Arms of the M pass (--pass m):
   D1     BASE + CSS_SOFT_GATES=1 (part D1 arm)
   ARMB   arm B flags (free-read exams only): the free-read marks are grouped into lesions on arm-B objects exactly as P1 / P2.1
 Arms of a D pass (--pass d --exp E1,E2): BASE + one runner per experiment (scripts/detect_css_exp.py EXP); add-only check per arm.
+  G0V    (gate experiment) = D1 + CSS_EXP=G0V: soft gates on, G0_tiny only for objects that also fail the G1 volume gate
 
 Lesion fates (p1_free_read_analysis.mark_fate / lesion_fate, MATCH_RULE): shown (rank = cand_id = score_v4 order; flagged = every matching
 object carries a soft rule) / outline_incomplete / removed_by_rule / removed_by_gate / never_generated (first failing stage; zone sub-reason
@@ -209,6 +210,8 @@ def arms_for(a, s, free_read):
     for e in [x for x in a.exp.split(",") if x]:
         if e == "D1":
             arms.append(("D1", det, dict(N, **D1_EXTRA)))
+        elif e == "G0V":                                   # gate experiment: soft gates on + G0_tiny only with the G1 volume gate
+            arms.append((e, os.path.join(ROOT, "scripts", "detect_css_exp.py"), dict(N, CSS_EXP=e, **D1_EXTRA)))
         else:
             arms.append((e, os.path.join(ROOT, "scripts", "detect_css_exp.py"), dict(N, CSS_EXP=e)))
     if free_read:

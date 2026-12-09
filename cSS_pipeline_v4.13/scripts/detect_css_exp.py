@@ -22,7 +22,11 @@ Experiments (each targets one part-M bucket; thresholds are the detector's own z
   ZRIM2   narrower skull-strip rim for generation only: pial-band voxels 2-3 mm from the brain-mask edge become searchable (rim sub-reason)
   ZWM6    wider white-matter tolerance: WM / deep-nucleus voxels 4-6 mm from the search zone (sub-reason "WM beyond +4 mm"); E5 / E25 apply
   DSURF   surface seed for THICK-slice exams (slice > 2 x in-plane; P2 plan E2): seeds from darkness alone (z < z_thr) within 1.5 mm of the
-          pial surface where the per-slice ridge fails; grow voxels z < Z_LOW within 2.5 mm; thin-slice exams: no new objects"""
+          pial surface where the per-slice ridge fails; grow voxels z < Z_LOW within 2.5 mm; thin-slice exams: no new objects
+  G0V     GATE experiment (owner 2026-12-09, after the D1 finding on Study-058), not a generation experiment: needs CSS_SOFT_GATES=1 (refused
+          otherwise) and generates nothing new; the soft-gate G0_tiny hard drop (< 5 voxels) applies only when the object ALSO fails the G1
+          volume gate (vol < MIN_MM3). A < 5-voxel object that passes the mm3 gate (thick slices) keeps today's path: shown, or soft-gated by
+          G2 / G3 like any other object. Recorded: experiment.g0v_kept_voxels (voxel count of each object kept by the rule)."""
 import hashlib
 import os
 import sys
@@ -30,11 +34,11 @@ import sys
 HERE = os.path.dirname(os.path.abspath(__file__))
 DETECTOR = os.path.join(HERE, "detect_css.py")
 PINNED = "7077663dffb1e4d2412bced25813382cb2192c755e1fc94bf3955a45dcf59bd3"      # = uengine.provenance.DETECTOR_SHA256
-VERSION = "exp-runner/1.1"
-EXPERIMENTS = ("DLOC", "DSCALE", "ZRIM2", "ZWM6", "DSURF")
+VERSION = "exp-runner/1.2"
+EXPERIMENTS = ("DLOC", "DSCALE", "ZRIM2", "ZWM6", "DSURF", "G0V")
 
 EXP_BLOCK = '''
-EXP_ID = os.environ.get("CSS_EXP", ""); EXP_STATS = dict(id=EXP_ID, runner="exp-runner/1.1")
+EXP_ID = os.environ.get("CSS_EXP", ""); EXP_STATS = dict(id=EXP_ID, runner="exp-runner/1.2")
 _eb = brain & ~rim
 if EXP_ID == "DLOC":
     def _boxmean(a, r_mm):
@@ -64,6 +68,10 @@ elif EXP_ID == "DSURF":
         EXP_HI = zone_gen & (z < z_thr) & (np.abs(pial_sd) <= 1.5) & ~strong; EXP_LO = zone_gen & (z < Z_LOW) & (np.abs(pial_sd) <= 2.5)
     else:
         EXP_HI = np.zeros(I.shape, bool); EXP_LO = EXP_HI
+elif EXP_ID == "G0V":
+    if not SOFT_GATES:
+        raise SystemExit("detect_css_exp: G0V changes the soft-gate G0_tiny rule and needs CSS_SOFT_GATES=1")
+    EXP_HI = np.zeros(I.shape, bool); EXP_LO = EXP_HI; EXP_STATS.update(g0v_kept_voxels=[])
 else:
     raise SystemExit(f"detect_css_exp: CSS_EXP={EXP_ID!r} is not one of {EXPERIMENTS!r}")
 EXP_LO = EXP_LO | EXP_HI
@@ -94,6 +102,9 @@ del _buf, _sx, _wx, EXPNEW, EXP_HI, EXP_LO
 GEN[lab > 0] |= 128
 """),
     ('"CSS_ALLOW_BAD_REG", "CSS_CONF_ALLOW_OPTIMISTIC")}', '"CSS_ALLOW_BAD_REG", "CSS_CONF_ALLOW_OPTIMISTIC", "CSS_EXP")}'),
+    ("    if SOFT_GATES and int(round(vol / float(np.prod(vox)))) < 5:\n",
+     "    if SOFT_GATES and int(round(vol / float(np.prod(vox)))) < 5 and (EXP_ID != \"G0V\" or vol < MIN_MM3 or "
+     "EXP_STATS[\"g0v_kept_voxels\"].append(int(round(vol / float(np.prod(vox))))) or False):\n"),
     ("switches=active_switches(), seeds3d=SEEDS3D_STATS),", "switches=dict(active_switches(), CSS_EXP=EXP_ID), seeds3d=SEEDS3D_STATS, experiment=EXP_STATS),"),
 ]
 
