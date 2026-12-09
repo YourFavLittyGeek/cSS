@@ -139,7 +139,10 @@ def monotone_irls(x, y, lam, w=None):
     """logit = a + b x with b >= SLOPE_MIN. The unconstrained fit is used when its slope is positive; otherwise (the data do not
     support the score's direction - seen 2026-11-26: calibration slope -0.41 turned a 0.92 ranking into 0.09) the slope is held at
     SLOPE_MIN (order kept, probabilities near the base rate) and only the intercept is refitted. -> (a, b, clamped)"""
-    x = np.nan_to_num(np.asarray(x, float)); y = np.asarray(y, float)
+    x = np.asarray(x, float); y = np.asarray(y, float)
+    ok = np.isfinite(x)                                       # FINAL JOB (T13a follow-up): a missing score is missing, never 0;
+    if not ok.all():                                          # fit on the finite scores only (identical when nothing is missing)
+        x, y = x[ok], y[ok]; w = None if w is None else np.asarray(w, float)[ok]
     beta, _, _ = irls(x[:, None], y, lam, None, w)
     if np.isfinite(beta[1]) and beta[1] >= SLOPE_MIN: return float(beta[0]), float(beta[1]), False
     a, _, _ = irls(np.zeros((len(x), 0)), y, 0.0, SLOPE_MIN * x, w)
