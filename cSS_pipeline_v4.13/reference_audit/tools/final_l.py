@@ -289,11 +289,217 @@ def cmd_pair(a):
     return 0
 
 
+# ------------------------------------------------------------------ ROC points (owner 2026-12-09: slide of ROC curves)
+ROC_MODELS = ("ALBUS", "NOX", "LUMOS-depth1", "LUMOS-swi2-CNN", "LUMOS-v1-pixel", "ALBUS+NOX", "NOX+LUMOS")
+FPR_GRID = tuple(round(0.05 * k, 2) for k in range(1, 21))
+
+
+def fast_auc(y, s):
+    from scipy.stats import rankdata
+    m = np.isfinite(s); y = np.asarray(y)[m]; s = np.asarray(s, float)[m]; n1 = int((y == 1).sum()); n0 = len(y) - n1
+    if n1 == 0 or n0 == 0: return None
+    return float((rankdata(s)[y == 1].sum() - n1 * (n1 + 1) / 2) / (n1 * n0))
+
+
+def roc_curve(y, s):
+    """full empirical ROC over distinct thresholds: positive = score >= threshold. Returns fpr, tpr, thr (first point (0, 0) at +inf)."""
+    m = np.isfinite(s); y = np.asarray(y, float)[m]; s = np.asarray(s, float)[m]
+    o = np.argsort(-s, kind="mergesort"); ys, ss = y[o], s[o]
+    last = np.r_[np.where(np.diff(ss) != 0)[0], len(ss) - 1]
+    tp = np.cumsum(ys)[last]; fp = np.cumsum(1 - ys)[last]; P = ys.sum(); N = len(ys) - P
+    return np.r_[0.0, fp / N], np.r_[0.0, tp / P], np.r_[np.inf, ss[last]]
+
+
+def thin(fpr, tpr, k=100):
+    """<= k curve points evenly spaced along the curve's length, both ends kept"""
+    if len(fpr) <= k: return np.arange(len(fpr))
+    c = np.r_[0, np.cumsum(np.hypot(np.diff(fpr), np.diff(tpr)))]
+    ix = np.unique(np.r_[0, np.searchsorted(c, np.linspace(0, c[-1], k)[1:-1]), len(fpr) - 1])
+    return ix
+
+
+def sens_at_fpr(fpr, tpr, f):
+    return float(tpr[fpr <= f + 1e-12].max())
+
+
+def operating_points(fpr, tpr, thr):
+    def pt(i): return dict(sensitivity=round(float(tpr[i]), 4), specificity=round(float(1 - fpr[i]), 4), threshold=None if not np.isfinite(thr[i]) else float(thr[i]))
+    a = np.where(fpr <= 0.1 + 1e-12)[0]; i90s = a[np.argmax(tpr[a])]
+    b = np.where(tpr >= 0.9 - 1e-12)[0]; i90n = b[np.argmin(fpr[b])]
+    j = int(np.argmax(tpr - fpr))
+    return dict(sensitivity_at_90pct_specificity=pt(i90s), specificity_at_90pct_sensitivity=pt(i90n), youden=dict(pt(j), J=round(float(tpr[j] - fpr[j]), 4)))
+
+
+def top30_point(L, sL, U, sU, k=30):
+    """'in the top 30 of its exam' as the positive call; ranking over all candidates of the exam (read + unread) with a score of this model,
+    ties by candidate id (as MT.top30_all); sensitivity / specificity over the read candidates with a score"""
+    E = {}
+    for r, v in list(zip(L, sL)) + list(zip(U, sU)):
+        if np.isfinite(v): E.setdefault(str(r["study"]), []).append((-float(v), str(r["cand_id"])))
+    top = {(s_, c) for s_, lst in E.items() for _, c in sorted(lst)[:k]}
+    y = np.array([r["y"] for r in L], float); f = np.isfinite(sL)
+    it = np.array([(str(r["study"]), str(r["cand_id"])) in top for r in L])
+    P = (f & (y == 1)).sum(); N = (f & (y == 0)).sum()
+    return dict(sensitivity=round(float((it & f & (y == 1)).sum() / P), 4), specificity=round(float((~it & f & (y == 0)).sum() / N), 4),
+                css_in_top30=int((it & f & (y == 1)).sum()), non_css_in_top30=int((it & f & (y == 0)).sum()))
+
+
+def _l6_scores(L, U, sd, epochs):
+    """the L6 design exactly (cmd_pair): folds MT.folds(g, 5, 100 + seed, y); ALBUS recalibration, NOX, LUMOS-depth1 (DepthEnsemble(seed + 31 i))
+    component out-of-fold logits; SubsetStack combiners cross-fitted on the out-of-fold table with the same folds. Unread: fold model of their patient."""
+    from uengine.percival import meta as MT, learners as LR, cnn as CNN
+    from uengine.ml_component import MathRecalibration
+    from uengine.percival.nested import SubsetStack
+    y = np.array([r["y"] for r in L], float); g = np.array([str(r["patient"]) for r in L]); w = MT.training_weights(L)
+    CC = list(MT.CHAR_NEW); XL = MT.X_of(L, CC, "char"); XU = MT.X_of(U, CC, "char") if U else np.zeros((0, len(CC)))
+    mL = np.array([MT._num(r.get("math")) for r in L]); mU = np.array([MT._num(r.get("math")) for r in U])
+    dL = np.array([r["depth"] is not None for r in L]); dU = np.array([r["depth"] is not None for r in U]) if U else np.zeros(0, bool)
+    gU = np.array([str(r["patient"]) for r in U])
+    F = MT.folds(g, 5, 100 + sd, y)
+    Z = {c: np.full(len(L), np.nan) for c in ("math", "char", "image")}; ZU = {c: np.full(len(U), np.nan) for c in Z}
+    for i, (tr, te) in enumerate(F):
+        if len(np.unique(y[tr])) < 2: continue
+        teU = np.where(np.isin(gU, np.unique(g[te])))[0]
+        mr = MathRecalibration().fit(np.nan_to_num(mL[tr]), y[tr], w[tr]); Z["math"][te] = mr.logit(np.nan_to_num(mL[te])) if hasattr(mr, "logit") else np.nan
+        if len(teU): ZU["math"][teU] = mr.logit(np.nan_to_num(mU[teU]))
+        nm = LR.fit_tabular("logistic", XL[tr], y[tr], g[tr], w[tr], CC, sd)
+        Z["char"][te] = nm.logit(XL[te])
+        if len(teU): ZU["char"][teU] = nm.logit(XU[teU])
+        trd = tr[dL[tr]]
+        if len(trd) >= 20 and len(np.unique(y[trd])) == 2:
+            net = CNN.DepthEnsemble(sd + 31 * i).fit(np.stack([np.asarray(L[j]["depth"], np.float32) for j in trd]), y[trd], g[trd], epochs=epochs)
+            ted = te[dL[te]]
+            if len(ted): Z["image"][ted] = net.logit(np.stack([np.asarray(L[j]["depth"], np.float32) for j in ted]))
+            tud = teU[dU[teU]] if len(teU) else []
+            if len(tud): ZU["image"][tud] = net.logit(np.stack([np.asarray(U[j]["depth"], np.float32) for j in tud]))
+        print(f"  L6 seed {sd} fold {i + 1}/5", flush=True)
+    out = {"ALBUS": mL, "NOX": Z["char"], "LUMOS-depth1": Z["image"], "ALBUS_recalibrated": Z["math"]}
+    outU = {"ALBUS": mU, "NOX": ZU["char"], "LUMOS-depth1": ZU["image"], "ALBUS_recalibrated": ZU["math"]}
+    for name, cols in (("ALBUS+NOX", ["math", "char"]), ("NOX+LUMOS", ["char", "image"])):
+        sL = np.full(len(L), np.nan); sU = np.full(len(U), np.nan)
+        for tr, te in F:
+            st = SubsetStack(cols).fit({c: v[tr] for c, v in Z.items()}, y[tr], g[tr], w[tr])
+            sL[te] = st.logit({c: v[te] for c, v in Z.items()})
+            teU = np.where(np.isin(gU, np.unique(g[te])))[0]
+            if len(teU): sU[teU] = st.logit({c: v[teU] for c, v in ZU.items()})
+        out[name], outU[name] = sL, sU
+    return out, outU
+
+
+def _l1_scores(L, U, epochs):
+    """the L1 design exactly (cmd_diag): rows with a swi2 patch, folds MT.folds(g, 5, 0, y) on those rows, model seed = fold index
+    (swi2_cnn_ensemble = SeedEnsemble(i, use_footprint=False); swi2_pixel_before = the v1 pixel-logistic). Unread: fold model of their patient."""
+    from uengine.percival import meta as MT, cnn as CNN
+    y_all = np.array([r["y"] for r in L], float); g_all = np.array([str(r["patient"]) for r in L]); gU = np.array([str(r["patient"]) for r in U])
+    idx = np.array([i for i, r in enumerate(L) if r["swi2"] is not None]); X = np.stack([np.asarray(L[i]["swi2"], np.float32) for i in idx])
+    iu = np.array([i for i, r in enumerate(U) if r["swi2"] is not None], int)
+    y, g = y_all[idx], g_all[idx]; F = MT.folds(g, 5, 0, y)
+    out, outU = {}, {}
+    for name, make in (("LUMOS-swi2-CNN", lambda s_: CNN.SeedEnsemble(s_, use_footprint=False)), ("LUMOS-v1-pixel", lambda s_: PixelOld(s_))):
+        o = np.full(len(L), np.nan); oU = np.full(len(U), np.nan)
+        for i, (tr, te) in enumerate(F):
+            if len(np.unique(y[tr])) < 2: continue
+            m = _fit(make(i), X[tr], y[tr], g[tr], epochs); o[idx[te]] = m.logit(X[te])
+            tu = iu[np.isin(gU[iu], np.unique(g[te]))] if len(iu) else iu
+            if len(tu): oU[tu] = m.logit(np.stack([np.asarray(U[j]["swi2"], np.float32) for j in tu]))
+            print(f"  L1 {name} fold {i + 1}/5", flush=True)
+        out[name], outU[name] = o, oU
+    return out, outU
+
+
+def roc_block(L, U, S, SU, boot, rng_seed=0):
+    y = np.array([r["y"] for r in L], float); g = np.array([str(r["patient"]) for r in L])
+    up = np.unique(g); gi = {q: np.where(g == q)[0] for q in up}; r0 = np.random.default_rng(rng_seed)
+    reps = [np.concatenate([gi[q] for q in r0.choice(up, len(up))]) for _ in range(boot)]       # the same patient resamples for every model
+    res = {}
+    for name in ROC_MODELS:
+        s = S[name]; f = np.isfinite(s)
+        fpr, tpr, thr = roc_curve(y, s); ix = thin(fpr, tpr)
+        A, band = [], {x: [] for x in FPR_GRID}
+        for t in reps:
+            yt, st = y[t], s[t]
+            a_ = fast_auc(yt, st)
+            if a_ is None: continue
+            A.append(a_); bf, bt, _ = roc_curve(yt, st)
+            for x in FPR_GRID: band[x].append(sens_at_fpr(bf, bt, x))
+        res[name] = dict(
+            n_candidates=int(f.sum()), n_css=int(y[f].sum()), n_patients=int(len(np.unique(g[f]))), n_css_patients=int(len(np.unique(g[f & (y == 1)]))),
+            auc=round(fast_auc(y, s), 4), auc_ci95=[round(float(np.percentile(A, 2.5)), 4), round(float(np.percentile(A, 97.5)), 4)], bootstrap_reps=len(A),
+            roc=[dict(fpr=round(float(fpr[i]), 4), sensitivity=round(float(tpr[i]), 4), specificity=round(float(1 - fpr[i]), 4),
+                      threshold=None if not np.isfinite(thr[i]) else round(float(thr[i]), 4)) for i in ix],
+            sensitivity_band=[dict(fpr=x, sensitivity=round(sens_at_fpr(fpr, tpr, x), 4), ci95=[round(float(np.percentile(band[x], 2.5)), 4), round(float(np.percentile(band[x], 97.5)), 4)])
+                              for x in FPR_GRID],
+            operating_points=dict(operating_points(fpr, tpr, thr), top30_per_exam=top30_point(L, s, U, SU[name])))
+    return res
+
+
+def save_oof(path, L, U, per_seed, l1):
+    import csv
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    cols = [f"{m}|seed{sd}" for sd, (S, _) in per_seed for m in S] + list(l1[0])
+    with open(path, "w", newline="") as fh:
+        wr = csv.writer(fh); wr.writerow(["study", "cand_id", "read", "label"] + cols)
+        for rows, k in ((L, 0), (U, 1)):
+            for j, r in enumerate(rows):
+                vals = [per_seed_v[k][m][j] for _, per_seed_v in per_seed for m in per_seed_v[0]] + [l1[k][m][j] for m in l1[0]]
+                wr.writerow([r["study"], r["cand_id"], "read" if k == 0 else "unread", "" if r["y"] is None else int(r["y"])] + ["" if not np.isfinite(v) else f"{float(v):.6g}" for v in vals])
+
+
+def cmd_roc(a):
+    """ROC points for a slide. Curves = L6 fold seed 0 (L6 models) and the L1 folds (swi2 CNN, v1 pixel); AUC also as the 5-seed mean (L6 models).
+    All exams and without Study-027 (every model refitted on the reduced set, as L1 / L6 did). Per-candidate out-of-fold scores -> --oof (local)."""
+    t0 = time.time(); sets = {}
+    l6ref = {}
+    for ex in ("", "Study-027"):
+        a.exclude = ex; D = load(a); L, U = D["labelled"], D["unread"]; key = "all_exams" if not ex else "without_Study-027"
+        print(key, len(L), "labelled", len(U), "unread", flush=True)
+        per_seed = [(sd, _l6_scores(L, U, sd, a.epochs)) for sd in SEEDS[:a.seeds]]
+        l1 = _l1_scores(L, U, a.epochs)
+        if a.oof: save_oof(os.path.join(a.oof, f"oof_scores_{key}.csv"), L, U, per_seed, l1)
+        S0, SU0 = dict(per_seed[0][1][0]), dict(per_seed[0][1][1]); S0.update(l1[0]); SU0.update(l1[1])
+        res = roc_block(L, U, S0, SU0, a.boot)
+        y = np.array([r["y"] for r in L], float)
+        for m in ("ALBUS", "NOX", "LUMOS-depth1", "ALBUS+NOX", "NOX+LUMOS"):
+            aucs = [fast_auc(y, s[0][m]) for _, s in per_seed]
+            res[m]["auc_5_seed_mean"] = round(float(np.mean(aucs)), 4); res[m]["auc_per_seed"] = [round(x, 4) for x in aucs]
+        res["ALBUS"]["auc_recalibrated_seed0"] = round(fast_auc(y, per_seed[0][1][0]["ALBUS_recalibrated"]), 4)
+        sets[key] = dict(labelled=len(L), unread=len(U), patients=len({str(r["patient"]) for r in L}), css=int(y.sum()), models=res)
+        print(key, {m: (res[m]["auc"], res[m]["auc_ci95"]) for m in ROC_MODELS}, f"{time.time() - t0:.0f}s", flush=True)
+    # reproduction check against the committed L1 / L6 numbers (the same design must give the same AUCs)
+    chk = {}
+    for key, suf in (("all_exams", ""), ("without_Study-027", "_without_Study-027")):
+        l6 = jl(os.path.join(ROOT, "audit", "final_results", f"final_l6_pair{suf}.json"), {}) or {}
+        l1 = jl(os.path.join(ROOT, "audit", "final_results", f"final_l1_diagnosis{suf}.json"), {}) or {}
+        s0 = next((s for s in l6.get("seeds") or [] if s.get("seed") == 0), {})
+        M = sets[key]["models"]
+        chk[key] = dict({m: dict(now=M[m]["auc"], committed_l6_seed0=round((s0.get(m) or {}).get("auc") or float("nan"), 4)) for m in ("NOX", "ALBUS+NOX", "NOX+LUMOS")},
+                        **{m: dict(now=M[m]["auc"], committed_l1=round(((l1.get("variants") or {}).get(v) or {}).get("auc") or float("nan"), 4))
+                           for m, v in (("LUMOS-depth1", "depth1_cnn_ensemble"), ("LUMOS-swi2-CNN", "swi2_cnn_ensemble"), ("LUMOS-v1-pixel", "swi2_pixel_before"))})
+    out = dict(tool=TOOL + "+roc/1.0", claim=CLAIM,
+               design=dict(curves="out-of-fold scores, patient-grouped 5-fold; ALBUS / NOX / LUMOS-depth1 / ALBUS+NOX / NOX+LUMOS = the L6 design, fold seed 0 "
+                                  "(folds seed 100); LUMOS-swi2-CNN / LUMOS-v1-pixel = the L1 design (folds seed 0 on the rows with a swi2 patch); auc_5_seed_mean "
+                                  "= mean over the 5 L6 fold seeds",
+                           albus="score_v4 as stored (no fit); auc_recalibrated_seed0 = the fold-recalibrated logit used inside the combiners",
+                           threshold="score units of each model (score_v4 for ALBUS, out-of-fold logit otherwise; pooled over 5 fold models, so a threshold is "
+                                     "approximate for a single saved model); positive = score >= threshold",
+                           bootstrap=f"{a.boot} patient resamples (seed 0), the same resamples for every model; sensitivity band = sensitivity at false-positive "
+                                     "rate <= x (step curve), percentile 95 % interval",
+                           operating_points="sensitivity at 90 % specificity = highest sensitivity with FPR <= 0.10; specificity at 90 % sensitivity = highest "
+                                            "specificity with sensitivity >= 0.90; Youden = max(sensitivity + specificity - 1); top30_per_exam = 'in the top 30 "
+                                            "of its exam' over all candidates of the exam (read + unread) scored by the model",
+                           candidates="read candidates with the reader's call (the app's ground-truth rules); a model's n = the read candidates it scores"),
+               sets=sets, reproduction_check=chk, seconds=round(time.time() - t0))
+    js(os.path.join(a.out, "final_roc_points.json"), out)
+    print(json.dumps(chk, indent=1))
+    return 0
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("cmd", choices=("prepare", "gather", "diag", "pair"))
+    ap.add_argument("cmd", choices=("prepare", "gather", "diag", "pair", "roc"))
     ap.add_argument("--base", default=os.path.expanduser("~/Percival_project")); ap.add_argument("--work", required=True); ap.add_argument("--out", default="")
     ap.add_argument("--pensieve", default=""); ap.add_argument("--epochs", type=int, default=20); ap.add_argument("--seeds", type=int, default=5); ap.add_argument("--boot", type=int, default=1000)
+    ap.add_argument("--oof", default="", help="roc: folder for the per-candidate out-of-fold scores (local only, never committed)")
     ap.add_argument("--exclude", default="", help="study codes left out of diag / pair (e.g. Study-027); output file names get a suffix")
     a = ap.parse_args(argv)
     a.work = os.path.abspath(os.path.expanduser(a.work)); a.base = os.path.abspath(os.path.expanduser(a.base))
@@ -301,7 +507,7 @@ def main(argv=None):
     if a.out: os.makedirs(a.out, exist_ok=True)
     before = V1.PCR.dir_fingerprint(a.base)
     try:
-        return dict(prepare=V1.cmd_prepare, gather=cmd_gather, diag=cmd_diag, pair=cmd_pair)[a.cmd](a)
+        return dict(prepare=V1.cmd_prepare, gather=cmd_gather, diag=cmd_diag, pair=cmd_pair, roc=cmd_roc)[a.cmd](a)
     finally:
         if V1.PCR.dir_fingerprint(a.base) != before:
             print("LIVE PROJECT FILES CHANGED DURING THE RUN - STOP AND REPORT", flush=True); sys.exit(6)

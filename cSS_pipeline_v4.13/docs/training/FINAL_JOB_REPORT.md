@@ -127,7 +127,7 @@ gate. Without soft gates, the same object passes when its volume is >= 25 mm³, 
 voxel-identical") is **wrong** there.
 
 Action, the safest option: the app default is back to OFF (`P24_SOFT_GATES = False`, commit 1b88a32). Setting `p24_soft_gates: true`
-opts in. Proposed fix, not built because the detector stays pinned: apply G0_tiny only to objects that also fail G1 (volume).
+opts in. Proposed fix, not built because the detector stays pinned: apply G0_tiny only to objects that also fail G1 (volume). Built afterwards as the experiment arm G0V and measured: section 12, item 3.
 
 **DLOC and DSURF, D pass on 65 exams (fresh clones, 0 failed; `audit/final_results/final_d_table.json`, db1f764).**
 Every BASE shown / excluded object was voxel-identical in 65 / 65 exams for both arms and no BASE top-30 changed (add-only held).
@@ -145,7 +145,7 @@ exam (12 of them into the top 50), pushes one TUNE and one JUDGE cSS patient out
 that BASE already covers inside a larger shown object (outline incomplete), not lesions BASE misses. Neither switch is proposed for
 pinning. whole_exam_lost = [] for both.
 
-**D-OUTLINE.** Measured on the D pass (BASE arm, extent ids). 9 lesions in 8 patients are 'outline incomplete' (none in Study-027). All 9 lie inside the full 3-D extent of a shown candidate (covered 9 / 9); that candidate is in the top 30 for 2 and in the top 50 for 5. So these lesions are shown to the reader as part of a candidate - the outline drawn is smaller than the lesion, not missing. Proposed (not built): count a mark inside a shown candidate's extent as shown in the metric, and show the extent outline in the reviewer.
+**D-OUTLINE.** Measured on the D pass (BASE arm, extent ids). 9 lesions in 8 patients are 'outline incomplete' (none in Study-027). All 9 lie inside the full 3-D extent of a shown candidate (covered 9 / 9); that candidate is in the top 30 for 2 and in the top 50 for 5. So these lesions are shown to the reader as part of a candidate - the outline drawn is smaller than the lesion, not missing. CORRECTION (2026-12-09): the reviewer has drawn the full 3-D extent as its main outline since 2026-11-28 (default on; cached as review/ID_candidates_extent.nii.gz, present for all 8 exams); this report wrongly said it was not built. The metric change and a reviewer note on such marks were built afterwards - section 12, item 2.
 
 **D-033.** No exam of the 65 was refused by the registration gate (whole_exam_lost = []). The gate stops only T1-anatomy exams with
 registration_ok False, and all 94 T1 exams have registration_ok True. Study-033 is SWI-only and is detected normally. Proposed (not
@@ -415,3 +415,75 @@ affine column lengths; test added). The M2 numbers of all 83 lesions were recomp
 dist_zone_mm in 19 and surface orientation in 1; **no lesion changed M2 group**, so sections 2 and 11 stand. Same diagonal pattern, not changed
 (already-merged results): `p1_analysis.territory` (search radius for the cortical territory / lobe) and `p21_verify` (voxel volume of the P2.1 mm3
 figures, slightly too small on oblique exams). No "open in reviewer" link: the reviewer deep-links only to a candidate number, not a slice.
+
+## 12. Owner follow-up 2026-12-09 (after the re-render): Study-027 labels, full-extent metric, G0V
+
+**Item 1 - Study-027 label check** (read-only, one clone, no detector run; `reference_audit/tools/final_s027.py`,
+`audit/final_results/final_s027_labels.json`). The 23 Study-027 lesions tagged real cSS with M2 pial_sd median < -5 mm:
+- Grid: the SWI and the labels are byte-identical (sha256) to the detector run of 2026-11-25; the free read (2026-12-06) used the reviewer
+  canonical grid of the same file. No grid change since the marks were drawn.
+- Anatomy T1 recon-all. Label at every mark: Left-Cerebral-White-Matter (23 / 23). Detector brain-edge distance 15-28 mm (not a skull-strip
+  rim). Label volumes L / R: cortex 122.8 / 115.2 ml (1.07), WM 421.5 / 447.4 ml (0.94): no hemisphere-wide recon-all failure.
+- Nearest cortex label: 0 mm for 8, 1.2 mm for 3, 1.7-2.7 mm for 7, > 3 mm for 5 (3.3, 3.8, 4.0, 4.6, 8.7 mm).
+- Mark to dark band (label-free local darkness, ring contrast < -2 MAD): 0 mm for 22 / 23 (the mark lies on dark voxels), 2.5 mm for lesion 22.
+
+| lesion | label at mark | nearest cortex mm | pial_sd median mm | detector brain edge mm | mark to dark band mm | BASE bucket |
+|---|---|---|---|---|---|---|
+| free 1 | L cerebral WM | 3.31 | -14.2 | 24.4 | 0 | not dark |
+| free 2 | L cerebral WM | 8.72 | -15.7 | 24.8 | 0 | zone |
+| free 8 | L cerebral WM | 2.10 | -10.2 | 22.0 | 0 | seed |
+| free 12 | L cerebral WM | 2.43 | -8.5 | 26.0 | 0 | seed |
+| free 13 | L cerebral WM | 1.66 | -6.6 | 18.0 | 0 | not dark |
+| free 14 | L cerebral WM | 2.66 | -12.4 | 19.0 | 0 | zone |
+| free 17 | L cerebral WM | 2.07 | -6.8 | 19.4 | 0 | gate |
+| free 18 | L cerebral WM | 0.00 | -5.1 | 15.0 | 0 | gate |
+| free 21 | L cerebral WM | 0.00 | -10.8 | 19.4 | 0 | not dark |
+| free 22 | L cerebral WM | 1.20 | -5.2 | 16.3 | 2.53 | not dark |
+| free 23 | L cerebral WM | 3.78 | -13.7 | 28.3 | 0 | zone |
+| free 24 | L cerebral WM | 0.00 | -9.0 | 25.6 | 0 | not dark |
+| free 25 | L cerebral WM | 2.65 | -11.1 | 17.9 | 0 | not dark |
+| free 26 | L cerebral WM | 1.20 | -12.1 | 21.0 | 0 | not dark |
+| free 27 | L cerebral WM | 0.00 | -10.4 | 20.4 | 0 | not dark |
+| free 28 | L cerebral WM | 0.00 | -9.9 | 19.0 | 0 | not dark |
+| free 29 | L cerebral WM | 3.99 | -9.8 | 18.0 | 0 | zone |
+| free 32 | L cerebral WM | 0.00 | -5.3 | 20.3 | 0 | not dark |
+| free 33 | L cerebral WM | 1.20 | -9.7 | 20.8 | 0 | not dark |
+| free 34 | L cerebral WM | 0.00 | -8.1 | 20.3 | 0 | not dark |
+| free 37 | L cerebral WM | 4.62 | -9.3 | 21.9 | 0 | zone |
+| marked 3 | L cerebral WM | 0.00 | -6.1 | 19.1 | 0 | not dark |
+| marked 4 | L cerebral WM | 2.40 | -9.4 | 20.5 | 0 | not dark |
+
+Reading: the marks sit on the dark structure, and the dark structure is labelled white matter, mostly within 0-2.7 mm of a cortex label but
+5-16 mm inside the labelled tissue by pial_sd. Two pictures looked at: lesion 21 is a thin dark curve along a sulcus-like line next to the
+cortex label (fits a local labelling error: a sulcus labelled WM); lesion 2 is a dark oval focus in deep WM, 8.7 mm from cortex (labels look
+right; the lesion itself is deep). Mixed; not decidable per lesion from these numbers alone.
+
+**Item 2 - full-extent outline.** The reviewer outline itself already existed (see the D-OUTLINE correction). Built (no detector change):
+- Reviewer: a missed-cSS mark that touches no shown candidate's ridge core but lies inside a shown candidate's full extent (+1 voxel) shows
+  "inside the full extent of shown candidate #N (counted as shown)" in the missed-marks list and the summary. Display only: the stored
+  detector_fate is unchanged (the Percival training data and the ALBUS re-detection read it), and a blind read never gets the note.
+- Metric (final_m 1.1 `counted`, metric "extent-counts-as-shown/1"; final_d_table 1.1): an outline-incomplete lesion with a covering shown
+  candidate extent counts as shown, bucket shown_via_extent, rank = that candidate's rank. Only runs that recorded extent ids (D pass, G0V
+  pass); the M-pass files have none, so their numbers are unchanged.
+- Tests: tests/test_final_extent_fate.py.
+
+**Item 3 - G0V** (`scripts/detect_css_exp.py` exp-runner 1.2, ddb3496: soft gates on, G0_tiny only when the object also fails the 25 mm³
+volume gate; detect_css.py unchanged and NOT pinned). Clone pass on 65 exams, 0 failed, live project fingerprint unchanged
+(`audit/final_results/final_g0v_summary.json`, extent metric applied).
+
+| rule | G0V |
+|---|---|
+| (a) lost lesions TUNE + JUDGE | 0 + 0; add-only 65 / 65 (every BASE object voxel-identical, no BASE top-30 changed): PASS |
+| (b) newly shown TUNE / JUDGE (w/o Study-027) | 4 / 0 (4 / 0): FAIL |
+| (c) extra objects in top 50, median (p90, max) | 0 (3.2, 12): PASS |
+| (d) top-30 patients TUNE / JUDGE | 20 -> 20 / 16 -> 16: PASS |
+| verdict | **not accepted** under the written rules: (b) |
+
+- Study-058: BASE 62 shown, D1 47, G0V 62 (0 extra); the rule kept 28 objects there (the only exam where it fired). The D1 thick-slice loss is fixed.
+- Real tagged losses recovered: 8 lesions tagged real in 5 patients (7 without Study-027) - Study-027 free 31; Study-030 free 5, marked 4, 5;
+  Study-041 free 3; Study-082 free 2, marked 1; Study-122 marked 1 - plus Study-027 free 41 (tagged mark misplaced). All are ranked 62-87
+  (none in the top 50). 4 of the 9 are free-read lesions of marked exams, which count in neither TUNE nor JUDGE.
+- Every D1 recovery of the M pass is also shown under G0V. With the extent metric, 4 of D1's 12 recoveries (and its 2 JUDGE gains) were
+  already shown under BASE (inside a shown candidate's extent), so D1 too would now have 0 JUDGE gains.
+- Extra shown objects per exam: median 41 (max 310, Study-007 93 -> 403), almost all ranked below 50 (top 30: max 1, Study-061).
+- Owner decision pending: pin G0V or not (no pinning done).

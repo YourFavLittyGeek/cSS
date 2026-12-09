@@ -39,7 +39,11 @@ import p1_free_read_analysis as FA  # noqa: E402
 from p1_free_read_analysis import CR, PCR, PMV, PA, W, to_mark, Gen, mark_fate, lesion_fate  # noqa: E402
 import rule_counterfactual as RC  # noqa: E402
 
-TOOL = "final_m/1.0"
+TOOL = "final_m/1.1"
+# 2026-12-09 (owner item 2): a lesion whose marks lie in a SHOWN candidate's full extent (the reviewer's main outline) but not its ridge core
+# is shown to the reader as part of that candidate -> it counts as SHOWN (bucket shown_via_extent, rank = that candidate's rank). Applied when
+# the fate is made and, for per-exam files written before 1.1, when they are summarised (counted()); the old bucket is kept as bucket_before.
+METRIC = "extent-counts-as-shown/1"
 EXCLUDED = dict(PV.EXCLUDED)
 CMP = list(PCR.COMPARED) + ["work/{s}_gen.nii.gz", "work/{s}_dark.nii.gz", "work/{s}_dropped.nii.gz"]
 D1_EXTRA = dict(CSS_SOFT_GATES="1")
@@ -98,6 +102,24 @@ def bucket(f):
 
 
 # ------------------------------------------------------------------------------------------------------------------- M2 measurements
+def counted(f):
+    """one arm's lesion fate under METRIC (a copy; idempotent). outline_incomplete with a covering shown-candidate extent -> shown_via_extent.
+    Files without extent ids (the M pass ran before the D-OUTLINE commit) cannot be converted and keep outline_incomplete."""
+    if not isinstance(f, dict) or f.get("cls") != "outline_incomplete" or f.get("extent_rank") is None:
+        return f
+    return dict(f, cls="shown", bucket="shown_via_extent", bucket_before=f.get("bucket", "outline_incomplete"), rank=f["extent_rank"],
+                flagged=False, via_extent=True, metric=METRIC)
+
+
+def counted_per(per):
+    """every lesion fate of a list of per-exam records under METRIC (in place; returns per)"""
+    for r in per:
+        for x in r.get("lesions", []) or []:
+            if isinstance(x.get("fate"), dict):
+                x["fate"] = {k: counted(v) for k, v in x["fate"].items()}
+    return per
+
+
 def vox_of(affine):
     """voxel size along each array axis = length of the affine's columns (np.diag is wrong for oblique acquisitions: it gives
     size x cos(tilt), up to ~11 % too small in the development exams; found 2026-12-09 while re-rendering the gallery)"""
@@ -320,7 +342,7 @@ def _fate(fps, S, G, grid, k, gen_arr):
         ids = sorted({i for x in fp for i in CR.fate(x, S, grid)["extent"]})
         rk = FA.ranks_of(S, ids) if ids else []
         out.update(extent_ids=len(ids), extent_rank=min(rk) if rk else None)
-    return out
+    return counted(out)
 
 
 def analyse(B, rv, s, swi, snaps, rec, marked, pass_):
@@ -382,7 +404,7 @@ def analyse(B, rv, s, swi, snaps, rec, marked, pass_):
 
 
 # ------------------------------------------------------------------------------------------------------------------------ summary
-BUCKET_ORDER = ["shown_unflagged", "shown_flagged", "outline_incomplete", "removed_by_gate", "removed_by_rule:E1 core", "removed_by_rule:E16",
+BUCKET_ORDER = ["shown_unflagged", "shown_flagged", "shown_via_extent", "outline_incomplete", "removed_by_gate", "removed_by_rule:E1 core", "removed_by_rule:E16",
                 "removed_by_rule:other", "never_generated:zone (skull-strip rim)", "never_generated:zone (WM / deep label beyond the +4 mm zone)",
                 "never_generated:zone (beyond the pial band)", "never_generated:darkness", "never_generated:ridge", "never_generated:seed",
                 "never_generated:split-merged", "never_generated:seed kept, hard gate", "never_generated:other", "whole_exam_lost", "not_evaluable"]
@@ -422,11 +444,11 @@ def table(per, arm, src, keep):
 
 def cmd_summary(a):
     O = os.path.abspath(os.path.expanduser(a.out))
-    per = [json.load(open(p)) for p in sorted(glob.glob(os.path.join(O, "per", "*.json")))]
+    per = counted_per([json.load(open(p)) for p in sorted(glob.glob(os.path.join(O, "per", "*.json")))])
     done = [r for r in per if "lesions" in r or r.get("whole_exam_lost")]
     arms = sorted({k for r in done for x in r.get("lesions", []) for k in x["fate"]})
     keeps = {"all": lambda r: True, "excluding_Study-027": lambda r: r["study"] != "Study-027"}
-    out = dict(tool=TOOL, run_at=time.strftime("%Y-%m-%d %H:%M:%S"), label="development data, not a validation result; free-read reference = single reader (R2)",
+    out = dict(tool=TOOL, metric=METRIC, run_at=time.strftime("%Y-%m-%d %H:%M:%S"), label="development data, not a validation result; free-read reference = single reader (R2)",
                excluded=EXCLUDED, exams_requested=len(per), exams_completed=len(done),
                blocked_or_failed=[dict(study=r["study"], status=r.get("status") or {k: v.get("status") for k, v in r.get("runs", {}).items() if v.get("status")})
                                   for r in per if r not in done or r.get("status")],

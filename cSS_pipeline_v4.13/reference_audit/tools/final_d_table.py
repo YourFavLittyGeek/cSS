@@ -21,6 +21,10 @@ from collections import Counter, defaultdict
 
 import numpy as np
 
+import sys  # noqa: E402
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from final_m import counted_per, METRIC  # noqa: E402
+
 
 def shown(f):
     return (f or {}).get("cls") == "shown"
@@ -89,14 +93,15 @@ def main(argv=None):
     ap = argparse.ArgumentParser(); ap.add_argument("--out", required=True); a = ap.parse_args(argv)
     O = os.path.abspath(os.path.expanduser(a.out))
     per = [json.load(open(p)) for p in sorted(glob.glob(os.path.join(O, "per", "*.json")))]
-    per = [r for r in per if "lesions" in r]
+    per = counted_per([r for r in per if "lesions" in r])           # METRIC: a mark inside a shown candidate's full extent counts as shown
     arms = sorted({k for r in per for x in r.get("lesions", []) for k in x.get("fate", {})} - {"BASE", "MEAS", "ARMB"})
-    res = dict(tool="final_d_table/1.0", label="development data; TUNE = owner-marked lesions, JUDGE = free-read lesions of exams not marked; single-reader free-read",
+    res = dict(tool="final_d_table/1.1", metric=METRIC, label="development data; TUNE = owner-marked lesions, JUDGE = free-read lesions of exams not marked; single-reader free-read",
                exams=len(per), whole_exam_lost=[r["study"] for r in per if r.get("whole_exam_lost")], experiments={})
     for arm in arms:
         t = arm_table(per, arm); t["verdict"] = verdict(t); res["experiments"][arm] = t
     # D-OUTLINE (metric check, no detector change): BASE lesions whose mark lies in a SHOWN candidate's grown extent but not its core
-    oi = [(r["study"], x["fate"]["BASE"]) for r in per for x in r.get("lesions", []) if (x.get("fate", {}).get("BASE") or {}).get("cls") == "outline_incomplete"]
+    oi = [(r["study"], x["fate"]["BASE"]) for r in per for x in r.get("lesions", [])
+          if "outline_incomplete" in ((x.get("fate", {}).get("BASE") or {}).get("cls"), (x.get("fate", {}).get("BASE") or {}).get("bucket_before"))]
     res["d_outline"] = dict(lesions=len(oi), patients=len({s for s, _ in oi}),
                             covered_by_a_shown_candidate_extent=sum(1 for _, f in oi if f.get("extent_rank") is not None),
                             extent_rank_top30=sum(1 for _, f in oi if (f.get("extent_rank") or 999) <= 30),

@@ -1,0 +1,248 @@
+{
+ "tool": "final_d_table/1.1",
+ "metric": "extent-counts-as-shown/1",
+ "label": "development data; TUNE = owner-marked lesions, JUDGE = free-read lesions of exams not marked; single-reader free-read",
+ "exams": 65,
+ "arm": "G0V (scripts/detect_css_exp.py exp-runner/1.2, CSS_SOFT_GATES=1 + CSS_EXP=G0V; detect_css.py unchanged, not pinned)",
+ "whole_exam_lost": [],
+ "acceptance": {
+  "TUNE/all": {
+   "lesions": 50,
+   "patients": 26,
+   "a_lost_lesions": 0,
+   "a_lost": [],
+   "b_newly_shown": {
+    "lesions": 4,
+    "patients": 3,
+    "by_bucket": {
+     "removed_by_gate": 3,
+     "never_generated:seed": 1
+    },
+    "top30": 0,
+    "top50": 0
+   },
+   "d_top30": {
+    "base_lesions": 28,
+    "arm_lesions": 28,
+    "base_patients": 20,
+    "arm_patients": 20
+   }
+  },
+  "TUNE/excluding_Study-027": {
+   "lesions": 45,
+   "patients": 25,
+   "a_lost_lesions": 0,
+   "a_lost": [],
+   "b_newly_shown": {
+    "lesions": 4,
+    "patients": 3,
+    "by_bucket": {
+     "removed_by_gate": 3,
+     "never_generated:seed": 1
+    },
+    "top30": 0,
+    "top50": 0
+   },
+   "d_top30": {
+    "base_lesions": 25,
+    "arm_lesions": 25,
+    "base_patients": 19,
+    "arm_patients": 19
+   }
+  },
+  "JUDGE/all": {
+   "lesions": 50,
+   "patients": 19,
+   "a_lost_lesions": 0,
+   "a_lost": [],
+   "b_newly_shown": {
+    "lesions": 0,
+    "patients": 0,
+    "by_bucket": {},
+    "top30": 0,
+    "top50": 0
+   },
+   "d_top30": {
+    "base_lesions": 27,
+    "arm_lesions": 27,
+    "base_patients": 16,
+    "arm_patients": 16
+   }
+  },
+  "JUDGE/excluding_Study-027": {
+   "lesions": 50,
+   "patients": 19,
+   "a_lost_lesions": 0,
+   "a_lost": [],
+   "b_newly_shown": {
+    "lesions": 0,
+    "patients": 0,
+    "by_bucket": {},
+    "top30": 0,
+    "top50": 0
+   },
+   "d_top30": {
+    "base_lesions": 27,
+    "arm_lesions": 27,
+    "base_patients": 16,
+    "arm_patients": 16
+   }
+  },
+  "a_add_only": {
+   "exams": 65,
+   "exams_base_shown_not_identical": 0,
+   "exams_base_excluded_not_identical": 0,
+   "exams_base_top30_changed": 0
+  },
+  "c_extra_per_exam": {
+   "extra": {
+    "n": 65,
+    "median": 41.0,
+    "p90": 131.6,
+    "max": 310
+   },
+   "extra_top30": {
+    "n": 65,
+    "median": 0.0,
+    "p90": 0.0,
+    "max": 1
+   },
+   "extra_top50": {
+    "n": 65,
+    "median": 0.0,
+    "p90": 3.200000000000003,
+    "max": 12
+   }
+  },
+  "c_extra_top50/all": {
+   "n": 65,
+   "median": 0.0,
+   "p90": 3.200000000000003,
+   "max": 12
+  },
+  "c_extra_top50/excluding_Study-027": {
+   "n": 64,
+   "median": 0.0,
+   "p90": 1.7000000000000028,
+   "max": 12
+  },
+  "verdict": {
+   "a": true,
+   "b": false,
+   "c": true,
+   "d": true,
+   "accepted": false,
+   "failed_because": [
+    "(b) fewer than 2 newly shown lesions in the judging set"
+   ]
+  }
+ },
+ "d_outline": {
+  "lesions": 9,
+  "patients": 8,
+  "covered_by_a_shown_candidate_extent": 9,
+  "extent_rank_top30": 2,
+  "extent_rank_top50": 5,
+  "without_Study027": 9
+ },
+ "tagged_real_recovered": {
+  "rule": "lesions not shown under BASE (extent counted as shown) and shown under G0V, joined with the owner's Lost lesions review tags",
+  "newly_shown_all_sources": 9,
+  "real_tagged": 8,
+  "real_tagged_patients": 5,
+  "real_tagged_without_Study027": 7,
+  "lesions": [
+   [
+    "Study-027",
+    "free_read",
+    31,
+    "real cSS, clearly visible",
+    "removed_by_gate",
+    79
+   ],
+   [
+    "Study-027",
+    "free_read",
+    41,
+    "mark misplaced",
+    "never_generated:seed",
+    62
+   ],
+   [
+    "Study-030",
+    "free_read",
+    5,
+    "real cSS, clearly visible",
+    "removed_by_gate",
+    76
+   ],
+   [
+    "Study-030",
+    "marked",
+    4,
+    "real cSS, clearly visible",
+    "removed_by_gate",
+    76
+   ],
+   [
+    "Study-030",
+    "marked",
+    5,
+    "real cSS, clearly visible",
+    "removed_by_gate",
+    76
+   ],
+   [
+    "Study-041",
+    "free_read",
+    3,
+    "real cSS, clearly visible",
+    "removed_by_gate",
+    68
+   ],
+   [
+    "Study-082",
+    "free_read",
+    2,
+    "real cSS, clearly visible",
+    "removed_by_gate",
+    87
+   ],
+   [
+    "Study-082",
+    "marked",
+    1,
+    "real cSS, clearly visible",
+    "removed_by_gate",
+    87
+   ],
+   [
+    "Study-122",
+    "marked",
+    1,
+    "real cSS, clearly visible",
+    "never_generated:seed",
+    83
+   ]
+  ],
+  "columns": [
+   "study",
+   "source",
+   "lesion",
+   "tag",
+   "BASE bucket",
+   "G0V rank"
+  ],
+  "top30": 0,
+  "top50": 0,
+  "note": "free-read lesions of marked exams are in neither TUNE nor JUDGE; every D1 recovery of the M pass is also shown under G0V; 4 of D1's 12 were outline_incomplete and count as shown under BASE with the extent metric"
+ },
+ "study058": {
+  "BASE_shown": 62,
+  "D1_shown_M_pass": 47,
+  "G0V_shown": 62,
+  "G0V_extra": 0,
+  "g0v_kept_objects": 28
+ },
+ "extra_objects_note": "extra shown objects per exam median 41 (max 310, Study-007 93 -> 403) almost all ranked below 50: extra top 30 max 1 (Study-061), extra top 50 median 0, p90 3.2, max 12 (Study-026)"
+}

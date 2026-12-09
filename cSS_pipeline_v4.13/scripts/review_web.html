@@ -79,7 +79,7 @@ kbd{font:600 12px Menlo,Consolas,monospace;border:1px solid var(--line);border-b
 table.cmp{width:100%;border-collapse:collapse;font-size:13px}table.cmp td,table.cmp th{padding:5px 5px;border-bottom:1px solid var(--line);text-align:left}table.cmp th{color:var(--mut);font-weight:600}
 table.cmp tr.r{cursor:pointer}table.cmp tr.r:hover{background:var(--bg)}table.cmp tr.cur td{background:var(--bg)}
 .pill{padding:1px 8px;border-radius:9px;color:#fff;font-size:12px;font-weight:600;white-space:nowrap}
-.miss{display:flex;gap:6px;align-items:center;margin:5px 0}.miss input{flex:1;min-width:0;font-size:12.5px}
+.miss{display:flex;gap:6px;align-items:center;margin:5px 0}.xfate{color:#3ee07a}.miss input{flex:1;min-width:0;font-size:12.5px}
 .strip{display:flex;gap:5px;padding:6px 14px;background:var(--panel);border-top:1px solid var(--line);overflow-x:auto;flex:none}
 .chip{min-width:30px;text-align:center;padding:3px 6px;border-radius:6px;border:1px solid var(--line);cursor:pointer;font:600 12px Menlo,monospace;flex:none;background:var(--bg)}
 .chip.cur{outline:2px solid var(--acc);outline-offset:1px}
@@ -769,7 +769,7 @@ function auditHtml(r){const A=(r.audit||[]);if(!A.length)return "";
   return `<h3>Excluded objects that were mixed into your read (${A.length})</h3>`+(cs.length?`<p class="err"><b>${cs.length} of them you called cSS</b>: a rule removed them. Open them with <i>Candidate &rarr; Excluded audit objects</i> and decide again.</p>`:'<p class="mut">You called none of them cSS.</p>')
     +`<table class="cmp"><tr><th>#</th><th>Region</th><th>Excluded by rule</th><th>Your call</th></tr>`+A.map(a=>`<tr class="r" data-aud="${a.id}"><td><b>${disp(a.id)}</b></td><td>${esc(a.region)}</td><td>${esc(a.rule)}</td><td>${a.call?pill(CALLLBL[a.call]||a.call,CALLCOL[a.call]||"#888"):"-"}</td></tr>`).join("")+`</table>`}
 function summaryHtml(r){const rows=Object.entries(r.counts).map(([k,v])=>`<tr><td><span style="color:${CALLCOL[k]}">●</span> ${CALLLBL[k]}</td><td><b>${v}</b></td></tr>`).join("");
-  const ms=r.missed.length?`<h3>Missed cSS marked (not counted in the score)</h3><table>`+r.missed.map(m=>`<tr><td><b>${m.missed_id}</b></td><td>${esc(m.reviewer)}</td><td>${esc(m.comment)}</td><td class="mut">${esc(m.detector_fate)}</td></tr>`).join("")+"</table>":"";
+  const ms=r.missed.length?`<h3>Missed cSS marked (not counted in the score)</h3><table>`+r.missed.map(m=>`<tr><td><b>${m.missed_id}</b></td><td>${esc(m.reviewer)}</td><td>${esc(m.comment)}</td><td class="mut">${esc(m.detector_fate)}${m.extent_fate?`<br><span class="xfate">${esc(m.extent_fate)}</span>`:""}</td></tr>`).join("")+"</table>":"";
   return `<div class="sc">${scoreCard("Final cSS score · reviewer",r.reader_score,"")}${vmode?'<div class="card"><div class="h">AI score</div><div class="mut">hidden in a validation read</div></div>':scoreCard("AI score (not validated)",r.ai_score,(r.ai_score.n_green||0)+" green-band candidate(s)")}</div>`
     +(r.unread?`<p class="err">${r.unread} candidate(s) not read: the reviewer score is a lower bound.</p>`:"")
     +`<table>${rows}<tr><td>Not read</td><td><b>${r.unread}</b></td></tr><tr><td>Missed cSS marked</td><td><b>${r.missed.length}</b></td></tr></table>`+ms
@@ -866,7 +866,7 @@ $("#grip").addEventListener("mousedown",e=>{e.preventDefault();resizing=true;con
   window.addEventListener("mousemove",mv);window.addEventListener("mouseup",up)});
 
 // ---------- missed cSS ----------
-function renderMissed(){$("#misslist").innerHTML=missed.length?missed.map(m=>`<div class="miss"><button class="btn" data-go="${m.missed_id}" title="go to it">${m.missed_id}</button><input type="text" data-mid="${m.missed_id}" value="${esc(m.comment)}" placeholder="note (${esc(m.reviewer)})"><button class="btn" data-del="${m.missed_id}" title="delete">×</button></div><div class="mut sm" style="margin:-2px 0 6px 2px">${esc(m.shape||"point")} · ${esc(m.detector_fate||"")}</div>${albusLine(m)}`).join(""):'<span class="mut sm">None. Press X, draw a rectangle or trace with the pen, then Save.</span>';if(M)paintLists()}
+function renderMissed(){$("#misslist").innerHTML=missed.length?missed.map(m=>`<div class="miss"><button class="btn" data-go="${m.missed_id}" title="go to it">${m.missed_id}</button><input type="text" data-mid="${m.missed_id}" value="${esc(m.comment)}" placeholder="note (${esc(m.reviewer)})"><button class="btn" data-del="${m.missed_id}" title="delete">×</button></div><div class="mut sm" style="margin:-2px 0 6px 2px">${esc(m.shape||"point")} · ${esc(m.detector_fate||"")}${m.extent_fate?`<br><span class="xfate" title="the mark lies inside this candidate's full extent (the cyan / red outline), so the detector shows it to you as part of that candidate">${esc(m.extent_fate)}</span>`:""}</div>${albusLine(m)}`).join(""):'<span class="mut sm">None. Press X, draw a rectangle or trace with the pen, then Save.</span>';if(M)paintLists()}
 // ---------- 2026-11-25 LUMOS second look: suggestions of possible missed cSS (inactive until LUMOS learned from enough marks) ----------
 let SL={study:null,items:[],done:{},model:"",poll:null};
 const slShow=()=>!!(M&&SL.study===M.study&&SL.items.length&&!vmode&&!WSM&&!M.blind);

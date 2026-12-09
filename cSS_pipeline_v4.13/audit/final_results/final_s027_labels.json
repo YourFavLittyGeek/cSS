@@ -1,0 +1,650 @@
+{
+ "tool": "final_s027/1.0",
+ "study": "Study-027",
+ "run_at": "2026-12-09 13:23:20",
+ "depth_rule_mm": 5.0,
+ "label": "development data; owner tags (one reader); read-only, no detector run",
+ "lesions": [
+  {
+   "source": "free_read",
+   "lesion": 1,
+   "tag": "real cSS, clearly visible",
+   "bucket": "never_generated:darkness",
+   "n_vox": 70,
+   "label_at_mark": "Left-Cerebral-White-Matter",
+   "label_shares": {
+    "Left-Cerebral-White-Matter": 0.857,
+    "WM-hypointensities": 0.143
+   },
+   "nearest_cortex_mm": 3.31,
+   "cortex_mm_median": 9.96,
+   "pial_sd_mm": {
+    "min": -16.641,
+    "median": -14.219
+   },
+   "depth_in_labels_mm": 12.12,
+   "dist_detector_brain_edge_mm": 24.445,
+   "dark_band_wm_labelled_share": 0.955,
+   "mark_to_dark_band_mm": {
+    "min": 0.0,
+    "median": 0.0
+   },
+   "footprint_dark_share": 0.629,
+   "local_z_p5": -4.62
+  },
+  {
+   "source": "free_read",
+   "lesion": 2,
+   "tag": "real cSS, clearly visible",
+   "bucket": "never_generated:zone (WM / deep label beyond the +4 mm zone)",
+   "n_vox": 37,
+   "label_at_mark": "Left-Cerebral-White-Matter",
+   "label_shares": {
+    "Left-Cerebral-White-Matter": 1.0
+   },
+   "nearest_cortex_mm": 8.72,
+   "cortex_mm_median": 10.08,
+   "pial_sd_mm": {
+    "min": -16.844,
+    "median": -15.695
+   },
+   "depth_in_labels_mm": 12.48,
+   "dist_detector_brain_edge_mm": 24.828,
+   "dark_band_wm_labelled_share": 1.0,
+   "mark_to_dark_band_mm": {
+    "min": 0.0,
+    "median": 0.0
+   },
+   "footprint_dark_share": 0.757,
+   "local_z_p5": -3.85
+  },
+  {
+   "source": "free_read",
+   "lesion": 8,
+   "tag": "real cSS, clearly visible",
+   "bucket": "never_generated:seed",
+   "n_vox": 771,
+   "label_at_mark": "Left-Cerebral-White-Matter",
+   "label_shares": {
+    "Left-Cerebral-White-Matter": 0.992,
+    "WM-hypointensities": 0.008
+   },
+   "nearest_cortex_mm": 2.1,
+   "cortex_mm_median": 6.56,
+   "pial_sd_mm": {
+    "min": -17.609,
+    "median": -10.164
+   },
+   "depth_in_labels_mm": 8.13,
+   "dist_detector_brain_edge_mm": 21.984,
+   "dark_band_wm_labelled_share": 0.98,
+   "mark_to_dark_band_mm": {
+    "min": 0.0,
+    "median": 1.28
+   },
+   "footprint_dark_share": 0.131,
+   "local_z_p5": -2.79
+  },
+  {
+   "source": "free_read",
+   "lesion": 12,
+   "tag": "real cSS, clearly visible",
+   "bucket": "never_generated:seed",
+   "n_vox": 200,
+   "label_at_mark": "Left-Cerebral-White-Matter",
+   "label_shares": {
+    "Left-Cerebral-White-Matter": 0.62,
+    "WM-hypointensities": 0.38
+   },
+   "nearest_cortex_mm": 2.43,
+   "cortex_mm_median": 5.8,
+   "pial_sd_mm": {
+    "min": -13.656,
+    "median": -8.473
+   },
+   "depth_in_labels_mm": 7.84,
+   "dist_detector_brain_edge_mm": 26.016,
+   "dark_band_wm_labelled_share": 0.655,
+   "mark_to_dark_band_mm": {
+    "min": 0.0,
+    "median": 1.17
+   },
+   "footprint_dark_share": 0.145,
+   "local_z_p5": -2.77
+  },
+  {
+   "source": "free_read",
+   "lesion": 13,
+   "tag": "real cSS, clearly visible",
+   "bucket": "never_generated:darkness",
+   "n_vox": 13,
+   "label_at_mark": "Left-Cerebral-White-Matter",
+   "label_shares": {
+    "Left-Cerebral-White-Matter": 1.0
+   },
+   "nearest_cortex_mm": 1.66,
+   "cortex_mm_median": 2.07,
+   "pial_sd_mm": {
+    "min": -8.922,
+    "median": -6.645
+   },
+   "depth_in_labels_mm": 2.71,
+   "dist_detector_brain_edge_mm": 17.953,
+   "dark_band_wm_labelled_share": 1.0,
+   "mark_to_dark_band_mm": {
+    "min": 0.0,
+    "median": 0.57
+   },
+   "footprint_dark_share": 0.462,
+   "local_z_p5": -2.69
+  },
+  {
+   "source": "free_read",
+   "lesion": 14,
+   "tag": "real cSS, clearly visible",
+   "bucket": "never_generated:zone (WM / deep label beyond the +4 mm zone)",
+   "n_vox": 21,
+   "label_at_mark": "Left-Cerebral-White-Matter",
+   "label_shares": {
+    "Left-Cerebral-White-Matter": 1.0
+   },
+   "nearest_cortex_mm": 2.66,
+   "cortex_mm_median": 3.69,
+   "pial_sd_mm": {
+    "min": -12.75,
+    "median": -12.422
+   },
+   "depth_in_labels_mm": 5.07,
+   "dist_detector_brain_edge_mm": 19.0,
+   "dark_band_wm_labelled_share": 1.0,
+   "mark_to_dark_band_mm": {
+    "min": 0.0,
+    "median": 0.57
+   },
+   "footprint_dark_share": 0.048,
+   "local_z_p5": -1.84
+  },
+  {
+   "source": "free_read",
+   "lesion": 17,
+   "tag": "real cSS, clearly visible",
+   "bucket": "removed_by_gate",
+   "n_vox": 70,
+   "label_at_mark": "Left-Cerebral-White-Matter",
+   "label_shares": {
+    "Left-Cerebral-White-Matter": 1.0
+   },
+   "nearest_cortex_mm": 2.07,
+   "cortex_mm_median": 4.32,
+   "pial_sd_mm": {
+    "min": -8.602,
+    "median": -6.812
+   },
+   "depth_in_labels_mm": 5.74,
+   "dist_detector_brain_edge_mm": 19.414,
+   "dark_band_wm_labelled_share": 1.0,
+   "mark_to_dark_band_mm": {
+    "min": 0.0,
+    "median": 1.15
+   },
+   "footprint_dark_share": 0.143,
+   "local_z_p5": -2.73
+  },
+  {
+   "source": "free_read",
+   "lesion": 18,
+   "tag": "real cSS, clearly visible",
+   "bucket": "removed_by_gate",
+   "n_vox": 669,
+   "label_at_mark": "Left-Cerebral-White-Matter",
+   "label_shares": {
+    "Left-Cerebral-White-Matter": 0.976,
+    "WM-hypointensities": 0.012,
+    "ctx-lh-superiorfrontal": 0.012
+   },
+   "nearest_cortex_mm": 0.0,
+   "cortex_mm_median": 3.01,
+   "pial_sd_mm": {
+    "min": -8.234,
+    "median": -5.098
+   },
+   "depth_in_labels_mm": 5.07,
+   "dist_detector_brain_edge_mm": 15.039,
+   "dark_band_wm_labelled_share": 1.0,
+   "mark_to_dark_band_mm": {
+    "min": 0.0,
+    "median": 1.28
+   },
+   "footprint_dark_share": 0.167,
+   "local_z_p5": -2.87
+  },
+  {
+   "source": "free_read",
+   "lesion": 21,
+   "tag": "real cSS, clearly visible",
+   "bucket": "never_generated:darkness",
+   "n_vox": 255,
+   "label_at_mark": "Left-Cerebral-White-Matter",
+   "label_shares": {
+    "Left-Cerebral-White-Matter": 0.761,
+    "WM-hypointensities": 0.227,
+    "ctx-lh-rostralmiddlefrontal": 0.012
+   },
+   "nearest_cortex_mm": 0.0,
+   "cortex_mm_median": 5.71,
+   "pial_sd_mm": {
+    "min": -12.898,
+    "median": -10.797
+   },
+   "depth_in_labels_mm": 7.5,
+   "dist_detector_brain_edge_mm": 19.406,
+   "dark_band_wm_labelled_share": 0.739,
+   "mark_to_dark_band_mm": {
+    "min": 0.0,
+    "median": 1.28
+   },
+   "footprint_dark_share": 0.09,
+   "local_z_p5": -2.21
+  },
+  {
+   "source": "free_read",
+   "lesion": 22,
+   "tag": "real cSS, clearly visible",
+   "bucket": "never_generated:darkness",
+   "n_vox": 17,
+   "label_at_mark": "Left-Cerebral-White-Matter",
+   "label_shares": {
+    "Left-Cerebral-White-Matter": 1.0
+   },
+   "nearest_cortex_mm": 1.2,
+   "cortex_mm_median": 1.2,
+   "pial_sd_mm": {
+    "min": -6.621,
+    "median": -5.207
+   },
+   "depth_in_labels_mm": 2.02,
+   "dist_detector_brain_edge_mm": 16.312,
+   "dark_band_wm_labelled_share": null,
+   "mark_to_dark_band_mm": {
+    "min": 2.53,
+    "median": 3.65
+   },
+   "footprint_dark_share": 0.0,
+   "local_z_p5": -1.97
+  },
+  {
+   "source": "free_read",
+   "lesion": 23,
+   "tag": "real cSS, clearly visible",
+   "bucket": "never_generated:zone (WM / deep label beyond the +4 mm zone)",
+   "n_vox": 156,
+   "label_at_mark": "Left-Cerebral-White-Matter",
+   "label_shares": {
+    "Left-Cerebral-White-Matter": 1.0
+   },
+   "nearest_cortex_mm": 3.78,
+   "cortex_mm_median": 10.91,
+   "pial_sd_mm": {
+    "min": -16.656,
+    "median": -13.738
+   },
+   "depth_in_labels_mm": 13.74,
+   "dist_detector_brain_edge_mm": 28.344,
+   "dark_band_wm_labelled_share": 1.0,
+   "mark_to_dark_band_mm": {
+    "min": 0.0,
+    "median": 1.15
+   },
+   "footprint_dark_share": 0.154,
+   "local_z_p5": -2.63
+  },
+  {
+   "source": "free_read",
+   "lesion": 24,
+   "tag": "real cSS, clearly visible",
+   "bucket": "never_generated:darkness",
+   "n_vox": 564,
+   "label_at_mark": "Left-Cerebral-White-Matter",
+   "label_shares": {
+    "Left-Cerebral-White-Matter": 0.995,
+    "ctx-lh-supramarginal": 0.004,
+    "WM-hypointensities": 0.002
+   },
+   "nearest_cortex_mm": 0.0,
+   "cortex_mm_median": 4.14,
+   "pial_sd_mm": {
+    "min": -17.703,
+    "median": -9.023
+   },
+   "depth_in_labels_mm": 5.47,
+   "dist_detector_brain_edge_mm": 25.578,
+   "dark_band_wm_labelled_share": 1.0,
+   "mark_to_dark_band_mm": {
+    "min": 0.0,
+    "median": 2.65
+   },
+   "footprint_dark_share": 0.05,
+   "local_z_p5": -2.0
+  },
+  {
+   "source": "free_read",
+   "lesion": 25,
+   "tag": "real cSS, clearly visible",
+   "bucket": "never_generated:darkness",
+   "n_vox": 63,
+   "label_at_mark": "Left-Cerebral-White-Matter",
+   "label_shares": {
+    "Left-Cerebral-White-Matter": 0.968,
+    "WM-hypointensities": 0.032
+   },
+   "nearest_cortex_mm": 2.65,
+   "cortex_mm_median": 5.26,
+   "pial_sd_mm": {
+    "min": -13.648,
+    "median": -11.133
+   },
+   "depth_in_labels_mm": 7.99,
+   "dist_detector_brain_edge_mm": 17.891,
+   "dark_band_wm_labelled_share": 1.0,
+   "mark_to_dark_band_mm": {
+    "min": 0.0,
+    "median": 0.57
+   },
+   "footprint_dark_share": 0.159,
+   "local_z_p5": -2.55
+  },
+  {
+   "source": "free_read",
+   "lesion": 26,
+   "tag": "real cSS, clearly visible",
+   "bucket": "never_generated:darkness",
+   "n_vox": 2333,
+   "label_at_mark": "Left-Cerebral-White-Matter",
+   "label_shares": {
+    "Left-Cerebral-White-Matter": 0.935,
+    "WM-hypointensities": 0.065
+   },
+   "nearest_cortex_mm": 1.2,
+   "cortex_mm_median": 5.17,
+   "pial_sd_mm": {
+    "min": -19.562,
+    "median": -12.125
+   },
+   "depth_in_labels_mm": 8.13,
+   "dist_detector_brain_edge_mm": 21.016,
+   "dark_band_wm_labelled_share": 0.82,
+   "mark_to_dark_band_mm": {
+    "min": 0.0,
+    "median": 1.33
+   },
+   "footprint_dark_share": 0.095,
+   "local_z_p5": -2.42
+  },
+  {
+   "source": "free_read",
+   "lesion": 27,
+   "tag": "real cSS, clearly visible",
+   "bucket": "never_generated:darkness",
+   "n_vox": 710,
+   "label_at_mark": "Left-Cerebral-White-Matter",
+   "label_shares": {
+    "Left-Cerebral-White-Matter": 0.83,
+    "WM-hypointensities": 0.131,
+    "ctx-lh-caudalmiddlefrontal": 0.037
+   },
+   "nearest_cortex_mm": 0.0,
+   "cortex_mm_median": 4.81,
+   "pial_sd_mm": {
+    "min": -17.484,
+    "median": -10.398
+   },
+   "depth_in_labels_mm": 5.73,
+   "dist_detector_brain_edge_mm": 20.438,
+   "dark_band_wm_labelled_share": 1.0,
+   "mark_to_dark_band_mm": {
+    "min": 0.0,
+    "median": 2.65
+   },
+   "footprint_dark_share": 0.046,
+   "local_z_p5": -2.11
+  },
+  {
+   "source": "free_read",
+   "lesion": 28,
+   "tag": "real cSS, clearly visible",
+   "bucket": "never_generated:darkness",
+   "n_vox": 939,
+   "label_at_mark": "Left-Cerebral-White-Matter",
+   "label_shares": {
+    "Left-Cerebral-White-Matter": 0.737,
+    "WM-hypointensities": 0.165,
+    "ctx-lh-caudalmiddlefrontal": 0.072
+   },
+   "nearest_cortex_mm": 0.0,
+   "cortex_mm_median": 3.82,
+   "pial_sd_mm": {
+    "min": -17.969,
+    "median": -9.93
+   },
+   "depth_in_labels_mm": 6.24,
+   "dist_detector_brain_edge_mm": 18.953,
+   "dark_band_wm_labelled_share": 0.736,
+   "mark_to_dark_band_mm": {
+    "min": 0.0,
+    "median": 1.62
+   },
+   "footprint_dark_share": 0.097,
+   "local_z_p5": -2.53
+  },
+  {
+   "source": "free_read",
+   "lesion": 29,
+   "tag": "real cSS, clearly visible",
+   "bucket": "never_generated:zone (WM / deep label beyond the +4 mm zone)",
+   "n_vox": 35,
+   "label_at_mark": "Left-Cerebral-White-Matter",
+   "label_shares": {
+    "Left-Cerebral-White-Matter": 1.0
+   },
+   "nearest_cortex_mm": 3.99,
+   "cortex_mm_median": 4.74,
+   "pial_sd_mm": {
+    "min": -13.508,
+    "median": -9.766
+   },
+   "depth_in_labels_mm": 5.59,
+   "dist_detector_brain_edge_mm": 18.016,
+   "dark_band_wm_labelled_share": 1.0,
+   "mark_to_dark_band_mm": {
+    "min": 0.0,
+    "median": 0.0
+   },
+   "footprint_dark_share": 0.543,
+   "local_z_p5": -3.55
+  },
+  {
+   "source": "free_read",
+   "lesion": 32,
+   "tag": "real cSS, clearly visible",
+   "bucket": "never_generated:darkness",
+   "n_vox": 74,
+   "label_at_mark": "Left-Cerebral-White-Matter",
+   "label_shares": {
+    "Left-Cerebral-White-Matter": 0.473,
+    "ctx-lh-caudalmiddlefrontal": 0.392,
+    "unknown / outside labels": 0.135
+   },
+   "nearest_cortex_mm": 0.0,
+   "cortex_mm_median": 0.57,
+   "pial_sd_mm": {
+    "min": -11.742,
+    "median": -5.309
+   },
+   "depth_in_labels_mm": 1.15,
+   "dist_detector_brain_edge_mm": 20.312,
+   "dark_band_wm_labelled_share": 0.1,
+   "mark_to_dark_band_mm": {
+    "min": 0.0,
+    "median": 1.15
+   },
+   "footprint_dark_share": 0.135,
+   "local_z_p5": -2.34
+  },
+  {
+   "source": "free_read",
+   "lesion": 33,
+   "tag": "real cSS, clearly visible",
+   "bucket": "never_generated:darkness",
+   "n_vox": 549,
+   "label_at_mark": "Left-Cerebral-White-Matter",
+   "label_shares": {
+    "Left-Cerebral-White-Matter": 0.721,
+    "WM-hypointensities": 0.279
+   },
+   "nearest_cortex_mm": 1.2,
+   "cortex_mm_median": 6.77,
+   "pial_sd_mm": {
+    "min": -12.664,
+    "median": -9.672
+   },
+   "depth_in_labels_mm": 8.9,
+   "dist_detector_brain_edge_mm": 20.812,
+   "dark_band_wm_labelled_share": 0.774,
+   "mark_to_dark_band_mm": {
+    "min": 0.0,
+    "median": 1.66
+   },
+   "footprint_dark_share": 0.113,
+   "local_z_p5": -2.51
+  },
+  {
+   "source": "free_read",
+   "lesion": 34,
+   "tag": "real cSS, clearly visible",
+   "bucket": "never_generated:darkness",
+   "n_vox": 512,
+   "label_at_mark": "Left-Cerebral-White-Matter",
+   "label_shares": {
+    "Left-Cerebral-White-Matter": 0.893,
+    "WM-hypointensities": 0.105,
+    "ctx-lh-postcentral": 0.002
+   },
+   "nearest_cortex_mm": 0.0,
+   "cortex_mm_median": 3.74,
+   "pial_sd_mm": {
+    "min": -11.461,
+    "median": -8.07
+   },
+   "depth_in_labels_mm": 6.05,
+   "dist_detector_brain_edge_mm": 20.336,
+   "dark_band_wm_labelled_share": 0.625,
+   "mark_to_dark_band_mm": {
+    "min": 0.0,
+    "median": 2.29
+   },
+   "footprint_dark_share": 0.016,
+   "local_z_p5": -1.76
+  },
+  {
+   "source": "free_read",
+   "lesion": 37,
+   "tag": "real cSS, clearly visible",
+   "bucket": "never_generated:zone (WM / deep label beyond the +4 mm zone)",
+   "n_vox": 23,
+   "label_at_mark": "Left-Cerebral-White-Matter",
+   "label_shares": {
+    "Left-Cerebral-White-Matter": 1.0
+   },
+   "nearest_cortex_mm": 4.62,
+   "cortex_mm_median": 5.73,
+   "pial_sd_mm": {
+    "min": -9.875,
+    "median": -9.281
+   },
+   "depth_in_labels_mm": 6.2,
+   "dist_detector_brain_edge_mm": 21.922,
+   "dark_band_wm_labelled_share": 1.0,
+   "mark_to_dark_band_mm": {
+    "min": 0.0,
+    "median": 0.0
+   },
+   "footprint_dark_share": 0.522,
+   "local_z_p5": -3.86
+  },
+  {
+   "source": "marked",
+   "lesion": 3,
+   "tag": "real cSS, clearly visible",
+   "bucket": "never_generated:darkness",
+   "n_vox": 871,
+   "label_at_mark": "Left-Cerebral-White-Matter",
+   "label_shares": {
+    "Left-Cerebral-White-Matter": 0.831,
+    "WM-hypointensities": 0.123,
+    "ctx-lh-precentral": 0.028
+   },
+   "nearest_cortex_mm": 0.0,
+   "cortex_mm_median": 3.01,
+   "pial_sd_mm": {
+    "min": -12.594,
+    "median": -6.102
+   },
+   "depth_in_labels_mm": 4.6,
+   "dist_detector_brain_edge_mm": 19.141,
+   "dark_band_wm_labelled_share": 0.877,
+   "mark_to_dark_band_mm": {
+    "min": 0.0,
+    "median": 2.02
+   },
+   "footprint_dark_share": 0.093,
+   "local_z_p5": -2.58
+  },
+  {
+   "source": "marked",
+   "lesion": 4,
+   "tag": "real cSS, clearly visible",
+   "bucket": "never_generated:darkness",
+   "n_vox": 141,
+   "label_at_mark": "Left-Cerebral-White-Matter",
+   "label_shares": {
+    "Left-Cerebral-White-Matter": 0.979,
+    "WM-hypointensities": 0.021
+   },
+   "nearest_cortex_mm": 2.4,
+   "cortex_mm_median": 3.01,
+   "pial_sd_mm": {
+    "min": -15.203,
+    "median": -9.367
+   },
+   "depth_in_labels_mm": 6.26,
+   "dist_detector_brain_edge_mm": 20.516,
+   "dark_band_wm_labelled_share": 1.0,
+   "mark_to_dark_band_mm": {
+    "min": 0.0,
+    "median": 0.81
+   },
+   "footprint_dark_share": 0.177,
+   "local_z_p5": -3.31
+  }
+ ],
+ "grid": {
+  "swi_same_as_detector_run": true,
+  "labels_same_as_detector_run": true,
+  "detector_run_at": "2026-11-25T17:20:20",
+  "free_read_at": "2026-12-06 11:51:43",
+  "read_grid": "reviewer canonical (nibabel as_closest_canonical of data/<ID>_swi.nii)",
+  "anatomy": "T1"
+ },
+ "label_volumes": {
+  "cortex_ml": {
+   "L": 122.8,
+   "R": 115.2
+  },
+  "wm_ml": {
+   "L": 421.5,
+   "R": 447.4
+  },
+  "cortex_L_over_R": 1.066,
+  "wm_L_over_R": 0.942
+ }
+}

@@ -79,3 +79,4 @@ Engine notes (not built): a truly paired new-vs-previous cycle comparison needs 
 - Owner tags of the Lost lesions review analysed (read-only): report section 11, audit/final_results/final_tags_summary.json. 69 real lesions not shown in 21 patients (39 % of 176); 12 marks tagged misplaced (listed in section 11).
 - Gallery 1.1 re-render (30 mm, bilinear SWI, voxel-edge outlines, dpi 200, voxel sizes in titles) running on clones; tool change committed when it finishes.
 - Gallery 1.2 re-render done (83/83, orientation 1.0 in 22 exams); final_m voxel-size bug fixed, M2 recomputed for the 83: no group change.
+- Owner follow-up (after the re-render): item 1 Study-027 label check, item 2 extent metric + reviewer note, item 3 G0V pass (not accepted: (b); 8 real tagged recovered, 7 w/o 027; not pinned): report section 12. ROC points for a slide: final_l.py roc (recompute, local OOF scores in ~/PERCIVAL_FINAL/oof_scores).
