@@ -1638,8 +1638,9 @@ def _plan_map(sid, fin):
     if isinstance(m, dict) and m:
         out = {}
         for k, v in m.items():
-            try: out[int(k)] = float(v)
-            except (TypeError, ValueError): pass
+            try: f = float(v)
+            except (TypeError, ValueError): continue
+            if np.isfinite(f) and 0 < f <= 1: out[int(k)] = f        # a bad record (<= 0, > 1, NaN) is never passed on (meta refuses incl_p <= 0)
         return out
     pl = _jl(os.path.join(B(), "review", f"{sid}_sample_plan.json"), None)
     if not pl: return {}

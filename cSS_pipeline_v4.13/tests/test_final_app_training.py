@@ -186,12 +186,20 @@ class T5Unread(PGBase):
         T = dict(model=dict(css_patients=4, css_patients_found=3, css_lesions=9, css_lesions_in_top=7, unread_in_top=5, exams_with_unread_in_top=2, exact=False),
                  albus=dict(css_patients=4, css_patients_found=4, css_lesions=9, css_lesions_in_top=8, unread_in_top=0, exams_with_unread_in_top=0, exact=True),
                  model_loses_vs_albus=["P1"])
-        r = run_js("const esc=x=>String(x);" + f + f";process.stdout.write(pvTop30({json.dumps(dict(nested=dict(top30=T)))}))")
+        r = run_js("const esc=x=>String(x);" + f + f";process.stdout.write(pvTop30({json.dumps(dict(nested=dict(top30=T), data=dict(unlabelled_candidates=12)))}))")
         self.assertEqual(r.returncode, 0, r.stderr); h = r.stdout
         self.assertIn('data-pv="unread-PERCIVAL">5<', h); self.assertIn('data-pv="unread-ALBUS">0<', h); self.assertIn("not exact", h)
         self.assertIn("1 cSS patient(s) found by ALBUS but not by PERCIVAL", h)
         r = run_js("const esc=x=>String(x);" + f + ";process.stdout.write(pvTop30({data:{}}))")
         self.assertIn("trained before", r.stdout)
+        T0 = dict(T, model=dict(T["model"], unread_in_top=0, exact=True))                       # unlabelled not supplied: never "0 unread / exact"
+        r = run_js("const esc=x=>String(x);" + f + f";process.stdout.write(pvTop30({json.dumps(dict(nested=dict(top30=T0), data={}))}))")
+        self.assertIn("unread candidates not scored", r.stdout); self.assertNotIn(">exact<", r.stdout); self.assertNotIn('unread-PERCIVAL">0<', r.stdout)
+
+    def test_bad_incl_p_record_never_passed_on(self):
+        write(self.b, "review/S1_final_Dr_A.json", json.dumps(dict(reviewer="Dr A", sample_plan="x", incl_p={"1": 0, "2": -1, "3": "nan", "4": 0.5})))
+        of, _ = PG.label_inclusion("S1")
+        self.assertEqual([of(i, "Dr A") for i in (1, 2, 3, 4)], [(1.0, "outside_sample")] * 3 + [(0.5, "sample_plan")])
 
 
 # ------------------------------------------------------------------ T6
