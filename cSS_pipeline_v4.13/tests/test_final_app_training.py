@@ -109,5 +109,90 @@ class T13aMissingScore(PGBase):
         self.assertEqual(MT.top30_all(ex)["albus"]["css_patients"], MT.top30_all(ex)["model"]["css_patients"])
 
 
+# ------------------------------------------------------------------ T5
+NODE = shutil.which("node")
+
+
+def js_fn(name, end_marker):
+    js = src("app/percival_view.js"); a = js.index(f"function {name}("); b = js.index(end_marker, a); return js[a:b]
+
+
+def run_js(code):
+    import subprocess
+    return subprocess.run([NODE, "-e", code], capture_output=True, text=True, timeout=30)
+
+
+class T5Unread(PGBase):
+    PATIENTS = ("S1",)
+
+    def test_unlabelled_rows(self):
+        g = {1: dict(cand_id=1, y=1, test=False), 2: dict(cand_id=2, test=False), 3: dict(cand_id=3, y=0, test=False), 4: dict(cand_id=4, test=True)}
+        U = PG.unlabelled_rows(g, {1})
+        self.assertEqual(sorted(r["cand_id"] for r in U), [2, 3]); self.assertTrue(all("y" not in r for r in U))
+
+    def test_train_wiring(self):
+        s = src("app/percival_gui.py"); i = s.index("def _train(reason):"); body = s[i:s.index("\ndef ", i + 10)]
+        self.assertIn("UL += unlabelled_rows(g, used)", body); self.assertIn("unlabelled=UL)", body)
+        self.assertIn('M["data"]["unlabelled_candidates"] = len(UL)', body)
+
+    def _project(self):
+        lines = ["cand_id,score_v4"] + [f"{i},{100 - i}" for i in range(1, 41)]          # ALBUS order = candidate number
+        write(self.b, "review/S1_candidates.csv", "\n".join(lines) + "\n")
+        sc = [dict(cand_id=i, percival_score=float(i)) for i in range(1, 41)]            # PERCIVAL order = reversed
+        PG._js(PG.P("scores", "S1.json"), dict(model="v001", candidates=sc))
+        called = {i: dict(kind="css", y=1) for i in range(1, 26)}                          # 1-25 called
+        return mock.patch.object(PG, "label_summary", return_value=dict(detail=called, n_missed=0)), mock.patch.object(PG, "_partition", return_value="development")
+
+    def test_completion_list_and_reviewer_file(self):
+        a, b = self._project()
+        with a, b:
+            R = PG.completion_read()
+            self.assertEqual(R["n_studies"], 1)
+            ids = {c["cand_id"]: c["in_top_of"] for c in R["studies"][0]["candidates"]}
+            self.assertEqual(set(ids), set(range(26, 41)))                                      # ALBUS top 30 = 1-30, PERCIVAL top 30 = 11-40
+            self.assertEqual(ids[27], ["ALBUS", "PERCIVAL"]); self.assertEqual(ids[35], ["PERCIVAL"])
+            r = PG.completion_publish(); self.assertTrue(r["ok"]); self.assertEqual(r["n_candidates"], 15)
+        f = json.load(open(os.path.join(self.b, "review", "S1_completion_read.json")))
+        self.assertEqual(f["cand_ids"], list(range(26, 41))); self.assertNotIn("percival_score", json.dumps(f))   # ids only, no score
+        import review_web as RW
+        old = (RW.B, RW.TRAIN_REVIEW)
+        try:
+            RW.B = self.b; RW.TRAIN_REVIEW = False; self.assertEqual(RW.completion_ids("S1"), set())   # outside training-review mode: nothing
+            RW.TRAIN_REVIEW = True; self.assertEqual(RW.completion_ids("S1", range(1, 31)), set(range(26, 31)))
+            class S: sid = "S1"; df = __import__("pandas").DataFrame(dict(cand_id=list(range(1, 101))))
+            sh = RW.shown_ids(S(), blind=False)
+            self.assertTrue(set(range(26, 41)) <= sh and set(range(1, 31)) <= sh)
+        finally:
+            RW.B, RW.TRAIN_REVIEW = old
+            for x in ("S1_sample_plan.json",): 
+                if os.path.exists(os.path.join(self.b, "review", x)): os.remove(os.path.join(self.b, "review", x))
+        with mock.patch.object(PG, "label_summary", return_value=dict(detail={i: {} for i in range(1, 41)}, n_missed=0)), \
+             mock.patch.object(PG, "_partition", return_value="development"):
+            PG.completion_publish()
+        self.assertFalse(os.path.exists(os.path.join(self.b, "review", "S1_completion_read.json")))   # list empty -> file removed
+
+    def test_test_partition_and_unreviewed_never_listed(self):
+        a, b = self._project()
+        with a, mock.patch.object(PG, "_partition", return_value="test"): self.assertEqual(PG.completion_read()["n_studies"], 0)
+        with b, mock.patch.object(PG, "label_summary", return_value=dict(detail={}, n_missed=0)): self.assertEqual(PG.completion_read()["n_studies"], 0)
+
+    def test_routes(self):
+        s = src("app/css_app.py")
+        self.assertIn('if op == "completion_read": return PG.completion_read()', s); self.assertIn('if op == "completion_publish": return PG.completion_publish()', s)
+
+    @unittest.skipIf(NODE is None, "node is not installed")
+    def test_model_center_shows_unread(self):
+        f = js_fn("pvTop30", "\nasync function pvCompletion")
+        T = dict(model=dict(css_patients=4, css_patients_found=3, css_lesions=9, css_lesions_in_top=7, unread_in_top=5, exams_with_unread_in_top=2, exact=False),
+                 albus=dict(css_patients=4, css_patients_found=4, css_lesions=9, css_lesions_in_top=8, unread_in_top=0, exams_with_unread_in_top=0, exact=True),
+                 model_loses_vs_albus=["P1"])
+        r = run_js("const esc=x=>String(x);" + f + f";process.stdout.write(pvTop30({json.dumps(dict(nested=dict(top30=T)))}))")
+        self.assertEqual(r.returncode, 0, r.stderr); h = r.stdout
+        self.assertIn('data-pv="unread-PERCIVAL">5<', h); self.assertIn('data-pv="unread-ALBUS">0<', h); self.assertIn("not exact", h)
+        self.assertIn("1 cSS patient(s) found by ALBUS but not by PERCIVAL", h)
+        r = run_js("const esc=x=>String(x);" + f + ";process.stdout.write(pvTop30({data:{}}))")
+        self.assertIn("trained before", r.stdout)
+
+
 if __name__ == "__main__":
     unittest.main()

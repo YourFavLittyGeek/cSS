@@ -1499,7 +1499,7 @@ def _train(reason):
         integ = integrity([x["code"] for x in SL if x["n_labelled"] or x.get("n_missed")])     # v5.24: conflicts / duplicates over EVERY labelled study
         dup = set(integ["duplicates"]) & set(sel); rows, exs = [], []
         log(f"cycle started ({reason}): {len(sel)} studies with eligible labels", 0.01)
-        S = CTX["SET"]; ex = set(S.get("learner_exclude", [])); marks = []; cmarks = []
+        S = CTX["SET"]; ex = set(S.get("learner_exclude", [])); marks = []; cmarks = []; UL = []        # UL: T5 unread candidates
         SEAL = _sealed(); n_seal = 0
         for k, c in enumerate(sel):
             if str(IDS().patient(c) or "") in SEAL:                    # 2026-11-26: fresh test cohort, sealed until opened once
@@ -1516,11 +1516,13 @@ def _train(reason):
             _pt = bool(IDS().patient(c)) and _partition(IDS().patient(c)) == "test"
             rj = _lumos_rejects(c, _pt) if IDS().patient(c) else []
             if rj: marks += rj; log(f"{CTX['label'](c)}: {len(rj)} rejected LUMOS suggestion(s) used as 'not cSS' image examples", 0.01 + 0.06 * (k + 1) / len(sel))
+            used = set()
             for e in E:
                 if e["components"]["meta"] and e["cand_id"] in g:
                     r = dict(g[e["cand_id"]], y=e["y"])
                     if not e["components"]["image"]: r["maps"] = None; r["maps_ext"] = None   # Stage 2: an ineligible image is ineligible on either outline
-                    rows.append(r)
+                    rows.append(r); used.add(e["cand_id"])
+            UL += unlabelled_rows(g, used)                                   # T5: every other candidate of this exam (ranked, never a label)
             log(f"{CTX['label'](c)}: {sum(1 for e in E if e['components']['meta'])} eligible of {len(E)} called candidates", 0.01 + 0.06 * (k + 1) / len(sel))
         if n_seal: log(f"{n_seal} studies of the sealed fresh test cohort left out (never trained on; evaluated only after the final test is opened)", 0.07)
         for s_ in SL:                                   # labelled studies that are left out: recorded in the manifest with their reasons
@@ -1560,9 +1562,11 @@ def _train(reason):
         feats, frozen = component_configs()                                   # Stage 2: active approved NOX feature set + frozen families
         if feats: log(f"NOX feature set {feats['nox_version']}: {len(feats['char'])} measurements", 0.08)
         if frozen: log("frozen components (component registry): " + ", ".join(f"{k}={v}" for k, v in frozen.items()), 0.08)
+        log(f"top 30 over all candidates: {len(UL)} unread candidate(s) of the development exams are ranked with the labelled ones (T5)", 0.08)
         M = MT.train_cycle(rows, v, cnn_epochs=int(os.environ.get("CSS_PERCIVAL_EPOCHS", "30")), progress=lambda m, p: log(m, p), mins=_env_min(),
                            features=feats, frozen=frozen, previous=_model_any(), image_extra=marks, char_extra=cmarks,
-                           test_css_patients={p_ for p_, k in patient_classes().items() if k == "css"})
+                           test_css_patients={p_ for p_, k in patient_classes().items() if k == "css"}, unlabelled=UL)
+        M["data"]["unlabelled_candidates"] = len(UL)
         M["data"].update(dataset=man["id"], dataset_hash_manifest=man["content_hash"], eligibility_rules=EL.RULES_VERSION,
                          split=man.get("split"), leakage_audit=dict(passed=audit["passed"], checks=audit["checks"]),
                          feature_schema=DS.FEATURE_SCHEMA, patch_spec=DS.PATCH_SPEC, code_version=_code_version())
@@ -1599,6 +1603,68 @@ def _train(reason):
         try: _transition("failed", error=f"{type(e).__name__}: {str(e)[:300]}", stage="failed")
         except RuntimeError: pass
         log(f"failed: {e}"); _run_end("failed", error=f"{type(e).__name__}: {str(e)[:500]}", dataset=locals().get("man", {}).get("id") if isinstance(locals().get("man"), dict) else None)
+
+
+def unlabelled_rows(g, used):
+    """T5 (P2.3 item 5; audit finding 1): the development candidates of one exam that are NOT training labels (never read, or read without an
+    eligible label) - train_cycle(unlabelled=...) ranks them with the labelled ones so the top 30 of each exam is counted over ALL its
+    candidates. Locked-test rows never (development only); 'y' is dropped so they can never become a label."""
+    return [{k: v for k, v in r.items() if k != "y"} for cid, r in g.items() if cid not in used and not r.get("test")]
+
+
+def _ranked(scores, k=30):
+    """the top k candidate ids of one ordering ({cand_id: score or None}); missing scores rank last, ties by candidate number"""
+    def key(c):
+        v = scores.get(c)
+        try: v = float(v)
+        except (TypeError, ValueError): v = float("nan")
+        return (0, -v, c) if np.isfinite(v) else (1, 0.0, c)
+    return sorted(scores, key=key)[:k]
+
+
+def completion_read(k=30):
+    """T5 top-30 completion read (audit plan 5.3 step 2): per development exam, the candidates that the current model (its stored PERCIVAL
+    scores, percival/scores/<ID>.json) OR ALBUS (score_v4) puts in the exam's top k and that nobody has called yet. Reading them makes the
+    top-30 comparison exact for both orderings. Locked-test and lockbox exams are never listed."""
+    import pandas as pd
+    out, n = [], 0
+    for p_ in _study_list():
+        c = p_["code"]; cp = os.path.join(B(), "review", f"{c}_candidates.csv")
+        if not os.path.exists(cp) or lockbox_blocked(c): continue
+        pat = IDS().patient(c)
+        if pat and _partition(pat) == "test": continue
+        lab = label_summary(c)
+        if not lab.get("detail") and not lab.get("n_missed"): continue      # not reviewed yet: the whole exam is still to read
+        try: cand = pd.read_csv(cp)
+        except Exception: continue
+        if "cand_id" not in cand.columns: continue
+        albus = {int(r["cand_id"]): _score_v4(r, cand.columns) for _, r in cand.iterrows()}
+        sc = _jl(P("scores", f"{c}.json"), {}) or {}
+        model = {int(x["cand_id"]): x.get("percival_score") for x in (sc.get("candidates") or []) if str(x.get("cand_id", "")).lstrip("-").isdigit()}
+        called = {int(x) for x in (lab.get("detail") or {})}
+        tops = dict(ALBUS=set(_ranked(albus, k)), PERCIVAL=set(_ranked(model, k)) if model else set())
+        todo = sorted((set().union(*tops.values()) & set(albus)) - called)
+        if not todo: continue
+        n += len(todo)
+        out.append(dict(study=c, candidates=[dict(cand_id=i, in_top_of=[o for o in ("ALBUS", "PERCIVAL") if i in tops[o]]) for i in todo],
+                        model=sc.get("model"), model_scored=bool(model)))
+    return dict(k=k, studies=out, n_candidates=n, n_studies=len(out),
+                note=("candidates inside the top 30 of PERCIVAL or ALBUS that have not been called: call them in the reviewer (training-review mode "
+                      "shows them with the sample) so the top-30 figures are exact"))
+
+
+def completion_publish():
+    """T5: write the completion list to review/<ID>_completion_read.json (read by the reviewer in training-review mode, which then shows these
+    candidates with the sample); exams whose list became empty get their file removed"""
+    R = completion_read(); keep = set()
+    for e in R["studies"]:
+        keep.add(e["study"])
+        p = os.path.join(B(), "review", f"{e['study']}_completion_read.json")
+        _js(p, dict(schema="percival-completion-read/1", study=e["study"], cand_ids=[x["cand_id"] for x in e["candidates"]], k=R["k"],
+                    created=time.strftime("%Y-%m-%d %H:%M:%S"), rule="uncalled candidates in the top 30 of PERCIVAL (stored scores) or ALBUS (score_v4)"))
+    for f in glob.glob(os.path.join(B(), "review", "*_completion_read.json")):
+        if os.path.basename(f)[:-len("_completion_read.json")] not in keep: os.remove(f)
+    return dict(ok=True, n_studies=R["n_studies"], n_candidates=R["n_candidates"])
 
 
 def maybe_cycle():

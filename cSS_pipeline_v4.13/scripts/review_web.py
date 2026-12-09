@@ -158,11 +158,22 @@ def sample_plan(sid, ids, write=True):
     return P
 
 
+def completion_ids(sid, ids=None):
+    """FINAL JOB T5: the top-30 completion read of this study (review/<ID>_completion_read.json, written by the Percival app: uncalled candidates
+    inside the top 30 of PERCIVAL or ALBUS). Training-review mode shows them with the sample. Only the ids are read - never a score or the
+    ordering they came from. Empty outside training-review mode."""
+    if not TRAIN_REVIEW: return set()
+    p = f"{B}/review/{sid}_completion_read.json"
+    try: c = {int(x) for x in (json.load(open(p)).get("cand_ids") or [])} if os.path.exists(p) else set()
+    except Exception: c = set()
+    return c if ids is None else c & {int(i) for i in ids}
+
+
 def shown_ids(s, blind=False):
     """P2.2 item 10: the candidates the reviewer is SHOWN: the training sample in training-review mode; otherwise every listed candidate
     (a blind read has no budget; the display budget of a second look only folds objects away, it does not hide them from the list)"""
     ids = [int(i) for i in s.df.cand_id] if len(s.df) else []
-    if TRAIN_REVIEW and not blind: return set(sample_plan(s.sid, ids)["shown"])
+    if TRAIN_REVIEW and not blind: return set(sample_plan(s.sid, ids)["shown"]) | completion_ids(s.sid, ids)
     return set(ids)
 
 
@@ -1194,6 +1205,8 @@ def _meta_full(sid, reviewer, mode, s, blind=False):
     cands = []; EXM = s.ext_measures()                                       # 2026-11-28: extent volume per candidate (one unit)
     bud = REVIEW_BUDGET if "soft_rule_first" in s.df.columns else 0          # P1: the budget applies only to soft-rule lists; production lists display as before
     tr_plan = sample_plan(sid, [int(i) for i in s.df.cand_id]) if TRAIN_REVIEW and not blind and mode != "validation" and len(s.df) else None   # P2.2 item 9
+    comp = completion_ids(sid) if tr_plan else set()                                                # FINAL JOB T5: top-30 completion read
+    if tr_plan: tr_plan = dict(tr_plan, shown=sorted(set(tr_plan["shown"]) | comp))
     for _, r in s.df.iterrows():
         i = int(r.cand_id); g = lambda k: (None if pd.isna(r[k]) else (float(r[k]) if not isinstance(r[k], str) else r[k])) if k in r else None
         cands.append(dict(id=i, hemi=r.hemi, region=str(r.region).replace("ctx-lh-", "").replace("ctx-rh-", ""),
