@@ -74,3 +74,7 @@ Engine notes (not built): a truly paired new-vs-previous cycle comparison needs 
   frozen recipe ignores registry-frozen families (logged); T14 reference = one lesion per free-read mark, latest Phase A record; the
   detector-loss section shows the tool's exam set; T14 model hash shown next to the box (no separate "freeze final model" action).
 - Registration: see above - proposals (a)/(b) not built (finding differs from the premise).
+
+## After the report (2026-12-09)
+- Owner tags of the Lost lesions review analysed (read-only): report section 11, audit/final_results/final_tags_summary.json. 69 real lesions not shown in 21 patients (39 % of 176); 12 marks tagged misplaced (listed in section 11).
+- Gallery 1.1 re-render (30 mm, bilinear SWI, voxel-edge outlines, dpi 200, voxel sizes in titles) running on clones; tool change committed when it finishes.

@@ -358,3 +358,51 @@ Only after you decide to install (decision 2). Nothing below changes data until 
    (never-touched patients only), then seal. **Process next N** (same screen, default 60) separately queues imported development exams.
 6. **Training Center** - the training-review read is blind (no PERCIVAL score); start cycle 1 only after decision 7.
 7. Soft gates stay off. `"p24_soft_gates": true` in the app settings turns them on for every run after it (app-wide, opt-in).
+
+## 11. Lost lesions review - owner tags (2026-12-09, after the report)
+
+Read-only from `gallery/tags.json` (tags are not calls or labels; nothing was changed). Counts: `audit/final_results/final_tags_summary.json`.
+The 82 tags were saved 11:01-11:09 on the gallery 1.0 pictures (40 mm field, nearest interpolation); the 1.1 re-render started 11:03.
+
+**Tags.** 83 lesions not shown: 69 "real cSS, clearly visible", 12 "mark misplaced", 1 "not cSS on second look", 1 untagged
+(Study-060 marked lesion 1). No lesion was tagged "real but faint" or "unsure". Without Study-027: 45 lesions, 42 real, 2 misplaced, 1 untagged.
+
+**Study-027 (38 lesions not shown):** 27 real, 10 mark misplaced, 1 not cSS. Of its 31 G1 (deep WM) lesions: 22 real, 8 misplaced, 1 not cSS.
+
+**Recomputed detector loss.** Reference = the 189 reader lesions (45 patients) minus the 13 tagged misplaced / not cSS = 176 (shown lesions
+were not tagged and count as real).
+- All: **69 real lesions not shown in 21 patients = 39 % of 176**, all 69 tagged clearly visible (free-read 55 in 17 patients, marked 14 in 8).
+- Without Study-027: **42 of 139 = 30 %, in 20 patients**, all clearly visible.
+
+**Real lesions not shown, by bucket / M2 group / protocol** (all; without Study-027 in brackets):
+- Bucket: darkness 24 (7), removed by gate 11 (8), zone WM / deep beyond + 4 mm 11 (6), seed 9 (7), outline incomplete 8 (8), ridge 4 (4),
+  zone beyond the pial band 2 (2).
+- Group: G1 deep WM 33 (11), G8 dark-but-lost-later 21 (21), G6 no ridge 6 (6), G4 not dark 5 (2), G3 2 (0), G5 2 (2).
+- Protocol (field, slice thickness): 1.5 T 3 mm 30 (30), 3 T 1.2 mm 29 (2), 3 T 2 mm 6 (6), 1.5 T 5 mm 4 (4).
+- Full cross-tabs (tag x bucket, x group, x protocol, bucket x group, group x protocol) are in the JSON.
+
+**What each fix could recover at most** (each real lesion counted under one fix only, in this order; "shown now" = the arm already measured
+on clones shows it):
+
+| fix | real lesions, all (patients) | without Study-027 | shown now by a tested arm |
+|---|---|---|---|
+| full-extent outline in the reviewer (outline incomplete; all already inside a shown candidate's extent) | 8 (8) | 8 (8) | D1 4, DSURF 2 |
+| G0_tiny soft-gate fix + D1 re-measure (removed by gate) | 11 (4) | 8 (3) | D1 (unfixed) 7 / 6 |
+| thick-slice ridge (slices >= 3 mm: ridge bucket, or never generated with G6) | 7 (7) | 7 (7) | none (DSURF 0) |
+| darkness (darkness bucket) | 23 (6), of which 17 are G1 deep WM | 6 (5) | DLOC 2 / 0 |
+| no listed fix: zone WM 11 (6), seed 7 (5), zone pial band 2 (2) | 20 (11) | 13 (10) | |
+
+The soft gates (D1) already show 11 of the 69 real losses but remove other objects on 6 mm slices (section 3). The G0_tiny fix would keep
+those gains without that damage; it needs a detector change and a re-pin, then a D1 re-measure.
+
+**Points to check before using these numbers.**
+- 33 lesions tagged real cSS are measured more than 5 mm under the cortex surface (G1), 22 of them in Study-027. cSS is superficial, so
+  either the pial distance is wrong in those exams (labels / surface), or the mark centres sit deeper than the lesion. Checking 2-3 of
+  them in the reviewer with the 1.1 pictures would tell which.
+- 5 lesions tagged "clearly visible" are measured "not dark at all" (G4: darkest 5 % brighter than z -2).
+- No lesion was tagged faint.
+
+**Marks tagged "mark misplaced" (12) - to correct in the reviewer before cycle 1:**
+Study-027 free-read lesions 3, 10, 11, 15, 16, 30, 35, 38, 39, 41; Study-030 free-read lesion 2; Study-095 free-read lesion 4.
+Also tagged "not cSS on second look": Study-027 free-read lesion 9. Untagged: Study-060 marked lesion 1.
+(Lesion numbers are the gallery's numbering; each 1.1 picture title gives the lesion centre in the reviewer grid.)

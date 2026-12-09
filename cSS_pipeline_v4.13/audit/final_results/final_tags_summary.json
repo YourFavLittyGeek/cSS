@@ -1,0 +1,721 @@
+{
+ "tool": "final_tags_summary/1.0",
+ "label": "development data; owner tags of the Lost lesions review (one reader, tags are NOT calls or labels); lesions = reader lesions not shown under the current defaults (BASE), free-read and marked counted separately as in part M",
+ "tag_counts": {
+  "real cSS, clearly visible": 69,
+  "mark misplaced": 12,
+  "not cSS on second look": 1,
+  "untagged": 1
+ },
+ "groups": {
+  "G1": "deep in white matter (more than 5 mm under the cortex surface)",
+  "G2": "outside the brain mask or in the skull-strip rim",
+  "G3": "white matter just under the cortex (within 5 mm)",
+  "G4": "not dark at all (darkest 5 % brighter than z -2)",
+  "G5": "dark against its own surroundings, not against the 10 mm cortex reference",
+  "G6": "dark enough, but no line-shaped ridge",
+  "G7": "faint (between the weak and the strong darkness threshold)",
+  "G8": "dark and ridge-like, lost at a later step (gate / rule / split / seed)",
+  "G0": "no measurement (outline not evaluable or no dump)"
+ },
+ "views": {
+  "all": {
+   "tags_by_class": {
+    "real": 69,
+    "misplaced": 12,
+    "not_css": 1,
+    "untagged": 1
+   },
+   "by_bucket": {
+    "never_generated:darkness": {
+     "real": 24,
+     "not_css": 1,
+     "misplaced": 6
+    },
+    "never_generated:ridge": {
+     "real": 4,
+     "untagged": 1
+    },
+    "never_generated:seed": {
+     "real": 9,
+     "misplaced": 2
+    },
+    "never_generated:zone (WM / deep label beyond the +4 mm zone)": {
+     "real": 11,
+     "misplaced": 2
+    },
+    "never_generated:zone (beyond the pial band)": {
+     "real": 2
+    },
+    "outline_incomplete": {
+     "real": 8,
+     "misplaced": 1
+    },
+    "removed_by_gate": {
+     "misplaced": 1,
+     "real": 11
+    }
+   },
+   "by_group": {
+    "G1": {
+     "real": 33,
+     "misplaced": 8,
+     "not_css": 1,
+     "untagged": 1
+    },
+    "G3": {
+     "real": 2,
+     "misplaced": 1
+    },
+    "G4": {
+     "real": 5,
+     "misplaced": 1
+    },
+    "G5": {
+     "real": 2
+    },
+    "G6": {
+     "real": 6
+    },
+    "G8": {
+     "real": 21,
+     "misplaced": 2
+    }
+   },
+   "by_protocol": {
+    "1.5 T, 3 mm slices": {
+     "real": 30,
+     "misplaced": 2,
+     "untagged": 1
+    },
+    "1.5 T, 5 mm slices": {
+     "real": 4
+    },
+    "3 T, 1.2 mm slices": {
+     "real": 29,
+     "misplaced": 10,
+     "not_css": 1
+    },
+    "3 T, 2 mm slices": {
+     "real": 6
+    }
+   },
+   "by_bucket_group": {
+    "never_generated:darkness / G1": {
+     "real": 17,
+     "not_css": 1,
+     "misplaced": 4
+    },
+    "never_generated:darkness / G3": {
+     "real": 2
+    },
+    "never_generated:darkness / G4": {
+     "real": 2,
+     "misplaced": 1
+    },
+    "never_generated:darkness / G6": {
+     "real": 1
+    },
+    "never_generated:darkness / G8": {
+     "real": 2,
+     "misplaced": 1
+    },
+    "never_generated:ridge / G1": {
+     "real": 1,
+     "untagged": 1
+    },
+    "never_generated:ridge / G4": {
+     "real": 1
+    },
+    "never_generated:ridge / G6": {
+     "real": 1
+    },
+    "never_generated:ridge / G8": {
+     "real": 1
+    },
+    "never_generated:seed / G1": {
+     "real": 4,
+     "misplaced": 1
+    },
+    "never_generated:seed / G3": {
+     "misplaced": 1
+    },
+    "never_generated:seed / G4": {
+     "real": 1
+    },
+    "never_generated:seed / G5": {
+     "real": 1
+    },
+    "never_generated:seed / G6": {
+     "real": 2
+    },
+    "never_generated:seed / G8": {
+     "real": 1
+    },
+    "never_generated:zone (WM / deep label beyond the +4 mm zone) / G1": {
+     "real": 8,
+     "misplaced": 2
+    },
+    "never_generated:zone (WM / deep label beyond the +4 mm zone) / G8": {
+     "real": 3
+    },
+    "never_generated:zone (beyond the pial band) / G8": {
+     "real": 2
+    },
+    "outline_incomplete / G5": {
+     "real": 1
+    },
+    "outline_incomplete / G6": {
+     "real": 2
+    },
+    "outline_incomplete / G8": {
+     "real": 5,
+     "misplaced": 1
+    },
+    "removed_by_gate / G1": {
+     "misplaced": 1,
+     "real": 3
+    },
+    "removed_by_gate / G4": {
+     "real": 1
+    },
+    "removed_by_gate / G8": {
+     "real": 7
+    }
+   },
+   "by_group_protocol": {
+    "G1 / 1.5 T, 3 mm slices": {
+     "real": 7,
+     "untagged": 1
+    },
+    "G1 / 1.5 T, 5 mm slices": {
+     "real": 3
+    },
+    "G1 / 3 T, 1.2 mm slices": {
+     "real": 22,
+     "misplaced": 8,
+     "not_css": 1
+    },
+    "G1 / 3 T, 2 mm slices": {
+     "real": 1
+    },
+    "G3 / 3 T, 1.2 mm slices": {
+     "real": 2,
+     "misplaced": 1
+    },
+    "G4 / 1.5 T, 5 mm slices": {
+     "real": 1
+    },
+    "G4 / 3 T, 1.2 mm slices": {
+     "real": 3,
+     "misplaced": 1
+    },
+    "G4 / 3 T, 2 mm slices": {
+     "real": 1
+    },
+    "G5 / 1.5 T, 3 mm slices": {
+     "real": 2
+    },
+    "G6 / 1.5 T, 3 mm slices": {
+     "real": 6
+    },
+    "G8 / 1.5 T, 3 mm slices": {
+     "real": 15,
+     "misplaced": 2
+    },
+    "G8 / 3 T, 1.2 mm slices": {
+     "real": 2
+    },
+    "G8 / 3 T, 2 mm slices": {
+     "real": 4
+    }
+   },
+   "reference": {
+    "reader_lesions": {
+     "lesions": 189,
+     "patients": 45
+    },
+    "after_removing_misplaced_and_not_css": {
+     "lesions": 176,
+     "patients": 45
+    },
+    "note": "shown lesions were not tagged and are counted as real"
+   },
+   "real_not_shown": {
+    "lesions": 69,
+    "patients": 21,
+    "clearly_visible": 69,
+    "faint": 0,
+    "share_of_real_reference": 0.392,
+    "by_source": {
+     "free_read": {
+      "lesions": 55,
+      "patients": 17
+     },
+     "marked": {
+      "lesions": 14,
+      "patients": 8
+     }
+    }
+   },
+   "untagged": {
+    "lesions": 1,
+    "patients": 1
+   },
+   "fixes": {
+    "full-extent outline in the reviewer (bucket outline_incomplete)": {
+     "at_most": {
+      "lesions": 8,
+      "patients": 8
+     },
+     "clearly_visible": 8,
+     "by_group": {
+      "G6": 2,
+      "G8": 5,
+      "G5": 1
+     },
+     "by_bucket": {
+      "outline_incomplete": 8
+     },
+     "measured_now": {
+      "D1_shown": 4,
+      "DLOC_shown": 0,
+      "DSURF_shown": 2
+     }
+    },
+    "G0_tiny soft-gate fix + D1 re-measure (bucket removed_by_gate)": {
+     "at_most": {
+      "lesions": 11,
+      "patients": 4
+     },
+     "clearly_visible": 11,
+     "by_group": {
+      "G1": 3,
+      "G4": 1,
+      "G8": 7
+     },
+     "by_bucket": {
+      "removed_by_gate": 11
+     },
+     "measured_now": {
+      "D1_shown": 7,
+      "DLOC_shown": 0,
+      "DSURF_shown": 0
+     }
+    },
+    "thick-slice ridge (slices >= 3 mm: bucket never_generated:ridge, or never generated with group G6)": {
+     "at_most": {
+      "lesions": 7,
+      "patients": 7
+     },
+     "clearly_visible": 7,
+     "by_group": {
+      "G6": 4,
+      "G8": 1,
+      "G1": 1,
+      "G4": 1
+     },
+     "by_bucket": {
+      "never_generated:darkness": 1,
+      "never_generated:ridge": 4,
+      "never_generated:seed": 2
+     },
+     "measured_now": {
+      "D1_shown": 0,
+      "DLOC_shown": 0,
+      "DSURF_shown": 0
+     }
+    },
+    "darkness (bucket never_generated:darkness)": {
+     "at_most": {
+      "lesions": 23,
+      "patients": 6
+     },
+     "clearly_visible": 23,
+     "by_group": {
+      "G1": 17,
+      "G3": 2,
+      "G4": 2,
+      "G8": 2
+     },
+     "by_bucket": {
+      "never_generated:darkness": 23
+     },
+     "measured_now": {
+      "D1_shown": 0,
+      "DLOC_shown": 2,
+      "DSURF_shown": 0
+     }
+    },
+    "no listed fix (zone / seed / other)": {
+     "at_most": {
+      "lesions": 20,
+      "patients": 11
+     },
+     "by_bucket": {
+      "never_generated:zone (WM / deep label beyond the +4 mm zone)": 11,
+      "never_generated:seed": 7,
+      "never_generated:zone (beyond the pial band)": 2
+     },
+     "by_group": {
+      "G8": 6,
+      "G1": 12,
+      "G5": 1,
+      "G4": 1
+     }
+    }
+   },
+   "tested_arms_on_real_losses": {
+    "D1": 11,
+    "DLOC": 2,
+    "DSURF": 2
+   }
+  },
+  "excluding_Study-027": {
+   "tags_by_class": {
+    "real": 42,
+    "misplaced": 2,
+    "untagged": 1
+   },
+   "by_bucket": {
+    "never_generated:darkness": {
+     "real": 7,
+     "misplaced": 1
+    },
+    "never_generated:ridge": {
+     "real": 4,
+     "untagged": 1
+    },
+    "never_generated:seed": {
+     "real": 7
+    },
+    "never_generated:zone (WM / deep label beyond the +4 mm zone)": {
+     "real": 6
+    },
+    "never_generated:zone (beyond the pial band)": {
+     "real": 2
+    },
+    "outline_incomplete": {
+     "real": 8,
+     "misplaced": 1
+    },
+    "removed_by_gate": {
+     "real": 8
+    }
+   },
+   "by_group": {
+    "G1": {
+     "real": 11,
+     "untagged": 1
+    },
+    "G4": {
+     "real": 2
+    },
+    "G5": {
+     "real": 2
+    },
+    "G6": {
+     "real": 6
+    },
+    "G8": {
+     "real": 21,
+     "misplaced": 2
+    }
+   },
+   "by_protocol": {
+    "1.5 T, 3 mm slices": {
+     "real": 30,
+     "misplaced": 2,
+     "untagged": 1
+    },
+    "1.5 T, 5 mm slices": {
+     "real": 4
+    },
+    "3 T, 1.2 mm slices": {
+     "real": 2
+    },
+    "3 T, 2 mm slices": {
+     "real": 6
+    }
+   },
+   "by_bucket_group": {
+    "never_generated:darkness / G1": {
+     "real": 4
+    },
+    "never_generated:darkness / G6": {
+     "real": 1
+    },
+    "never_generated:darkness / G8": {
+     "real": 2,
+     "misplaced": 1
+    },
+    "never_generated:ridge / G1": {
+     "real": 1,
+     "untagged": 1
+    },
+    "never_generated:ridge / G4": {
+     "real": 1
+    },
+    "never_generated:ridge / G6": {
+     "real": 1
+    },
+    "never_generated:ridge / G8": {
+     "real": 1
+    },
+    "never_generated:seed / G1": {
+     "real": 2
+    },
+    "never_generated:seed / G4": {
+     "real": 1
+    },
+    "never_generated:seed / G5": {
+     "real": 1
+    },
+    "never_generated:seed / G6": {
+     "real": 2
+    },
+    "never_generated:seed / G8": {
+     "real": 1
+    },
+    "never_generated:zone (WM / deep label beyond the +4 mm zone) / G1": {
+     "real": 3
+    },
+    "never_generated:zone (WM / deep label beyond the +4 mm zone) / G8": {
+     "real": 3
+    },
+    "never_generated:zone (beyond the pial band) / G8": {
+     "real": 2
+    },
+    "outline_incomplete / G5": {
+     "real": 1
+    },
+    "outline_incomplete / G6": {
+     "real": 2
+    },
+    "outline_incomplete / G8": {
+     "real": 5,
+     "misplaced": 1
+    },
+    "removed_by_gate / G1": {
+     "real": 1
+    },
+    "removed_by_gate / G8": {
+     "real": 7
+    }
+   },
+   "by_group_protocol": {
+    "G1 / 1.5 T, 3 mm slices": {
+     "real": 7,
+     "untagged": 1
+    },
+    "G1 / 1.5 T, 5 mm slices": {
+     "real": 3
+    },
+    "G1 / 3 T, 2 mm slices": {
+     "real": 1
+    },
+    "G4 / 1.5 T, 5 mm slices": {
+     "real": 1
+    },
+    "G4 / 3 T, 2 mm slices": {
+     "real": 1
+    },
+    "G5 / 1.5 T, 3 mm slices": {
+     "real": 2
+    },
+    "G6 / 1.5 T, 3 mm slices": {
+     "real": 6
+    },
+    "G8 / 1.5 T, 3 mm slices": {
+     "real": 15,
+     "misplaced": 2
+    },
+    "G8 / 3 T, 1.2 mm slices": {
+     "real": 2
+    },
+    "G8 / 3 T, 2 mm slices": {
+     "real": 4
+    }
+   },
+   "reference": {
+    "reader_lesions": {
+     "lesions": 141,
+     "patients": 44
+    },
+    "after_removing_misplaced_and_not_css": {
+     "lesions": 139,
+     "patients": 44
+    },
+    "note": "shown lesions were not tagged and are counted as real"
+   },
+   "real_not_shown": {
+    "lesions": 42,
+    "patients": 20,
+    "clearly_visible": 42,
+    "faint": 0,
+    "share_of_real_reference": 0.302,
+    "by_source": {
+     "free_read": {
+      "lesions": 30,
+      "patients": 16
+     },
+     "marked": {
+      "lesions": 12,
+      "patients": 7
+     }
+    }
+   },
+   "untagged": {
+    "lesions": 1,
+    "patients": 1
+   },
+   "fixes": {
+    "full-extent outline in the reviewer (bucket outline_incomplete)": {
+     "at_most": {
+      "lesions": 8,
+      "patients": 8
+     },
+     "clearly_visible": 8,
+     "by_group": {
+      "G6": 2,
+      "G8": 5,
+      "G5": 1
+     },
+     "by_bucket": {
+      "outline_incomplete": 8
+     },
+     "measured_now": {
+      "D1_shown": 4,
+      "DLOC_shown": 0,
+      "DSURF_shown": 2
+     }
+    },
+    "G0_tiny soft-gate fix + D1 re-measure (bucket removed_by_gate)": {
+     "at_most": {
+      "lesions": 8,
+      "patients": 3
+     },
+     "clearly_visible": 8,
+     "by_group": {
+      "G8": 7,
+      "G1": 1
+     },
+     "by_bucket": {
+      "removed_by_gate": 8
+     },
+     "measured_now": {
+      "D1_shown": 6,
+      "DLOC_shown": 0,
+      "DSURF_shown": 0
+     }
+    },
+    "thick-slice ridge (slices >= 3 mm: bucket never_generated:ridge, or never generated with group G6)": {
+     "at_most": {
+      "lesions": 7,
+      "patients": 7
+     },
+     "clearly_visible": 7,
+     "by_group": {
+      "G6": 4,
+      "G8": 1,
+      "G1": 1,
+      "G4": 1
+     },
+     "by_bucket": {
+      "never_generated:darkness": 1,
+      "never_generated:ridge": 4,
+      "never_generated:seed": 2
+     },
+     "measured_now": {
+      "D1_shown": 0,
+      "DLOC_shown": 0,
+      "DSURF_shown": 0
+     }
+    },
+    "darkness (bucket never_generated:darkness)": {
+     "at_most": {
+      "lesions": 6,
+      "patients": 5
+     },
+     "clearly_visible": 6,
+     "by_group": {
+      "G8": 2,
+      "G1": 4
+     },
+     "by_bucket": {
+      "never_generated:darkness": 6
+     },
+     "measured_now": {
+      "D1_shown": 0,
+      "DLOC_shown": 0,
+      "DSURF_shown": 0
+     }
+    },
+    "no listed fix (zone / seed / other)": {
+     "at_most": {
+      "lesions": 13,
+      "patients": 10
+     },
+     "by_bucket": {
+      "never_generated:zone (WM / deep label beyond the +4 mm zone)": 6,
+      "never_generated:seed": 5,
+      "never_generated:zone (beyond the pial band)": 2
+     },
+     "by_group": {
+      "G8": 6,
+      "G1": 5,
+      "G5": 1,
+      "G4": 1
+     }
+    }
+   },
+   "tested_arms_on_real_losses": {
+    "D1": 10,
+    "DLOC": 0,
+    "DSURF": 2
+   }
+  }
+ },
+ "Study-027": {
+  "lost": 38,
+  "by_class": {
+   "real": 27,
+   "misplaced": 10,
+   "not_css": 1
+  },
+  "by_group_class": {
+   "G1": {
+    "real": 22,
+    "misplaced": 8,
+    "not_css": 1
+   },
+   "G3": {
+    "real": 2,
+    "misplaced": 1
+   },
+   "G4": {
+    "real": 3,
+    "misplaced": 1
+   }
+  }
+ },
+ "mark_misplaced": {
+  "lesions": 12,
+  "patients": 3
+ },
+ "not_css": {
+  "lesions": 1,
+  "patients": 1
+ },
+ "untagged": {
+  "lesions": 1,
+  "patients": 1
+ },
+ "tagging": {
+  "tagged": 82,
+  "first": "11:01",
+  "last": "11:09",
+  "date": "2026-12-09",
+  "pictures": "tagged on gallery 1.0 (40 mm field, nearest interpolation); the 1.1 re-render started 11:03"
+ }
+}
