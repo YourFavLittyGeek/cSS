@@ -406,3 +406,12 @@ those gains without that damage; it needs a detector change and a re-pin, then a
 Study-027 free-read lesions 3, 10, 11, 15, 16, 30, 35, 38, 39, 41; Study-030 free-read lesion 2; Study-095 free-read lesion 4.
 Also tagged "not cSS on second look": Study-027 free-read lesion 9. Untagged: Study-060 marked lesion 1.
 (Lesion numbers are the gallery's numbering; each 1.1 picture title gives the lesion centre in the reviewer grid.)
+
+**Gallery re-render and a measurement bug found on the way (2026-12-09).** The gallery was redrawn locally (final_gallery 1.2: 30 mm field,
+bilinear SWI, voxel-edge outlines, dpi 200, true voxel aspect, in-plane voxel size + slice thickness + spacing + reviewer-grid position in each
+title; same 83 lesions and file names; tags.json never opened; 1.0 pictures kept in `~/PERCIVAL_FINAL/gallery_prev_v1.0`). On the way I found
+that `final_m.Maps` (part M) took voxel sizes from the affine diagonal, which is up to 11 % too small on oblique exams. Fixed (`final_m.vox_of`,
+affine column lengths; test added). The M2 numbers of all 83 lesions were recomputed on fresh clones: ring_z_min changed in 16 lesions,
+dist_zone_mm in 19 and surface orientation in 1; **no lesion changed M2 group**, so sections 2 and 11 stand. Same diagonal pattern, not changed
+(already-merged results): `p1_analysis.territory` (search radius for the cortical territory / lobe) and `p21_verify` (voxel volume of the P2.1 mm3
+figures, slightly too small on oblique exams). No "open in reviewer" link: the reviewer deep-links only to a candidate number, not a slice.

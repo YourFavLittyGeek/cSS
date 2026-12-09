@@ -97,6 +97,13 @@ def bucket(f):
 
 
 # ------------------------------------------------------------------------------------------------------------------- M2 measurements
+def vox_of(affine):
+    """voxel size along each array axis = length of the affine's columns (np.diag is wrong for oblique acquisitions: it gives
+    size x cos(tilt), up to ~11 % too small in the development exams; found 2026-12-09 while re-rendering the gallery)"""
+    A = np.asarray(affine, float)[:3, :3]
+    return np.sqrt((A ** 2).sum(0))
+
+
 class Maps:
     """the measure runner's dump, oriented onto the reviewer's canonical grid (as clone_reconcile.Grid does for label volumes)"""
 
@@ -109,7 +116,7 @@ class Maps:
         self.masks = can(d["masks"]).astype(np.uint8); self.dist = can(d["dist_mm"].astype(np.float32)); self.psd = can(d["pial_sd"].astype(np.float32))
         sc = dict(zip(("sd", "mu", "r_hi", "r_lo", "z_thr", "z_low", "r_pct", "r_pct_low", "zone_wm_mm"), d["scalars"].tolist()))
         self.sc = sc; self.rpct = d["r_shell_pct"]
-        self.vox = np.abs(np.diag(grid.affine)[:3]).astype(float)
+        self.vox = vox_of(grid.affine).astype(float)
         ornt = nib.orientations.io_orientation(A)          # native array axis k -> canonical axis ornt[k, 0]
         self.slice_axis = int(ornt[2, 0])
         self.ref = self.Ic - self.z * sc["sd"]               # local cortex reference = Ic - z * sd (detector's own definition)
@@ -178,7 +185,7 @@ def mark_info(m, grid, fp):
     shape = (m.get("shape") or "point")
     plane = (m.get("plane") or "").strip().lower()
     ax = {"sagittal": 0, "coronal": 1, "axial": 2}.get(plane)
-    vox = np.abs(np.diag(grid.affine)[:3])
+    vox = vox_of(grid.affine)
     area = round(float(len(fp) * np.prod(vox) / vox[ax]), 1) if ax is not None and len(fp) else None
     return dict(type=shape, plane=plane, area_mm2=area)
 

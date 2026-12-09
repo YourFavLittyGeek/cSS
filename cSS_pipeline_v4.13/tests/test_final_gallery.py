@@ -7,6 +7,8 @@ import sys
 import tempfile
 import unittest
 
+import shutil
+
 import numpy as np
 
 HERE = os.path.dirname(os.path.abspath(__file__)); ROOT = os.path.dirname(HERE)
@@ -44,6 +46,39 @@ class Gallery(unittest.TestCase):
         os.makedirs(os.path.join(proj, "review"))
         with self.assertRaises(SystemExit):
             FG.main(["--base", proj, "--m-out", d, "--workdir", os.path.join(proj, "w"), "--gallery", os.path.join(proj, "g")])
+
+
+class GalleryV11(unittest.TestCase):
+    """final_gallery 1.1 (owner 2026-12-09): voxel-edge outlines, 30 mm field, dpi 200, true voxel aspect, voxel sizes in the title"""
+    def test_edge_segments_follow_voxel_edges(self):
+        import final_gallery as FG
+        D = np.zeros((3, 4), bool); D[1, 2] = True                          # one pixel: row 1 (y), col 2 (x)
+        segs = sorted(tuple(map(tuple, s)) for s in FG.edge_segments(D, 0.0, 0.0, 2.0, 6.0))
+        self.assertEqual(segs, sorted([((4.0, 6.0), (6.0, 6.0)), ((4.0, 12.0), (6.0, 12.0)), ((4.0, 6.0), (4.0, 12.0)), ((6.0, 6.0), (6.0, 12.0))]))
+        self.assertEqual(FG.edge_segments(np.zeros((3, 3), bool), 0, 0, 1, 1), [])
+
+    def test_true_voxel_size_on_an_oblique_affine(self):
+        import final_m as FM
+        c, s = np.cos(np.radians(22)), np.sin(np.radians(22))
+        A = np.eye(4); A[:3, :3] = np.array([[1.198, 0, 0], [0, 1.198 * c, -6.0 * s], [0, 1.198 * s, 6.0 * c]])   # 22 deg tilt about x
+        np.testing.assert_allclose(FM.vox_of(A), [1.198, 1.198, 6.0], atol=1e-9)
+        self.assertLess(abs(A[2, 2]), 5.6)                                      # the diagonal would say 5.56 mm (the bug fixed in 1.2)
+        src = open(os.path.join(ROOT, "reference_audit", "tools", "final_m.py")).read()
+        self.assertIn("self.vox = vox_of(grid.affine)", src); self.assertNotIn("np.diag(grid.affine)", src)
+
+    def test_thick_slice_render_size_and_field(self):
+        import final_gallery as FG
+        from matplotlib import image as mpimg
+        self.assertEqual((FG.FIELD_MM, FG.DPI), (30.0, 200))
+        M = FakeMaps(); M.vox = np.array([1.2, 1.2, 6.0]); M.Ic[28:32, 30:40, 18:20] = 40; M.z[28:32, 30:40, 18:20] = -6
+        fp = np.argwhere(M.Ic == 40); shown = np.zeros(M.Ic.shape, np.int32)
+        d = tempfile.mkdtemp(prefix="gal_"); p = os.path.join(d, "t.png")
+        FG.render(p, M, fp, shown, shown, "S1 marked lesion 3", "x", dict(slice_thickness_mm=5))
+        h, w = mpimg.imread(p).shape[:2]
+        self.assertEqual((w, h), (int(round(8.4 * 200)), int(round(12.6 * 200))))
+        src = open(os.path.join(ROOT, "reference_audit", "tools", "final_gallery.py")).read()
+        self.assertIn('interpolation="bilinear"', src); self.assertIn("slice thickness", src); self.assertIn('aspect="equal"', src)
+        shutil.rmtree(d, ignore_errors=True)
 
 
 class M2Groups(unittest.TestCase):
