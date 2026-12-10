@@ -245,7 +245,7 @@ def augment_ribbon_batch(Xb, rng, seg_b=None, thick_prob=0.25):
     return (X, S) if S is not None else X
 
 
-def pretrain_masked_ribbon(model, X_unlabeled, epochs=8, batch_size=16, lr=1e-3, seed=0, device=None):
+def pretrain_masked_ribbon(model, X_unlabeled, epochs=8, batch_size=64, lr=1.5e-3, seed=0, device=None):
     """Self-supervised masked-patch reconstruction on unlabeled ribbon volumes (training patients only)."""
     if device is None:
         device = select_device()
@@ -290,8 +290,8 @@ def _dice_loss(logits, targets):
 class Lumos3DClassifier:
     """Single-seed trainer/predictor wrapping Lumos3DRibbonNet, Lumos25DRibbonNet, or Lumos3DCubeNet."""
 
-    def __init__(self, arch="3d_ribbon", seed=0, epochs=25, lr=1e-3, weight_decay=1e-2,
-                 batch_size=16, pretrain_epochs=0, seg_weight=0.3, channel_mask=None,
+    def __init__(self, arch="3d_ribbon", seed=0, epochs=25, lr=1.5e-3, weight_decay=1e-2,
+                 batch_size=64, pretrain_epochs=0, seg_weight=0.3, channel_mask=None,
                  context_dim=0, device="auto", num_threads=2):
         self.arch = arch
         self.seed = int(seed)

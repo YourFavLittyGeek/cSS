@@ -19,8 +19,15 @@ for p in (_ROOT, os.path.join(_ROOT, "unified_engine"), os.path.join(_ROOT, "scr
 import nibabel as nib  # noqa: E402
 from uengine.percival.lumos3d import trace as LT  # noqa: E402
 from uengine.percival.lumos3d import inputs as LI  # noqa: E402
-from uengine.percival.lumos3d import models as LM  # noqa: E402
 from uengine.percival.lumos3d import selection as LS  # noqa: E402
+
+try:
+    import torch  # noqa: F401
+    from uengine.percival.lumos3d import models as LM  # noqa: E402
+    _HAS_TORCH = True
+except ImportError:
+    LM = None
+    _HAS_TORCH = False
 
 
 class TestLumosTrace(unittest.TestCase):
@@ -132,6 +139,7 @@ class TestLumos3DInputs(unittest.TestCase):
 
 
 class TestLumos3DModelsAndSelection(unittest.TestCase):
+    @unittest.skipUnless(_HAS_TORCH, "torch not installed in css env")
     def test_param_count_forward_backward_pretrain(self):
         net = LM.Lumos3DRibbonNet(in_channels=11, context_dim=8)
         n_params = sum(p.numel() for p in net.parameters())
@@ -159,6 +167,7 @@ class TestLumos3DModelsAndSelection(unittest.TestCase):
         self.assertEqual(lc.shape, (4,))
         self.assertEqual(sc.shape, (4, 64, 64, 11))
 
+    @unittest.skipUnless(_HAS_TORCH, "torch not installed in css env")
     def test_ensemble_and_shuffled_control(self):
         from uengine.percival.meta import auc as _auc
         rng = np.random.default_rng(42)
