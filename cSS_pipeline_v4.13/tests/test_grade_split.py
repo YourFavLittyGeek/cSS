@@ -58,9 +58,31 @@ class T(unittest.TestCase):
 
     def test_reading_drops_names_and_canonicalises(self):
         E, rc = GS.read_sheet(write_sheet(os.path.join(self.tmp, "s2.csv"), 5, extra=[("X", "", 1, 1), ("Y", "123", "", 1), ("Z", "124", 3, 0)]))
-        self.assertEqual(rc, dict(lines=8, graded_lines=5, ungraded_lines=1, lines_without_id=1, lines_out_of_range=1))
+        self.assertEqual(rc, dict(tab="csv", header_line=1, lines=8, graded_lines=5, ungraded_lines=1, lines_without_id=1, lines_out_of_range=1))
         self.assertTrue(all(set(e) == {"mrn", "L", "R", "total"} for e in E))
         self.assertEqual(GS.canon_mrn("00123"), "123"); self.assertEqual(GS.canon_mrn("123.0"), "123"); self.assertEqual(GS.canon_mrn(" a 1 "), "A1")
+
+    def test_reading_workbook_layout(self):
+        """the owner's workbook: title lines above the header, 'mrn' + 'R/L superficial siderosis', a notes tab, and a smaller tab with
+        'MRN' / 'R css' / 'l css' -> the tab with the most graded lines is read; names never come out"""
+        import openpyxl
+        p = os.path.join(self.tmp, "book.xlsx"); wb = openpyxl.Workbook(); ws = wb.active; ws.title = "main"
+        ws.append(["cohort title"]); ws.append([None, "", "column notes 1", "column notes 2"])
+        ws.append(["mrn", "site", "name", "lobar cmb", "R superficial siderosis", "L superficial siderosis", "boston"])
+        for i in range(30): ws.append([int(mrn(i)), "S", f"Name {i}", 1, i % 3, (i // 3) % 3, 2])
+        ws.append([None, "S", "no id", 1, 1, 1, 2])
+        nt = wb.create_sheet("playground"); nt.append([None]); nt.append(["free text note"])
+        sm = wb.create_sheet("cSS"); sm.append([None]); sm.append(["Code", "MRN", "Name", "R css", "l css"])
+        for i in range(5): sm.append([f"C{i}", int(mrn(i)), f"Name {i}", i % 3, (i // 3) % 3])
+        wb.save(p)
+        E, rc = GS.read_sheet(p)
+        self.assertEqual((rc["tab"], rc["header_line"], rc["graded_lines"], rc["lines_without_id"]), ("main", 3, 30, 1))
+        self.assertEqual(sorted(GS.canon_mrn(e["mrn"]) for e in E), sorted(GS.canon_mrn(mrn(i)) for i in range(30)))
+        self.assertEqual([(e["R"], e["L"]) for e in E][:4], [(0, 0), (1, 0), (2, 0), (0, 1)])
+        self.assertTrue(all(set(e) == {"mrn", "L", "R", "total"} for e in E))
+        bad = os.path.join(self.tmp, "bad.csv")
+        with open(bad, "w") as f: f.write("a,b\n1,2\n")
+        with self.assertRaises(ValueError): GS.read_sheet(bad)
 
     def test_split_deterministic_stratified_project_dev(self):
         E, _ = GS.read_sheet(self.sheet); E2, _ = GS.read_sheet(write_sheet(os.path.join(self.tmp, "rev.csv"), order=-1))

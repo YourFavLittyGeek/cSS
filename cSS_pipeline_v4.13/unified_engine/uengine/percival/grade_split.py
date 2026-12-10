@@ -88,28 +88,51 @@ def _order(key): return hashlib.sha256((RULE_SALT + key).encode()).hexdigest()
 
 
 # ------------------------------------------------------------------ the sheet
+GRADE_ALIASES = {**dict.fromkeys(["rsuperficialsiderosis", "rightsuperficialsiderosis", "rsiderosis"], "expert_R"),
+                 **dict.fromkeys(["lsuperficialsiderosis", "leftsuperficialsiderosis", "lsiderosis"], "expert_L"),
+                 "mrn": "patient_id"}
+HEADER_SCAN = 10                                                                # header row searched in the first 10 lines of each tab
+
+
+def _tables(path):
+    """every (tab name, raw frame without header) of the file: all tabs of a workbook, the one table of a csv"""
+    import pandas as pd
+    if str(path).lower().endswith((".xlsx", ".xls", ".xlsm")):
+        return list(pd.read_excel(path, sheet_name=None, header=None, dtype=str).items())
+    return [("csv", pd.read_csv(path, header=None, dtype=str))]
+
+
 def read_sheet(path):
     """the radiologist's sheet (.xlsx / .csv) -> (entries [dict(mrn, L, R, total)], counts). Column names as compare_grades.py reads them
-    ('ID' / 'Patient ID' -> MRN, 'R css', 'L css'; 'MRN' also accepted). Names and every other column are dropped here."""
-    import pandas as pd
+    ('ID' / 'Patient ID' / 'MRN' -> MRN, 'R css', 'L css') plus 'R/L superficial siderosis'. The header row may be any of the first 10
+    lines; of a workbook the tab with the most graded lines is used (its name is in the counts). Names and every other column are dropped."""
     here = os.path.dirname(os.path.abspath(__file__))
     scripts = os.path.abspath(os.path.join(here, "..", "..", "..", "scripts"))
     if scripts not in sys.path: sys.path.insert(0, scripts)
     from compare_grades import ALIASES
-    al = dict(ALIASES, mrn="patient_id")
-    E = pd.read_excel(path, dtype=str) if str(path).lower().endswith((".xlsx", ".xls")) else pd.read_csv(path, dtype=str)
-    E = E.rename(columns=lambda c: al.get(re.sub(r"[^a-z0-9]", "", str(c).lower()), c)).dropna(how="all")
-    E = E.loc[:, ~E.columns.duplicated()]
-    need = {"patient_id", "expert_L", "expert_R"} - set(E.columns)
-    if need: raise ValueError(f"sheet: missing column(s) {sorted(need)} (expected 'ID' or 'Patient ID' = MRN, 'R css', 'L css')")
-    out, n_ung, n_noid, n_bad = [], 0, 0, 0
-    for mrn, L, R in zip(E["patient_id"], E["expert_L"], E["expert_R"]):
-        if not canon_mrn(mrn): n_noid += 1; continue
-        try: L, R = int(float(L)), int(float(R))
-        except (TypeError, ValueError): n_ung += 1; continue
-        if L not in (0, 1, 2) or R not in (0, 1, 2): n_bad += 1; continue
-        out.append(dict(mrn=str(mrn), L=L, R=R, total=L + R))
-    return out, dict(lines=int(len(E)), graded_lines=len(out), ungraded_lines=n_ung, lines_without_id=n_noid, lines_out_of_range=n_bad)
+    al = dict(ALIASES, **GRADE_ALIASES)
+    best = None
+    for tab, raw in _tables(path):
+        for h in range(min(HEADER_SCAN, len(raw))):
+            names = [al.get(re.sub(r"[^a-z0-9]", "", str(c).lower()), None) if isinstance(c, str) else None for c in raw.iloc[h]]
+            if not {"patient_id", "expert_L", "expert_R"} <= set(names): continue
+            col = {n: names.index(n) for n in ("patient_id", "expert_L", "expert_R")}   # first column of each name
+            body = raw.iloc[h + 1:].dropna(how="all")
+            out, n_ung, n_noid, n_bad = [], 0, 0, 0
+            for mrn, L, R in zip(body.iloc[:, col["patient_id"]], body.iloc[:, col["expert_L"]], body.iloc[:, col["expert_R"]]):
+                if not canon_mrn(mrn): n_noid += 1; continue
+                try: L, R = int(float(L)), int(float(R))
+                except (TypeError, ValueError): n_ung += 1; continue
+                if L not in (0, 1, 2) or R not in (0, 1, 2): n_bad += 1; continue
+                out.append(dict(mrn=str(mrn), L=L, R=R, total=L + R))
+            rc = dict(tab=str(tab), header_line=h + 1, lines=int(len(body)), graded_lines=len(out), ungraded_lines=n_ung,
+                      lines_without_id=n_noid, lines_out_of_range=n_bad)
+            if best is None or len(out) > len(best[0]): best = (out, rc)
+            break
+    if best is None:
+        raise ValueError("sheet: no tab with the columns MRN (or 'ID' / 'Patient ID'), 'R css' and 'L css' "
+                         "(or 'R/L superficial siderosis') in its first 10 lines")
+    return best
 
 
 # ------------------------------------------------------------------ the split (pure: no file written)
