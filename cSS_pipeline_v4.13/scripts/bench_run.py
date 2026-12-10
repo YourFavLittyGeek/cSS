@@ -184,10 +184,23 @@ def cmd_prepare(a):
     return 0
 
 
+class _clone_base:
+    """CSS_BASE -> the clone for the duration of one command (every default base: lockbox, app helpers), restored afterwards"""
+    def __init__(self, T): self.T = T
+    def __enter__(self): self.old = os.environ.get("CSS_BASE"); os.environ["CSS_BASE"] = self.T
+    def __exit__(self, *a):
+        if self.old is None: os.environ.pop("CSS_BASE", None)
+        else: os.environ["CSS_BASE"] = self.old
+
+
 def cmd_gather(a):
+    T = check_clone(a.work, [a.live])
+    with _clone_base(T): return _gather(a, T)
+
+
+def _gather(a, T):
     import final_l as FL
-    T = check_clone(a.work, [a.live]); before = fingerprint(live_paths([a.live]))
-    os.environ["CSS_BASE"] = T                                           # every default base (lockbox, app helpers) points at the clone
+    before = fingerprint(live_paths([a.live]))
     FL.cmd_gather(argparse.Namespace(work=a.work))
     if fingerprint(live_paths([a.live])) != before: raise SystemExit("LIVE FILES CHANGED during gather - STOP")
     print("live project fingerprint unchanged")
@@ -213,8 +226,12 @@ def final_job_reference():
 
 
 def cmd_run(a):
-    T = check_clone(a.work, [a.live]); before = fingerprint(live_paths([a.live]))
-    os.environ["CSS_BASE"] = T
+    T = check_clone(a.work, [a.live])
+    with _clone_base(T): return _run(a, T)
+
+
+def _run(a, T):
+    before = fingerprint(live_paths([a.live]))
     from uengine.percival import benchmark as BM, analysis as AN, meta as MT
     D = load_state(a.work); rows, missed = build_rows(D, T)
     out = os.path.join(T, "percival", "benchmark"); os.makedirs(out, exist_ok=True)

@@ -1174,8 +1174,8 @@ function actName(code){const p=(S.patients||[]).find(x=>x.code===code)||{},i=p.i
 // Answers carry study codes and counts only.
 function lockboxCard(nImp){return `<div class="card" data-lb="card"><h2>Before detection: lockbox</h2>
    <p class="note">Order for new exams: import with "Import only, do not process" → check the two reports → Seal lockbox (dry run first) → Process the imported exams. Sealed lockbox exams are hidden everywhere and are never processed here; only the blind free read opens them.</p>
-   <div class="row"><button class="b" id="lbdup" data-lb="dup">Duplicate-patient report</button><button class="b" id="lbunl" data-lb="unl">Unlinked-exam report</button><button class="b wb" id="lbseal" data-lb="seal">Seal lockbox…</button>
-   ${nImp?`<button class="b pri" id="lbproc" data-lb="proc">Process ${nImp} imported exam(s) ▶</button>`:""}<span class="note" id="lbst"></span></div>
+   <div class="row"><button class="b" id="lbdup" data-lb="dup">Duplicate-patient report</button><button class="b" id="lbunl" data-lb="unl">Unlinked-exam report</button><button class="b wb" id="lbseal" data-lb="seal">Seal lockbox…</button><button class="b wb" id="gsplit" title="one-time development / lockbox split of the radiologist's graded cases (step B)">Split graded cases…</button>
+   ${nImp?`<button class="b pri" id="lbproc" data-lb="proc">Process ${nImp} imported exam(s) ▶</button>`:""}<span class="note" id="lbst"></span><span class="note" id="gsst"></span></div>
    ${nImp?`<div class="row" data-lb="next"><span class="lab">Process next</span><input id="lbnextn" type="number" min="1" max="500" value="60" style="width:70px"><span class="note">imported development exams</span><button class="b" id="lbnext" data-lb="nextgo">Process next N ▶</button>
    <span class="note">P2.3: only after the lockbox is sealed; development exams only, in a fixed seeded order; never a lockbox exam, never one already processed.</span></div>`:""}</div>`}
 function lbList(a){return a&&a.length?a.map(esc).join(", "):"none"}
@@ -1191,7 +1191,38 @@ function lockboxBind(v){
   $("#lbproc")&&($("#lbproc").onclick=async()=>{if(!await uiConfirm("Start processing every imported exam now? (Sealed lockbox exams are never processed here.)"))return;const r=await api("/api/process_imported",{});toast(`${r.n} exam(s) queued${r.lockbox_skipped?` · ${r.lockbox_skipped} lockbox exam(s) left out`:""}`);render()});
   $("#lbnext")&&($("#lbnext").onclick=async()=>{const n=String($("#lbnextn").value||"").trim()||"60";if(!await uiConfirm(`Queue the next ${esc(n)} imported development exam(s) for processing (fixed seeded order; sealed lockbox exams and already processed exams are never taken)?`))return;
     const r=await api("/api/process_next",{n});if(!r.ok)return toast(esc(r.error),1);const k=r.skipped||{};toast(`${r.n} exam(s) queued · ${r.remaining} development exam(s) left${k.lockbox?` · ${k.lockbox} lockbox exam(s) left out`:""}${k.no_identity?` · ${k.no_identity} without an identity record left out`:""}`);render()});
-  $("#lbseal")&&($("#lbseal").onclick=()=>sealDlg())}
+  $("#lbseal")&&($("#lbseal").onclick=()=>sealDlg());
+  api("/api/lockbox/grade_status",{}).then(r=>{const e=$("#gsst");if(e&&r.ok)e.textContent=r.sealed?` · graded cases split ${r.sealed_at}: ${r.counts.lockbox_patients} lockbox / ${r.counts.development_patients} development`:" · graded cases not split"}).catch(()=>{});
+  $("#gsplit")&&($("#gsplit").onclick=()=>gradeDlg())}
+// step B: one-time split of the radiologist's graded cases. Step 1 = choose the sheet + dry run (counts only); step 2 = plan file, name,
+// reason and the typed phrase. The MRNs are matched to project patients inside the app (identity vault); only salted keys are stored.
+async function gradeDlg(){const close=()=>$("#shade").style.display="none";let sheet="";
+  const st=await api("/api/lockbox/grade_status",{});if(st.ok&&st.sealed)return toast(`The graded cases were already split (${esc(st.sealed_at)}) - the split is made once`,1);
+  $("#dlg").innerHTML=`<h2>Split graded cases · step 1: sheet</h2><p class="note">The radiologist's sheet (MRN in the "ID" column, "R css", "L css"). Patients already in the project stay development; of the others ${Math.round((st.fraction||0.25)*100)} % per grade go to a sealed lockbox (owner decision 2026-12-09). No MRN or name is stored. The identity vault must be unlocked.</p>
+   <div class="row"><span class="lab">Sheet</span><button class="b" id="gssh">Choose the sheet…</button><span class="note" id="gsshn">none chosen</span></div>
+   <div class="row"><span class="sp"></span><button class="b" data-x="1">Cancel</button><button class="b pri" id="gsdry">Dry run</button></div>`;
+  $("#shade").style.display="flex";$("#dlg").querySelector("[data-x]").onclick=close;
+  $("#gssh").onclick=async()=>{const r=await api("/api/lockbox/grade_sheet",{});if(!r.ok)return toast(esc(r.error),1);sheet=r.path;$("#gsshn").textContent=r.name};
+  $("#gsdry").onclick=async()=>{if(!sheet)return toast("choose the sheet first",1);const d=await api("/api/lockbox/grade_dry_run",{sheet});if(!d.ok)return toast(esc(d.error),1);gradeStep2(d,sheet)}}
+async function gradeStep2(d,sheet){const c=d.counts||{},R=d.reading||{},P=c.per_stratum||{};let plan="";const close=()=>$("#shade").style.display="none";
+  $("#dlg").innerHTML=`<h2>Split graded cases · dry run</h2><p class="note">Nothing has been split yet. ${esc(d.rule)}.</p>
+   <p class="note">Sheet: ${R.lines} line(s), ${R.graded_lines} graded · ${R.ungraded_lines} without both grades · ${R.lines_without_id} without an ID · ${R.lines_out_of_range} out of range (all left out)</p>
+   <table><tr><th>highest L + R</th><th>new patients</th><th>lockbox</th><th>development</th></tr>
+   ${Object.entries(P).map(([k,v])=>`<tr><td>${esc(k)}</td><td>${v.new_patients}</td><td><b>${v.lockbox}</b></td><td>${v.development}</td></tr>`).join("")}
+   <tr><td>already in the project</td><td>${c.project_patients_development}</td><td>0</td><td>${c.project_patients_development}</td></tr>
+   <tr><td><b>total</b> (${c.patients} patients)</td><td></td><td><b>${c.lockbox_patients}</b></td><td><b>${c.development_patients}</b></td></tr></table>
+   ${c.project_patients_with_several_records?`<p class="note">${c.project_patients_with_several_records} patient(s) have several project records (see the duplicate-patient report).</p>`:""}
+   <div class="banner" style="display:block"><b>Step 2: split once</b> - this cannot be undone. Lockbox grades can then be read only by the one authorised final evaluation.</div>
+   <div class="row"><span class="lab">Evaluation plan</span><button class="b" id="gsplan">Choose the plan file…</button><span class="note" id="gspn">none chosen</span></div>
+   <div class="row"><span class="lab">Your name</span><input id="gsby" value="${esc(localStorage.getItem("cssapp_reviewer")||"")}"></div>
+   <div class="row"><span class="lab">Reason</span><input id="gsre" style="width:60%" placeholder="e.g. split graded cases before any model reads a grade"></div>
+   <div class="row"><span class="lab">Type ${esc(d.phrase)}</span><input id="gsph" placeholder="${esc(d.phrase)}"></div>
+   <div class="row"><span class="sp"></span><button class="b" data-x="1">Cancel</button><button class="b danger" id="gsgo">Split graded cases</button></div>`;
+  $("#shade").style.display="flex";$("#dlg").querySelector("[data-x]").onclick=close;
+  $("#gsplan").onclick=async()=>{const r=await api("/api/lockbox/plan",{});if(!r.ok)return toast(esc(r.error),1);plan=r.path;$("#gspn").textContent=r.name};
+  $("#gsgo").onclick=async()=>{const ph=$("#gsph").value;if(ph!==d.phrase)return toast(`type exactly ${esc(d.phrase)}`,1);if(!plan)return toast("choose the evaluation plan file",1);
+    const r=await api("/api/lockbox/grade_seal",{token:d.token,sheet,plan,by:$("#gsby").value.trim(),reason:$("#gsre").value.trim(),confirm:ph});
+    if(!r.ok)return toast(esc(r.error),1);close();toast(`Graded cases split: ${r.counts.lockbox_patients} lockbox / ${r.counts.development_patients} development patient(s)`);render()}}
 // P2.3 item 1: the owner types the number of patients to seal (blank refused by the server too); the dry run shows n and the development /
 // lockbox patient and exam counts, and how many touched patients (processed, called, marked, free-read, audit) were kept out of the pool.
 async function sealDlg(n0){const close=()=>$("#shade").style.display="none";

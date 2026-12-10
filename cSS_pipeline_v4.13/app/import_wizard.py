@@ -31,7 +31,7 @@ A row whose accession differs from the scan header's AccessionNumber is never ma
 
 Series: T1 and SWI chosen automatically with the reason shown; the user can choose any other series (marked "chosen by you").
 Plans are kept in memory on the server; Incognito previews never contain MRN, name, accession, folder names or file paths."""
-import io, json, os, re, secrets, threading, time
+import io, json, os, re, secrets, sys, threading, time
 import series_detect as SD
 import manifest as MF
 import study_library as SL
@@ -661,6 +661,20 @@ def unlinked_report(base, codes):
     return dict(schema="percival-unlinked/1", n=len(codes), n_unlinked=sum(len(v) for v in out.values()), **{k: v for k, v in out.items()})
 
 
+def _grade_guard(ID, mrn, patient_uuid):
+    """step B (uengine.percival.grade_split): after the one-time grade split, an exam whose MRN belongs to a grade-LOCKBOX patient makes its
+    patient a blocked lockbox patient (salted hash in percival/lockbox/grade_blocked.json - never trained on, gathered or shown) and its
+    radiologist grades are not stored; a graded DEVELOPMENT patient is linked to its registry record. No split -> None (nothing changes).
+    -> 'lockbox' | 'development' | 'no MRN' | None. A sealed split that cannot be checked stops the import (fail closed)."""
+    base = getattr(ID, "B", "") or ""
+    if not base or not os.path.exists(os.path.join(base, "percival", "lockbox", "grade_split.json")): return None
+    if not str(mrn or "").strip(): return "no MRN"
+    sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "unified_engine"))
+    from uengine.percival import grade_split as GS
+    try: return GS.on_import(mrn, patient_uuid, base)
+    except Exception as ex: raise ValueError(f"grade split check failed - import stopped (fail closed): {type(ex).__name__}")
+
+
 def _commit(p, ID, add_to_queue, settings, by, mode, inc, patients, items, out):
     lib_items = []; P = p["processing"]; reuse_items = []; reuse_src = {}
     res = [e for e in inc if e.get("dup_target") and e.get("dup_choice") in ("replace", "keep_ml")]
@@ -691,6 +705,8 @@ def _commit(p, ID, add_to_queue, settings, by, mode, inc, patients, items, out):
                 existing = [_reuse_with_conflict(ID, existing, fk, by)]
             patients[pkey] = existing[0] if len(existing) == 1 else ID.add_patient(pseudonym=patient_code(p, e) or (e["patient_folder"] if p["folder_is"] == "code" and MF.CODE_RE.fullmatch(_s(e["patient_folder"])) else ""),
                                                                                     mrn=mrn, name=nm, by=by)
+        gstat = _grade_guard(ID, i["mrn"], patients[pkey])                    # step B: grade-lockbox patient -> blocked, its grades never stored
+        g_R, g_L = ("", "") if gstat == "lockbox" else (i["grade_R"], i["grade_L"])
         su = ID.add_study(patients[pkey], fk, code, display_name=e["display_name"], accession=i["accession"] if ID.unlocked() else "",
                           institution=e.get("dicom_institution", "") if ID.unlocked() else "", dicom_study_uid=e.get("dicom_study_uid", "") if ID.unlocked() else "",
                           fingerprint=e.get("fingerprint", ""), source="add studies", by=by,
@@ -699,10 +715,11 @@ def _commit(p, ID, add_to_queue, settings, by, mode, inc, patients, items, out):
         if settings.get("_import_src") and not os.path.isdir(os.path.join(settings["_import_src"], fk)): settings.setdefault("_copies_made", []).append(os.path.join(settings["_import_src"], fk))
         chosen_copy = _neutral_copy(e["chosen"], fk, settings.get("_import_src"), tick=lambda t, _n=n_e, _fk=fk: rep(_n, f"Copying examination {_n + 1} of {n_inc} ({_fk}): {t}", log=False))
         (reuse_items if reuse else items).append(dict(folder_name=fk, folder="", code=fk, name="", chosen=chosen_copy,
-                          fingerprint=e.get("fingerprint", ""), fingerprint_v1="", radiologist=i["radiologist"], grade_R=i["grade_R"], grade_L=i["grade_L"],
+                          fingerprint=e.get("fingerprint", ""), fingerprint_v1="", radiologist=i["radiologist"], grade_R=g_R, grade_L=g_L,
                           pathway=e.get("pathway") or e.get("pathway_rec") or "", pathway_rec=e.get("pathway_rec", ""), pathway_reason=e.get("pathway_reason", ""),
                           check=e.get("check", ""), decided=True))
-        out.append(dict(eid=e["eid"], study_uuid=su, file_key=fk, deid_code=code, generated=generated, user_series=bool(e.get("user_series")), reused=reuse))
+        out.append(dict(eid=e["eid"], study_uuid=su, file_key=fk, deid_code=code, generated=generated, user_series=bool(e.get("user_series")), reused=reuse,
+                        **({"grade_split": gstat} if gstat else {})))
         if reuse: reuse_src[fk] = e["reuse_src"]
         L = p["library"]
         if L["enabled"]:

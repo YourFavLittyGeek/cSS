@@ -3610,6 +3610,54 @@ def _seal_n(v):
     return n, ""
 
 
+GRADE_FRACTION = 0.25                                                    # owner decision 2026-12-09: 25 % of the new graded patients to the lockbox
+GRADE_DRY = {}                                                          # dry-run token -> (sheet, digest)
+def _grade_resolver():
+    """MRN -> registry patient uuids, from the identity vault (in this process, owner-started; nothing leaves it). None when the vault is locked."""
+    from uengine.percival import grade_split as GS
+    ID_ = IDG.ID()
+    if not ID_.unlocked(): return None
+    idx = {}
+    for u, q in (ID_._need().get("patients") or {}).items():
+        c = GS.canon_mrn(q.get("mrn"))
+        if c: idx.setdefault(c, []).append(u)
+    return lambda mrn: sorted(set(idx.get(GS.canon_mrn(mrn), [])))
+
+
+def grade_split_post(op, d):
+    """step B owner buttons (counts only - never an MRN, name or uuid in the answer): status / sheet (choose the radiologist sheet) /
+    dry_run (what the split would do; only the random lockbox salt file may be created) / seal (needs the dry-run token of an unchanged
+    result, the plan file, a name, a reason and the typed phrase SEAL GRADE SPLIT)."""
+    from uengine.percival import grade_split as GS, lockbox as LB_
+    try:
+        if op == "status": return dict(ok=True, fraction=GRADE_FRACTION, phrase=GS.CONFIRM, **GS.state(B))
+        if op == "sheet":
+            path, err = pick("file", "Choose the radiologist's graded-cases sheet (.xlsx or .csv)")
+            if not path: return dict(ok=False, error=err or "cancelled")
+            return dict(ok=True, path=path, name=os.path.basename(path))
+        if op in ("dry_run", "seal"):
+            sheet = str(d.get("sheet", ""))
+            if not os.path.isfile(sheet): return dict(ok=False, error="choose the graded-cases sheet first")
+            if GS.sealed_split(B): return dict(ok=False, error="the graded cases were already split - the split is made once")
+            res = _grade_resolver()
+            if res is None: return dict(ok=False, error="unlock the identity vault first: the sheet's MRNs are matched to project patients inside the app")
+            LB_._salt(B, create=True)
+            dr = GS.dry_run(sheet, GRADE_FRACTION, res, base=B)
+        if op == "dry_run":
+            tok = secrets.token_hex(8); GRADE_DRY.clear(); GRADE_DRY[tok] = (sheet, dr["digest"])
+            return dict(ok=True, token=tok, counts=dr["counts"], reading=dr["reading"], fraction=GRADE_FRACTION, rule=dr["rule"], phrase=GS.CONFIRM)
+        if op == "seal":
+            tok = str(d.get("token", ""))
+            if GRADE_DRY.get(tok) != (sheet, dr["digest"]): return dict(ok=False, error="run the dry run again: the sheet or the project changed since")
+            if str(d.get("confirm", "")) != GS.CONFIRM: return dict(ok=False, error=f"not split: type exactly {GS.CONFIRM}")
+            rec = GS.seal_split(sheet, GRADE_FRACTION, str(d.get("by", "")), str(d.get("reason", "")), str(d.get("confirm", "")), str(d.get("plan", "")), res, base=B)
+            GRADE_DRY.clear()
+            return dict(ok=True, sealed_at=rec["sealed_at"], counts=rec["counts"])
+        return dict(ok=False, error=f"unknown {op}")
+    except Exception as e:
+        return dict(ok=False, error=IDG.redact_text(f"{e}", SET, B)[-400:], kind=type(e).__name__)
+
+
 def lockbox_post(op, d):
     """P2.2b owner buttons (study codes and counts only - never a name, MRN or uuid in the answer):
     duplicates / unlinked = the P2.2 read-only reports; plan = choose the pre-registered evaluation plan file; dry_run = what a seal would
@@ -3900,6 +3948,7 @@ class H(BaseHTTPRequestHandler):
                 return self.send(dict(ok=True, n=n))
             if u.path == "/api/process_imported": return self.send(process_imported(d.get("codes")))                    # P2.2b
             if u.path == "/api/process_next": return self.send(process_next(d.get("n")))                                  # P2.3 item 4
+            if u.path.startswith("/api/lockbox/grade_"): return self.send(grade_split_post(u.path[19:], d))           # step B: grade split
             if u.path.startswith("/api/lockbox/"): return self.send(lockbox_post(u.path[13:], d))                      # P2.2b
             if u.path == "/api/install": return self.send(install_zip(d["path"]))
             if u.path == "/api/rollback": return self.send(rollback())

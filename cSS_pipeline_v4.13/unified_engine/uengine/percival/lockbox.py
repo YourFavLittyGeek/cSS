@@ -185,29 +185,47 @@ def _view(base):
     return v
 
 
+_GRADE = {}
+def _grade_hashes(base):
+    """step B (grade_split.py): salted patient hashes of grade-lockbox patients imported after the grade split (lockbox/grade_blocked.json).
+    Empty frozenset without that file (no grade split, or no grade-lockbox patient imported yet). Cached by mtime / size / inode."""
+    d = _dir(base)
+    if not d: return frozenset()
+    p = os.path.join(d, "grade_blocked.json"); k = _fkey(p)
+    if k is None:
+        _GRADE.pop(d, None); return frozenset()
+    c = _GRADE.get(d)
+    if not c or c["key"] != k:
+        with open(p) as f: c = dict(key=k, H=frozenset(json.load(f).get("patient_hashes") or ()))
+        _GRADE[d] = c
+    return c["H"]
+
+
 def exam_blocked(code, base=None):
     """P2.2b: is this study (code or registry study uuid) an exam of a sealed lockbox PATIENT? By the sealed exam hash OR by the patient
     record, so exams imported for a lockbox patient after the seal are covered (every import writes a registry record). No seal -> False.
     A code without a registry record is not a lockbox exam (e.g. a study being imported); any failing check -> True (fail closed).
     P2.2c: the files are read once and cached by modification time (_view, _registry_index)."""
     try:
-        v = _view(base)
+        v = _view(base); G = _grade_hashes(base)
     except Exception:
         return True
-    if not v: return False
+    if not v and not G: return False
     try:
-        s = v["salt"]
+        s = v["salt"] if v else _salt(base)
         if not s: return True
-        if _ph(s, "exam:" + str(code)) in v["exams"]: return True
+        if v and _ph(s, "exam:" + str(code)) in v["exams"]: return True
         pat = _registry_index(base).get(str(code))
-        return bool(pat) and _ph(s, str(pat)) in v["patients"]
+        if not pat: return False
+        h = _ph(s, str(pat))
+        return bool(v and h in v["patients"]) or h in G
     except Exception:
         return True
 
 
 def blocked_codes(codes, base=None):
     """the subset of codes that exam_blocked refuses (empty without a seal)"""
-    if not sealed(base): return set()
+    if not sealed(base) and not _grade_hashes(base): return set()
     return {c for c in codes if exam_blocked(c, base)}
 
 
@@ -216,20 +234,21 @@ def blocked_names(base=None):
     """P2.2c item 1: every name under which a lockbox exam can be asked for - registry file_key (study code), deid code and study uuid of
     every exam of a lockbox patient or with a sealed exam hash. frozenset; empty without a seal. Raises when the registry cannot be read
     while a seal exists (callers fail closed). Cached by the modification time of sealed.json, salt.key and registry.json."""
-    v = _view(base)
-    if not v: return frozenset()
+    v = _view(base); G = _grade_hashes(base)
+    if not v and not G: return frozenset()
     rp = os.path.join(_base(base), "app_data", "identity", "registry.json")
-    key = (v["key"], rp, _fkey(rp))
+    key = (v["key"] if v else None, _fkey(os.path.join(_dir(base), "grade_blocked.json")), rp, _fkey(rp))
     c = _NAMES.get(_dir(base))
     if c and c["key"] == key: return c["names"]
-    s = v["salt"]
+    s = v["salt"] if v else _salt(base)
     if not s: raise LockboxViolation("sealed lockbox without its salt")
+    P = (v["patients"] if v else frozenset()) | G; X = v["exams"] if v else frozenset()
     with open(rp) as f: R = json.load(f)
     out = set()
     for u, x in (R.get("studies") or {}).items():
         if x.get("retired"): continue
         ids = [i for i in (u, x.get("file_key"), x.get("deid_code")) if i]
-        if _ph(s, str(x.get("patient_uuid"))) in v["patients"] or any(_ph(s, "exam:" + str(i)) in v["exams"] for i in ids):
+        if _ph(s, str(x.get("patient_uuid"))) in P or any(_ph(s, "exam:" + str(i)) in X for i in ids):
             out.update(str(i) for i in ids)
     names = frozenset(out); _NAMES[_dir(base)] = dict(key=key, names=names, rx=None)
     return names
@@ -257,7 +276,7 @@ def request_names_lockbox(*parts, base=None):
     import re
     from urllib.parse import unquote
     try:
-        if not _view(base): return False
+        if not _view(base) and not _grade_hashes(base): return False
     except Exception:
         pass
     S = []
@@ -279,19 +298,25 @@ def request_names_lockbox(*parts, base=None):
 
 
 def is_lockbox(patient, base=None, _cache={}):
-    v = _view(base)
-    if not v:
+    v = _view(base); G = _grade_hashes(base)
+    if not v and not G:
         return False
-    return bool(v["salt"]) and _ph(v["salt"], str(patient)) in v["patients"]
+    s = v["salt"] if v else _salt(base)
+    if not s:
+        return True                                                     # a lockbox record without its salt: fail closed
+    h = _ph(s, str(patient))
+    return bool(v and h in v["patients"]) or h in G
 
 
 def assert_no_lockbox(rows, context, base=None):
     """guard for training cycles, nested CV, Shadow / NOX-37 experiments. No sealed lockbox -> returns immediately."""
-    S = sealed(base)
-    if not S:
+    S = sealed(base); G = _grade_hashes(base)
+    if not S and not G:
         return 0
     s = _salt(base)
-    H = set(S.get("patient_hashes") or [])
+    if not s:
+        raise LockboxViolation(f"{context}: lockbox record without its salt - refused (fail closed)")
+    H = set((S or {}).get("patient_hashes") or []) | G
     hit = sorted({str(r.get("patient")) for r in rows if r.get("patient") is not None and _ph(s, str(r.get("patient"))) in H})
     if hit:
         _event(base, "violation_refused", context=context, n_patients=len(hit), n_rows=sum(1 for r in rows if str(r.get("patient")) in set(hit)))
@@ -301,11 +326,13 @@ def assert_no_lockbox(rows, context, base=None):
 
 def filter_out_lockbox(rows, base=None):
     """for gather-style callers that want to drop lockbox rows instead of failing"""
-    S = sealed(base)
-    if not S:
+    S = sealed(base); G = _grade_hashes(base)
+    if not S and not G:
         return list(rows)
     s = _salt(base)
-    H = set(S.get("patient_hashes") or [])
+    if not s:
+        raise LockboxViolation("lockbox record without its salt - refused (fail closed)")
+    H = set((S or {}).get("patient_hashes") or []) | G
     return [r for r in rows if _ph(s, str(r.get("patient"))) not in H]
 
 

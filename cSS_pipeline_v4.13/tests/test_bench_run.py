@@ -77,7 +77,9 @@ class T(unittest.TestCase):
     def test_end_to_end_run(self):
         W, T, D = make_clone(self.tmp)
         a = argparse.Namespace(work=W, live=self.live, epochs=1, reps=1, skip_lumos=False)
+        env0 = os.environ.get("CSS_BASE")
         self.assertEqual(BR.cmd_run(a), 0)
+        self.assertEqual(os.environ.get("CSS_BASE"), env0)                    # the clone base is restored after the command
         out = os.path.join(T, "percival", "benchmark")
         for f in ("folds_v1.json", "scorecard.jsonl", "learning_curve_nox.json", "learning_curve_lumos_depth1.json", "protocol_holdout_nox.json",
                   "ablations_nox.json", "run_summary.json"):
