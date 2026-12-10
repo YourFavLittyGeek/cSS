@@ -216,3 +216,18 @@ is flat, ideas 4 / 5 become worth doing. If both are flat, stop model work and p
 5. **Per-hemisphere grades:** are radiologist grades per hemisphere recorded for the development patients, so the
    benchmark can include them?
 6. **Licences:** are you willing to add torch and an external pretrained encoder (research only) for idea 5?
+
+---
+
+## 8. Owner answers (2026-12-10) and what they change
+
+| # | Answer | Consequence |
+|---|---|---|
+| 1 GPU | Mac only (M3 Pro, no GPU) | Idea 7 (self-supervised pretraining) is **dropped**. Everything else runs on the Mac CPU. |
+| 2 Unlabelled exams | unknown | Not needed now: no remaining idea depends on unlabelled images. |
+| 3 Lockbox patients with other exams | none | Idea 6 (firewall) is no longer urgent. Keep it as one cheap test, written only if unlabelled images are ever used. |
+| 4 More reads | as many as needed | If idea 2 shows NOX still rising, the next step is more reads, weighted toward the 1.5 T 3 mm protocol. |
+| 5 Per-hemisphere grades | yes, for about 500 cases, more possible | **New, important.** Add a patient-level row to the scorecard (idea 1): PERCIVAL-assisted grade vs radiologist, per hemisphere (weighted kappa, existing `compare_grades.py` logic). These grades are a second, much larger label source. They cannot train candidate-level models directly, but they can test patient-level performance on far more patients than the about 100 read candidate by candidate. The ~500 graded cases must be split once into development vs lockbox **before** any use, and lockbox patients' grades stay sealed. |
+| 6 External pretrained model | acceptable only if it runs locally (no data leaves the Mac); owner prefers ideas that can be implemented | Idea 5 stays possible: a frozen encoder runs fully offline after a one-time weights download, and no patient data is sent anywhere. It moves **after** ideas 1-4. |
+
+**Revised order:** 1 scorecard (now with the per-hemisphere grade row) → 2 learning curve → 3 thick-slice check → 4 LUMOS on NOX's unsure cases → 5 local frozen-encoder probe. 6 only if needed; 7 dropped.
