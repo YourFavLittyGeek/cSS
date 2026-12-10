@@ -143,3 +143,18 @@ bash tests/run_uscore_tests.sh      # the full PERCIVAL suite, before any commit
 ## 6. After each commit
 Commit by file name, then push this branch only: `git push origin claude/universal-brain-percival-ideas-ijdqqp`.
 Do **not** fast-forward the main branch (the root CLAUDE.md step) for this branch unless the owner says so.
+
+## 7. Status after the 2026-12-09 session
+
+- **Step A accepted.** `scripts/bench_run.py`; results in `BENCH_STEP_A_RESULTS.md`. The pass mark in section 4 step A.5 was a slip: in
+  FINAL_JOB (`audit/final_results/final_l6_pair.json`) ALBUS is **44 / 46** and NOX is **45 / 46**. The run reproduced both, so no action is needed.
+- **Step B accepted (code).** `uengine/percival/grade_split.py`, the lockbox guards, the import guard and the app button "Split graded cases…".
+  Plan: `GRADE_LOCKBOX_PLAN.md`. The real split has NOT been done yet. Owner order: approve the plan -> merge into the main branch, build
+  and install the app -> split in the live project on a day the owner chooses. Do not start step C before the owner says so.
+
+## 8. Known issues (unrelated to this work)
+
+- `tests/test_pensieve_move.py::test_move_verifies_then_deletes_and_restore_brings_back` can fail inside the full isolated suite: macOS
+  writes AppleDouble `._*` files onto the test's exFAT disk image, so the folder listing has extra entries. It passes when run alone. Neither
+  `app/pensieve_move.py` nor the test was changed on this branch. Known and unrelated: treat this one failure as not caused by a change
+  unless it also fails alone.

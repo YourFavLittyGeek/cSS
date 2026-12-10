@@ -1198,7 +1198,7 @@ function lockboxBind(v){
 // reason and the typed phrase. The MRNs are matched to project patients inside the app (identity vault); only salted keys are stored.
 async function gradeDlg(){const close=()=>$("#shade").style.display="none";let sheet="";
   const st=await api("/api/lockbox/grade_status",{});if(st.ok&&st.sealed)return toast(`The graded cases were already split (${esc(st.sealed_at)}) - the split is made once`,1);
-  $("#dlg").innerHTML=`<h2>Split graded cases · step 1: sheet</h2><p class="note">The radiologist's sheet (MRN in the "ID" column, "R css", "L css"). Patients already in the project stay development; of the others ${Math.round((st.fraction||0.25)*100)} % per grade go to a sealed lockbox (owner decision 2026-12-09). No MRN or name is stored. The identity vault must be unlocked.</p>
+  $("#dlg").innerHTML=`<h2>Split graded cases · step 1: sheet</h2><p class="note">The radiologist's sheet (MRN in the "ID" column, "R css", "L css"). Patients of the sealed lockbox stay lockbox; other patients already in the project stay development; of the others ${Math.round((st.fraction||0.25)*100)} % per grade go to a sealed lockbox (owner decision 2026-12-09). No MRN or name is stored. The identity vault must be unlocked.</p>
    <div class="row"><span class="lab">Sheet</span><button class="b" id="gssh">Choose the sheet…</button><span class="note" id="gsshn">none chosen</span></div>
    <div class="row"><span class="sp"></span><button class="b" data-x="1">Cancel</button><button class="b pri" id="gsdry">Dry run</button></div>`;
   $("#shade").style.display="flex";$("#dlg").querySelector("[data-x]").onclick=close;
@@ -1209,6 +1209,7 @@ async function gradeStep2(d,sheet){const c=d.counts||{},R=d.reading||{},P=c.per_
    <p class="note">Sheet: ${R.lines} line(s), ${R.graded_lines} graded · ${R.ungraded_lines} without both grades · ${R.lines_without_id} without an ID · ${R.lines_out_of_range} out of range (all left out)</p>
    <table><tr><th>highest L + R</th><th>new patients</th><th>lockbox</th><th>development</th></tr>
    ${Object.entries(P).map(([k,v])=>`<tr><td>${esc(k)}</td><td>${v.new_patients}</td><td><b>${v.lockbox}</b></td><td>${v.development}</td></tr>`).join("")}
+   <tr><td>in the sealed lockbox (stay lockbox)</td><td>${c.sealed_lockbox_patients||0}</td><td><b>${c.sealed_lockbox_patients||0}</b></td><td>0</td></tr>
    <tr><td>already in the project</td><td>${c.project_patients_development}</td><td>0</td><td>${c.project_patients_development}</td></tr>
    <tr><td><b>total</b> (${c.patients} patients)</td><td></td><td><b>${c.lockbox_patients}</b></td><td><b>${c.development_patients}</b></td></tr></table>
    ${c.project_patients_with_several_records?`<p class="note">${c.project_patients_with_several_records} patient(s) have several project records (see the duplicate-patient report).</p>`:""}

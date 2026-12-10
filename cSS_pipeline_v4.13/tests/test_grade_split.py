@@ -97,15 +97,18 @@ class T(unittest.TestCase):
         rec = self.seal(); D = GS.dev_grades(self.B)
         self.assertFalse(set(D) & set(rec["lockbox_keys"]))
         self.assertEqual(len(D), rec["counts"]["development_patients"])
-        with self.assertRaises(LB.LockboxViolation): GS.lockbox_grades("a" * 20, base=self.B)
-        for bad in (dict(confirm="OPEN"), dict(by="auto"), dict(model_hash="short"), dict(plan_path=self.sheet)):
-            a = dict(model_hash="a" * 20, plan_path=self.plan, by="Owner", reason="final", confirm=GS.EVAL_CONFIRM, base=self.B); a.update(bad)
+        with self.assertRaises(LB.LockboxViolation): GS.lockbox_grades("a" * 20, "head-v1", base=self.B)
+        for bad in (dict(confirm="OPEN"), dict(by="auto"), dict(model_hash="short"), dict(plan_path=self.sheet), dict(grade_head_version=" ")):
+            a = dict(model_hash="a" * 20, grade_head_version="head-v1", plan_path=self.plan, by="Owner", reason="final", confirm=GS.EVAL_CONFIRM, base=self.B)
+            a.update(bad)
             with self.assertRaises(LB.LockboxViolation): GS.authorize_grade_evaluation(**a)
-        GS.authorize_grade_evaluation("a" * 20, self.plan, "Owner", "final", GS.EVAL_CONFIRM, base=self.B)
-        with self.assertRaises(LB.LockboxViolation): GS.lockbox_grades("b" * 20, base=self.B)      # another model hash
-        self.assertEqual(sorted(GS.lockbox_grades("a" * 20, base=self.B)), rec["lockbox_keys"])
+        r = GS.authorize_grade_evaluation("a" * 20, "head-v1", self.plan, "Owner", "final", GS.EVAL_CONFIRM, base=self.B)
+        self.assertEqual((r["model_hash"], r["grade_head_version"]), ("a" * 20, "head-v1"))           # both named and recorded
+        with self.assertRaises(LB.LockboxViolation): GS.lockbox_grades("b" * 20, "head-v1", base=self.B)   # another model hash
+        with self.assertRaises(LB.LockboxViolation): GS.lockbox_grades("a" * 20, "head-v2", base=self.B)   # another grade head
+        self.assertEqual(sorted(GS.lockbox_grades("a" * 20, "head-v1", base=self.B)), rec["lockbox_keys"])
         with self.assertRaises(LB.LockboxViolation):                                                 # spent
-            GS.authorize_grade_evaluation("c" * 20, self.plan, "Owner", "again", GS.EVAL_CONFIRM, base=self.B)
+            GS.authorize_grade_evaluation("c" * 20, "head-v1", self.plan, "Owner", "again", GS.EVAL_CONFIRM, base=self.B)
 
     def test_import_guard_blocks_lockbox_patient(self):
         rec = self.seal(); E, _ = GS.read_sheet(self.sheet); salt = LB._salt(self.B)
@@ -127,6 +130,21 @@ class T(unittest.TestCase):
         self.assertIn("Study-900", LB.blocked_names(self.B)); self.assertTrue(LB.request_names_lockbox("/api/x?code=Study-900", base=self.B))
         D = GS.dev_grades(self.B); self.assertIn("pat-dev", D)                                       # the development link is used
         self.assertIsNone(GS.check_mrn("999999999", self.B))
+
+    def test_sealed_lockbox_patients_go_to_grade_lockbox(self):
+        """owner rule 2026-12-09: a patient of the existing sealed lockbox goes to the grade lockbox, never to development"""
+        sealed_in = ["pat-3", "pat-7"]                                                              # project patients sealed in the main lockbox
+        LB.seal(sealed_in, self.plan, "Owner", "main lockbox", LB.CONFIRM, base=self.B)
+        dr = GS.dry_run(self.sheet, 0.25, self.res, base=self.B)
+        self.assertEqual(dr["counts"]["sealed_lockbox_patients"], 2); self.assertEqual(dr["counts"]["project_patients_development"], 18)
+        rec = self.seal(); salt = LB._salt(self.B)
+        for i in (3, 7): self.assertIn(GS.mrn_key(salt, mrn(i)), set(rec["lockbox_keys"]))
+        D = GS.dev_grades(self.B)
+        self.assertFalse(set(D) & set(sealed_in)); self.assertFalse(set(D) & set(rec["lockbox_keys"]))
+        dev_raw = json.load(open(GS.dev_path(self.B)))["patients"]
+        self.assertFalse(set(dev_raw) & set(sealed_in))                                             # not even stored as development
+        self.assertEqual(GS.check_mrn(mrn(3), self.B), "lockbox")
+        self.assertEqual(rec["counts"]["lockbox_patients"], 2 + sum(c["lockbox"] for c in rec["counts"]["per_stratum"].values()))
 
     def test_no_split_changes_nothing(self):
         import import_wizard as IW

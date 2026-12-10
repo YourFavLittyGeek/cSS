@@ -8,8 +8,9 @@ Rule (written before the split; owner decisions 2026-12-09: MRN ids, 25 % lockbo
   * one row per sheet line: MRN (the sheet's "ID" / "Patient ID" column), R, L (0-2); names and every other column are dropped on reading;
     a line without both grades is counted as ungraded and left out;
   * a patient = one MRN (several lines = several exams: all kept; stratum = the highest L + R of the patient's lines, 0-4);
-  * a patient who already has a project record (the identity vault knows the MRN) is DEVELOPMENT - the project patients were all used for
-    development, a lockbox patient must never have been trained on;
+  * a patient of the existing sealed lockbox (lockbox.is_lockbox of a matched project record) goes to the grade LOCKBOX, never development;
+  * any other patient who already has a project record (the identity vault knows the MRN) is DEVELOPMENT - the project patients were all
+    used for development, a lockbox patient must never have been trained on;
   * the other patients: per stratum, ordered by sha256(RULE_SALT + salted MRN key), the first round(fraction x n) go to the LOCKBOX;
   * the MRN is never written: only "mrn:" + sha256(lockbox salt | grade-mrn | canonical MRN). Project patients are keyed by their registry
     patient uuid (no identifiers).
@@ -34,8 +35,9 @@ SCHEMA = "percival-grade-split/1.0"
 CONFIRM = "SEAL GRADE SPLIT"
 EVAL_CONFIRM = "OPEN GRADE LOCKBOX ONCE"
 RULE_SALT = "percival-grade-split-v1"
-RULE = ("development = every patient already in the project (vault MRN match) + the rest not drawn; lockbox = per stratum (highest L + R of "
-        "the patient, 0-4) the first round(fraction x n) of the other patients ordered by sha256(rule salt + salted MRN key)")
+RULE = ("lockbox = every patient of the existing sealed lockbox + per stratum (highest L + R of the patient, 0-4) the first round(fraction x n) "
+        "of the patients not in the project, ordered by sha256(rule salt + salted MRN key); development = the other patients already in the "
+        "project (vault MRN match) + the rest not drawn")
 
 
 # ------------------------------------------------------------------ paths
@@ -111,9 +113,12 @@ def read_sheet(path):
 
 
 # ------------------------------------------------------------------ the split (pure: no file written)
-def plan_split(entries, salt, fraction, resolve):
+def plan_split(entries, salt, fraction, resolve, in_lockbox=None):
     """entries: read_sheet rows. resolve(mrn) -> list of registry patient uuids with that MRN ([] = not in the project); None = cannot tell
-    (vault locked) -> refused. -> dict(development={key: [grades]}, lockbox={key: [grades]}, counts) - deterministic, order-independent."""
+    (vault locked) -> refused. in_lockbox(patient uuid) -> True for a patient of the existing sealed lockbox: such a patient goes to the
+    grade LOCKBOX (salted MRN key), never to development. -> dict(development={key: [grades]}, lockbox={key: [grades]}, counts) -
+    deterministic, order-independent."""
+    in_lockbox = in_lockbox or (lambda u: False)
     if not (0 < float(fraction) < 1): raise ValueError("fraction must be between 0 and 1")
     if not salt: raise ValueError("no lockbox salt")
     pats = {}
@@ -121,12 +126,14 @@ def plan_split(entries, salt, fraction, resolve):
         k = mrn_key(salt, e["mrn"])
         q = pats.setdefault(k, dict(mrn=e["mrn"], grades=[]))
         q["grades"].append(dict(L=e["L"], R=e["R"], total=e["total"]))
-    dev, lock, strata, n_proj, n_multi_rec = {}, {}, {}, 0, 0
+    dev, lock, strata, n_proj, n_multi_rec, n_sealed = {}, {}, {}, 0, 0, 0
     for k, q in pats.items():
         hit = resolve(q["mrn"])
         if hit is None: raise LB.LockboxViolation("the identity vault must be unlocked to match the sheet's MRNs to project patients")
         g = sorted(q["grades"], key=lambda x: (x["L"], x["R"]))
-        if hit:
+        if hit and any(in_lockbox(u) for u in set(hit)):                       # existing sealed lockbox patient -> grade lockbox
+            n_sealed += 1; lock[k] = dict(grades=g, registry=True)
+        elif hit:
             n_proj += 1; n_multi_rec += int(len(set(hit)) > 1)
             dev[sorted(set(hit))[0]] = dict(grades=g, registry=True)
         else:
@@ -137,7 +144,7 @@ def plan_split(entries, salt, fraction, resolve):
         for i, (k, g) in enumerate(lst):
             (lock if i < n_l else dev)[k] = dict(grades=g, registry=False)
         per[str(s)] = dict(new_patients=len(lst), lockbox=n_l, development=len(lst) - n_l)
-    return dict(development=dev, lockbox=lock, counts=dict(patients=len(pats), project_patients_development=n_proj,
+    return dict(development=dev, lockbox=lock, counts=dict(patients=len(pats), project_patients_development=n_proj, sealed_lockbox_patients=n_sealed,
                                                            project_patients_with_several_records=n_multi_rec, new_patients=sum(len(v) for v in strata.values()),
                                                            lockbox_patients=len(lock), development_patients=len(dev), per_stratum=per))
 
@@ -151,7 +158,7 @@ def dry_run(sheet, fraction, resolve, base=None):
     salt and the digest is marked provisional)"""
     if sealed_split(base): raise LB.LockboxViolation("the graded cases were already split - the split is made once")
     E, rc = read_sheet(sheet); salt = LB._salt(base)
-    P = plan_split(E, salt or "dry-run-provisional", fraction, resolve)
+    P = plan_split(E, salt or "dry-run-provisional", fraction, resolve, in_lockbox=lambda u: LB.is_lockbox(u, base))
     return dict(counts=P["counts"], reading=rc, fraction=float(fraction), rule=RULE, phrase=CONFIRM, digest=_digest(P) if salt else None,
                 provisional=not salt, sheet_sha256=LB.file_sha256(sheet))
 
@@ -166,7 +173,7 @@ def seal_split(sheet, fraction, by, reason, confirm, plan_path, resolve, base=No
     if sealed_split(base) or os.path.exists(lockbox_grades_path(base)) or os.path.exists(dev_path(base)):
         raise LB.LockboxViolation("the graded cases were already split - the split is made once")
     E, rc = read_sheet(sheet); salt = LB._salt(base, create=True)
-    P = plan_split(E, salt, fraction, resolve)
+    P = plan_split(E, salt, fraction, resolve, in_lockbox=lambda u: LB.is_lockbox(u, base))
     rec = dict(schema=SCHEMA, rule=RULE, rule_salt=RULE_SALT, fraction=float(fraction), counts=P["counts"], reading=rc,
                lockbox_keys=sorted(P["lockbox"]), sheet_sha256=LB.file_sha256(sheet), plan_sha256=LB.file_sha256(plan_path),
                plan_file=os.path.basename(plan_path), sealed_at=time.strftime("%Y-%m-%d %H:%M:%S"), sealed_by=str(by).strip(),
@@ -201,8 +208,9 @@ def dev_grades(base=None):
     return out
 
 
-def authorize_grade_evaluation(model_hash, plan_path, by, reason, confirm, base=None):
-    """one-time authorisation to read the lockbox grades for the sealed plan (as lockbox.authorize_evaluation)"""
+def authorize_grade_evaluation(model_hash, grade_head_version, plan_path, by, reason, confirm, base=None):
+    """one-time authorisation to read the lockbox grades for the sealed plan (as lockbox.authorize_evaluation). The exact frozen model hash AND
+    the grade-head version (e.g. 'score_css-top30' for the baseline, or the step C head's version id) are named here and recorded."""
     S = sealed_split(base)
     def refuse(why):
         LB._event(base, "grade_evaluation_refused", why=why, model_hash=model_hash, by=by)
@@ -211,21 +219,22 @@ def authorize_grade_evaluation(model_hash, plan_path, by, reason, confirm, base=
     if confirm != EVAL_CONFIRM: refuse(f"type exactly '{EVAL_CONFIRM}'")
     if str(by or "").strip().lower() in LB.AUTOMATED or not str(reason or "").strip(): refuse("a named person and a reason are required")
     if not model_hash or len(str(model_hash)) < 12: refuse("a frozen model hash is required")
+    if not str(grade_head_version or "").strip(): refuse("the grade-head version is required")
     if not plan_path or not os.path.isfile(plan_path) or LB.file_sha256(plan_path) != S["plan_sha256"]:
         refuse("the evaluation plan does not match the sealed plan (sha256)")
     if any(e.get("kind") == "grade_evaluation_authorized" and e.get("plan_sha256") == S["plan_sha256"] for e in LB.events(base)):
         refuse("the grade lockbox was already opened for this plan - it is spent")
-    rec = dict(plan_sha256=S["plan_sha256"], model_hash=str(model_hash), by=str(by).strip(), reason=str(reason).strip(), n_patients=len(S["lockbox_keys"]))
+    rec = dict(plan_sha256=S["plan_sha256"], model_hash=str(model_hash), grade_head_version=str(grade_head_version).strip(), by=str(by).strip(), reason=str(reason).strip(), n_patients=len(S["lockbox_keys"]))
     LB._event(base, "grade_evaluation_authorized", **rec)
     return rec
 
 
-def lockbox_grades(model_hash, base=None):
-    """the lockbox grades - ONLY after authorize_grade_evaluation for this frozen model hash"""
+def lockbox_grades(model_hash, grade_head_version, base=None):
+    """the lockbox grades - ONLY after authorize_grade_evaluation for this frozen model hash and grade-head version"""
     S = sealed_split(base)
     if not S: raise LB.LockboxViolation("the graded cases have not been split")
     ok = any(e.get("kind") == "grade_evaluation_authorized" and e.get("plan_sha256") == S["plan_sha256"] and e.get("model_hash") == str(model_hash)
-             for e in LB.events(base))
+             and e.get("grade_head_version") == str(grade_head_version or "").strip() for e in LB.events(base))
     if not ok:
         LB._event(base, "grade_lockbox_read_refused", model_hash=model_hash)
         raise LB.LockboxViolation("lockbox grades are read only through the one authorised evaluation (authorize_grade_evaluation)")
