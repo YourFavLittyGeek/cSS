@@ -223,8 +223,8 @@ def cmd_eval(a):
     ANAT_MASK_ONLY_CH = [0, 0, 0, 0, 0, 1, 1, 1, 1, 1, 1]
 
     arms = {
-        "lumos3d_ribbon": dict(arch="3d_ribbon", pretrain_epochs=6, channel_mask=ALL_CH, context_dim=9),
-        "lumos3d_ribbon_nomask": dict(arch="3d_ribbon", pretrain_epochs=6, channel_mask=NO_MASK_CH, context_dim=9),
+        "lumos3d_ribbon": dict(arch="3d_ribbon", pretrain_epochs=2, channel_mask=ALL_CH, context_dim=9),
+        "lumos3d_ribbon_nomask": dict(arch="3d_ribbon", pretrain_epochs=2, channel_mask=NO_MASK_CH, context_dim=9),
         "lumos25d_ribbon": dict(arch="25d_ribbon", pretrain_epochs=0, channel_mask=ALL_CH, context_dim=9),
         "lumos3d_cube": dict(arch="3d_cube", pretrain_epochs=0, channel_mask=ALL_CH, context_dim=9),
         "ctrl_img_only": dict(arch="3d_ribbon", pretrain_epochs=0, channel_mask=IMG_ONLY_CH, context_dim=0),
@@ -276,7 +276,14 @@ def cmd_eval(a):
                 if len(tr_r) < 20 or len(np.unique(y[tr_r])) < 2:
                     continue
                 tr_pats = set(g[tr].tolist())
-                unlab = np.stack([_RIB_MEM[rp].astype(np.float32) for p_id, rp in D["unlabeled_ribbons"] if p_id in tr_pats and rp in _RIB_MEM]) if arm_cfg["pretrain_epochs"] > 0 else None
+                unlab = None
+                if arm_cfg["pretrain_epochs"] > 0:
+                    unlab_paths = [rp for p_id, rp in D["unlabeled_ribbons"] if p_id in tr_pats and rp in _RIB_MEM]
+                    if len(unlab_paths) > 800:
+                        rng_u = np.random.default_rng(fi + sd * 10)
+                        unlab_paths = [unlab_paths[j] for j in rng_u.choice(len(unlab_paths), 800, replace=False)]
+                    if unlab_paths:
+                        unlab = np.stack([_RIB_MEM[rp].astype(np.float32) for rp in unlab_paths])
                 ens = LM.Lumos3DEnsemble(
                     n_seeds=a.ens_seeds, base_seed=sd * 100 + fi * 10,
                     arch=arm_cfg["arch"], epochs=a.epochs, pretrain_epochs=arm_cfg["pretrain_epochs"],
@@ -288,6 +295,7 @@ def cmd_eval(a):
                 Ct_tr = _get_ctx(L, tr_r) if arm_cfg["context_dim"] > 0 else None
                 ens.fit(Xr_tr, y[tr_r], weights=w[tr_r], seg_targets=seg_targets[tr_r],
                         seg_valid=seg_valid[tr_r], X_cube=Xc_tr, ctx=Ct_tr, X_unlabeled=unlab)
+                print(f"  {arm_name} seed {sd} fold {fi + 1}/5 ({time.time() - t0:.0f}s)", flush=True)
 
                 if len(te_r):
                     Xr_te = _get_ribbons(L, te_r)
@@ -367,7 +375,7 @@ def cmd_eval(a):
             p_nox.pop("_sL", None)
             p_tr.pop("_sL", None)
             per_seed.append(dict(seed=sd, alone_auc=_auc(y, z_img), pair_nox=p_nox, pair_nox_trace=p_tr, err_overlap=err_ov))
-            print(f"{arm_name} seed {sd}: alone={per_seed[-1]['alone_auc']:.4f} delta_nox={p_nox['auc_delta']:+.4f}", flush=True)
+            print(f"{arm_name} seed {sd}: alone={per_seed[-1]['alone_auc']:.4f} delta_nox={p_nox['auc_delta']:+.4f} ({time.time() - t0:.0f}s)", flush=True)
 
         results_by_arm[arm_name] = dict(
             alone_auc_mean=round(float(np.mean([s["alone_auc"] for s in per_seed if s["alone_auc"] is not None])), 4),
@@ -381,6 +389,10 @@ def cmd_eval(a):
             seg_dice_mean=round(float(np.mean(seg_dices)), 4) if seg_dices else None,
             seeds=per_seed,
         )
+        os.makedirs(a.out, exist_ok=True)
+        sfx_ck = ("_without_" + a.exclude.replace(",", "_")) if a.exclude else ""
+        with open(os.path.join(a.out, f"b_arm_{arm_name}{sfx_ck}.json"), "w") as f:
+            json.dump(results_by_arm[arm_name], f, indent=2)
 
     # Shuffled-image control on lumos3d_ribbon (seed 0)
     shuf_auc = None
