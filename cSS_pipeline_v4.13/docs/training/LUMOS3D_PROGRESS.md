@@ -17,6 +17,7 @@
 | 6. Part A3: Paired NOX vs NOX-with-trace | done | `df6b5d7` | 1,761 cand / 106 pts: NOX 0.9045 vs NOX+trace 0.8983, delta -0.0062 [-0.0169, +0.0025] (no gain) |
 | 7. Part A4: Owner-visible pictures (20 lesions) | done | - | 20 3-plane PNGs saved in `~/PERCIVAL_LUMOS/gallery_a4/` (local, not committed) |
 | 8. Part B1: Ribbon & 3-D cube tensor caches | done | - | 116 exams cached in 1951.3s (~16.8s/exam avg) as float16 `.npy` in `~/PERCIVAL_LUMOS/state/tensors/` |
-| 9. Part B2-B5: Training, paired NOX+LUMOS-3D, controls | in_progress | - | 3/5 arms done (`3d_ribbon` 0.7988, `3d_nomask` 0.7749, `25d` 0.8202); `ctrl_img_only`, `ctrl_anat_mask_only`, shuffled running |
-| 10. Part B6: Creative arms | skipped | - | Dropped per Section 4 time rule (CPU budget) |
-| 11. Full isolated test suite & `LUMOS3D_REPORT.md` | pending | - | |
+| 9. Part B2-B5: Training, paired NOX+LUMOS-3D, controls | done | pending | `3d_ribbon` 0.7988 (+0.0037), `25d` 0.8202 (+0.0029), `nomask` 0.7749, `img_only` 0.7743, `anat_mask` 0.7701, `shuffled` 0.52 |
+| 10. Part B5 extra: Occlusion maps & within-thickness shortcut | in_progress | - | `lumos3d_b5_extra.py` running (20 occlusion PNGs -> `~/PERCIVAL_LUMOS/gallery_b5/`) |
+| 11. Part B6: Creative arms | skipped | - | Dropped per Section 4 time rule (CPU budget) |
+| 12. Full isolated test suite & `LUMOS3D_REPORT.md` | pending | - | |

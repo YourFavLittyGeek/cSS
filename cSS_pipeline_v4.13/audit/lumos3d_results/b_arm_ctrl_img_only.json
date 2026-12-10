@@ -1,0 +1,69 @@
+{
+  "alone_auc_mean": 0.7743,
+  "pair_nox_delta_mean": -0.0024,
+  "pair_nox_ci95_lower_mean": -0.0089,
+  "pair_nox_ci95_upper_mean": 0.003,
+  "pair_nox_readmit": false,
+  "pair_nox_trace_delta_mean": -0.0061,
+  "pair_nox_trace_ci95_lower_mean": -0.0125,
+  "seg_dice_mean": 0.1529,
+  "seeds": [
+    {
+      "seed": 0,
+      "alone_auc": 0.7695734904061954,
+      "pair_nox": {
+        "base_auc": 0.8914964206193615,
+        "comb_auc": 0.8913722289739109,
+        "auc_delta": -0.0001241916454506331,
+        "ci95": [
+          -0.006912336699004712,
+          0.006121524790615509
+        ],
+        "top30_patients_delta": 0,
+        "top30_lesions_delta": 0
+      },
+      "pair_nox_trace": {
+        "base_auc": 0.8964152968623867,
+        "comb_auc": 0.8908355436489279,
+        "auc_delta": -0.005579753213458827,
+        "ci95": [
+          -0.011625896016290152,
+          -0.0002742034733857733
+        ],
+        "top30_patients_delta": 0,
+        "top30_lesions_delta": 0
+      },
+      "err_overlap": {
+        "top20_nox_fp_lowered": 20,
+        "low20_nox_tp_raised": 1
+      }
+    },
+    {
+      "seed": 1,
+      "alone_auc": 0.779107416902483,
+      "pair_nox": {
+        "base_auc": 0.9116376442619024,
+        "comb_auc": 0.9069272325665978,
+        "auc_delta": -0.004710411695304617,
+        "ci95": [
+          -0.010946070923233988,
+          -0.00015754311627323773
+        ],
+        "top30_patients_delta": 0,
+        "top30_lesions_delta": 0
+      },
+      "pair_nox_trace": {
+        "base_auc": 0.9072510179279512,
+        "comb_auc": 0.9006644253031607,
+        "auc_delta": -0.006586592624790444,
+        "ci95": [
+          -0.013301725415660973,
+          -0.0017756046465546352
+        ],
+        "top30_patients_delta": 0,
+        "top30_lesions_delta": 0
+      },
+      "err_overlap": {}
+    }
+  ]
+}
