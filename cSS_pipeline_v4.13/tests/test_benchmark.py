@@ -1,6 +1,7 @@
 """IDEAS_FROM_UNIVERSAL_BRAIN ideas 1 + 2: benchmark scorecard on frozen folds, component learning curve. Synthetic rows only. Isolated."""
 import os as _o, sys as _s; _s.path.insert(0, _o.path.dirname(_o.path.abspath(__file__))); import _isolation; _isolation.activate()  # Phase 0: test isolation (must stay first)
 import json
+import zlib
 import os
 import sys
 import tempfile
@@ -102,6 +103,31 @@ class T(unittest.TestCase):
         AN.component_learning_curve(self.rows, self.F, spy, fractions=(0.25, 1.0), reps=2)
         self.assertEqual(len(seen), self.F["k"])                         # exactly k distinct test sets, reused at every fraction
         self.assertTrue(all(len(v) >= 2 for v in seen.values()))         # with different training sizes
+
+    def test_protocol_holdout(self):
+        H = B.protocol_holdout(self.rows, fit_x, lockbox_base=self.tmp)
+        self.assertEqual(sorted(H), ["1.5T3mm", "3T"])
+        for v in H.values(): self.assertGreater(v["auc"], 0.7)            # signal shared across protocols -> transfers
+        # a protocol-specific shortcut: signal only exists in 3T; 1.5T3mm test falls to chance when trained on 3T alone
+        rows = cohort(seed=7)
+        for q in rows:
+            if q["protocol"] == "1.5T3mm": q["x"] = float(np.random.default_rng(zlib.crc32(q["study"].encode()) + q["cand_id"]).normal())
+        H2 = B.protocol_holdout(rows, fit_x, lockbox_base=self.tmp)
+        self.assertLess(abs(H2["1.5T3mm"]["auc"] - 0.5), 0.15)
+        bad = [dict(q) for q in self.rows]; bad[0]["protocol"] = "3T" if bad[0]["protocol"] != "3T" else "1.5T3mm"
+        with self.assertRaises(ValueError): B.protocol_holdout(bad, fit_x, lockbox_base=self.tmp)
+
+    def test_ablation_rows(self):
+        def make_fit(cols):
+            def f(tr, te, seed):
+                if "x" in cols: return fit_x(tr, te, seed)
+                return [0.0 for _ in te]
+            return f
+        R = B.ablation_rows(self.rows, self.F, make_fit, ["x", "acq_te_ms"], consts={},
+                            ablations={"without x": lambda c: c == "x", "without acquisition": lambda c: c.startswith("acq_"), "none": lambda c: False})
+        by = {r["name"]: r for r in R}
+        self.assertGreater(by["full"]["auc_mean"], 0.75); self.assertLess(by["without x"]["auc_mean"], 0.6)
+        self.assertEqual(by["without acquisition"]["removed"], ["acq_te_ms"]); self.assertEqual(by["none"]["skipped"], "no column matched")
 
 
 if __name__ == "__main__":

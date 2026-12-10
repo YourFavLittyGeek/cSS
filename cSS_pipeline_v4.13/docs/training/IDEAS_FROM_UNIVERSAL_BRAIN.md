@@ -275,3 +275,26 @@ NeuralBench probe workflow (`frozen_no-agg_attentive`) and the stimulus-predicti
 
 **Suggested order:** 10.5 and 10.3 (cheap, safe) → 10.7 → 10.1 + 10.2 (the big gain, after the grades are split once) →
 10.4, 10.6 → 10.8 only if the rest leave room.
+
+---
+
+## 11. Built (2026-12-10): ideas 10.5, 10.3, 10.7 (synthetic tests only; nothing wired in)
+
+- **10.5 parity**, `tests/test_patch_parity.py` (3 tests, pass), on the synthetic study from `synthetic_images.write_study`:
+  - the whole-study route (`patches.extract_study`, used by gather and scoring) gives the same SWI patch, valid mask, object mask and LUMOS input as the per-object route (`extract_objects`: marks, extents, second look);
+  - the app's `_maps` equals the extractor output;
+  - a repeat extraction gives byte-identical patch hashes.
+  - **Result: no mismatch found.**
+  - The "refused write(s)" notice printed at the end comes from the shared temp-folder cleanup. The existing `test_stage2_extent_outline.py` prints it too.
+- **10.3 leave-one-protocol-out**, `benchmark.protocol_holdout`:
+  - trains on all protocols but one and tests on the left-out one;
+  - refuses lockbox patients, and refuses patients with exams on two protocols;
+  - test: a signal shared across protocols transfers (AUC > 0.7), while a signal present only in 3 T falls to chance on 1.5 T 3 mm.
+- **10.7 fixed ablation list**, `benchmark.FEATURE_ABLATIONS` + `ablation_rows`:
+  - removes, one at a time: acquisition, pial depth, score_v4;
+  - one scorecard row each, on the frozen folds; the component ablations stay in `nested.ABLATIONS`;
+  - test: removing the signal column drops AUC to chance, and a group that matches nothing is reported as skipped.
+- `tests/test_benchmark.py`: now 10 tests, all passing on two consecutive runs.
+- **Still to do:**
+  - 10.1 / 10.2 need the ~500 grades split once (dev / lockbox) before any code reads them;
+  - 10.4, 10.6 and 10.8 are not started.

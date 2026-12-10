@@ -174,3 +174,49 @@ def append_row(path, row):
 def read_rows(path):
     if not os.path.exists(path): return []
     with open(path) as f: return [json.loads(l) for l in f if l.strip()]
+
+
+# ------------------------------------------------------------------ IDEAS 10.3: leave-one-protocol-out
+def protocol_holdout(rows, fit_predict, key="protocol", seed=0, lockbox_base=None, check_lockbox=True):
+    """train on every protocol but one, test on the left-out protocol (whole patients; a patient never spans both sides).
+    Compared with the same model under the frozen within-cohort folds, a large drop flags a scanner dependence. Evaluation only.
+    -> {protocol: dict(n_train_patients, n_test_patients, n_test_labelled, n_test_css, auc, top30)}"""
+    if check_lockbox:
+        from . import lockbox
+        lockbox.assert_no_lockbox(rows, "benchmark protocol hold-out", base=lockbox_base)
+    pp = {}
+    for r in rows: pp.setdefault(str(r["patient"]), set()).add(str(r.get(key)))
+    mixed = sorted(p for p, s in pp.items() if len(s) > 1)
+    if mixed: raise ValueError(f"{len(mixed)} patient(s) have exams on more than one {key}: hold-out by {key} would split a patient")
+    out = {}
+    for P in sorted({str(r.get(key)) for r in rows}):
+        te = [r for r in rows if str(r.get(key)) == P]; tr = [r for r in rows if str(r.get(key)) != P and r.get("y") in (0, 1)]
+        y = np.array([r.get("y") if r.get("y") in (0, 1) else -1 for r in te], float); lab = y >= 0
+        res = dict(n_train_patients=len({r["patient"] for r in tr}), n_test_patients=len({r["patient"] for r in te}),
+                   n_test_labelled=int(lab.sum()), n_test_css=int((y == 1).sum()), auc=None, top30=None)
+        if len({r["y"] for r in tr}) == 2 and len(set(y[lab])) == 2:
+            sc = np.asarray(fit_predict(tr, te, seed), float)
+            res["auc"] = V._auc(y[lab], sc[lab]); res["top30"] = _top30(te, sc)["model"]
+        out[P] = res
+    return out
+
+
+# ------------------------------------------------------------------ IDEAS 10.7: fixed ablation list on the frozen folds
+#: feature GROUPS removed one at a time from NOX (columns matched by name). The component ablations live in nested.ABLATIONS.
+FEATURE_ABLATIONS = {
+    "without acquisition": lambda c: c.startswith("acq_"),
+    "without pial depth": lambda c: "pial" in c,
+    "without score_v4": lambda c: c in ("score_v4", "score_albus"),
+}
+
+
+def ablation_rows(rows, F, make_fit, columns, ablations=None, **kw):
+    """make_fit(columns) -> fit_predict using only those columns. One scorecard row for the full set and one per removed group,
+    all on the same frozen folds; each row records which columns were removed. -> list of rows"""
+    ablations = FEATURE_ABLATIONS if ablations is None else ablations
+    out = [dict(score_row("full", rows, F, make_fit(list(columns)), **kw), removed=[])]
+    for name, drop in ablations.items():
+        gone = [c for c in columns if drop(c)]; keep = [c for c in columns if not drop(c)]
+        r = score_row(name, rows, F, make_fit(keep), **kw) if gone and keep else dict(name=name, skipped="no column matched" if not gone else "nothing left")
+        r["removed"] = gone; out.append(r)
+    return out
