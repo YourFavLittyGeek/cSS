@@ -253,3 +253,25 @@ is flat, ideas 4 / 5 become worth doing. If both are flat, stop model work and p
   - the test patients are identical at every fraction.
 - Not done, by the rules of this job: no run on real data, no app screen, nothing wired into the training cycle. Next step for
   the owner: run the scorecard rows (ALBUS-only, NOX, frozen-v1) and the learning curve on clones, on the Mac.
+
+---
+
+## 10. More ideas from the repository (second reading, 2026-12-10)
+
+Sources: `launch.py` (grids, `balance_datasets`, `queue_evaluations`), `configs/grids/ablations.yaml`, `test_launch.py`
+(`test_hcp_family_groups`, `test_cross_device_holdouts`, `test_neuralbench_yamls_preprocess_as_the_pretraining`), the
+NeuralBench probe workflow (`frozen_no-agg_attentive`) and the stimulus-prediction pretraining target.
+
+| # | Idea | Universal Brain source | PERCIVAL part / files | Benefit | Cost (Mac) | Risk | Keep rule | Verdict |
+|---|---|---|---|---|---|---|---|---|
+| 10.1 | **Weak labels from the ~500 per-hemisphere grades.** Train with "the top candidates of this hemisphere must agree with its grade" (multiple-instance learning on NOX scores) | learning mostly from data without detailed labels | NOX / combiner; new `percival/weak_grades.py`; `benchmark.grade_agreement` | About 5x more patients than the candidate-level reads; directly addresses "few expert labels" | 1 week; CPU minutes (NOX-sized) | Grades must be split dev / lockbox **once, before use**; the grade conventions (adjacent sulci) are noisier than calls | Paired nested: NOX + weak-grade term vs NOX on the candidate benchmark, lower bound > 0, AND the grade kappa is not worse | **test next (top)** |
+| 10.2 | **Patient-level grade head:** candidate scores + position → L / R grade 0-2 | attentive probe pooling many tokens into one answer | combiner / app; `score_css.py` logic stays the reference; new head in `percival/` | Ties the detector to the reported score; measurable on 500 patients | 3-4 days | Overfitting the head (keep it to a few parameters) | Weighted kappa vs radiologist on frozen folds is better than "accepted top-30 → score_css" | **test next** |
+| 10.3 | **Leave-one-protocol-out test:** train on 3 T, test on 1.5 T 3 mm, and the reverse | studies / families / devices held out whole | evaluation; `benchmark.py` (protocol-grouped folds) | Direct scanner-dependence measure (thick slices, mixed scanners, shortcuts) | 1 day | None (evaluation only) | Report only; a large drop flags a scanner dependence | **do now** |
+| 10.4 | **Balance protocols in training** (equal total weight per protocol) | `balance_datasets` | NOX / LUMOS training weights; `meta.py` weight construction | Stops the majority scanner from dominating | 1 day | Small protocols get high weight (noise); cap the weights | Scorecard: subgroup AUC on the minority protocol improves with no overall loss | **test next** |
+| 10.5 | **App-vs-training preparation parity test** | test that evaluation preprocesses exactly like pretraining | `imaging/patches.py`, `lumos_depth.py`, app scoring path; new test | Catches silent mismatches after updates | ½-1 day; synthetic | None | Byte-identical patches / measurements by both routes on a phantom | **do now** |
+| 10.6 | **Automatic scorecard row after every training run** (stored, not acted on) | `queue_evaluations` after each checkpoint | `meta.train_cycle` (call `benchmark.score_row`, record only) | A visible trend; no hand comparisons | 1 day | Must not change what a cycle trains or promotes | The cycle's model is byte-identical with and without the row | **test next** |
+| 10.7 | **Fixed ablation list:** without acquisition, without pial depth, without score_v4, LUMOS on / off | `configs/grids/ablations.yaml` | evaluation; `nested.py` `ABLATIONS` (exists) → run on frozen folds via the benchmark | Shows which parts matter, comparably over versions | 1 day | None | Report only | **do now** (extends the existing `ABLATIONS`) |
+| 10.8 | **LUMOS auxiliary target:** predict NOX measurements from the patch (no labels), then cSS | stimulus prediction as a second training target | LUMOS; `cnn.py` `DepthCNN` | Uses unlabelled candidates | 3-4 days; CPU hours | May make LUMOS **more** like NOX (the current problem) | Paired NOX + LUMOS vs NOX, lower bound > 0 | **last / low prior** |
+
+**Suggested order:** 10.5 and 10.3 (cheap, safe) → 10.7 → 10.1 + 10.2 (the big gain, after the grades are split once) →
+10.4, 10.6 → 10.8 only if the rest leave room.
