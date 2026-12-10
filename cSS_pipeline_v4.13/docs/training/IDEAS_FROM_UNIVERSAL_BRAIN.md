@@ -231,3 +231,25 @@ is flat, ideas 4 / 5 become worth doing. If both are flat, stop model work and p
 | 6 External pretrained model | acceptable only if it runs locally (no data leaves the Mac); owner prefers ideas that can be implemented | Idea 5 stays possible: a frozen encoder runs fully offline after a one-time weights download, and no patient data is sent anywhere. It moves **after** ideas 1-4. |
 
 **Revised order:** 1 scorecard (now with the per-hemisphere grade row) → 2 learning curve → 3 thick-slice check → 4 LUMOS on NOX's unsure cases → 5 local frozen-encoder probe. 6 only if needed; 7 dropped.
+
+---
+
+## 9. Built (2026-12-10): ideas 1 and 2, synthetic tests only
+
+- `unified_engine/uengine/percival/benchmark.py` (new, `percival-bench/1.0`):
+  - frozen folds (`make_folds` / `save_folds` / `load_folds`: never overwritten, sha-checked, lockbox patients refused);
+  - `processor_hash` over the patch / depth / NOX / eligibility constants plus the detector version;
+  - `score_row`: AUC per seed, top-30 for the model and ALBUS over all candidates (missed marks in the denominator), patients lost vs ALBUS, false positives per exam in the top 30, subgroups by protocol, optional per-hemisphere grade agreement (weighted kappa);
+  - `append_row` / `read_rows` (append-only scorecard).
+- `analysis.component_learning_curve` (added; the existing `learning_curve` is unchanged): the component is re-fitted on 25-100 % of each fold's training patients and scored on the same full test fold.
+- `tests/test_benchmark.py`: 8 tests, all passing:
+  - repeat runs give an identical row;
+  - a sealed lockbox patient is refused;
+  - an altered fold file is refused;
+  - the hash changes when a constant changes;
+  - missed marks count in the lesion denominator;
+  - the grade kappa is right;
+  - a planted signal makes the curve rise, and shuffled labels stay near 0.5;
+  - the test patients are identical at every fraction.
+- Not done, by the rules of this job: no run on real data, no app screen, nothing wired into the training cycle. Next step for
+  the owner: run the scorecard rows (ALBUS-only, NOX, frozen-v1) and the learning curve on clones, on the Mac.

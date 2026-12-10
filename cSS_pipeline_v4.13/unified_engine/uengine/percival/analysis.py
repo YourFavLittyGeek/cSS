@@ -147,3 +147,36 @@ def prioritise(scored, k=20):
                + (1.0 if s.get("percival_score") is not None and 35 <= s["percival_score"] <= 65 else 0.0)
     q = sorted(scored, key=lambda s: -risk(s))[:k]
     return [dict(cand_id=s.get("cand_id"), priority=round(risk(s), 2), status=s.get("status"), why=(s.get("reasons") or [])[:3]) for s in q]
+
+
+def component_learning_curve(rows, F, fit_predict, fractions=(0.25, 0.5, 0.75, 1.0), reps=5, seed=0):
+    """IDEAS_FROM_UNIVERSAL_BRAIN idea 2: does a COMPONENT (NOX, LUMOS, ...) improve with more patients?
+    On frozen folds F (benchmark.make_folds), for each fraction the TRAINING patients of every fold are subsampled (stratified by cSS
+    status), the component is re-fitted, and it is scored on the FULL held-out fold - the test patients are identical at every fraction.
+    rows / fit_predict follow the benchmark.py contract. -> dict(points=[{fraction, auc_mean, auc_sd, n_train_patients}], verdict)"""
+    from .validation import fold_auc
+    y = np.array([r.get("y") if r.get("y") in (0, 1) else -1 for r in rows], float); lab = y >= 0
+    pat = np.array([str(r["patient"]) for r in rows]); pos = {p for p, v in zip(pat, y) if v == 1}
+    s0 = str(F["seeds"][0]); fold = np.array([F["assignment"][s0][p] for p in pat]); r = np.random.default_rng(seed + 707); pts = []
+    for f in fractions:
+        vals, ntr = [], []
+        for rep in range(reps if f < 1.0 else 1):
+            sc = np.full(len(rows), np.nan)
+            for i in range(F["k"]):
+                te = np.where(fold == i)[0]; trp = sorted(set(pat[(fold != i) & lab]))
+                P = [p for p in trp if p in pos]; N = [p for p in trp if p not in pos]
+                take = set(r.choice(P, max(1, int(round(f * len(P)))), replace=False)) if P else set()
+                if N: take |= set(r.choice(N, max(1, int(round(f * len(N)))), replace=False))
+                tr = [rows[j] for j in np.where((fold != i) & lab & np.isin(pat, list(take)))[0]]
+                if len(te) == 0 or len({q["y"] for q in tr}) < 2: continue
+                sc[te] = np.asarray(fit_predict(tr, [rows[j] for j in te], seed + rep), float); ntr.append(len(take))
+            m = lab & np.isfinite(sc)
+            a = fold_auc(y[m], sc[m], fold[m]) if m.any() else None
+            if a is not None and np.isfinite(a): vals.append(a)
+        pts.append(dict(fraction=f, auc_mean=float(np.mean(vals)) if vals else None, auc_sd=float(np.std(vals)) if len(vals) > 1 else 0.0,
+                        n_reps=len(vals), n_train_patients=float(np.mean(ntr)) if ntr else None))
+    ok = [p for p in pts if p["auc_mean"] is not None]
+    gain = (ok[-1]["auc_mean"] - ok[-2]["auc_mean"]) if len(ok) >= 2 else None
+    verdict = None if gain is None else ("still rising" if gain > 0.01 else "flat")
+    return dict(points=pts, last_step_gain=gain, verdict=verdict, folds_sha=F.get("sha256"),
+                rule="still rising = AUC gain > 0.01 from the second-largest to the largest fraction; test folds identical at every fraction")
