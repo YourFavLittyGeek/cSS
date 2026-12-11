@@ -1,0 +1,417 @@
+{
+  "tool": "lumos3d_a2/1.0",
+  "n_refmask_lesions": 71,
+  "n_not_css_candidates": 277,
+  "best_config": {
+    "band_mode": "zone",
+    "grow_z": -2.0,
+    "max_geodesic_mm": 10.0
+  },
+  "best_result": {
+    "config": {
+      "band_mode": "zone",
+      "grow_z": -2.0,
+      "max_geodesic_mm": 10.0
+    },
+    "dev": {
+      "n": 25,
+      "dice_before": 0.3396,
+      "dice_after": 0.4389,
+      "recovered_frac": 0.3617,
+      "leak_ratio": 1.1401
+    },
+    "heldout": {
+      "n": 46,
+      "dice_before": 0.366,
+      "dice_after": 0.4437,
+      "recovered_frac": 0.2801,
+      "leak_ratio": 0.705
+    }
+  },
+  "grid": [
+    {
+      "config": {
+        "band_mode": "zone",
+        "grow_z": -1.0,
+        "max_geodesic_mm": 10.0
+      },
+      "dev": {
+        "n": 25,
+        "dice_before": 0.3396,
+        "dice_after": 0.3675,
+        "recovered_frac": 0.4953,
+        "leak_ratio": 2.033
+      },
+      "heldout": {
+        "n": 46,
+        "dice_before": 0.366,
+        "dice_after": 0.3986,
+        "recovered_frac": 0.4618,
+        "leak_ratio": 1.6272
+      }
+    },
+    {
+      "config": {
+        "band_mode": "zone",
+        "grow_z": -1.0,
+        "max_geodesic_mm": 20.0
+      },
+      "dev": {
+        "n": 25,
+        "dice_before": 0.3396,
+        "dice_after": 0.2394,
+        "recovered_frac": 0.4991,
+        "leak_ratio": 6.9462
+      },
+      "heldout": {
+        "n": 46,
+        "dice_before": 0.366,
+        "dice_after": 0.2752,
+        "recovered_frac": 0.4695,
+        "leak_ratio": 5.0954
+      }
+    },
+    {
+      "config": {
+        "band_mode": "zone",
+        "grow_z": -1.0,
+        "max_geodesic_mm": 40.0
+      },
+      "dev": {
+        "n": 25,
+        "dice_before": 0.3396,
+        "dice_after": 0.1944,
+        "recovered_frac": 0.4991,
+        "leak_ratio": 21.0804
+      },
+      "heldout": {
+        "n": 46,
+        "dice_before": 0.366,
+        "dice_after": 0.2132,
+        "recovered_frac": 0.4777,
+        "leak_ratio": 14.9209
+      }
+    },
+    {
+      "config": {
+        "band_mode": "zone",
+        "grow_z": -1.5,
+        "max_geodesic_mm": 10.0
+      },
+      "dev": {
+        "n": 25,
+        "dice_before": 0.3396,
+        "dice_after": 0.4234,
+        "recovered_frac": 0.3752,
+        "leak_ratio": 1.2167
+      },
+      "heldout": {
+        "n": 46,
+        "dice_before": 0.366,
+        "dice_after": 0.4532,
+        "recovered_frac": 0.4312,
+        "leak_ratio": 1.0978
+      }
+    },
+    {
+      "config": {
+        "band_mode": "zone",
+        "grow_z": -1.5,
+        "max_geodesic_mm": 20.0
+      },
+      "dev": {
+        "n": 25,
+        "dice_before": 0.3396,
+        "dice_after": 0.3009,
+        "recovered_frac": 0.3808,
+        "leak_ratio": 4.2562
+      },
+      "heldout": {
+        "n": 46,
+        "dice_before": 0.366,
+        "dice_after": 0.3298,
+        "recovered_frac": 0.4417,
+        "leak_ratio": 3.3812
+      }
+    },
+    {
+      "config": {
+        "band_mode": "zone",
+        "grow_z": -1.5,
+        "max_geodesic_mm": 40.0
+      },
+      "dev": {
+        "n": 25,
+        "dice_before": 0.3396,
+        "dice_after": 0.2518,
+        "recovered_frac": 0.3854,
+        "leak_ratio": 12.2964
+      },
+      "heldout": {
+        "n": 46,
+        "dice_before": 0.366,
+        "dice_after": 0.2737,
+        "recovered_frac": 0.4434,
+        "leak_ratio": 9.0818
+      }
+    },
+    {
+      "config": {
+        "band_mode": "zone",
+        "grow_z": -2.0,
+        "max_geodesic_mm": 10.0
+      },
+      "dev": {
+        "n": 25,
+        "dice_before": 0.3396,
+        "dice_after": 0.4389,
+        "recovered_frac": 0.3617,
+        "leak_ratio": 1.1401
+      },
+      "heldout": {
+        "n": 46,
+        "dice_before": 0.366,
+        "dice_after": 0.4437,
+        "recovered_frac": 0.2801,
+        "leak_ratio": 0.705
+      }
+    },
+    {
+      "config": {
+        "band_mode": "zone",
+        "grow_z": -2.0,
+        "max_geodesic_mm": 20.0
+      },
+      "dev": {
+        "n": 25,
+        "dice_before": 0.3396,
+        "dice_after": 0.3319,
+        "recovered_frac": 0.3766,
+        "leak_ratio": 3.861
+      },
+      "heldout": {
+        "n": 46,
+        "dice_before": 0.366,
+        "dice_after": 0.3473,
+        "recovered_frac": 0.2843,
+        "leak_ratio": 2.2142
+      }
+    },
+    {
+      "config": {
+        "band_mode": "zone",
+        "grow_z": -2.0,
+        "max_geodesic_mm": 40.0
+      },
+      "dev": {
+        "n": 25,
+        "dice_before": 0.3396,
+        "dice_after": 0.29,
+        "recovered_frac": 0.3825,
+        "leak_ratio": 9.9479
+      },
+      "heldout": {
+        "n": 46,
+        "dice_before": 0.366,
+        "dice_after": 0.2883,
+        "recovered_frac": 0.2914,
+        "leak_ratio": 6.0721
+      }
+    },
+    {
+      "config": {
+        "band_mode": "pial_band",
+        "grow_z": -1.0,
+        "max_geodesic_mm": 10.0
+      },
+      "dev": {
+        "n": 25,
+        "dice_before": 0.3396,
+        "dice_after": 0.3392,
+        "recovered_frac": 0.5016,
+        "leak_ratio": 2.7079
+      },
+      "heldout": {
+        "n": 46,
+        "dice_before": 0.366,
+        "dice_after": 0.3893,
+        "recovered_frac": 0.4753,
+        "leak_ratio": 2.055
+      }
+    },
+    {
+      "config": {
+        "band_mode": "pial_band",
+        "grow_z": -1.0,
+        "max_geodesic_mm": 20.0
+      },
+      "dev": {
+        "n": 25,
+        "dice_before": 0.3396,
+        "dice_after": 0.2098,
+        "recovered_frac": 0.5054,
+        "leak_ratio": 8.4336
+      },
+      "heldout": {
+        "n": 46,
+        "dice_before": 0.366,
+        "dice_after": 0.2716,
+        "recovered_frac": 0.4816,
+        "leak_ratio": 6.2144
+      }
+    },
+    {
+      "config": {
+        "band_mode": "pial_band",
+        "grow_z": -1.0,
+        "max_geodesic_mm": 40.0
+      },
+      "dev": {
+        "n": 25,
+        "dice_before": 0.3396,
+        "dice_after": 0.1638,
+        "recovered_frac": 0.5054,
+        "leak_ratio": 26.6238
+      },
+      "heldout": {
+        "n": 46,
+        "dice_before": 0.366,
+        "dice_after": 0.2226,
+        "recovered_frac": 0.4892,
+        "leak_ratio": 14.0815
+      }
+    },
+    {
+      "config": {
+        "band_mode": "pial_band",
+        "grow_z": -1.5,
+        "max_geodesic_mm": 10.0
+      },
+      "dev": {
+        "n": 25,
+        "dice_before": 0.3396,
+        "dice_after": 0.3925,
+        "recovered_frac": 0.4135,
+        "leak_ratio": 1.8389
+      },
+      "heldout": {
+        "n": 46,
+        "dice_before": 0.366,
+        "dice_after": 0.4383,
+        "recovered_frac": 0.4514,
+        "leak_ratio": 1.5339
+      }
+    },
+    {
+      "config": {
+        "band_mode": "pial_band",
+        "grow_z": -1.5,
+        "max_geodesic_mm": 20.0
+      },
+      "dev": {
+        "n": 25,
+        "dice_before": 0.3396,
+        "dice_after": 0.2706,
+        "recovered_frac": 0.4191,
+        "leak_ratio": 6.0255
+      },
+      "heldout": {
+        "n": 46,
+        "dice_before": 0.366,
+        "dice_after": 0.3127,
+        "recovered_frac": 0.4605,
+        "leak_ratio": 5.0332
+      }
+    },
+    {
+      "config": {
+        "band_mode": "pial_band",
+        "grow_z": -1.5,
+        "max_geodesic_mm": 40.0
+      },
+      "dev": {
+        "n": 25,
+        "dice_before": 0.3396,
+        "dice_after": 0.2173,
+        "recovered_frac": 0.4238,
+        "leak_ratio": 19.7542
+      },
+      "heldout": {
+        "n": 46,
+        "dice_before": 0.366,
+        "dice_after": 0.2535,
+        "recovered_frac": 0.4631,
+        "leak_ratio": 15.0297
+      }
+    },
+    {
+      "config": {
+        "band_mode": "pial_band",
+        "grow_z": -2.0,
+        "max_geodesic_mm": 10.0
+      },
+      "dev": {
+        "n": 25,
+        "dice_before": 0.3396,
+        "dice_after": 0.4185,
+        "recovered_frac": 0.4283,
+        "leak_ratio": 1.6196
+      },
+      "heldout": {
+        "n": 46,
+        "dice_before": 0.366,
+        "dice_after": 0.4262,
+        "recovered_frac": 0.2662,
+        "leak_ratio": 0.9641
+      }
+    },
+    {
+      "config": {
+        "band_mode": "pial_band",
+        "grow_z": -2.0,
+        "max_geodesic_mm": 20.0
+      },
+      "dev": {
+        "n": 25,
+        "dice_before": 0.3396,
+        "dice_after": 0.3161,
+        "recovered_frac": 0.4431,
+        "leak_ratio": 4.8834
+      },
+      "heldout": {
+        "n": 46,
+        "dice_before": 0.366,
+        "dice_after": 0.3192,
+        "recovered_frac": 0.2703,
+        "leak_ratio": 3.1731
+      }
+    },
+    {
+      "config": {
+        "band_mode": "pial_band",
+        "grow_z": -2.0,
+        "max_geodesic_mm": 40.0
+      },
+      "dev": {
+        "n": 25,
+        "dice_before": 0.3396,
+        "dice_after": 0.266,
+        "recovered_frac": 0.449,
+        "leak_ratio": 14.5071
+      },
+      "heldout": {
+        "n": 46,
+        "dice_before": 0.366,
+        "dice_after": 0.2755,
+        "recovered_frac": 0.2781,
+        "leak_ratio": 8.7678
+      }
+    }
+  ],
+  "css_vs_not_css": {
+    "css_added_mm3_median": 332.44,
+    "css_tube_stop_frac": 0.169,
+    "not_css_added_mm3_median": 230.05,
+    "not_css_tube_stop_frac": 0.296
+  }
+}

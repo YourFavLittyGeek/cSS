@@ -1,0 +1,184 @@
+{
+  "tool": "lumos3d_a3/1.0",
+  "trace_config": {
+    "band_mode": "zone",
+    "grow_z": -2.0,
+    "max_geodesic_mm": 10.0
+  },
+  "all": {
+    "cohort": "all",
+    "n_labelled": 1761,
+    "n_patients": 106,
+    "nox_auc_mean": 0.9045,
+    "nox_trace_auc_mean": 0.8983,
+    "auc_delta_mean": -0.0062,
+    "ci95_lower_mean": -0.0169,
+    "ci95_upper_mean": 0.0025,
+    "top30_lesions_delta_mean": 0.0,
+    "seeds": [
+      {
+        "seed": 0,
+        "nox_auc": 0.8914964206193615,
+        "nox_trace_auc": 0.8932395390715787,
+        "auc_delta": 0.001743118452217196,
+        "ci95": [
+          -0.012166347139930917,
+          0.01564988917628802
+        ],
+        "nox_top30_lesions": 136,
+        "nox_trace_top30_lesions": 136,
+        "css_lesions": 191,
+        "nox_top30_patients": 45,
+        "nox_trace_top30_patients": 45
+      },
+      {
+        "seed": 1,
+        "nox_auc": 0.9116376442619024,
+        "nox_trace_auc": 0.9058760389961766,
+        "auc_delta": -0.005761605265725778,
+        "ci95": [
+          -0.012891284218531491,
+          9.352139655143363e-05
+        ],
+        "nox_top30_lesions": 136,
+        "nox_trace_top30_lesions": 136,
+        "css_lesions": 191,
+        "nox_top30_patients": 45,
+        "nox_trace_top30_patients": 45
+      },
+      {
+        "seed": 2,
+        "nox_auc": 0.9060490202166257,
+        "nox_trace_auc": 0.8946455659147158,
+        "auc_delta": -0.011403454301909921,
+        "ci95": [
+          -0.023239265677463015,
+          -0.003213894529074552
+        ],
+        "nox_top30_lesions": 136,
+        "nox_trace_top30_lesions": 136,
+        "css_lesions": 191,
+        "nox_top30_patients": 45,
+        "nox_trace_top30_patients": 45
+      },
+      {
+        "seed": 3,
+        "nox_auc": 0.9053216120075579,
+        "nox_trace_auc": 0.903906714332603,
+        "auc_delta": -0.0014148976749549513,
+        "ci95": [
+          -0.010157976221130337,
+          0.00566416578205406
+        ],
+        "nox_top30_lesions": 136,
+        "nox_trace_top30_lesions": 136,
+        "css_lesions": 191,
+        "nox_top30_patients": 45,
+        "nox_trace_top30_patients": 45
+      },
+      {
+        "seed": 4,
+        "nox_auc": 0.908049392791562,
+        "nox_trace_auc": 0.893833884803378,
+        "auc_delta": -0.01421550798818405,
+        "ci95": [
+          -0.025923764072086335,
+          -0.005796819048168924
+        ],
+        "nox_top30_lesions": 136,
+        "nox_trace_top30_lesions": 136,
+        "css_lesions": 191,
+        "nox_top30_patients": 45,
+        "nox_trace_top30_patients": 45
+      }
+    ]
+  },
+  "without_study_027": {
+    "cohort": "without_Study-027",
+    "n_labelled": 1756,
+    "n_patients": 105,
+    "nox_auc_mean": 0.9014,
+    "nox_trace_auc_mean": 0.8982,
+    "auc_delta_mean": -0.0033,
+    "ci95_lower_mean": -0.0143,
+    "ci95_upper_mean": 0.0069,
+    "top30_lesions_delta_mean": 0.0,
+    "seeds": [
+      {
+        "seed": 0,
+        "nox_auc": 0.8959241103848947,
+        "nox_trace_auc": 0.8914442628903413,
+        "auc_delta": -0.004479847494553435,
+        "ci95": [
+          -0.012167659740874503,
+          0.001611245222730692
+        ],
+        "nox_top30_lesions": 133,
+        "nox_trace_top30_lesions": 133,
+        "css_lesions": 181,
+        "nox_top30_patients": 44,
+        "nox_trace_top30_patients": 44
+      },
+      {
+        "seed": 1,
+        "nox_auc": 0.9022104212055192,
+        "nox_trace_auc": 0.9064769426289034,
+        "auc_delta": 0.00426652142338424,
+        "ci95": [
+          -0.006334573237793134,
+          0.018324623772443698
+        ],
+        "nox_top30_lesions": 133,
+        "nox_trace_top30_lesions": 133,
+        "css_lesions": 181,
+        "nox_top30_patients": 44,
+        "nox_trace_top30_patients": 44
+      },
+      {
+        "seed": 2,
+        "nox_auc": 0.9011029411764706,
+        "nox_trace_auc": 0.8961964415395788,
+        "auc_delta": -0.004906499636891826,
+        "ci95": [
+          -0.014165036267091249,
+          0.0019371575665973744
+        ],
+        "nox_top30_lesions": 133,
+        "nox_trace_top30_lesions": 133,
+        "css_lesions": 181,
+        "nox_top30_patients": 44,
+        "nox_trace_top30_patients": 44
+      },
+      {
+        "seed": 3,
+        "nox_auc": 0.9036129266521423,
+        "nox_trace_auc": 0.9010303195352215,
+        "auc_delta": -0.002582607116920821,
+        "ci95": [
+          -0.0224600423031229,
+          0.01588191226381746
+        ],
+        "nox_top30_lesions": 133,
+        "nox_trace_top30_lesions": 133,
+        "css_lesions": 181,
+        "nox_top30_patients": 44,
+        "nox_trace_top30_patients": 44
+      },
+      {
+        "seed": 4,
+        "nox_auc": 0.9043391430646333,
+        "nox_trace_auc": 0.8957516339869281,
+        "auc_delta": -0.008587509077705113,
+        "ci95": [
+          -0.016592394741326053,
+          -0.003010692734870046
+        ],
+        "nox_top30_lesions": 133,
+        "nox_trace_top30_lesions": 133,
+        "css_lesions": 181,
+        "nox_top30_patients": 44,
+        "nox_trace_top30_patients": 44
+      }
+    ]
+  }
+}
