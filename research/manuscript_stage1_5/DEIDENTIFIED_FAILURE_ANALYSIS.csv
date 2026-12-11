@@ -1,0 +1,7 @@
+configuration,subset,unit,reference_lesions,shown,never_generated,outline_incomplete,removed_by_gate,removed_by_rule,other_or_unknown,source
+P1,all (Study-020 excluded),"R2 lesion (aggregate, not per exam)",139,52,64,10,10,3,0,audit/free_read_results/followup_sensitivity.json (arm b); Study-027 row = all minus without-027
+P1,without Study-027,"R2 lesion (aggregate, not per exam)",96,50,27,10,6,3,0,audit/free_read_results/followup_sensitivity.json (arm b); Study-027 row = all minus without-027
+P1,Study-027 only,"R2 lesion (aggregate, not per exam)",43,2,37,0,4,0,0,audit/free_read_results/followup_sensitivity.json (arm b); Study-027 row = all minus without-027
+BASE,all (Study-020 excluded),"R2 lesion (aggregate, not per exam)",139,71,52,8,8,0,0,cSS_pipeline_v4.13/audit/final_results/final_m_summary.json tables.BASE.free_read; Study-027 row = all minus without-027
+BASE,without Study-027,"R2 lesion (aggregate, not per exam)",96,64,20,8,4,0,0,cSS_pipeline_v4.13/audit/final_results/final_m_summary.json tables.BASE.free_read; Study-027 row = all minus without-027
+BASE,Study-027 only,"R2 lesion (aggregate, not per exam)",43,7,32,0,4,0,0,cSS_pipeline_v4.13/audit/final_results/final_m_summary.json tables.BASE.free_read; Study-027 row = all minus without-027

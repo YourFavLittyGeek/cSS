@@ -1,0 +1,420 @@
+{
+ "tool": "stage15_derive/1.0",
+ "kind": "arithmetic on committed outputs",
+ "python": "3.13.18",
+ "platform": "Linux-6.18.44-fc-v1523-x86_64-with-glibc2.39",
+ "inputs": {
+  "fates_p1": "audit/free_read_results/free_read_lesion_fates.json",
+  "sens_p1": "audit/free_read_results/free_read_sensitivity.json",
+  "follow_p1": "audit/free_read_results/followup_sensitivity.json",
+  "base_m": "cSS_pipeline_v4.13/audit/final_results/final_m_summary.json",
+  "roc": "cSS_pipeline_v4.13/audit/final_results/final_roc_points.json",
+  "l6": "cSS_pipeline_v4.13/audit/final_results/final_l6_pair.json",
+  "l6_wo027": "cSS_pipeline_v4.13/audit/final_results/final_l6_pair_without_Study-027.json",
+  "manifest": "cSS_pipeline_v4.13/reference_audit/117_review_recovery/manifest_117.csv",
+  "marks": "cSS_pipeline_v4.13/reference_audit/117_review_recovery/missed_marks.csv",
+  "lesion_v1": "audit/p1_results/lesion_level_v1.json"
+ },
+ "sha256_16": {
+  "fates_p1": "e92cd7c6bcb03d3f",
+  "sens_p1": "6d905332c784c927",
+  "follow_p1": "f1bcba838ca457eb",
+  "base_m": "bbbdee45fc6d76d3",
+  "roc": "b86ceb9f2eecf727",
+  "l6": "60ac5bebea936410",
+  "l6_wo027": "14dc7416abb97abb",
+  "manifest": "299b06bcf0b3319e",
+  "marks": "adaa9cb2a752e4a6",
+  "lesion_v1": "c960ecbb79ad2e57"
+ },
+ "fates": {
+  "P1_all": {
+   "shown": 52,
+   "outline_incomplete": 10,
+   "removed_by_rule": 3,
+   "removed_by_gate": 10,
+   "never_generated": 64,
+   "lesions": 139
+  },
+  "P1_without_027": {
+   "shown": 50,
+   "outline_incomplete": 10,
+   "removed_by_rule": 3,
+   "removed_by_gate": 6,
+   "never_generated": 27,
+   "lesions": 96
+  },
+  "P1_Study027": {
+   "shown": 2,
+   "outline_incomplete": 0,
+   "removed_by_rule": 0,
+   "removed_by_gate": 4,
+   "never_generated": 37,
+   "lesions": 43
+  },
+  "BASE_all": {
+   "shown": 71,
+   "outline_incomplete": 8,
+   "removed_by_rule": 0,
+   "removed_by_gate": 8,
+   "never_generated": 52,
+   "lesions": 139,
+   "patients": 33,
+   "other_or_unknown": 0
+  },
+  "BASE_without_027": {
+   "shown": 64,
+   "outline_incomplete": 8,
+   "removed_by_rule": 0,
+   "removed_by_gate": 4,
+   "never_generated": 20,
+   "lesions": 96,
+   "patients": 32,
+   "other_or_unknown": 0
+  },
+  "BASE_Study027": {
+   "shown": 7,
+   "outline_incomplete": 0,
+   "removed_by_rule": 0,
+   "removed_by_gate": 4,
+   "never_generated": 32,
+   "lesions": 43,
+   "other_or_unknown": 0
+  },
+  "BASE_never_generated_stage_all": {
+   "zone (WM / deep label beyond the +4 mm zone)": 12,
+   "zone (beyond the pial band)": 2,
+   "darkness": 28,
+   "ridge": 2,
+   "seed": 8
+  },
+  "BASE_never_generated_stage_without_027": {
+   "zone (WM / deep label beyond the +4 mm zone)": 5,
+   "zone (beyond the pial band)": 2,
+   "darkness": 7,
+   "ridge": 2,
+   "seed": 4
+  },
+  "BASE_never_generated_stage_Study027": {
+   "zone (WM / deep label beyond the +4 mm zone)": 7,
+   "zone (beyond the pial band)": 0,
+   "darkness": 21,
+   "ridge": 0,
+   "seed": 4
+  },
+  "BASE_patients_by_bucket_all": {
+   "shown_unflagged": 26,
+   "shown_flagged": 15,
+   "outline_incomplete": 7,
+   "removed_by_gate": 4,
+   "never_generated:zone (WM / deep label beyond the +4 mm zone)": 5,
+   "never_generated:zone (beyond the pial band)": 2,
+   "never_generated:darkness": 6,
+   "never_generated:ridge": 2,
+   "never_generated:seed": 4
+  },
+  "BASE_patients_by_bucket_without_027": {
+   "shown_unflagged": 25,
+   "shown_flagged": 14,
+   "outline_incomplete": 7,
+   "removed_by_gate": 3,
+   "never_generated:zone (WM / deep label beyond the +4 mm zone)": 4,
+   "never_generated:zone (beyond the pial band)": 2,
+   "never_generated:darkness": 5,
+   "never_generated:ridge": 2,
+   "never_generated:seed": 3
+  }
+ },
+ "unweighted": {
+  "P1_all": 0.3741,
+  "P1_without_027": 0.5208,
+  "P1_Study027": 0.0465,
+  "BASE_all": 0.5108,
+  "BASE_without_027": 0.6667,
+  "BASE_Study027": 0.1628
+ },
+ "share_not_shown_never_generated": {
+  "P1_all": 0.7356,
+  "P1_without_027": 0.587,
+  "BASE_all": 0.7647,
+  "BASE_without_027": 0.625
+ },
+ "l6_per_seed": {
+  "NOX": [
+   0.8915,
+   0.9116,
+   0.906,
+   0.9053,
+   0.908
+  ],
+  "NOX+LUMOS": [
+   0.9067,
+   0.9156,
+   0.8998,
+   0.9131,
+   0.9133
+  ],
+  "ALBUS+NOX": [
+   0.8851,
+   0.9107,
+   0.8929,
+   0.8983,
+   0.9048
+  ],
+  "ALBUS+NOX+LUMOS": [
+   0.9059,
+   0.9183,
+   0.8979,
+   0.9135,
+   0.9184
+  ],
+  "NOX+LUMOS_minus_NOX": [
+   {
+    "delta": 0.0152,
+    "ci95": [
+     0.0005,
+     0.0397
+    ]
+   },
+   {
+    "delta": 0.004,
+    "ci95": [
+     -0.0055,
+     0.0158
+    ]
+   },
+   {
+    "delta": -0.0063,
+    "ci95": [
+     -0.0156,
+     0.0068
+    ]
+   },
+   {
+    "delta": 0.0077,
+    "ci95": [
+     -0.0066,
+     0.0287
+    ]
+   },
+   {
+    "delta": 0.0053,
+    "ci95": [
+     -0.0049,
+     0.0222
+    ]
+   }
+  ],
+  "ALBUS+NOX+LUMOS_minus_ALBUS+NOX": [
+   {
+    "delta": 0.0208,
+    "ci95": [
+     0.0054,
+     0.0469
+    ]
+   },
+   {
+    "delta": 0.0076,
+    "ci95": [
+     -0.0028,
+     0.0225
+    ]
+   },
+   {
+    "delta": 0.0051,
+    "ci95": [
+     -0.0058,
+     0.0196
+    ]
+   },
+   {
+    "delta": 0.0152,
+    "ci95": [
+     -0.001,
+     0.0414
+    ]
+   },
+   {
+    "delta": 0.0136,
+    "ci95": [
+     -0.0004,
+     0.0372
+    ]
+   }
+  ]
+ },
+ "l6_ALBUS+NOX_below_NOX_seeds": 5,
+ "l6_wo027_per_seed": {
+  "NOX": [
+   0.8959,
+   0.9022,
+   0.9011,
+   0.9036,
+   0.9043
+  ],
+  "NOX+LUMOS": [
+   0.9024,
+   0.9078,
+   0.8991,
+   0.9166,
+   0.9098
+  ],
+  "ALBUS+NOX": [
+   0.8941,
+   0.8997,
+   0.894,
+   0.9031,
+   0.9003
+  ],
+  "ALBUS+NOX+LUMOS": [
+   0.9098,
+   0.9119,
+   0.901,
+   0.9178,
+   0.9133
+  ],
+  "NOX+LUMOS_minus_NOX": [
+   {
+    "delta": 0.0065,
+    "ci95": [
+     -0.0056,
+     0.0227
+    ]
+   },
+   {
+    "delta": 0.0056,
+    "ci95": [
+     -0.0112,
+     0.0278
+    ]
+   },
+   {
+    "delta": -0.002,
+    "ci95": [
+     -0.0139,
+     0.011
+    ]
+   },
+   {
+    "delta": 0.013,
+    "ci95": [
+     -0.001,
+     0.0349
+    ]
+   },
+   {
+    "delta": 0.0054,
+    "ci95": [
+     -0.0047,
+     0.0201
+    ]
+   }
+  ],
+  "ALBUS+NOX+LUMOS_minus_ALBUS+NOX": [
+   {
+    "delta": 0.0157,
+    "ci95": [
+     -0.0001,
+     0.0376
+    ]
+   },
+   {
+    "delta": 0.0121,
+    "ci95": [
+     -0.0082,
+     0.0394
+    ]
+   },
+   {
+    "delta": 0.007,
+    "ci95": [
+     -0.0037,
+     0.0225
+    ]
+   },
+   {
+    "delta": 0.0146,
+    "ci95": [
+     -0.0007,
+     0.0383
+    ]
+   },
+   {
+    "delta": 0.013,
+    "ci95": [
+     -0.0001,
+     0.0308
+    ]
+   }
+  ]
+ },
+ "l6_wo027_ALBUS+NOX_below_NOX_seeds": 5,
+ "manifest": {
+  "exams": 117,
+  "keyed_exams": 99,
+  "distinct_keys": 99,
+  "keys_with_gt1_exam": 0,
+  "blank_key_exams": [
+   "Study-008",
+   "Study-038",
+   "Study-050",
+   "Study-061",
+   "Study-065",
+   "Study-073",
+   "Study-079",
+   "Study-103",
+   "Study-112",
+   "Study-116",
+   "Study-117",
+   "Study-120",
+   "Study-121",
+   "Study-122",
+   "Study-123",
+   "Study-124",
+   "Study-125",
+   "Study-126"
+  ],
+  "partition": {
+   "development": 85,
+   "test": 14,
+   "unknown": 18
+  },
+  "keys_spanning_partitions": 0,
+  "candidates_all": 1770,
+  "candidates_Study020": 5,
+  "unreviewed_all": 0,
+  "accepted_cSS_all": 139,
+  "accepted_cSS_Study020": 0,
+  "exams_with_cSS_call_excl020": 45,
+  "blank_key_exams_candidates": 161,
+  "blank_key_exams_cSS_calls": 5,
+  "blank_key_exams_active_marks": 7,
+  "Study020_keyed": true
+ },
+ "marks": {
+  "rows": 90,
+  "status": {
+   "active": 88,
+   "deleted": 2
+  },
+  "exams": 26,
+  "lesion_v1_marks": 88,
+  "lesion_v1_lesions": 50,
+  "lesion_v1_five_class": {
+   "marks": {
+    "shown_core": 34,
+    "gate_only": 10,
+    "generated_extent_incomplete": 6,
+    "not_generated": 23,
+    "rule_only": 15
+   },
+   "lesions": {
+    "shown_core": 18,
+    "gate_only": 4,
+    "not_generated": 18,
+    "generated_extent_incomplete": 3,
+    "rule_only": 7
+   }
+  }
+ }
+}
