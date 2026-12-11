@@ -1,0 +1,37 @@
+section,statement,source,status
+Design,Single-centre retrospective development study; no held-out test set; 14 'test' exams inside CV,Stage 1.5 audit (research/manuscript_stage1_5); validation/folds,verified
+Data,117 reviewed exams; 99 keyed one-to-one; 18 key in identity store,Stage 1.5 identity recovery audit,verified
+Data,Registry groups 116 exams into 106 patient IDs,percival registry / Stage 1.5 audit,verified
+Data,Study-020 excluded (processing failure; 164 M voxels),Stage 1.5 records 2026-12-07,verified
+Preprocessing,mri_convert import; SynthStrip without T1; T1 labels + 5 mm mask with T1,scripts/run_css.sh; swi_mask_from_t1.py,verified
+Preprocessing,SynthSeg --parc --robust or recon-all -no-v8; mri_coreg 6 DOF / bbregister,scripts/prep_anat.sh,verified
+Preprocessing,Nearest-neighbour labels to native SWI grid,scripts/align_seg.py,verified
+QC,Shift/bias >1.5 mm low confidence; exit 5 registration failure; exit 2 non-axial; obliquity >20 deg,scripts/css_qc.py; detect_css.py,verified
+ALBUS,Clip P99.5; scale 1.4826*MAD; local centre Gaussian sigma 10 mm two passes,detect_css.py ~L327-360 (sha 7077663dffb1),verified
+ALBUS,Pial shell -3.5..+4 mm minus WM; rim 3 mm; ZONE_WM_MM 4,detect_css.py L395-397; app/css_app.py PIPE_ENV,verified
+ALBUS,Sato sigma 0.6/1.2/1.8 mm in px max(0.5 sigma/sqrt(vx*vy)),detect_css.py L423,verified
+ALBUS,Ridge P85/P80; strong z<-2.5 weak z<-2.0; 26-conn hysteresis per hemisphere,detect_css.py,verified
+ALBUS,Gates G1<25 mm3 G2 slices G3 elongation<2 G4 cortex,detect_css.py; v5.11 G2 in mm,verified
+ALBUS,Merge gap min(max(3 2vz) 4) mm cap 40 mm; V53 second merge 5 mm same aparc 80 mm,detect_css.py,verified
+ALBUS,score_v4 formula,detect_css.py L1064-1071,verified
+ALBUS,Soft rules: only E1 and E16 remove (SOFT_E1_CORE),detect_css.py; app/css_app.py,verified
+NOX,35 features (CHAR_NEW v000-p22); x2 dropped ICC 0.19,uengine/percival/meta.py L47-66,verified
+NOX,Balanced penalized logistic IRLS; lambda logspace(-2 3 9) by 5 grouped inner folds,uengine/percival/learners.py fit_nested,verified
+NOX,Training-only median imputation and standardization; patient weights min(1 20/n),learners.py Preprocessor,verified
+LUMOS,CNN f1=8 f2=16; 40 epochs; ensemble 3; implemented but not active,uengine/percival/cnn.py; frozen-v1 image_kinds=[],verified
+Integration,Recalibration a+b*log(s4+0.05) b>=1e-3; stack_reg meta inputs,uengine/percival/intelligence.py,verified
+Integration,Thresholds from 200 patient bootstraps (sens>=0.95 / spec>=0.90),intelligence.py stable_thresholds,verified
+Validation,Patient-grouped stratified folds; frozen fold sha 782050580c83b99d; bench 342ddbe,validation.folds; check_partitions,verified
+Validation,final_l L6 combiners single-level stacking (leakage R7); nested.py not run,Stage 1 independent audit,verified (limitation)
+Reference,R1 1770 calls; 88 marks in 26 exams; 71 outlines; ai_visible false,review ledgers (Stage 1.5),verified
+Reference,R2 55 aid-free reads; tiers A1 35 / A3 10+10 weights 2.5 3.1; seed percival-p0-phaseA-sample-v1,Stage 1.5 sampling records,verified
+Statistics,Bootstrap 2000 reps seed 20261206 study-clustered stratified,Stage 1.5 analysis scripts,verified
+Statistics,Lesion match: 1 dilation overlap or centroid <=5 mm,Stage 1.5 matching rule,verified
+Software,Python 3.13.16 numpy 2.5.4 scipy 1.18.1 nibabel 5.4.2 scikit-image 0.26.0; FreeSurfer 8.2.0,test environment; environment.yml,verified (analysed-run versions need confirmation)
+Setting,Institution / period / demographics / IRB / scanners,not in repository,AUTHOR CONFIRMATION REQUIRED
+Configuration,Primary detector configuration,app default at 43f4578; d631e66 also cited,AUTHOR CONFIRMATION REQUIRED
+Commits,Detector file 7077663dffb1 last changed 71c4b16; unchanged at 43f4578,git log -- scripts/detect_css.py; sha256sum,verified
+Commits,d631e66 = production merge carrying pin c2add886; used for earlier free-read; absent from clone,stage1_independent_audit report section 7; audit/PERCIVAL_P21_REPORT.md,verified (commit not inspectable)
+Statistics,AUROC bootstrap defaults 200 (meta.metrics) / 300 (validation.N_BOOT); single-class replicates dropped; CI only if >20 valid,uengine/percival/meta.py L136-152; validation.py L24 L78-89,verified
+ALBUS,FLAIR x0.5 penalty only with CSS_USE_MIMIC=1 (not set by app),detect_css.py L133 L1077-1078; app/css_app.py,verified
+Leakage,Single-level stacking confined to final_l L6 experimental comparisons; frozen-v1 stack nested on outer-training rows,bench_run make_frozen_v1; Stage 1 audit,verified
