@@ -1,0 +1,136 @@
+<?xml version="1.0" encoding="utf-8" standalone="no"?>
+<!DOCTYPE svg PUBLIC "-//W3C//DTD SVG 1.1//EN"
+  "http://www.w3.org/Graphics/SVG/1.1/DTD/svg11.dtd">
+<svg xmlns:xlink="http://www.w3.org/1999/xlink" width="405pt" height="186.0945pt" viewBox="0 0 405 186.0945" xmlns="http://www.w3.org/2000/svg" version="1.1">
+ <metadata>
+  <rdf:RDF xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:cc="http://creativecommons.org/ns#" xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#">
+   <cc:Work>
+    <dc:type rdf:resource="http://purl.org/dc/dcmitype/StillImage"/>
+    <dc:date>2026-12-11T19:50:38.180150</dc:date>
+    <dc:format>image/svg+xml</dc:format>
+    <dc:creator>
+     <cc:Agent>
+      <dc:title>Matplotlib v3.11.2, https://matplotlib.org/</dc:title>
+     </cc:Agent>
+    </dc:creator>
+   </cc:Work>
+  </rdf:RDF>
+ </metadata>
+ <defs>
+  <style type="text/css">*{stroke-linejoin: round; stroke-linecap: butt}</style>
+ </defs>
+ <g id="figure_1">
+  <g id="patch_1">
+   <path d="M 0 186.0945 
+L 405 186.0945 
+L 405 0 
+L 0 0 
+z
+" style="fill: #ffffff"/>
+  </g>
+  <g id="axes_1">
+   <g id="patch_2">
+    <path d="M 15.012 121.45866 
+L 77.508 121.45866 
+Q 81.414 121.45866 81.414 119.90634 
+L 81.414 82.65066 
+Q 81.414 81.09834 77.508 81.09834 
+L 15.012 81.09834 
+Q 11.106 81.09834 11.106 82.65066 
+L 11.106 119.90634 
+Q 11.106 121.45866 15.012 121.45866 
+z
+" clip-path="url(#pdfb02a91a8)" style="fill: #dde7f3; stroke: #33475b; stroke-linejoin: miter"/>
+   </g>
+   <g id="patch_3">
+    <path d="M 119.172 121.45866 
+L 181.668 121.45866 
+Q 185.574 121.45866 185.574 119.90634 
+L 185.574 82.65066 
+Q 185.574 81.09834 181.668 81.09834 
+L 119.172 81.09834 
+Q 115.266 81.09834 115.266 82.65066 
+L 115.266 119.90634 
+Q 115.266 121.45866 119.172 121.45866 
+z
+" clip-path="url(#pdfb02a91a8)" style="fill: #dde7f3; stroke: #33475b; stroke-linejoin: miter"/>
+   </g>
+   <g id="patch_4">
+    <path d="M 223.332 121.45866 
+L 285.828 121.45866 
+Q 289.734 121.45866 289.734 119.90634 
+L 289.734 82.65066 
+Q 289.734 81.09834 285.828 81.09834 
+L 223.332 81.09834 
+Q 219.426 81.09834 219.426 82.65066 
+L 219.426 119.90634 
+Q 219.426 121.45866 223.332 121.45866 
+z
+" clip-path="url(#pdfb02a91a8)" style="fill: #dde7f3; stroke: #33475b; stroke-linejoin: miter"/>
+   </g>
+   <g id="patch_5">
+    <path d="M 327.492 121.45866 
+L 389.988 121.45866 
+Q 393.894 121.45866 393.894 119.90634 
+L 393.894 82.65066 
+Q 393.894 81.09834 389.988 81.09834 
+L 327.492 81.09834 
+Q 323.586 81.09834 323.586 82.65066 
+L 323.586 119.90634 
+Q 323.586 121.45866 327.492 121.45866 
+z
+" clip-path="url(#pdfb02a91a8)" style="fill: #dde7f3; stroke: #33475b; stroke-linejoin: miter"/>
+   </g>
+   <g id="text_1">
+    <text style="font-size: 8px; font-family: 'Inter', 'DejaVu Sans', 'Bitstream Vera Sans', 'Computer Modern Sans Serif', 'Lucida Grande', 'Verdana', 'Geneva', 'Lucid', 'Arial', 'Helvetica', 'Avant Garde', sans-serif" transform="translate(39.24375 99.348813)">foci</text>
+    <text style="font-size: 8px; font-family: 'Inter', 'DejaVu Sans', 'Bitstream Vera Sans', 'Computer Modern Sans Serif', 'Lucida Grande', 'Verdana', 'Geneva', 'Lucid', 'Arial', 'Helvetica', 'Avant Garde', sans-serif" transform="translate(19.599375 109.0285)">(3 mm merge)</text>
+   </g>
+   <g id="text_2">
+    <text style="font-size: 8px; font-family: 'Inter', 'DejaVu Sans', 'Bitstream Vera Sans', 'Computer Modern Sans Serif', 'Lucida Grande', 'Verdana', 'Geneva', 'Lucid', 'Arial', 'Helvetica', 'Avant Garde', sans-serif" transform="translate(117.506875 99.348813)">sulci within 4 mm</text>
+    <text style="font-size: 8px; font-family: 'Inter', 'DejaVu Sans', 'Bitstream Vera Sans', 'Computer Modern Sans Serif', 'Lucida Grande', 'Verdana', 'Geneva', 'Lucid', 'Arial', 'Helvetica', 'Avant Garde', sans-serif" transform="translate(96.88375 109.0285)">(≥3 vox, ≥15 % or ≥20 mm³)</text>
+   </g>
+   <g id="text_3">
+    <text style="font-size: 8px; font-family: 'Inter', 'DejaVu Sans', 'Bitstream Vera Sans', 'Computer Modern Sans Serif', 'Lucida Grande', 'Verdana', 'Geneva', 'Lucid', 'Arial', 'Helvetica', 'Avant Garde', sans-serif; text-anchor: middle" x="254.58" y="104.188656" transform="rotate(-0 254.58 104.188656)">adjacency graph</text>
+   </g>
+   <g id="text_4">
+    <text style="font-size: 8px; font-family: 'Inter', 'DejaVu Sans', 'Bitstream Vera Sans', 'Computer Modern Sans Serif', 'Lucida Grande', 'Verdana', 'Geneva', 'Lucid', 'Arial', 'Helvetica', 'Avant Garde', sans-serif" transform="translate(333.83875 99.348813)">G_h ∈ {0,1,2}</text>
+    <text style="font-size: 8px; font-family: 'Inter', 'DejaVu Sans', 'Bitstream Vera Sans', 'Computer Modern Sans Serif', 'Lucida Grande', 'Verdana', 'Geneva', 'Lucid', 'Arial', 'Helvetica', 'Avant Garde', sans-serif" transform="translate(343.988125 109.0285)">(Eq. 27)</text>
+   </g>
+   <g id="patch_6">
+    <path d="M 79.509316 101.2785 
+Q 98.34086 101.2785 116.05437 101.2785 
+" style="fill: none; stroke: #000000; stroke-linecap: round"/>
+    <path d="M 112.45437 99.4785 
+L 116.05437 101.2785 
+L 112.45437 103.0785 
+" style="fill: none; stroke: #000000; stroke-linecap: round"/>
+   </g>
+   <g id="patch_7">
+    <path d="M 183.669316 101.2785 
+Q 202.50086 101.2785 220.21437 101.2785 
+" style="fill: none; stroke: #000000; stroke-linecap: round"/>
+    <path d="M 216.61437 99.4785 
+L 220.21437 101.2785 
+L 216.61437 103.0785 
+" style="fill: none; stroke: #000000; stroke-linecap: round"/>
+   </g>
+   <g id="patch_8">
+    <path d="M 287.829316 101.2785 
+Q 306.66086 101.2785 324.37437 101.2785 
+" style="fill: none; stroke: #000000; stroke-linecap: round"/>
+    <path d="M 320.77437 99.4785 
+L 324.37437 101.2785 
+L 320.77437 103.0785 
+" style="fill: none; stroke: #000000; stroke-linecap: round"/>
+   </g>
+   <g id="text_5">
+    <text style="font-size: 10.8px; font-family: 'Inter', 'DejaVu Sans', 'Bitstream Vera Sans', 'Computer Modern Sans Serif', 'Lucida Grande', 'Verdana', 'Geneva', 'Lucid', 'Arial', 'Helvetica', 'Avant Garde', sans-serif; text-anchor: middle" x="202.5" y="17.6625" transform="rotate(-0 202.5 17.6625)">Figure 10. Grading; Euclidean fallback: 10 mm cluster with ≤3 foci → 1</text>
+   </g>
+  </g>
+ </g>
+ <defs>
+  <clipPath id="pdfb02a91a8">
+   <rect x="7.2" y="23.6625" width="390.6" height="155.232"/>
+  </clipPath>
+ </defs>
+</svg>
