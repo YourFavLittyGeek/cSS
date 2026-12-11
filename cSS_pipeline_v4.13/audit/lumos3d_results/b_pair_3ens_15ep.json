@@ -1,0 +1,336 @@
+{
+  "tool": "lumos3d_pair_871/1.0",
+  "config": {
+    "arch": "3d_ribbon",
+    "ens_seeds": 3,
+    "epochs": 15,
+    "pretrain": 0,
+    "n_seeds": 5
+  },
+  "all": {
+    "cohort": "all",
+    "n_labelled": 1761,
+    "n_patients": 106,
+    "css": 139,
+    "lumos3d_alone_auc_mean": 0.8618,
+    "nox_auc_mean": 0.9045,
+    "comb_auc_mean": 0.9123,
+    "auc_delta_mean": 0.0078,
+    "ci95_lower_mean": -0.0041,
+    "ci95_upper_mean": 0.0212,
+    "top30_patients_delta_mean": 0.0,
+    "top30_lesions_delta_mean": 0.2,
+    "readmit": false,
+    "err_overlap_mean": {
+      "top20_nox_fp_lowered_logit": 20.0,
+      "top20_nox_fp_raised_logit": 0.0,
+      "top20_nox_fp_lowered_rank": 8.2,
+      "top20_nox_fp_raised_rank": 11.6,
+      "low20_nox_tp_raised_logit": 1.0,
+      "low20_nox_tp_lowered_logit": 19.0,
+      "low20_nox_tp_raised_rank": 13.8,
+      "low20_nox_tp_lowered_rank": 6.2
+    },
+    "seeds": [
+      {
+        "seed": 0,
+        "lumos3d_alone_auc": 0.8741007194244604,
+        "lumos3d_alone_ci95": [
+          0.8367135949832022,
+          0.9034647766160274
+        ],
+        "nox_auc": 0.8914964206193615,
+        "comb_auc": 0.9095042092096975,
+        "auc_delta": 0.018007788590336027,
+        "ci95": [
+          0.002976981461307643,
+          0.03733441030793443
+        ],
+        "top30_patients_delta": 0,
+        "top30_lesions_delta": 0,
+        "err_overlap": {
+          "top20_nox_fp_lowered_logit": 20,
+          "top20_nox_fp_raised_logit": 0,
+          "top20_nox_fp_lowered_rank": 11,
+          "top20_nox_fp_raised_rank": 9,
+          "low20_nox_tp_raised_logit": 3,
+          "low20_nox_tp_lowered_logit": 17,
+          "low20_nox_tp_raised_rank": 13,
+          "low20_nox_tp_lowered_rank": 7
+        }
+      },
+      {
+        "seed": 1,
+        "lumos3d_alone_auc": 0.8506196276024803,
+        "lumos3d_alone_ci95": [
+          0.8093776186433947,
+          0.8873981285197905
+        ],
+        "nox_auc": 0.9116376442619024,
+        "comb_auc": 0.9186234243184983,
+        "auc_delta": 0.006985780056595892,
+        "ci95": [
+          -0.0020817577626303344,
+          0.01794363647471436
+        ],
+        "top30_patients_delta": 0,
+        "top30_lesions_delta": 0,
+        "err_overlap": {
+          "top20_nox_fp_lowered_logit": 20,
+          "top20_nox_fp_raised_logit": 0,
+          "top20_nox_fp_lowered_rank": 6,
+          "top20_nox_fp_raised_rank": 13,
+          "low20_nox_tp_raised_logit": 0,
+          "low20_nox_tp_lowered_logit": 20,
+          "low20_nox_tp_raised_rank": 13,
+          "low20_nox_tp_lowered_rank": 7
+        }
+      },
+      {
+        "seed": 2,
+        "lumos3d_alone_auc": 0.86945683896779,
+        "lumos3d_alone_ci95": [
+          0.8323994963760825,
+          0.9017220923519712
+        ],
+        "nox_auc": 0.9060490202166257,
+        "comb_auc": 0.9153146040504218,
+        "auc_delta": 0.009265583833796054,
+        "ci95": [
+          -0.0035585185801202956,
+          0.022345963948337568
+        ],
+        "top30_patients_delta": 0,
+        "top30_lesions_delta": 1,
+        "err_overlap": {
+          "top20_nox_fp_lowered_logit": 20,
+          "top20_nox_fp_raised_logit": 0,
+          "top20_nox_fp_lowered_rank": 11,
+          "top20_nox_fp_raised_rank": 9,
+          "low20_nox_tp_raised_logit": 0,
+          "low20_nox_tp_lowered_logit": 20,
+          "low20_nox_tp_raised_rank": 13,
+          "low20_nox_tp_lowered_rank": 7
+        }
+      },
+      {
+        "seed": 3,
+        "lumos3d_alone_auc": 0.8637706357725163,
+        "lumos3d_alone_ci95": [
+          0.8192959258525334,
+          0.8975442506483402
+        ],
+        "nox_auc": 0.9053216120075579,
+        "comb_auc": 0.9111320068482822,
+        "auc_delta": 0.00581039484072432,
+        "ci95": [
+          -0.00756868415191454,
+          0.021676097293226063
+        ],
+        "top30_patients_delta": 0,
+        "top30_lesions_delta": 0,
+        "err_overlap": {
+          "top20_nox_fp_lowered_logit": 20,
+          "top20_nox_fp_raised_logit": 0,
+          "top20_nox_fp_lowered_rank": 5,
+          "top20_nox_fp_raised_rank": 15,
+          "low20_nox_tp_raised_logit": 2,
+          "low20_nox_tp_lowered_logit": 18,
+          "low20_nox_tp_raised_rank": 14,
+          "low20_nox_tp_lowered_rank": 6
+        }
+      },
+      {
+        "seed": 4,
+        "lumos3d_alone_auc": 0.8510321212820127,
+        "lumos3d_alone_ci95": [
+          0.7934727060839376,
+          0.8928764414736529
+        ],
+        "nox_auc": 0.908049392791562,
+        "comb_auc": 0.9071578741938632,
+        "auc_delta": -0.0008915185976988704,
+        "ci95": [
+          -0.010265360132251345,
+          0.006623931810924852
+        ],
+        "top30_patients_delta": 0,
+        "top30_lesions_delta": 0,
+        "err_overlap": {
+          "top20_nox_fp_lowered_logit": 20,
+          "top20_nox_fp_raised_logit": 0,
+          "top20_nox_fp_lowered_rank": 8,
+          "top20_nox_fp_raised_rank": 12,
+          "low20_nox_tp_raised_logit": 0,
+          "low20_nox_tp_lowered_logit": 20,
+          "low20_nox_tp_raised_rank": 16,
+          "low20_nox_tp_lowered_rank": 4
+        }
+      }
+    ],
+    "seconds": 41755.9
+  },
+  "without_study_027": {
+    "cohort": "without_Study-027",
+    "n_labelled": 1756,
+    "n_patients": 105,
+    "css": 136,
+    "lumos3d_alone_auc_mean": 0.8576,
+    "nox_auc_mean": 0.9014,
+    "comb_auc_mean": 0.9112,
+    "auc_delta_mean": 0.0098,
+    "ci95_lower_mean": -0.0038,
+    "ci95_upper_mean": 0.0254,
+    "top30_patients_delta_mean": 0.0,
+    "top30_lesions_delta_mean": 0.4,
+    "readmit": false,
+    "err_overlap_mean": {
+      "top20_nox_fp_lowered_logit": 20.0,
+      "top20_nox_fp_raised_logit": 0.0,
+      "top20_nox_fp_lowered_rank": 9.8,
+      "top20_nox_fp_raised_rank": 9.8,
+      "low20_nox_tp_raised_logit": 0.2,
+      "low20_nox_tp_lowered_logit": 19.8,
+      "low20_nox_tp_raised_rank": 15.4,
+      "low20_nox_tp_lowered_rank": 4.6
+    },
+    "seeds": [
+      {
+        "seed": 0,
+        "lumos3d_alone_auc": 0.8401098402323892,
+        "lumos3d_alone_ci95": [
+          0.7895300172526871,
+          0.8817373552079608
+        ],
+        "nox_auc": 0.8959241103848947,
+        "comb_auc": 0.9055328612926652,
+        "auc_delta": 0.00960875090777047,
+        "ci95": [
+          -0.00982888444108937,
+          0.03295493605398222
+        ],
+        "top30_patients_delta": 0,
+        "top30_lesions_delta": 1,
+        "err_overlap": {
+          "top20_nox_fp_lowered_logit": 20,
+          "top20_nox_fp_raised_logit": 0,
+          "top20_nox_fp_lowered_rank": 5,
+          "top20_nox_fp_raised_rank": 15,
+          "low20_nox_tp_raised_logit": 0,
+          "low20_nox_tp_lowered_logit": 20,
+          "low20_nox_tp_raised_rank": 16,
+          "low20_nox_tp_lowered_rank": 4
+        }
+      },
+      {
+        "seed": 1,
+        "lumos3d_alone_auc": 0.8640659041394335,
+        "lumos3d_alone_ci95": [
+          0.8242150333662449,
+          0.8965913165674148
+        ],
+        "nox_auc": 0.9022104212055192,
+        "comb_auc": 0.914891975308642,
+        "auc_delta": 0.012681554103122772,
+        "ci95": [
+          0.0011989762890703749,
+          0.026703688662215033
+        ],
+        "top30_patients_delta": 0,
+        "top30_lesions_delta": 0,
+        "err_overlap": {
+          "top20_nox_fp_lowered_logit": 20,
+          "top20_nox_fp_raised_logit": 0,
+          "top20_nox_fp_lowered_rank": 9,
+          "top20_nox_fp_raised_rank": 11,
+          "low20_nox_tp_raised_logit": 0,
+          "low20_nox_tp_lowered_logit": 20,
+          "low20_nox_tp_raised_rank": 15,
+          "low20_nox_tp_lowered_rank": 5
+        }
+      },
+      {
+        "seed": 2,
+        "lumos3d_alone_auc": 0.8573484023238925,
+        "lumos3d_alone_ci95": [
+          0.8129770778246633,
+          0.8899167651063133
+        ],
+        "nox_auc": 0.9011029411764706,
+        "comb_auc": 0.9074255628177197,
+        "auc_delta": 0.006322621641249082,
+        "ci95": [
+          -0.006126935948797268,
+          0.018832457906960524
+        ],
+        "top30_patients_delta": 0,
+        "top30_lesions_delta": 0,
+        "err_overlap": {
+          "top20_nox_fp_lowered_logit": 20,
+          "top20_nox_fp_raised_logit": 0,
+          "top20_nox_fp_lowered_rank": 10,
+          "top20_nox_fp_raised_rank": 9,
+          "low20_nox_tp_raised_logit": 0,
+          "low20_nox_tp_lowered_logit": 20,
+          "low20_nox_tp_raised_rank": 14,
+          "low20_nox_tp_lowered_rank": 6
+        }
+      },
+      {
+        "seed": 3,
+        "lumos3d_alone_auc": 0.857044299201162,
+        "lumos3d_alone_ci95": [
+          0.8116128656359233,
+          0.8990500501078832
+        ],
+        "nox_auc": 0.9036129266521423,
+        "comb_auc": 0.9128721859114016,
+        "auc_delta": 0.0092592592592593,
+        "ci95": [
+          -0.0022528436948825808,
+          0.023704844492911076
+        ],
+        "top30_patients_delta": 0,
+        "top30_lesions_delta": 0,
+        "err_overlap": {
+          "top20_nox_fp_lowered_logit": 20,
+          "top20_nox_fp_raised_logit": 0,
+          "top20_nox_fp_lowered_rank": 9,
+          "top20_nox_fp_raised_rank": 10,
+          "low20_nox_tp_raised_logit": 0,
+          "low20_nox_tp_lowered_logit": 20,
+          "low20_nox_tp_raised_rank": 15,
+          "low20_nox_tp_lowered_rank": 5
+        }
+      },
+      {
+        "seed": 4,
+        "lumos3d_alone_auc": 0.8695760711692084,
+        "lumos3d_alone_ci95": [
+          0.8229050490328575,
+          0.9060483781327126
+        ],
+        "nox_auc": 0.9043391430646333,
+        "comb_auc": 0.9153640159767611,
+        "auc_delta": 0.011024872912127837,
+        "ci95": [
+          -0.0022306649282773146,
+          0.024808883102318397
+        ],
+        "top30_patients_delta": 0,
+        "top30_lesions_delta": 1,
+        "err_overlap": {
+          "top20_nox_fp_lowered_logit": 20,
+          "top20_nox_fp_raised_logit": 0,
+          "top20_nox_fp_lowered_rank": 16,
+          "top20_nox_fp_raised_rank": 4,
+          "low20_nox_tp_raised_logit": 1,
+          "low20_nox_tp_lowered_logit": 19,
+          "low20_nox_tp_raised_rank": 17,
+          "low20_nox_tp_lowered_rank": 3
+        }
+      }
+    ],
+    "seconds": 40117.4
+  }
+}

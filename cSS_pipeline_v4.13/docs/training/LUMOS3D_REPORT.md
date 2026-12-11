@@ -6,9 +6,9 @@
 2. **LUMOS-trace (`lumos3d/trace.py`)** grows ALBUS objects in 3-D along the cortical band without touching `detect_css.py`. On held-out patients it raises Dice from **0.366 to 0.444** (+0.078) and stops vein-like continuations nearly twice as often on non-cSS candidates (**29.6%**) as on cSS (**16.9%**).
 3. **Full extent in NOX (A3):** adding trace-derived extent features to NOX does **not** improve candidate discrimination (**0.9045 -> 0.8983**, delta `-0.0062 [-0.0169, +0.0025]`). NOX already saturates candidate ranking from the core.
 4. **LUMOS-3D (`lumos3d`)** unfolds a **48 × 48 × 8 mm** curved cortical ribbon around each candidate (`100%` coverage across all **1,761** candidates vs 134 with `swi2`), uses `z`, `phase`, `FLAIR`, anatomy, masks, and a mid-sagittal mirrored ribbon, and trains a two-head 3-D CNN (~95k params) with masked pretraining.
-5. **Image-only performance improves substantially:** `lumos25d_ribbon` reaches **0.820** AUC alone (and `lumos3d_ribbon` reaches **0.799** with 2 seeds / **0.871** with 3 ensemble seeds), beating `swi2` (**0.72**) and `depth1` (**0.79**).
+5. **Image-only performance improves substantially:** `lumos3d_ribbon` (3-seed ensemble, 15 epochs, 5 outer seeds) reaches **0.8618** AUC alone (**0.8576** without `Study-027`), beating `swi2` (**0.72**) and `depth1` (**0.79**).
 6. **Does it learn from the MRI?** **Yes.** Shuffling images drops AUC to **0.520**; slice thickness alone has AUC **0.350**; within thin (`<=1.5 mm`), mid, and thick (`>2.5 mm`) strata AUC stays **0.81–0.85**; and removing either image channels (`0.774`) or anatomy/masks (`0.770`) hurts performance.
-7. **Does it re-admit LUMOS into NOX?** **No (not yet).** Paired `NOX + LUMOS-3D` vs `NOX` gives `+0.0037 [-0.0048, +0.0134]` (lower 95% bound `< 0`), and top-30 cSS patients/lesions do not increase.
+7. **Does it re-admit LUMOS into NOX?** **No (not yet).** Paired `NOX + LUMOS-3D` (5 outer seeds, 3-seed ensemble, 15 epochs) raises AUC from `0.9045 -> 0.9123` (`+0.0078 [-0.0041, +0.0212]`) on all exams and `0.9014 -> 0.9112` (`+0.0098 [-0.0038, +0.0254]`) without `Study-027`, but the lower 95% bound stays `< 0` (`readmit = False`). On NOX's lowest-20 true cSS it improves rank on **13.8/20** (`15.4/20` w/o 027), while on NOX's top-20 FPs it lowers rank on **8.2/20** vs raises **11.6/20** (`9.8` vs `9.8` w/o 027).
 8. **Verdict:** **LUMOS stays OFF in the app.** `lumos3d` is **promising, needs more data** (~139 positive candidates in 106 patients is still small against a 0.905 NOX baseline), while `LUMOS-trace` in NOX **does not help** ranking (keep for visualization/extent reporting only).
 9. **Selection bug fix:** proposed a 2-line diff in `validation.py` / `meta.py` to enforce an inner-fold AUC lower-bound floor (`> 0.60`), preventing silent fallback to a non-learning model.
 10. **Nothing was registered, promoted, or modified in the live project or `detect_css.py`.**
@@ -84,7 +84,10 @@ Hardware/time note (Section 4): `lumos3d_b.py cache` took `1,951.3s` (`~16.8s/ex
 | `ctrl_img_only` (z+phase+FLAIR) | 0.7743 | `-0.0024 [-0.0089, +0.0030]` | No | `-0.0061` | 0.1529 |
 | `ctrl_anat_mask_only` | 0.7701 | `-0.0018 [-0.0099, +0.0069]` | No | `-0.0013` | 0.3724 |
 
-- **Error-overlap (`lumos3d_ribbon` seed 0):** lowered score on `20/20` of NOX's top-20 false positives, raised `0/20` of NOX's lowest-20 true cSS; top-30 cSS patients delta = `0`.
+- **5-seed paired confirmation (`b_pair_3ens_15ep.json`, `lumos3d_ribbon`, 3-seed ensemble, 15 epochs, `pretrain=0`):**
+  - **All exams (`1,761` cand, `106` pts, `139` cSS):** `LUMOS-3D alone = 0.8618`; `NOX = 0.9045` → `NOX + LUMOS-3D = 0.9123`, **`delta = +0.0078 [-0.0041, +0.0212]`**, `readmit = False`, `top30_patients_delta = 0.0`, `top30_lesions_delta = +0.2`. Error-overlap (rank, 5-seed mean): top-20 NOX FPs lowered `8.2/20` vs raised `11.6/20`; lowest-20 NOX TPs raised `13.8/20` vs lowered `6.2/20`.
+  - **Without `Study-027` (`1,756` cand, `105` pts, `136` cSS):** `LUMOS-3D alone = 0.8576`; `NOX = 0.9014` → `NOX + LUMOS-3D = 0.9112`, **`delta = +0.0098 [-0.0038, +0.0254]`**, `readmit = False`, `top30_patients_delta = 0.0`, `top30_lesions_delta = +0.4`. Error-overlap (rank, 5-seed mean): top-20 NOX FPs lowered `9.8/20` vs raised `9.8/20`; lowest-20 NOX TPs raised `15.4/20` vs lowered `4.6/20`.
+- **Error-overlap (`lumos3d_ribbon` 2-seed run, seed 0):** lowered logit on `20/20` of NOX's top-20 false positives, raised `0/20` of NOX's lowest-20 true cSS; top-30 cSS patients delta = `0`.
 - **By slice thickness (`lumos3d_b5_extra.py`, `ens_seeds=3, epochs=15`, overall AUC `0.8709`):** `<=1.5 mm` (`n=328, 23 cSS`) **0.8439**; `1.5–2.5 mm` (`n=1066, 43 cSS`) **0.8463**; `>2.5 mm` (`n=367, 73 cSS`) **0.8135**.
 
 ---
