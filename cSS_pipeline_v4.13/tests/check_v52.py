@@ -1,5 +1,5 @@
-"""v5.2 checks: surface-aligned patches (surface_aligned_patch.py), the patch classifier (classify_surface_patches.py)
-and the shared model code (css_model.py). Synthetic volumes and tables with known answers; no FreeSurfer, no phantoms.
+"""v5.2 checks: surface-aligned patches (surface_aligned_patch.py) and the shared model code (css_model.py).
+The patch classifier (classify_surface_patches.py) was retired with the old label tools, so its checks were removed. Synthetic volumes and tables with known answers; no FreeSurfer, no phantoms.
 usage: check_v52.py    (writes into $CSS_BASE/v52_check/)
 1. frame: a dark SHEET under a flat pial surface vs a dark TUBE in the CSF above it. n points outward (tissue on -n,
    CSF on +n) for both; the sheet's dark voxels span the patch across the surface (v), the tube's do not; the sheet
@@ -7,20 +7,16 @@ usage: check_v52.py    (writes into $CSS_BASE/v52_check/)
 2. a reversed signed-distance map is flipped by the labels (normal_flipped) and gives the same n; an oblique,
    anisotropic affine (30 deg about x, 1 x 1 x 2 mm) gives n = the rotated slice axis; < 3 voxels -> skipped.
 3. CLI on a synthetic study: phase absent, FLAIR off the SWI grid, then FLAIR older than the SWI -> each recorded as
-   missing with its reason, never zero-filled (valid all False, feature columns NaN, <ch>_missing 1); patches near
+   missing with its reason, never zero-filled (valid all False); patches near
    the array edge are partial (0 < valid fraction < 1) with the fixed shape; voxels outside the brain mask are never
    valid; the 2-voxel object is listed as skipped with its reason (no silent loss).
 4. css_model: a fold whose training part has one class is skipped and logged; out-of-fold scores of a patient do not
    change when that patient's own labels change (patient grouping, plain and nested).
-5. classifier on synthetic feature tables (6 dev + 1 test study, phase missing in half): train fits on dev only,
-   ablation A-G reported, model hash stored; --split test refused; too few studies refused; predict refuses a
-   training study, scores the test study (cSS above veins), refuses a tampered model and a schema mismatch.
 6. PH3 (when present in $CSS_BASE): patches for every shown and excluded object of the real detector output, one
-   manifest row per object (none lost), features extracted."""
-import os, sys, json, shutil, subprocess, numpy as np, nibabel as nib, pandas as pd
+   manifest row per object (none lost)."""
+import os, sys, shutil, subprocess, numpy as np, nibabel as nib, pandas as pd
 HERE = os.path.dirname(os.path.abspath(__file__)); S = os.path.join(HERE, "..", "scripts"); sys.path.insert(0, S)
-import surface_aligned_patch as SAP, classify_surface_patches as CSP, css_model as CM
-from css_common import cand_uid
+import surface_aligned_patch as SAP, css_model as CM
 py = sys.executable
 B0 = os.environ.get("CSS_BASE", "/tmp"); B = f"{B0}/v52_check"
 def fail(m): print("FAIL:", m); sys.exit(1)
@@ -51,12 +47,8 @@ for name, fr in (("sheet", fs), ("tube", ft)):
 ev_s = dark_extent(swi, fs, 1)[0]; ev_t = dark_extent(swi, ft, 1)[0]
 if not (ev_s >= 10 and ev_t <= 3.5): fail(f"across-surface dark extent sheet {ev_s} mm, tube {ev_t} mm")
 if not (fs["pial_sd_at_center_mm"] < 0 < ft["pial_sd_at_center_mm"]): fail("sheet should sit below, tube above the surface")
-lab_s = CSP.channel_features("labels", SAP.sample(labels.astype(np.float32), A1, SAP.grid(fs, [24, 12, 8], [0.5] * 3), 0)[0],
-                             np.ones((49, 25, 17), bool))[1]
-if not (lab_s[2] == 1.0 and lab_s[9] == 0.0): fail(f"labels along n: tissue fraction first/last bin {lab_s[2]}/{lab_s[9]}")
 print(f"1. frame: n outward for sheet and tube, right-handed; dark extent across the surface sheet {ev_s:.1f} mm vs tube "
-      f"{ev_t:.1f} mm; pial distance at centre sheet {fs['pial_sd_at_center_mm']:+.1f} / tube {ft['pial_sd_at_center_mm']:+.1f} mm; "
-      f"tissue fraction along n {lab_s[2]:.0f} -> {lab_s[9]:.0f}")
+      f"{ev_t:.1f} mm; pial distance at centre sheet {fs['pial_sd_at_center_mm']:+.1f} / tube {ft['pial_sd_at_center_mm']:+.1f} mm")
 
 # ---------- 2. sign inversion, oblique affine, < 3 voxels ----------
 ff = SAP.frame(sheet, -psd, A1, np.ones(3), tissue)
@@ -106,10 +98,6 @@ if (z["valid_swi"] & (W[..., 0] < 13.5)).any(): fail("voxels outside the brain m
 if not (z["valid_swi"].any() and (~z["valid_swi"] & (W[..., 0] < 13.5)).any()): fail("sheet patch should reach outside the brain")
 ze = np.load(f"{B}/review/T1S_patches/candidates_4.npz")
 if not (0 < ze["valid_swi"].mean() < 1) or ze["valid_swi"].shape != z["valid_swi"].shape: fail("edge patch should be partial")
-run(f"{S}/classify_surface_patches.py", "features", "T1S")
-F = pd.read_csv(f"{B}/review/T1S_patch_features.csv")
-if not ((F.phase_missing == 1).all() and (F.flair_missing == 1).all() and (F.swi_missing == 0).all()
-        and F.phase_mean.isna().all() and F.flair_p50.isna().all()): fail("missing channels not encoded as missing + NaN")
 # FLAIR on the grid but older than the SWI -> stale, also missing
 save(swi, f"{B}/work/T1S_flair_swispace.nii.gz"); t = os.path.getmtime(f"{B}/data/T1S_swi.nii") - 600
 os.utime(f"{B}/work/T1S_flair_swispace.nii.gz", (t, t))
@@ -117,7 +105,7 @@ run(f"{S}/surface_aligned_patch.py", "T1S", "--lists", "candidates")
 man2 = pd.read_csv(f"{B}/review/T1S_patches.csv")
 if "flair:older than the SWI" not in str(man2.missing_channels.iloc[0]): fail(f"stale FLAIR: {man2.missing_channels.iloc[0]}")
 print(f"3. CLI: 4 objects -> {int((man.status == 'ok').sum())} patches + 1 skipped ('{sk.skip_reason.iloc[0]}'); phase absent, "
-      f"FLAIR off-grid then stale -> missing with reason, NaN features, <ch>_missing 1; outside-brain voxels never valid; "
+      f"FLAIR off-grid then stale -> missing with reason; outside-brain voxels never valid; "
       f"edge patch valid fraction {ze['valid_swi'].mean():.2f} with the fixed shape {ze['valid_swi'].shape}")
 
 # ---------- 4. css_model folds ----------
@@ -134,49 +122,6 @@ for nested in (False, True):
 print("4. css_model: one-class training fold skipped and logged; a patient's out-of-fold scores ignore its own labels "
       "(plain and nested)")
 
-# ---------- 5. classifier on synthetic feature tables ----------
-names = []
-for ch in CSP.CHANNELS: names += CSP.channel_features(ch, None, None)[0]
-meta, lab = [], []
-for p in range(7):
-    s = f"Q{p:02d}"; n = 20; yy = (np.arange(n) % 3 == 0).astype(int)
-    d = pd.DataFrame(rng.normal(size=(n, len(names))), columns=names)
-    for ch in CSP.CHANNELS: d[f"{ch}_missing"] = 0.0; d[f"{ch}_valid_fraction"] = 0.9
-    d["swi_mean"] = -2.5 * yy + rng.normal(0, 0.3, n)                  # cSS darker on average (strong: a plumbing test)
-    if p % 2:                                                           # phase missing in half the studies
-        d[[c for c in names if c.startswith("phase_")]] = np.nan; d["phase_missing"] = 1.0; d["phase_valid_fraction"] = 0.0
-    r = pd.DataFrame(dict(vox_i=np.arange(n), vox_j=p, vox_k=1, volume_mm3=30.0))
-    d.insert(0, "obj_id", np.arange(1, n + 1)); d.insert(0, "list", "candidates")
-    d.insert(0, "cand_uid", [cand_uid(s, rr) for _, rr in r.iterrows()]); d.insert(0, "study_id", s)
-    d["feature_schema"] = CSP.FEATURE_SCHEMA; d.to_csv(f"{B}/review/{s}_patch_features.csv", index=False)
-    meta.append(dict(study_id=s, split="test" if p == 6 else "dev"))
-    lab += [dict(study_id=s, cand_uid=u, consensus_class="cSS" if t else "surface_vein", method="agree") for u, t in zip(d.cand_uid, yy)]
-pd.DataFrame(meta).to_csv(f"{B}/labels/study_meta.csv", index=False); pd.DataFrame(lab).to_csv(f"{B}/labels/consensus.csv", index=False)
-if run(f"{S}/classify_surface_patches.py", "train", "--research-unverified", "--split", "test", ok=False).returncode == 0: fail("--split test accepted")
-if run(f"{S}/classify_surface_patches.py", "train", "--research-unverified", "--min-studies", "10", ok=False).returncode == 0: fail("too few studies accepted")
-out = run(f"{S}/classify_surface_patches.py", "train", "--research-unverified", "--no-nested").stdout
-Mo = json.load(open(f"{B}/review/surface_patch_model.json"))
-if "Q06" in Mo["training_studies"] or len(Mo["training_studies"]) != 6: fail(f"training studies {Mo['training_studies']}")
-if set(Mo["ablations"]) != set(CSP.ABLATIONS): fail("ablations missing")
-aG = Mo["ablations"]["G_all"]["auc"]; aA = Mo["ablations"]["A_swi"]["auc"]
-if not (aA > 0.85 and aG > 0.75): fail(f"LOPO AUC A_swi {aA}, G_all {aG}")
-if Mo["model_hash"] != CM.model_hash(Mo) or not Mo["research_only"]: fail("model hash / research_only")
-r = run(f"{S}/classify_surface_patches.py", "predict", "Q00", "Q06").stdout
-if "used to train the model - not predicted" not in r or os.path.exists(f"{B}/review/Q00_patch_predictions.csv"): fail("training study predicted")
-P = pd.read_csv(f"{B}/review/Q06_patch_predictions.csv").merge(pd.DataFrame(lab), on=["study_id", "cand_uid"])
-a6 = CM.auc((P.consensus_class == "cSS").astype(int), P.css_score)
-if a6 < 0.8 or not (P.research_only == 1).all() or P.model_hash.iloc[0] != Mo["model_hash"]: fail(f"test-study AUC {a6} / provenance")
-Mt = dict(Mo); Mt["weights"] = [w + 0.1 for w in Mo["weights"]]; json.dump(Mt, open(f"{B}/review/tampered.json", "w"))
-if run(f"{S}/classify_surface_patches.py", "predict", "Q06", "--model", f"{B}/review/tampered.json", ok=False).returncode == 0:
-    fail("tampered model accepted")
-Ms = dict(Mo); Ms["feature_schema"] = "css-patch-features/0.9"; Ms["model_hash"] = CM.model_hash(Ms)
-json.dump(Ms, open(f"{B}/review/oldschema.json", "w"))
-if run(f"{S}/classify_surface_patches.py", "predict", "Q06", "--model", f"{B}/review/oldschema.json", ok=False).returncode == 0:
-    fail("schema mismatch accepted")
-print(f"5. classifier: fitted on 6 dev studies (test study left out), {len(Mo['feature_names'])} features; LOPO AUC A_swi {aA:.3f}, "
-      f"G_all {aG:.3f}; held-out study AUC {a6:.3f}; --split test, too few studies, a training study, a tampered model and a "
-      f"schema mismatch all refused")
-
 PB = os.environ.get("CSS_BASE")
 if PB and os.path.exists(f"{PB}/work/PH3_seg_swispace.nii.gz"):
     e2 = dict(os.environ)
@@ -187,10 +132,8 @@ if PB and os.path.exists(f"{PB}/work/PH3_seg_swispace.nii.gz"):
     n_obj = sum(len(pd.read_csv(f"{PB}/review/PH3_{l}.csv")) for l in ("candidates", "excluded"))
     man = pd.read_csv(f"{PB}/review/PH3_patches.csv")
     if len(man) != n_obj: fail(f"PH3: {n_obj} objects but {len(man)} manifest rows")
-    r = subprocess.run([py, f"{S}/classify_surface_patches.py", "features", "PH3"], capture_output=True, text=True, env=e2)
-    if r.returncode: fail("patch features PH3")
     print(f"6. PH3: {n_obj} objects -> {int((man.status == 'ok').sum())} patches, {int((man.status != 'ok').sum())} skipped with a "
-          f"reason; {r.stdout.strip()}")
+          f"reason")
 else:
     print("6. phantom part skipped")
 print("RESULT v52 OK")

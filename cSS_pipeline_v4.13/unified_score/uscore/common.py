@@ -147,7 +147,7 @@ class LabelAccess:
 def _read_calls(base, sid, cand_table):
     """PRIVATE: called only by LabelAccess.labels (tests/check_heldout_protection.py checks that no other code references it)."""
     """Reader calls -> {cand_id: 1 (cSS) / 0 (non-cSS)}; Unsure / unread / Near ICH are left out (not negatives)."""
-    import sys
+    import pandas as pd, sys
     sys.path.insert(0, os.path.join(os.path.dirname(US), "scripts"))
     import css_common
     calls, warn = css_common.load_calls(base, sid, cand_table)

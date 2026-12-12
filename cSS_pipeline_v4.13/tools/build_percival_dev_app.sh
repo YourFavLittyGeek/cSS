@@ -46,8 +46,8 @@ cp "$SRC"/app/guard/*.py "$R/app/guard/"
 for f in "$SRC"/scripts/*.py "$SRC"/scripts/*.sh "$SRC"/scripts/*.html "$SRC"/scripts/*.js "$SRC"/scripts/VERSION; do cp "$f" "$R/pipeline/scripts/"; done
 echo "$COMMIT${TREE:+ tree $TREE} $(date +%F) $BR (Percival development build $VER)" > "$R/pipeline/scripts/BUILD"
 # Unified Score: code only - no cohort manifests (study codes + split roles), no reconciliation tables, no test outputs
-mkdir -p "$R/pipeline/unified_score"; cp -R "$SRC/unified_score/uscore" "$SRC/unified_score/run_unified.py" "$R/pipeline/unified_score/"
-mkdir -p "$R/pipeline/unified_engine"; ( cd "$SRC/unified_engine" && tar cf - --exclude __pycache__ uengine models tools run_engine.py run_imaging.py ) | ( cd "$R/pipeline/unified_engine" && tar xf - )
+mkdir -p "$R/pipeline/unified_score"; cp -R "$SRC/unified_score/uscore" "$R/pipeline/unified_score/"
+mkdir -p "$R/pipeline/unified_engine"; ( cd "$SRC/unified_engine" && tar cf - --exclude __pycache__ uengine models tools run_imaging.py ) | ( cd "$R/pipeline/unified_engine" && tar xf - )
 cp "$SRC/tests/uscore_synth.py" "$SRC/tests/uscore_synth_columns.json" "$SRC/tests/check_uscore_seeds.py" "$R/pipeline/tests/"
 cp "$SRC/docs/percival_app/INSTALL_AND_USER_GUIDE.md" "$PKG/USER_GUIDE.md"; cp "$SRC/environment.yml" "$PKG/"
 cp "$SRC/app/mac_percival/INSTALL.md" "$PKG/READ ME FIRST.md"; cp "$SRC/app/mac_percival/uninstall_percival_dev.sh" "$PKG/"; chmod +x "$PKG/uninstall_percival_dev.sh"

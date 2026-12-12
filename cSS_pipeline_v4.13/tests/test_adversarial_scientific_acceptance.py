@@ -23,14 +23,12 @@ sys.path.insert(0, os.path.join(ROOT, "unified_engine"))
 
 from uengine.vault import PercivalDataVault
 from uengine.pensieve import PensieveCoreMemory
-from uengine.governance import PercivalGovernance
 
 class TestAdversarialScientificAcceptance(unittest.TestCase):
     def setUp(self):
         self.temp_dir = tempfile.mkdtemp(prefix="adv_val_")
         self.vault = PercivalDataVault.create_vault(self.temp_dir, name="ADVERSARIAL_VAULT")
         self.pensieve = PensieveCoreMemory(self.vault)
-        self.governance = PercivalGovernance(pensieve=self.pensieve, vault=self.vault)
 
     def tearDown(self):
         shutil.rmtree(self.temp_dir, ignore_errors=True)

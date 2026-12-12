@@ -14,14 +14,14 @@ scored by running this script by hand with the frozen model. Research software, 
 import sys, os, json, argparse, numpy as np, pandas as pd
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from css_common import base as _base, FP, use_derived, sha256
-from train_ranker import add_missing
+from css_missing import add_missing
 
 ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
 ap.add_argument("subject"); ap.add_argument("--model", default="")
 ap.add_argument("--allow-training-study", action="store_true")
 a = ap.parse_args(); B = _base(); s = a.subject
 mp = a.model or f"{B}/review/ranker_model.json"
-if not os.path.exists(mp): sys.exit(f"no model ({mp}) - train one with train_ranker.py first")
+if not os.path.exists(mp): sys.exit(f"no model ({mp}) - the ranker trainer was retired; this step runs only with a model fitted earlier")
 M = json.load(open(mp))
 if s in M.get("training_studies", []) and not a.allow_training_study:
     sys.exit(f"{s} was used to train {os.path.basename(mp)} - its model ranking would be optimistic "
@@ -31,7 +31,7 @@ strict = os.environ.get("CSS_QC_STRICT") == "1"
 warn = []
 lp = M.get("label_file")
 if lp and os.path.exists(lp) and M.get("label_sha256") and sha256(lp) != M["label_sha256"]:
-    warn.append(f"labels ({os.path.basename(lp)}) changed since the model was fitted - re-run train_ranker.py")
+    warn.append(f"labels ({os.path.basename(lp)}) changed since the model was fitted - the ranker trainer was retired, so this model cannot be refitted")
 _mp = f"{B}/review/{s}_manifest.json"
 _b = str((json.load(open(_mp)).get("detect", {}).get("environment", {}) or {}).get("build", "unknown")) if os.path.exists(_mp) else "unknown"
 if M.get("detector_builds") and _b not in M["detector_builds"]:

@@ -12,7 +12,7 @@ PHANTOM / UNIT CHECKS ONLY."""
 import os, sys, json, shutil, subprocess, numpy as np, nibabel as nib, pandas as pd
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, os.path.join(HERE, "..", "scripts"))
 import css_pieces
-from train_ranker import add_missing
+from css_missing import add_missing
 def fail(m): print("FAIL:", m); sys.exit(1)
 
 # 1. units

@@ -1,5 +1,5 @@
-"""I0 safety review: (1) the separate experimental uScore scorer cannot train on labels that bypass the Phase 3A provenance / eligibility
-gates, while x1-x5 feature extraction (an input of the Percival Score) keeps working; (2) the label / review-state / gather caches are keyed
+"""I0 safety review: (1) the separate experimental uScore scorer is gone (removed 2026-12-12), so nothing trains on labels that bypass the
+Phase 3A provenance / eligibility gates, while x1-x5 feature extraction (an input of the Percival Score) keeps working; (2) the label / review-state / gather caches are keyed
 by file CONTENT: a source rewritten within the same clock tick (same size, same mtime) is never mistaken for the unchanged file, unchanged
 content reuses the cache, and dataset reproducibility detects the change. Synthetic data only. Isolated (tests/_isolation.py)."""
 import os as _o, sys as _s; _s.path.insert(0, _o.path.dirname(_o.path.abspath(__file__))); import _isolation; _isolation.activate()  # Phase 0: test isolation (must stay first)
@@ -7,7 +7,6 @@ import glob
 import json
 import os
 import re
-import subprocess
 import sys
 import tempfile
 import unittest
@@ -56,41 +55,6 @@ class TestUScoreTrainingGate(unittest.TestCase):
         rows = CL.effective(self.B, sid)["rows"]
         self.assertFalse(any(r.get("primary_eligible") for r in rows))
 
-    def test_train_refused_before_any_label_is_read_and_nothing_written(self):
-        seen = []; real = self.cm._read_calls
-        self.cm._read_calls = lambda base, sid, tab: (seen.append(sid), real(base, sid, tab))[1]
-        try:
-            out = os.path.join(self.B, "uscore_refused")
-            with self.assertRaises(self.pl.TrainingDisabled) as e: self.pl.train(self.B, self.C, out)
-            self.assertIn("DISABLED", str(e.exception))
-            self.assertEqual(seen, [])                                               # no label crossed the boundary
-            self.assertFalse(os.path.exists(os.path.join(out, "model_trained.json")))
-            self.assertFalse(os.path.exists(os.path.join(out, "development_report.json")))
-        finally: self.cm._read_calls = real
-
-    def test_cli_refused_without_the_flag(self):
-        env = dict(os.environ, CSS_BASE=self.B, CSS_USCORE_DEMO="1", CSS_USCORE_MANIFEST=self.man)
-        out = os.path.join(self.B, "uscore_cli")
-        r = subprocess.run([sys.executable, os.path.join(ROOT, "unified_score", "run_unified.py"), "train", "--out", out], env=env,
-                           capture_output=True, text=True, timeout=300)
-        self.assertNotEqual(r.returncode, 0); self.assertIn("REFUSED", r.stderr)
-        self.assertFalse(os.path.exists(os.path.join(out, "model_trained.json")))
-
-    def test_app_entry_refused_without_starting_a_job(self):
-        os.environ["CSS_BASE"] = self.B
-        import unified_gui as UG
-        r = UG.train()
-        self.assertEqual((r["ok"], r["disabled"]), (False, True)); self.assertIn("DISABLED", r["error"])
-        self.assertEqual(UG.job("train").get("status"), "idle")
-
-    def test_research_run_is_stamped_and_hash_consistent(self):
-        from uscore import model as md
-        out = self.out                                                               # the folder holding the extracted features
-        M, _ = self.pl.train(self.B, self.C, out, research_unverified=True)
-        F = json.load(open(os.path.join(out, "model_trained.json")))
-        self.assertTrue(F["research_only_unverified"]); self.assertIn("NOT Phase 3A", F["label_provenance"])
-        self.assertEqual(md.model_hash(F), F["model_hash"])                         # the held-out boundary recomputes this hash
-
     def test_feature_extraction_still_works(self):
         sid = self.C.studies("development")[0]
         F = json.load(open(os.path.join(self.out, "features", f"{sid}.json")))
@@ -98,17 +62,16 @@ class TestUScoreTrainingGate(unittest.TestCase):
         from uengine.percival.meta import PREDICTORS
         self.assertTrue(all(k in F["records"][0]["F"] for k in PREDICTORS))      # x1-x5 present: the Percival 'unified' component input
 
-    def test_only_entry_to_uscore_training_is_the_flagged_cli(self):
-        # source tree only: frozen app bundles / release snapshots (*.app/Contents, docs/gui_v514/*/dist) are reported separately
+    def test_no_uscore_training_entry_is_left(self):
+        # 2026-12-12: the uScore scorer (train / freeze / score, run_unified.py, model.py) was removed; nothing may train it
+        self.assertFalse(hasattr(self.pl, "train")); self.assertFalse(hasattr(self.pl, "freeze")); self.assertFalse(hasattr(self.pl, "score"))
         callers = []
         for f in glob.glob(os.path.join(ROOT, "**", "*.py"), recursive=True):
             r = os.path.relpath(f, ROOT)
             if r.startswith(("tests" + os.sep, "docs" + os.sep)) or ".app" + os.sep + "Contents" in r or "__pycache__" in r: continue
             t = open(f, errors="ignore").read()
-            for m in re.finditer(r"\bpl\.train\(|pipeline\.train\(|PL\.train\(|_cli\(\"train\", \[\"train\"", t): callers.append((r, m.group(0)))
-        self.assertEqual(sorted(set(callers)), [("unified_score/run_unified.py", "pl.train(")], callers)
-        src = open(os.path.join(ROOT, "unified_score", "run_unified.py")).read()
-        self.assertRegex(src, r'if "--research-unverified" not in rest: sys\.exit')
+            for m in re.finditer(r"\bpl\.train\(|pipeline\.train\(|PL\.train\(", t): callers.append((r, m.group(0)))
+        self.assertEqual(callers, [])
 
 
 # ---------------------------------------------------------------------------------------------------------------- 2 content-keyed caches

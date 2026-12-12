@@ -58,8 +58,8 @@ class C1Routes(AppBase):
 
     def test_route_list(self):
         R = RA.app_routes(); paths = {(r["method"], r["path"]) for r in R}
-        self.assertGreater(len(R), 400)
-        for m, p in (("GET", "/api/log"), ("GET", "/qc"), ("GET", "/api/qc"), ("POST", "/api/control"), ("GET", "/api/u/candidate"),
+        self.assertGreater(len(R), 380)     # 2026-12-12: the uScore, Shadow, Image ML and Training routes were removed (was > 400)
+        for m, p in (("GET", "/api/log"), ("GET", "/qc"), ("GET", "/api/qc"), ("POST", "/api/control"),
                      ("POST", "/api/clean/quarantine_restore"), ("GET", "/api/files/browse"), ("POST", "/api/blind"), ("POST", "/api/lockbox/seal")):
             self.assertIn((m, p), paths)
         RR = RA.review_routes(); self.assertTrue(all(r["in_table"] for r in RR if r["path"].startswith("/api/")) or True)
@@ -201,8 +201,7 @@ class C2Jobs(AppBase):
         self.assertEqual(seen, [DEV])
         with mock.patch.object(css_app.subprocess, "run", side_effect=AssertionError("scored")):
             self.assertIn("lockbox", css_app.ai_score(SEALED)); self.assertIn("lockbox", css_app.ai_score(LATE))
-        p = css_app.pget(SEALED)
-        css_app.queue_unified(p, force=True); self.assertNotIn("uscore_status", p)
+        # 2026-12-12: queue_unified was removed with the uScore scorer, so nothing queues a sealed study for it any more
 
     def test_second_look_albus_redetect(self):
         PG = self.PG

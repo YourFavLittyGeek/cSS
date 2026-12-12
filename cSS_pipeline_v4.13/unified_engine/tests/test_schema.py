@@ -58,14 +58,11 @@ class TestSchema(unittest.TestCase):
             self.assertRegex(mc.SCORE_V4_SRC, rf"\b{v}\b")
 
     def test_legacy_model_inputs_classified(self):
-        cc = pv.load_legacy("css_confidence"); tr = pv.load_legacy("train_ranker")
+        cc = pv.load_legacy("css_confidence")
         self.assertEqual(len(cc.FEATURES), 30)
         derived = {"is_ball": "struct_cls", "is_tube": "struct_cls", "is_ribbon": "struct_cls", "width_over_thick": "struct_s2_mm", "log_volume": "volume_mm3"}
         roles = {f: fs.SCHEMA[derived.get(f, f)].role for f in cc.FEATURES}
         self.assertEqual(sorted(f for f, r in roles.items() if r != "measured"), ["cmb_like", "is_ball", "is_ribbon", "is_tube"])
-        rk = {f: (fs.SCHEMA[f].role if f in fs.SCHEMA else "other-file") for f in tr.FEATURES}
-        self.assertEqual(rk["mimic_score"], "rule_flag")          # finding: the ranker uses a rule-derived score as a feature
-        self.assertEqual(len(tr.FEATURES), 52)
 
     def test_overlap_matrix(self):
         o = fs.overlap_matrix()

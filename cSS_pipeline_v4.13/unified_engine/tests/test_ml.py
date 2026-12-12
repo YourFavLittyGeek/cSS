@@ -50,7 +50,7 @@ class TestML(unittest.TestCase):
 
     def test_legacy_adapters_run_verbatim(self):
         O, E, P = sy.make_cohort(16, seed=6); sh = O[O.fate == "shown"].reset_index(drop=True); y = sh.y.to_numpy(int)
-        for A in (ml.LegacyConfidence, ml.LegacyRanker, ml.LegacyUnified):
+        for A in (ml.LegacyConfidence,):
             s = np.asarray(A().fit(sh, y, sh.patient_key.to_numpy()).score(sh), float)
             self.assertEqual(len(s), len(sh)); self.assertTrue(np.all((s >= 0) & (s <= 1)), A.name)
         cc_ = ml.pv.load_legacy("css_confidence"); a = ml.LegacyConfidence().fit(sh, y, sh.patient_key.to_numpy())

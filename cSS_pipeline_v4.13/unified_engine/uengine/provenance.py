@@ -26,10 +26,9 @@ PINNED = {
     "scripts/css_features.py": "539f0a56c15d130feb02cfa28a7f47b5e7b05621ba9323b5d9904e157dc5b48e",
     "scripts/css_confidence.py": "46ddbeb5fdfb7e28ef708e1dd233035052ea2b56dd3e4138e95aaa43216179c7",
     "scripts/css_model.py": "6ff8ee522dc1c6d038f0cea67e472cdab634115ae093462d6882acec888b2f08",
-    "scripts/train_ranker.py": "27add19e93bc69ec87a4d7e1658401b4889b714f8bb3be825c3dc518f44bb677",
-    "unified_score/uscore/model.py": "4d045e20bd813da60957ac85d5fce42b2761d5b00be8215f62352286bc95eb0a",
     "unified_score/uscore/common.py": "7c52e83a33fe36c14e648fdb38f1335adfff5444e98d897aaf8ca6c89d247819",
 }
+# scripts/train_ranker.py and unified_score/uscore/model.py were un-pinned on 2026-12-12: both were retired (removed from the tree).
 
 
 class ProvenanceError(RuntimeError): pass

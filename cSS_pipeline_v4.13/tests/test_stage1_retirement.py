@@ -1,5 +1,5 @@
 """Stage 1 (retire redundant layers) - tests/run_isolated_suite.py only. Every retired item is retired reversibly and verifiably:
-governance promotion refuses and writes nothing; the legacy engines never touch the global legacy PENSIEVE or the external Vault by default;
+the legacy engines never touch the global legacy PENSIEVE or the external Vault by default;
 the Shadow Lab trials never read labels; CORE uses real measurements (missing -> unavailable, no invented defaults); the legacy PENSIEVE
 routes and the in-app uScore freeze / score-all are retired; frozen app bundles are gone from the tree; the register lists every item."""
 import os as _o, sys as _s; _s.path.insert(0, _o.path.dirname(_o.path.abspath(__file__))); import _isolation; _isolation.activate()  # Phase 0: test isolation (must stay first)
@@ -33,24 +33,6 @@ class _NoGlobal:
 
 
 class TestRetiredLayers(unittest.TestCase):
-    def test_governance_promotion_refuses_and_writes_nothing(self):
-        from uengine.governance import PercivalGovernance
-        from uengine.contracts import GovernanceProposal
-        with _NoGlobal():
-            gov = PercivalGovernance()
-            p = GovernanceProposal(proposal_id="p1", experiment_id="e1", target_component="ALBUS", hypothesis="h", rationale="r",
-                                   validation_results=dict(baseline=dict(sensitivity=0.8, false_positives=3.0, auc=0.8),
-                                                           experimental=dict(sensitivity=0.9, false_positives=2.0, auc=0.9)),
-                                   leakage_audit_passed=True, sensitivity_loss=0.0, false_positive_reduction=1.0)
-            ok, msg = gov.promote_proposal(p, "Dr X", "because", override=True)
-            self.assertFalse(ok); self.assertIn("RETIRED", msg); self.assertNotEqual(p.verdict, "approved")
-            self.assertFalse(gov.rollback("ALBUS")[0])
-            self.assertEqual(gov.get_audit_trail()[-1]["status"], "refused_retired")
-
-
-
-
-
     def test_frozen_bundles_removed_and_register_complete(self):
         tracked = subprocess.run(["git", "ls-files", "app/mac", "docs/gui_v514"], cwd=ROOT, capture_output=True, text=True).stdout.splitlines()
         if tracked:                                                          # source checkout (a release zip has no .git)
@@ -73,6 +55,22 @@ class TestLegacyEnginesRemoved(unittest.TestCase):
             with self.assertRaises(ImportError): importlib.import_module(mod)
 
 
+class TestOldPartsRemoved(unittest.TestCase):
+    """2026-12-12 (user request): the uScore scorer, the old label tools and the retired prototypes are removed"""
+    def test_modules_and_screens_are_gone(self):
+        import importlib
+        for mod in ("uengine.governance", "uengine.shadow", "uengine.unified_fusion", "uengine.experiment", "uengine.ablation",
+                    "uengine.train_demo", "uengine.registry", "uengine.auc_investigation", "uengine.prototype",
+                    "uengine.imaging.image_infer", "uengine.imaging.image_model", "uengine.imaging.train_image_model",
+                    "unified_gui", "shadow_engine_gui", "image_ml_gui", "training_gui", "gui_protocol"):
+            with self.assertRaises(ImportError): importlib.import_module(mod)
+        for f in ("scripts/train_ranker.py", "scripts/classify_surface_patches.py", "scripts/evaluate.py", "scripts/label_guard.py",
+                  "unified_score/run_unified.py", "unified_score/uscore/model.py", "unified_engine/run_engine.py"):
+            self.assertFalse(os.path.exists(os.path.join(ROOT, f)), f)
+        app = open(os.path.join(ROOT, "app", "css_app.py")).read()
+        for t in ('"/api/u/"', '"/api/se/"', '"/api/im/"', '"/api/train/"'): self.assertNotIn(t, app)
+
+
 class TestCoreRemoved(unittest.TestCase):
     """2026-11-28 (user request): the CORE fixed-weight baseline and the Shadow Lab demonstration built on it are removed - module,
     app wiring, API routes, setting and screen text"""
@@ -93,9 +91,6 @@ class TestCoreRemoved(unittest.TestCase):
         import css_app; css_app.pg_init()
         self.assertTrue(css_app.pg_get("pensieve", {})["retired"])
         self.assertTrue(css_app.pg_get("pensieve_query", dict(component="albus"))["retired"])
-        import unified_gui as UG
-        self.assertTrue(UG.freeze("FREEZE")["retired"]); self.assertTrue(UG.score_all()["retired"])
-        self.assertFalse(os.path.exists(os.path.join(UG.OUT, "model_frozen.json")))
 
 if __name__ == "__main__":
     unittest.main()

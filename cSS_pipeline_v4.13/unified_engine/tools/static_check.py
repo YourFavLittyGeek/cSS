@@ -8,10 +8,10 @@ Exit code = number of findings."""
 import ast, builtins, importlib, os, py_compile, sys, warnings
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-DIRS = ("uengine", "uengine/prototype", "uengine/imaging", "tests", "tools", ".", "../app")
+DIRS = ("uengine", "uengine/imaging", "tests", "tools", ".", "../app")
 
 
-APP_FILES = ("shadow_engine_gui.py",)          # only the app files this work added (the rest of the app is not ours to lint)
+APP_FILES = ()          # the app file this work added (shadow_engine_gui.py) was retired 2026-12-12; the rest of the app is not ours to lint
 
 
 def files():
@@ -58,7 +58,7 @@ def main():
     sys.path.insert(0, ROOT)
     with warnings.catch_warnings():
         warnings.simplefilter("error")
-        for pkg in ("uengine", "uengine.prototype"):
+        for pkg in ("uengine",):
             for f in sorted(os.listdir(os.path.join(ROOT, *pkg.split(".")))):
                 if f.endswith(".py") and f != "__init__.py":
                     try: importlib.import_module(f"{pkg}.{f[:-3]}")

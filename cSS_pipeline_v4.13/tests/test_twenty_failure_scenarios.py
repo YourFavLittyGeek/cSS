@@ -35,7 +35,6 @@ sys.path.insert(0, os.path.join(ROOT, "unified_engine"))
 
 from uengine.vault import PercivalDataVault
 from uengine.pensieve import PensieveCoreMemory, DurableLocalJournal
-from uengine.governance import PercivalGovernance
 
 class TestTwentyFailureScenarios(unittest.TestCase):
     def setUp(self):
@@ -71,13 +70,6 @@ class TestTwentyFailureScenarios(unittest.TestCase):
         stats = self.vault.get_storage_stats()
         self.assertIn("warning", stats)
 
-
-    def test_14_interrupted_model_promotion_rollback(self):
-        """Scenario 14: Failed or unapproved model promotion rolls back cleanly."""
-        gov = PercivalGovernance(pensieve=self.pensieve, vault=self.vault)
-        rb_ok, rb_msg = gov.rollback("ALBUS")
-        # No prior backup exists yet, handles cleanly
-        self.assertIsInstance(rb_ok, bool)
 
     def test_15_application_crash_journal_durability(self):
         """Scenario 15: Annotations written to journal persist across process restart."""

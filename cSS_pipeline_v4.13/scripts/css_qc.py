@@ -10,7 +10,7 @@ and sets a case status:
                          superior-inferior axis, or labels cover too little of the brain)
 v4.14: REPORTED ONLY. The status and the thresholds below are provisional (not validated on expert-
 labelled cases) and do not change any candidate, exclusion or score."""
-import os, sys, json, numpy as np, nibabel as nib
+import os, sys, json, glob, numpy as np, nibabel as nib
 from scipy import ndimage as ndi
 
 EDGE_LOW_CONF_MM = 1.5     # median |label pial boundary - SWI cortex/CSF edge| above this -> low confidence
