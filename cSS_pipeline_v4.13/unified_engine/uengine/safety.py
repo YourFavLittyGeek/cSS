@@ -22,7 +22,7 @@ the generic storage / file-management operations exposed by the application serv
 import os
 import re
 import sys
-from typing import Iterable, List, Optional
+from typing import List, Optional
 
 STUDY_CODE_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$")
 
@@ -223,12 +223,3 @@ class PathPolicy:
 
     check_delete = check_modify
 
-    def filter_allowed(self, paths: Iterable[str]) -> List[str]:
-        out = []
-        for p in paths:
-            try:
-                self.check_modify(p)
-                out.append(p)
-            except SafetyError:
-                pass
-        return out

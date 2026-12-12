@@ -43,7 +43,6 @@ def identity(sid):
     if CTX.get("identity_of"): return CTX["identity_of"](sid)
     p = CTX["patient_of"](sid)
     return dict(status="declared" if p else "missing", patient=p or None, detail="mapping supplied by the caller" if p else "no patient")
-def identity_ok(sid): return identity(sid)["status"] in ("verified", "declared")
 def B(): return CTX["B"]
 def P(*a):
     if not STORE["ok"]: raise RuntimeError("Percival data store unavailable: " + STORE["error"])

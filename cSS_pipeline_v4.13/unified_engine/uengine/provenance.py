@@ -68,10 +68,6 @@ def code_hashes():
     return dict(files=files, digest=sha256_text("\n".join(f"{r} {h}" for r, h in sorted(files.items()))), schema="percival-code-hashes/1")
 
 
-def provenance_record():
-    return dict(root=ROOT, pinned=PINNED, problems=verify_sources(), detector_pin_history=DETECTOR_PIN_HISTORY)
-
-
 _LOADED = {}
 
 

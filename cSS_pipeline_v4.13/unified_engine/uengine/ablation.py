@@ -90,21 +90,6 @@ def run_scenario(name, seed, n_splits=5, n_repeats=2, legacy=False, lofo=False, 
     return out
 
 
-def uncertainty_check(seed, n_boot=30, **kw):
-    """offset model with bootstrap intervals, one CV repeat: observed cSS rate per category (does 'uncertain' hold the hard cases?)"""
-    D, E, P = cohort(seed, **(kw or SCENARIOS["baseline"])); y = D.y.to_numpy(float); pid = D.patient_key.astype(str).to_numpy()
-    A = ps.grouped_folds(sorted(set(pid)), 5, 1, seed, {q: int(y[pid == q].max()) for q in set(pid)})
-    cat = np.empty(len(D), object); p = np.full(len(D), np.nan)
-    for tr, te in ps.fold_indices(A, pid, 0):
-        u = UnifiedScorer("offset", n_boot=n_boot, seed=seed).fit(D.iloc[tr].reset_index(drop=True), y[tr])
-        for i, r in zip(te, u.predict(D.iloc[te].reset_index(drop=True))): cat[i] = r.unified["category"]; p[i] = r.unified["p"]
-    rows = {}
-    for c in ("likely_cSS", "uncertain", "unlikely_cSS", "not_scorable"):
-        m = cat == c; rows[c] = dict(n=int(m.sum()), observed_cSS_rate=float(y[m].mean()) if m.any() else None,
-                                     mean_p=float(np.nanmean(p[m])) if m.any() else None)
-    return dict(seed=seed, n=len(D), categories=rows)
-
-
 PERMUTE_SOURCES = ["darkness_z", "edge_contrast", "pial_dist_mm", "cortex_frac", "tram_frac", "tube_ratio", "elongation_3d", "volume_mm3",
                    "local_cont_max_mm"]
 

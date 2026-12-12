@@ -45,9 +45,6 @@ def phase(base, sid, reviewer):
     return out
 
 
-def is_blind(base, sid, reviewer): return phase(base, sid, reviewer)["phase"] == INITIAL
-
-
 def record_completed(base, sid, reviewer, n_candidates, n_called):
     with RIO.study_lock(base, sid):
         if phase(base, sid, reviewer)["completed"]: return False

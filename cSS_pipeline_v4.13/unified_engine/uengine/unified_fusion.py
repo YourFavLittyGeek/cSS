@@ -26,9 +26,6 @@ GATE_D_CHECKLIST = ("each component shows useful information on independent pati
                     "documented scientific rationale signed by the responsible investigator")
 
 
-class FusionNotAuthorized(RuntimeError): pass
-
-
 @dataclass
 class LearnedEvidence:
     model: str                          # e.g. 'increment_lr_v0' or 'legacy_confidence_v5.10'

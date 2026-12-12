@@ -229,12 +229,6 @@ def score_all():
     return dict(ok=False, retired=True, error=SCORER_RETIRED)
 
 
-def _score_all_cli():                                         # retired app job body, kept for reference (CLI: run_unified.py score)
-    def run():
-        _cli("score", ["score"], 6 * 3600); return dict(scored=True)
-    return start("score", run)
-
-
 def score_patient(code):
     """the per-patient background step (after the patient is 'done'); 15 min limit; never raises"""
     t0 = time.time()

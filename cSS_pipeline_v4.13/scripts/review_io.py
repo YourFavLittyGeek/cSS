@@ -413,19 +413,6 @@ def ensure_missed(base, sid, path, by=""):
     return dict(status="recovered", detail=f"{rel}: {why} - rebuilt from the event journals" + (f" (damaged copy kept in {q})" if q else ""))
 
 
-def write_missed(base, sid, reviewer, path, df, kind, **info):
-    rel = os.path.relpath(path, base); text = df.to_csv(index=False)
-    _crash("review_io.table_write")
-    if not _missed_events(base, sid) and os.path.exists(path):
-        prev = open(path, "rb").read()
-        journal_append(base, sid, reviewer, "baseline", table="missed", file=rel, snapshot=prev.decode("utf-8", "replace"),
-                       file_sha256=sha256_bytes(prev), note="content found before journaling started")
-    e = journal_append(base, sid, reviewer, kind, table="missed", file=rel, snapshot=text, file_sha256=sha256_bytes(text.encode()), **info)
-    atomic_write_text(path, text)
-    _crash("review_io.after_table_write")
-    return e
-
-
 def verify_study(base, sid):
     """read-only integrity report of one study: every journal's chain + whether each journaled file equals its journal head"""
     rep = dict(study=sid, journals=[], files=[])

@@ -3112,10 +3112,6 @@ def worker():
             time.sleep(1); continue
         RUNNING[nxt["code"]].start(); time.sleep(2 if not FAKE else 0.1)
 CLOUD_MARKERS = ("/Library/Mobile Documents/", "/Library/CloudStorage/", "/Dropbox", "/Google Drive", "/OneDrive", "/iCloud", "/Box/", "/pCloud")
-def cloud_synced(path):
-    """local-only rule: clinical-derived data must not go to a cloud-synced folder"""
-    p = os.path.realpath(os.path.expanduser(path)) + "/"
-    return any(m.lower() in p.lower() for m in CLOUD_MARKERS)
 def verify_local_dest(path):
     """(ok, reason): one rule set for every user-chosen destination (export, share, backup, results) - css_writeguard.check_dest:
     refuses the production project and anything inside it or resolving into it, cloud-synced folders, ~/Desktop, ~/Documents,
