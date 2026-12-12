@@ -8,7 +8,8 @@ Steps (run_unified.py is the CLI):
   heldout  held-out labels, only with the frozen model file and its hash (LabelAccess mode 'heldout_evaluation')."""
 import os, json, glob
 import numpy as np
-from .common import (LabelAccess, PREDICTORS, registration_state, versions, sha256_file, CohortError)
+from scipy import ndimage as ndi
+from .common import (Cohort, LabelAccess, PREDICTORS, registration_state, versions, sha256_file, CohortError, MODEL_VERSION)
 from . import features as fe, detectors as dt, perturb as pt, decision as dc, model as md
 
 MARGIN_MM = 20.0
@@ -213,6 +214,7 @@ def freeze(out, confirm):
     return dict(model_hash=M["model_hash"], frozen_at=M["frozen_at"], synthetic_test=M["synthetic_test"])
 
 
+from .common import HELDOUT_STATEMENT, heldout_authorization      # kept importable from here (GUI, tests)
 
 
 def _bins(y, p, k=5):

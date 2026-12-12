@@ -170,7 +170,7 @@ import percival_gui as PG                             # v5.22 Percival Score (lo
 import lost_review as LRV                            # FINAL JOB M3: "Lost lesions review" page (local gallery; tags never calls)
 import pathway_rules as PR                            # 2026-11-25: method requirements, tried / not tried, next method
 import blind_gate as BG                               # Phase 3A.2: per-study AI outputs withheld until the study's blind review is complete
-try: pass   # v5.24: imported once at start-up - a first import from two
+try: import openpyxl, openpyxl.workbook, openpyxl.styles, openpyxl.comments   # noqa: F401  v5.24: imported once at start-up - a first import from two
 except Exception: pass                                                       # server threads at once raised "partially initialized module"
 def pname(code): return IDG.ident(code, SET).get("patient_name", "")       # only in Standard mode with the vault unlocked
 PM_RECOVERED, PM_IMPORTS_ROLLED_BACK = {}, []
