@@ -24,6 +24,29 @@ def _is_environ(n):
     return isinstance(n, ast.Attribute) and n.attr == "environ" and isinstance(n.value, ast.Name) and n.value.id == "os"
 
 
+def _names(t):
+    """module constants NAME = "X" and loop variables over a tuple of strings (for k in ("A", "B")) -> {name: [strings]}"""
+    m = {}
+    for n in ast.walk(t):
+        if isinstance(n, ast.Assign) and len(n.targets) == 1 and isinstance(n.targets[0], ast.Name) and \
+                isinstance(n.value, ast.Constant) and isinstance(n.value.value, str):
+            m[n.targets[0].id] = [n.value.value]
+        gens = n.generators if isinstance(n, (ast.DictComp, ast.ListComp, ast.SetComp, ast.GeneratorExp)) else \
+            [n] if isinstance(n, ast.For) else []
+        for g in gens:
+            if isinstance(g.target, ast.Name) and isinstance(g.iter, (ast.Tuple, ast.List)) and g.iter.elts and \
+                    all(isinstance(e, ast.Constant) and isinstance(e.value, str) for e in g.iter.elts):
+                m[g.target.id] = [e.value for e in g.iter.elts]
+    return m
+
+
+def _str_or_name(a, names):
+    if isinstance(a, ast.Constant) and isinstance(a.value, str): return [a.value]
+    if isinstance(a, ast.Name) and a.id in names: return names[a.id]
+    if isinstance(a, ast.Attribute) and a.attr in names: return names[a.attr]      # MT.D2_ENV
+    return None
+
+
 def reads(root):
     """(name, default or ..., file, line); default ... = none written at the reader or not a plain string"""
     out = []
@@ -34,13 +57,16 @@ def reads(root):
             p = os.path.join(dp, f); rel = os.path.relpath(p, root)
             try: t = ast.parse(open(p, encoding="utf-8").read())
             except SyntaxError: continue
+            names = _names(t)
             for n in ast.walk(t):
                 name, dflt = None, ...
-                if isinstance(n, ast.Call) and n.args and isinstance(n.args[0], ast.Constant) and isinstance(n.args[0].value, str):
+                if isinstance(n, ast.Call) and n.args and _str_or_name(n.args[0], names):
                     fn_ = n.func
                     if (isinstance(fn_, ast.Attribute) and fn_.attr == "get" and _is_environ(fn_.value)) or \
                        (isinstance(fn_, ast.Attribute) and fn_.attr == "getenv" and isinstance(fn_.value, ast.Name) and fn_.value.id == "os"):
-                        name = n.args[0].value
+                        many = _str_or_name(n.args[0], names)
+                        for extra in many[1:]: out.append((extra, ..., rel, n.lineno))
+                        name = many[0]
                         if len(n.args) > 1:
                             a = n.args[1]
                             if isinstance(a, ast.Constant) and (a.value is None or isinstance(a.value, str)): dflt = a.value

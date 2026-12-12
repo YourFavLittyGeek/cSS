@@ -60,6 +60,7 @@ SETTINGS = {
     "CSS_3D_SEEDS": ("", "detector", "1 = 3-D seeds."),
     "CSS_ALLOW_ORIENT": (None, "detector", "1 = accept an unusual slice orientation."),
     "CSS_EXP": ("", "detector", "Experiment id for detect_css_exp."),
+    "CSS_SURFACE_ZONE": ("", "detector", "No longer read; still recorded in every run manifest (detect_css.active_switches)."),
 
     # --- quality checks -------------------------------------------------------------
     "CSS_QC_STRICT": (None, "quality", "1 = stop on failed quality checks instead of warning."),
@@ -79,6 +80,7 @@ SETTINGS = {
     "CSS_WATCH_S": ("30", "app", "Seconds between folder checks."),
     "CSS_LEARN_MIN": ("", "app", "Minimum reviewed studies before training is offered (empty = built-in)."),
     "CSS_PERCIVAL_EPOCHS": ("30", "app", "Image model training epochs."),
+    "CSS_PERCIVAL_D2": ("1", "app", "0 = evaluate the locked test cohort inside each training cycle; default 1 drops it (D2)."),
     "CSS_PERCIVAL_STALL_S": (None, "app", "Seconds before a training stage counts as stalled; unset = per-stage limits."),
     "CSS_TRAIN_GATE": (None, "app", "off = skip the training gate on all-synthetic data (tests)."),
     "PERCIVAL_APP_BUNDLE": ("", "app", "Path of the installed app bundle."),
