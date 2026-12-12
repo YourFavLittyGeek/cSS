@@ -10,20 +10,12 @@ working directory is changed:
 - Rollback capability upon failure or cancellation
 """
 
-import hashlib
 import json
 import os
 import shutil
 import time
 from typing import Any, Dict, List, Optional
-
-
-def _compute_sha256(path: str) -> str:
-    h = hashlib.sha256()
-    with open(path, "rb") as f:
-        while chunk := f.read(1024 * 1024):
-            h.update(chunk)
-    return h.hexdigest()
+from .unified_transfer_engine import compute_sha256 as _compute_sha256  # one shared SHA-256 helper
 
 
 class WorkingDirMigrationEngine:

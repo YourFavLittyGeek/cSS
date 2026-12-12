@@ -8,20 +8,12 @@ candidate calls, and radiologist reviews across the user's filesystem, offering 
 - Option D: Archive directly to external Data Vault
 """
 
-import hashlib
 import json
 import os
 import shutil
 import time
 from typing import Any, Dict, List, Optional
-
-
-def file_sha256(path: str) -> str:
-    h = hashlib.sha256()
-    with open(path, "rb") as f:
-        while chunk := f.read(1024 * 1024):
-            h.update(chunk)
-    return h.hexdigest()
+from .unified_transfer_engine import compute_sha256 as file_sha256  # noqa: F401  one shared SHA-256 helper, kept importable
 
 
 class LegacyMigrationEngine:

@@ -4,22 +4,13 @@ Provides controlled high-performance staging from external storage to local Mac 
 for compute-intensive neuroimaging pipelines, with atomic verified archival and safe cleanup.
 """
 
-import hashlib
 import json
 import os
 import shutil
 import time
 from typing import Any, Dict, List, Optional
 
-from .unified_transfer_engine import get_transfer_engine
-
-
-def compute_sha256(path: str) -> str:
-    h = hashlib.sha256()
-    with open(path, "rb") as f:
-        while chunk := f.read(1024 * 1024):
-            h.update(chunk)
-    return h.hexdigest()
+from .unified_transfer_engine import compute_sha256, get_transfer_engine  # compute_sha256: one shared SHA-256 helper
 
 
 class StagingManager:

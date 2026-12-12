@@ -14,7 +14,6 @@ Guarantees atomic stage progression: an interrupted or crashed stage is cleanly 
 and resumed from the last verified checkpoint without re-running prior stages.
 """
 
-import hashlib
 import json
 import os
 import shutil
@@ -33,12 +32,7 @@ PIPELINE_STAGES = [
 ]
 
 
-def file_sha256(path: str) -> str:
-    h = hashlib.sha256()
-    with open(path, "rb") as f:
-        while chunk := f.read(1024 * 1024):
-            h.update(chunk)
-    return h.hexdigest()
+from .unified_transfer_engine import compute_sha256 as file_sha256  # noqa: E402  one shared SHA-256 helper
 
 
 class JobRecoveryManager:

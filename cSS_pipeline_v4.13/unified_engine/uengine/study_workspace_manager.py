@@ -131,12 +131,7 @@ VALID_TRANSITIONS: Dict[str, Set[str]] = {
 }
 
 
-def compute_file_sha256(path: str) -> str:
-    h = hashlib.sha256()
-    with open(path, "rb") as f:
-        while chunk := f.read(1024 * 1024):
-            h.update(chunk)
-    return h.hexdigest()
+from .unified_transfer_engine import compute_sha256 as compute_file_sha256  # noqa: E402  one shared SHA-256 helper
 
 
 class StudyWorkspaceManager:

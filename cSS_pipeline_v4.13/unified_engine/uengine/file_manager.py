@@ -6,7 +6,6 @@ Manages dual-storage topology between Mac internal SSD and External Data Vault:
 """
 
 import glob
-import hashlib
 import os
 import shutil
 import time
@@ -22,12 +21,7 @@ STATUS_SYNCHRONIZED = "SYNCHRONIZED"
 STATUS_DRIVE_REQUIRED = "ARCHIVED_DRIVE_REQUIRED"
 
 
-def compute_hash(path: str) -> str:
-    h = hashlib.sha256()
-    with open(path, "rb") as f:
-        while chunk := f.read(1024 * 1024):
-            h.update(chunk)
-    return h.hexdigest()
+from .unified_transfer_engine import compute_sha256 as compute_hash  # noqa: E402  one shared SHA-256 helper
 
 
 class FileManager:
