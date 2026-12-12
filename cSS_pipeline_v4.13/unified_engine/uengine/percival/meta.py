@@ -970,18 +970,9 @@ def nested_top30(dev, arrays, unlabelled=None, missed=None):
         return dict(error=f"{type(e).__name__}: {str(e)[:120]}")
 
 
-def prepare_cycle(rows, mins, say, features=None, frozen=None, image_extra=None, char_extra=None, test_css_patients=None, recipe=None):
-    """training step 1, prepare: drop the internal-validation partition (D2), check partitions and the lockbox, split development
-    and test, the feature set and frozen families, and the extra marks each side may use. -> dict for the next steps"""
-    d2 = d2_enabled()
-    if d2:                                                             # P1 D2: the internal-validation partition is dropped before anything
-        rows = [r for r in rows if not r.get("test")]                  # reads it - only the partition marker is looked at
-        char_extra = [r for r in (char_extra or []) if not r.get("test")]
-        image_extra = [r for r in (image_extra or []) if not r.get("test")]
-        test_css_patients = None
-    check_partitions(rows)
-    from . import lockbox as LB                                       # P0.5: inert unless a lockbox is sealed (percival/lockbox/sealed.json)
-    LB.assert_no_lockbox(list(rows) + list(image_extra or []) + list(char_extra or []), "train_cycle")
+def prepare_cycle(rows, mins, say, d2, features=None, frozen=None, image_extra=None, char_extra=None, test_css_patients=None, recipe=None):
+    """training step 1, prepare (after train_cycle's D2, partition and lockbox gate): split development and test, the feature set
+    and frozen families, and the extra marks each side may use. -> dict for the next steps"""
     test = [r for r in rows if r.get("test")]; dev = [r for r in rows if not r.get("test")]
     if len(dev) < 10: raise ValueError(f"too few development candidates ({len(dev)})")
     y = np.array([r["y"] for r in dev], float); g = np.array([r["patient"] for r in dev]); w = training_weights(dev)   # T6
@@ -1185,7 +1176,16 @@ def train_cycle(rows, version, seed=0, cnn_epochs=30, progress=None, mins=None, 
     """one complete, reproducible training cycle -> model dict (components + meta + calibration + thresholds + full report)"""
     mins = mins or dict(studies=MIN_STUDIES, candidates=MIN_CANDIDATES, per_class=MIN_PER_CLASS)
     say = progress or (lambda *a: None)
-    P = prepare_cycle(rows, mins, say, features=features, frozen=frozen, image_extra=image_extra, char_extra=char_extra,
+    d2 = d2_enabled()
+    if d2:                                                             # P1 D2: the internal-validation partition is dropped before anything
+        rows = [r for r in rows if not r.get("test")]                  # reads it - only the partition marker is looked at
+        char_extra = [r for r in (char_extra or []) if not r.get("test")]
+        image_extra = [r for r in (image_extra or []) if not r.get("test")]
+        test_css_patients = None
+    check_partitions(rows)
+    from . import lockbox as LB                                       # P0.5: inert unless a lockbox is sealed (percival/lockbox/sealed.json)
+    LB.assert_no_lockbox(list(rows) + list(image_extra or []) + list(char_extra or []), "train_cycle")
+    P = prepare_cycle(rows, mins, say, d2, features=features, frozen=frozen, image_extra=image_extra, char_extra=char_extra,
                       test_css_patients=test_css_patients, recipe=recipe)
     T = fit_cycle(P, seed, cnn_epochs, say, recipe=recipe)
     model = record_cycle(P, T, version, seed, cnn_epochs, features=features, recipe=recipe)
