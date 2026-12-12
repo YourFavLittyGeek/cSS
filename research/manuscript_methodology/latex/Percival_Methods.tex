@@ -1,0 +1,322 @@
+\documentclass[11pt]{article}
+\usepackage[letterpaper,margin=1in]{geometry}
+\usepackage{amsmath,amssymb,amsthm,mathtools,bm}
+\usepackage{booktabs,graphicx,enumitem}
+\usepackage[hidelinks]{hyperref}
+\usepackage{fancyhdr}
+\pagestyle{fancy}\fancyhf{}\renewcommand{\headrulewidth}{0pt}
+\fancyfoot[L]{\footnotesize\texttt{Percival methodology --- provisional draft}}\fancyfoot[C]{\thepage}
+\theoremstyle{plain}
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{corollary}[theorem]{Corollary}
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\newtheorem{remark}[theorem]{Remark}
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\1}{\mathbb{1}}
+\DeclareMathOperator{\EDT}{EDT}\DeclareMathOperator{\med}{median}\DeclareMathOperator{\Fill}{fill}
+\DeclareMathOperator{\logit}{logit}\DeclareMathOperator{\ReLU}{ReLU}\DeclareMathOperator{\SD}{SD}
+\setlist{itemsep=1pt,topsep=3pt}
+\title{Percival: From Physics to Probability\\ An AI Framework for Detecting\\ Cortical Superficial Siderosis on MRI}
+\author{[Author names]\\ \small [Institution]}
+\date{Provisional draft --- no results are reported}
+\begin{document}
+\maketitle
+\begin{abstract}\noindent
+We specify every stage by which Percival maps a susceptibility-weighted image to a ranked list of candidate findings of cortical superficial siderosis (cSS). The framework is a composition of four components: a deterministic candidate generator (ALBUS), a penalized logistic characterization model (NOX), a convolutional image model on surface-aligned patches (LUMOS) and a stacked, calibrated integration model (Percival). We state each component as an explicit function of the image, derive the scale-selection and robustness properties on which the generator relies, and prove structural properties of the resulting score: it is defined only on generated candidates, it preserves the detector ordering, and it treats missing evidence explicitly.
+\end{abstract}
+
+\section{Physical Basis}
+Hemosiderin is paramagnetic. Its susceptibility difference $\Delta\chi>0$ relative to tissue perturbs the static field $B_0$ in and around a deposit, broadening the distribution of precession frequencies within a voxel and shortening the effective transverse relaxation time $T_2^{*}$. On a gradient-recalled echo acquired at echo time $\mathrm{TE}$ the voxel signal decays approximately as
+\begin{equation}\label{eq:signal}
+S(\mathrm{TE}) \;\propto\; e^{-\mathrm{TE}/T_2^{*}},
+\end{equation}
+so deposits appear dark; the same perturbation shifts the signal phase, which susceptibility-weighted imaging (SWI) combines with the magnitude to accentuate the contrast \cite{haacke}. Four consequences govern the design.
+\begin{enumerate}[label=(\roman*)]
+\item \emph{Darkness is relative.} Intensity depends on coil sensitivity, field, echo time and position, so darkness is measured against the local cortex (Definition~\ref{def:z}).
+\item \emph{cSS is a thin subpial sheet} \cite{charidimou15}, appearing in each slice as a curvilinear line, doubled (``tram-track'') when both banks of a sulcus are coated. Candidates are therefore sought as ridges in a band around the pial surface (Definitions~\ref{def:ridge}--\ref{def:band}).
+\item \emph{Apparent size depends on acquisition.} The perturbed field extends beyond the deposit (``blooming'') and grows with $B_0$, $\mathrm{TE}$ and voxel size \cite{greenberg,nandigam}; thresholds are set in millimetres and acquisition descriptors enter the learned components.
+\item \emph{Veins share the contrast.} Deoxyhaemoglobin is paramagnetic, so veins are dark as well \cite{charidimou15,greenberg}. They differ in geometry---tubes in the CSF or across the cortex, continuing as networks---which is encoded as measurements (Section~\ref{sec:nox}) and learned from the image (Section~\ref{sec:lumos}).
+\end{enumerate}
+
+\section{Architecture}
+\begin{definition}[Candidate set]\label{def:G}
+Let $I:\Omega\to\R$ be the susceptibility image on its native voxel grid $\Omega$ and $A$ the co-registered anatomy. Candidate generation is a map
+\[
+G:(I,A)\longmapsto\{c_1,\dots,c_K\},\qquad c_k\subset\Omega ,
+\]
+returning finitely many connected voxel sets, the \emph{candidates}.
+\end{definition}
+\begin{definition}[Percival score]\label{def:S}
+For $c\in G(I,A)$ let $s_4(c)$ be the detector score, $\ell_N(c)$ the characterization log-odds and $\ell_L(c)$ the image log-odds. The candidate score is
+\begin{equation}\label{eq:S}
+S(c)=\sigma\Bigl(a+b\,m\bigl(g(s_4(c)),\,\ell_N(c),\,\ell_L(c)\bigr)\Bigr),\qquad \sigma(u)=\frac{1}{1+e^{-u}},
+\end{equation}
+where $g$ is a monotone recalibration (Definition~\ref{def:g}), $m$ the integration meta-model (Definition~\ref{def:meta}) and $(a,b)$ calibration constants (Definition~\ref{def:cal}).
+\end{definition}
+Figure~\ref{fig:arch} shows the composition, and Figure~\ref{fig:flow} the computations on a synthetic image.
+
+\begin{figure}[t]\centering
+\includegraphics[width=\linewidth]{Figure1_architecture.pdf}
+\caption{Architecture of Percival. Preprocessing places anatomy on the native susceptibility grid and computes the pial geometry (Section~\ref{sec:pre}). ALBUS proposes candidates $c_1,\dots,c_K$ with definition score $s_4$ (Section~\ref{sec:albus}). For each candidate, the recalibrated detector score $g(s_4)$, the NOX log-odds $\ell_N$ and the LUMOS log-odds $\ell_L$ are combined out-of-fold in a stacked meta-model and calibrated to $S(c)$ (Section~\ref{sec:int}), which orders the list for the reader. A lesion not in $G(I,A)$ receives no score (Theorem~\ref{thm:cond}). Thumbnails are from a synthetic phantom.}\label{fig:arch}
+\end{figure}
+
+\section{Preprocessing}\label{sec:pre}
+The image is analysed on its native grid without resampling; examinations whose voxel array is not axial are not analysed, and obliquity above $20^\circ$ lowers the quality status. On the reference route a same-session T1-weighted image is segmented with SynthSeg \cite{synthseg} or FreeSurfer \cite{freesurfer} (which also provides the Destrieux parcellation \cite{destrieux}), registered rigidly or by boundary-based registration, and its labels $L$ are transferred to $\Omega$ by nearest-neighbour interpolation; the brain mask $B$ is the label mask dilated by $5$~mm. Without a T1 image, the susceptibility image is skull-stripped with SynthStrip \cite{synthstrip} and segmented directly.
+\begin{definition}[Tissue and pial geometry]\label{def:geom}
+Let $C_x$ be the cortical labels, $W$ the white-matter and deep-nucleus labels and $\mathrm{CSF}=B\setminus\{L>0\}$. The tissue mask is
+\begin{equation}\label{eq:T}
+T=\Fill\bigl(B\cap\{L>0\}\cap\neg\mathrm{CSF}\bigr).
+\end{equation}
+With $\EDT(\bm x;M)$ the Euclidean distance (in mm, anisotropic spacing) from $\bm x$ to the nearest voxel of $M$, the \emph{signed pial distance} and \emph{outward normal} are
+\begin{align}
+d_p(\bm x)&=\EDT(\bm x;T)-\EDT(\bm x;\neg T),\label{eq:dp}\\
+\bm n(\bm x)&=\frac{\nabla(G_{1\,\mathrm{mm}}*d_p)(\bm x)}{\lVert\nabla(G_{1\,\mathrm{mm}}*d_p)(\bm x)\rVert}.\label{eq:n}
+\end{align}
+\end{definition}
+\begin{remark}
+$d_p<0$ in tissue, $d_p>0$ in CSF and $d_p=0$ on $\partial T$. Because the search band (Definition~\ref{def:band}) is defined through $d_p$, a registration error translates the band itself. The residual offset between $\partial T$ and the intensity edge is therefore estimated on every examination by an iterative robust rigid fit; an offset above $1.5$~mm marks the examination low-confidence, and a failed registration stops the analysis before any candidate is produced.
+\end{remark}
+
+\section{Candidate Generation (ALBUS)}\label{sec:albus}
+Candidate generation is deterministic; every constant below is fixed.
+
+\subsection{Darkness relative to the local cortex}
+\begin{definition}[Robust darkness]\label{def:z}
+Let $I_c=\min\bigl(I,P_{99.5}(I\mid B)\bigr)$ and $c=\{I_c(\bm x):\bm x\in C_x,\ I(\bm x)>0\}$. Set
+\begin{equation}\label{eq:mad}
+\mu=\med(c),\qquad s=1.4826\,\med\lvert c-\mu\rvert+10^{-6}.
+\end{equation}
+For a reference mask $R\subseteq\Omega$ define the normalized-convolution reference
+\begin{equation}\label{eq:ref}
+\mathrm{ref}_R(\bm x)=
+\begin{cases}
+\dfrac{[G_{10\,\mathrm{mm}}*(I_c\1_R)](\bm x)}{[G_{10\,\mathrm{mm}}*\1_R](\bm x)}, & [G_{10\,\mathrm{mm}}*\1_R](\bm x)>0.05,\\[8pt]
+\mu, & \text{otherwise},
+\end{cases}
+\end{equation}
+and the two-pass darkness
+\begin{equation}\label{eq:z}
+z_1=\frac{I_c-\mathrm{ref}_{C_x}}{s},\qquad
+z=\frac{I_c-\mathrm{ref}_{C_x\cap\{z_1>-2\}}}{s}.
+\end{equation}
+\end{definition}
+\begin{lemma}[Consistency of the scale]\label{lem:mad}
+If $c\sim\mathcal N(\mu,\varsigma^2)$, then $1.4826\,\med\lvert c-\mu\rvert\to\varsigma$.
+\end{lemma}
+\begin{proof}
+$\lvert c-\mu\rvert/\varsigma$ is half-normal with median $\Phi^{-1}(3/4)\approx0.67449$, so $\med\lvert c-\mu\rvert=0.67449\,\varsigma$ and $1/0.67449\approx1.4826$.
+\end{proof}
+\begin{remark}
+The median absolute deviation has a breakdown point of $50\%$, so the dark tail contributed by lesions does not inflate $s$. The second pass of \eqref{eq:z} removes locally dark cortex, including extensive cSS, from its own reference; uniformly dark cortex such as the iron-rich motor strip is not locally dark and remains in the reference.
+\end{remark}
+
+\subsection{Enhancement of thin dark lines}
+\begin{definition}[Multiscale line response]\label{def:ridge}
+In each axial slice, with in-plane coordinates $(u,v)$, let
+\begin{equation}\label{eq:H}
+\bm H_\sigma(\bm x)=\sigma^2\begin{pmatrix}\partial_{uu}&\partial_{uv}\\ \partial_{uv}&\partial_{vv}\end{pmatrix}(G_\sigma*I)(\bm x),
+\end{equation}
+with eigenvalues $\lambda_1\le\lambda_2$. The line response \cite{sato} is
+\begin{equation}\label{eq:R}
+R(\bm x)=\max_{\sigma\in\Sigma}\ \max\bigl(\lambda_2(\bm H_\sigma(\bm x)),0\bigr),\qquad \Sigma=\{0.6,\,1.2,\,1.8\}\ \mathrm{mm},
+\end{equation}
+with $\sigma_{\mathrm{px}}=\max\bigl(0.5,\ \sigma_{\mathrm{mm}}/\sqrt{v_xv_y}\bigr)$ for in-plane voxel sizes $v_x,v_y$.
+\end{definition}
+\begin{proposition}[Scale selection]\label{prop:scale}
+Let a dark line of depth $D>0$ and half-width $w>0$ have the cross-sectional profile $I(u)=I_0-D\,e^{-u^2/2w^2}$, constant along $v$. Then at the centre line $\lambda_1=0$ and
+\[
+\lambda_2(\sigma)=\frac{D\,w\,\sigma^2}{(\sigma^2+w^2)^{3/2}},
+\]
+which is maximized at $\sigma^{\star}=\sqrt2\,w$.
+\end{proposition}
+\begin{proof}
+Convolving the Gaussian profile with $G_\sigma$ gives $I_0-D\,\frac{w}{\rho}e^{-u^2/2\rho^2}$ with $\rho^2=\sigma^2+w^2$. Its second derivative at $u=0$ is $Dw/\rho^3$, and the derivative along $v$ vanishes, so $\lambda_2=\sigma^2Dw/\rho^3$ and $\lambda_1=0$. Then $\frac{d}{d\sigma}\ln\lambda_2=\frac2\sigma-\frac{3\sigma}{\sigma^2+w^2}=0$ gives $\sigma^2=2w^2$.
+\end{proof}
+\begin{corollary}
+The scales $\Sigma$ respond most strongly to line half-widths $w=\sigma/\sqrt2\approx0.42,\,0.85,\,1.27$~mm. A blob gives two large eigenvalues and a uniform region two small ones, so $R$ is selective for line-like darkness. Because $\Sigma$ is fixed in millimetres, the same physical widths are targeted at every resolution.
+\end{corollary}
+
+\subsection{Search band and hysteresis}
+\begin{definition}[Search band]\label{def:band}
+\begin{equation}\label{eq:band}
+Z_s=B\cap\{-3.5\ \mathrm{mm}\le d_p\le4.0\ \mathrm{mm}\}\cap\neg W,\qquad
+Z=Z_s\setminus\{\bm x\in B:\EDT(\bm x;\neg B)<3\ \mathrm{mm}\}.
+\end{equation}
+Generation additionally admits voxels of $W$ within $4$~mm of $Z$.
+\end{definition}
+\begin{definition}[Hysteresis]\label{def:hyst}
+With percentiles of $R$ over $Z_s$, define the strong and weak sets
+\begin{equation}\label{eq:hyst}
+\mathcal S=Z\cap\{z<-2.5\}\cap\{R>P_{85}\},\qquad
+\mathcal W=Z\cap\{z<-2.0\}\cap\{R>P_{80}\}.
+\end{equation}
+Within each hemisphere, a $26$-connected component of $\mathcal W$ is retained if and only if it meets $\mathcal S$.
+\end{definition}
+\begin{remark}
+Since $\mathcal S\subseteq\mathcal W$, hysteresis keeps faint extensions only when they connect to a convincing dark ridge core. Components closer than $g=\min(\max(3,2v_z),4)$~mm are merged ($v_z$ the slice spacing), groups exceeding $40$~mm are split back, and fragments in the same cortical region within $5$~mm are joined. Gates remove objects of volume $<25$~mm$^3$, of through-plane extent below two slices and $2.4$~mm, of elongation $<2$ (single pieces), or with no cortical label nearby. Of the definition rules (Supplementary Table~S3), only infratentorial core $\ge50\%$ and ventricular contact remove objects; all others flag and reorder.
+\end{remark}
+
+\subsection{Definition score}
+\begin{definition}[Definition score]\label{def:s4}
+For a candidate $c$, let $\mathrm{depth}=-\frac1{\lvert c\rvert}\sum_{\bm x\in c}z(\bm x)$, $\tilde d_p=\med_{c}d_p$, $\mathrm{sheet}=1-\med_c\lvert\lambda_2\rvert/\lvert\lambda_3\rvert$ of the three-dimensional Hessian (scales $0.8,1.6$~mm), $\alpha=\med_c\lvert\bm e_3\cdot\bm n\rvert$, and $\mathrm{tram}$ the fraction of normal walks finding a dark opposite bank with brighter intervening CSF. Then
+\begin{align}
+s_4&=\sqrt{\max(\mathrm{depth},0)}\,\bigl(0.25+\mathrm{surf}\bigr)\bigl(0.25+\mathrm{sheet}\bigr)\bigl(0.5+\alpha\bigr)\bigl(1+\mathrm{tram}\bigr)\prod_k\pi_k,\label{eq:s4}\\
+\mathrm{surf}&=\exp\!\Bigl[-\Bigl(\frac{\tilde d_p+0.5}{1.5}\Bigr)^{2}\Bigr],\label{eq:surf}
+\end{align}
+with penalties $\pi_k\in\{0.5,0.7,0.5,0.3\}$ for artefact zones, midline proximity ($<5$~mm), through-plane extent $>40$~mm and infratentorial position. Undefined terms take $\mathrm{sheet}=\alpha=0.5$, $\mathrm{tram}=0$.
+\end{definition}
+\begin{proposition}[Shape of the surface term]
+$\mathrm{surf}$ attains its maximum $1$ at $\tilde d_p=-0.5$~mm and falls to $\tfrac12$ at $\lvert\tilde d_p+0.5\rvert=1.5\sqrt{\ln2}\approx1.25$~mm.
+\end{proposition}
+\begin{proof}
+The exponent is $\le0$ with equality iff $\tilde d_p=-0.5$; solving $\exp(-x^2/2.25)=\tfrac12$ gives $x^2=2.25\ln2$.
+\end{proof}
+\begin{remark}
+For $\mathrm{depth}>0$, every factor of \eqref{eq:s4} is strictly positive, so a candidate failing one element of the definition is ranked lower but never assigned zero. The square root damps darkness because veins may be darker than cSS. $s_4$ is an ordering, not a probability.
+\end{remark}
+
+\section{Candidate Characterization (NOX)}\label{sec:nox}
+\begin{definition}[Characterization model]
+Each candidate has an input vector $\bm\varphi(c)\in\R^{35}$: $29$ closed-form image measurements in five domains (darkness, position relative to the surface, local shape, global shape and size, vascular context; Supplementary Table~S4) and six acquisition descriptors. With training medians imputed ($\bm\varphi_{\mathrm{imp}}$) and training means $\bm m$ and standard deviations $\bm s$,
+\begin{equation}\label{eq:nox}
+\ell_N(c)=\logit P(y=1\mid c)=\beta_0+\bm\beta^{\top}\tilde{\bm\varphi}(c),\qquad\tilde{\bm\varphi}=(\bm\varphi_{\mathrm{imp}}-\bm m)\oslash\bm s .
+\end{equation}
+The coefficients maximize
+\begin{equation}\label{eq:pll}
+\mathcal L(\bm\theta)=\sum_i w_i\bigl[y_i\eta_i-\log(1+e^{\eta_i})\bigr]-\frac\lambda2\lVert\bm\beta\rVert^2,\qquad \eta_i=\bm a_i^{\top}\bm\theta,\ \bm\theta=(\beta_0,\bm\beta),
+\end{equation}
+with weights $w_i=\frac{0.5}{\pi^{y_i}(1-\pi)^{1-y_i}}\cdot\min\!\bigl(1,\tfrac{20}{n_{g(i)}}\bigr)\cdot\omega_i$ (class balance at prevalence $\pi$, patient cap with $n_g$ candidates per patient, inverse inclusion probability $\omega_i$).
+\end{definition}
+\begin{proposition}[Strict concavity]\label{prop:concave}
+If $\lambda>0$, all $w_i>0$ and the design matrix $\bm A=[\bm a_i^\top]$ has full column rank and both classes are present, then $\mathcal L$ is strictly concave and has a unique maximizer.
+\end{proposition}
+\begin{proof}
+$\nabla^2\mathcal L=-(\bm A^\top\bm V\bm A+\bm P)$ with $\bm V=\mathrm{diag}(w_i\mu_i(1-\mu_i))$, $\mu_i=\sigma(\eta_i)\in(0,1)$, and $\bm P=\lambda\,\mathrm{diag}(0,1,\dots,1)\succeq0$. Since $\bm V\succ0$ and $\bm A$ has full column rank, $\bm A^\top\bm V\bm A\succ0$, hence $\nabla^2\mathcal L\prec0$. A strictly concave function that is coercive (the penalty bounds $\bm\beta$; with both classes present the likelihood bounds $\beta_0$) has a unique maximizer.
+\end{proof}
+\begin{remark}
+The maximizer is found by Newton's method (iteratively reweighted least squares),
+\begin{equation}\label{eq:irls}
+(\bm A^\top\bm V\bm A+\bm P)\,\bm\delta=\bm A^\top\bigl(\bm w\odot(\bm y-\bm\mu)\bigr)-\bm P\bm\theta,\qquad \bm\theta\leftarrow\bm\theta+t\,\bm\delta,
+\end{equation}
+with $t$ halved until $\mathcal L$ does not decrease. The penalty is
+\begin{equation}\label{eq:lambda}
+\lambda^\star=\arg\min_{\lambda\in\Lambda}\ \frac15\sum_{f=1}^{5}\frac{-\sum_{i\in f}w_i\bigl[y_i\log\hat p_i^{(-f)}+(1-y_i)\log(1-\hat p_i^{(-f)})\bigr]}{\sum_{i\in f}w_i},
+\end{equation}
+over nine values $\Lambda$ log-spaced in $[10^{-2},10^{3}]$ and five patient-grouped inner folds, after which the model is refitted on all training rows. Because inputs are correlated by construction, coefficients are not interpreted as independent effects.
+\end{remark}
+
+\section{Image Analysis (LUMOS)}\label{sec:lumos}
+\begin{definition}[Surface-aligned patch]
+For a candidate $c$, a patch is sampled at $0.5$~mm in the local frame $(u,v,n)$: $u$ along the candidate, $n$ the outward normal \eqref{eq:n}, and $v$ completing the frame. With $z_P=\mathrm{clip}\bigl((I-\mathrm{ref}_P)/s,-8,4\bigr)$, $\mathrm{ref}_P$ the median of the patch's cortical voxels outside $c$ and $s$ from \eqref{eq:mad}, the input $\bm P(c)\in\R^{7\times49\times17}$ ($24.5\times8.5$~mm on the $(u,n)$ plane) stacks: the minimum and mean of $z_P$ over $\lvert v\rvert\le1.5$~mm; the minimum over $\lvert u\rvert\le4$~mm on the $(v,n)$ plane; the cortex, CSF and white-matter fractions; and the signed boundary distance along $n$ (intensity maps scaled by $\tfrac14$).
+\end{definition}
+\begin{definition}[Network]
+\begin{equation}\label{eq:cnn}
+\bm A^{(1)}=\ReLU\bigl(\bm W^{(1)}*\bm P+\bm b^{(1)}\bigr),\quad
+\bm Q=\mathrm{maxpool}_{2\times2}\bigl(\bm A^{(1)}\bigr),\quad
+\bm A^{(2)}=\ReLU\bigl(\bm W^{(2)}*\bm Q+\bm b^{(2)}\bigr),
+\end{equation}
+with $8$ and $16$ filters of size $3\times3$; $\bm f=\bigl[\mathrm{mean}_{u,n}\bm A^{(2)},\ \max_{u,n}\bm A^{(2)}\bigr]\in\R^{32}$ and $f(\bm P)=\bm w^{(3)\top}\bm f+b^{(3)}$.
+\end{definition}
+\begin{proposition}[Size and receptive field]
+The network has $1{,}713$ parameters, and each unit of $\bm A^{(2)}$ sees $8\times8$ input samples ($4\times4$~mm).
+\end{proposition}
+\begin{proof}
+$7\cdot9\cdot8+8=512$, $8\cdot9\cdot16+16=1{,}168$ and $32+1=33$ sum to $1{,}713$. A $3\times3$ convolution, a $2\times2$ stride-$2$ pool and a further $3\times3$ convolution give a receptive field of $3+1+2\cdot2=8$ samples.
+\end{proof}
+\begin{definition}[Training and ensemble]
+Parameters minimize the class-balanced cross-entropy with weight decay,
+\begin{equation}\label{eq:loss}
+\mathcal J=-\frac{\sum_i w_i\bigl[y_i\log p_i+(1-y_i)\log(1-p_i)\bigr]}{\sum_iw_i}+\frac{\lambda}{2}\sum\lVert\bm W\rVert^2,\qquad p_i=\sigma(f(\bm P_i)),\ \lambda=10^{-4},
+\end{equation}
+by Adam (learning rate $3\times10^{-3}$, batch $64$, at most $40$ epochs, early stopping after six epochs without improvement on $20\%$ of training \emph{patients}), with flips along $u$, rotations within $\pm15^\circ$, smooth intensity gain and simulated coarser sampling. With $K=3$ networks from different seeds,
+\begin{equation}\label{eq:ens}
+\ell_L(c)=\frac1{2K}\sum_{k=1}^{K}\Bigl[f_k\bigl(\bm P(c)\bigr)+f_k\bigl(\bm P^{\leftrightarrow u}(c)\bigr)\Bigr],
+\end{equation}
+and the standard deviation of the $2K$ logits is recorded as uncertainty.
+\end{definition}
+\begin{remark}
+Global maximum pooling lets the network respond to the most cSS-like $4$~mm sub-region anywhere in the patch. Because the frame is anchored to the pial surface, a subpial sheet and a vein in the CSF occupy different positions along $n$ regardless of their orientation in the scanner.
+\end{remark}
+
+\section{Integration (Percival)}\label{sec:int}
+\begin{definition}[Out-of-fold inputs]
+For training candidate $i$ in patient-grouped fold $f(i)$, each component output entering integration is
+\begin{equation}\label{eq:oof}
+\hat\ell_i=\frac15\sum_{r=1}^{5}h^{(-f_r(i))}(x_i),
+\end{equation}
+where $h^{(-f)}$ is the component fitted without fold $f$ and $r$ indexes five fold seeds \cite{wolpert}. For new examinations, components are refitted on all training data.
+\end{definition}
+\begin{definition}[Detector recalibration]\label{def:g}
+\begin{equation}\label{eq:g}
+g(s_4)=\alpha+\beta\log(s_4+0.05),\qquad\beta\ge10^{-3}.
+\end{equation}
+\end{definition}
+\begin{definition}[Meta-model]\label{def:meta}
+$m$ is the penalized logistic model of \eqref{eq:nox}--\eqref{eq:lambda} applied to
+\begin{equation}\label{eq:x}
+\bm x=\bigl[\,g(s_4),\ \ell_N,\ \ell_L,\ \delta_N,\ \delta_L,\ \SD(\bm\ell),\ \max\bm\ell-\min\bm\ell\,\bigr],
+\end{equation}
+where $\bm\ell$ collects the available log-odds and $\delta_N,\delta_L$ indicate missing outputs.
+\end{definition}
+\begin{definition}[Calibration]\label{def:cal}
+With $u=m(\bm x)$, a common slope is estimated across folds,
+\begin{equation}\label{eq:calslope}
+(\hat b,\{\hat a_f\})=\arg\max\ \sum_f\sum_{i\in f}\Bigl[y_i(a_f+bu_i)-\log\bigl(1+e^{a_f+bu_i}\bigr)\Bigr]-\frac12b^2,\qquad b\ge10^{-3},
+\end{equation}
+the intercept $a$ is refitted with $b=\hat b$ fixed, and $S=\sigma(a+\hat b\,u)$.
+\end{definition}
+\begin{definition}[Review thresholds]
+Over $200$ patient-level bootstrap replicates $b$, let $t^{\mathrm{lo}}_b=\max\{t:\mathrm{Sens}_b(t)\ge0.95\}$ and $t^{\mathrm{hi}}_b=\min\{t:\mathrm{Spec}_b(t)\ge0.90\}$. Then
+\begin{equation}\label{eq:thr}
+t_{\mathrm{lo}}=\min\bigl(\hat t^{\mathrm{lo}},\,P_{10}\{t^{\mathrm{lo}}_b\}\bigr),\qquad
+t_{\mathrm{hi}}=\max\bigl(\hat t^{\mathrm{hi}},\,P_{90}\{t^{\mathrm{hi}}_b\}\bigr).
+\end{equation}
+\end{definition}
+
+\section{Properties of the Score}
+\begin{theorem}[Conditioning on generation]\label{thm:cond}
+$S$ is defined only on $G(I,A)$. Consequently, for any reference set of lesions $\mathcal L^{\mathrm{ref}}$ and any matching rule, the proportion of lesions matched by a candidate with $S\ge t$ is at most the proportion matched by any candidate in $G(I,A)$, for every threshold $t$ and every choice of $g,m,a,b$.
+\end{theorem}
+\begin{proof}
+By Definition~\ref{def:S}, $S$ is a function on $G(I,A)$. The set $\{c\in G(I,A):S(c)\ge t\}$ is a subset of $G(I,A)$, so the set of lesions it matches is a subset of those matched by $G(I,A)$.
+\end{proof}
+\begin{proposition}[Order preservation]\label{prop:order}
+Fix $\ell_N,\ell_L$ and suppose the fitted meta-model $m$ is strictly increasing in its first argument. Then $S$ is strictly increasing in $s_4$.
+\end{proposition}
+\begin{proof}
+$g$ is strictly increasing because $\beta\ge10^{-3}>0$; $m$ is strictly increasing in $g(s_4)$ by assumption; $\hat b\ge10^{-3}>0$; and $\sigma$ is strictly increasing. A composition of strictly increasing maps is strictly increasing.
+\end{proof}
+\begin{remark}
+The recalibration constraint guarantees only the first link. Because the disagreement terms $\SD(\bm\ell)$ and $\max\bm\ell-\min\bm\ell$ also depend on $g(s_4)$, whether the fitted $m$ is increasing in its first argument depends on the signs and sizes of the fitted coefficients; it is a property of each fitted model, to be checked and reported, not assumed.
+\end{remark}
+\begin{proposition}[Explicit absence]
+A missing component output enters \eqref{eq:x} only through its indicator $\delta$ and is excluded from $\bm\ell$; its effect on $S$ is the fitted coefficient of $\delta$, not an imputed negative log-odds.
+\end{proposition}
+\begin{remark}[Meaning of $S$]
+$S$ is a calibrated candidate-level probability that a proposed object is cSS. It is not an examination-level diagnosis or a multifocality grade; examination summaries such as $\max_cS(c)$ are orderings. Through \eqref{eq:z} and \eqref{eq:signal}, darkness and apparent size depend on $B_0$, $\mathrm{TE}$ and voxel size; these dependencies are exposed to NOX through acquisition descriptors and remain a source of between-scanner variation.
+\end{remark}
+
+\begin{figure}[p]\centering
+\includegraphics[width=\linewidth]{Figure2_pipeline_on_phantom.pdf}
+\caption{Computations of Section~\ref{sec:albus} on a synthetic image (0.5~mm pixels). (a)~Image with cSS lining both banks of a sulcus, a surface vein and a vein cross-section. (b)~Signed pial distance $d_p$ \eqref{eq:dp}. (c)~Search band \eqref{eq:band}. (d)~Darkness $z$ \eqref{eq:z}. (e)~Line response $R$ \eqref{eq:R}. (f)~Hysteresis: strong (yellow) and weak (blue) \eqref{eq:hyst}. (g)~Candidates; both veins are proposed with the cSS, which is why characterization and image analysis are needed. (h)~Surface term of $s_4$ \eqref{eq:surf}. (i)~Recalibration \eqref{eq:g} for three slopes. Panels a--g use simplified two-dimensional versions of the equations; the phantom contains no patient data.}\label{fig:flow}
+\end{figure}
+
+\section*{Implementation}
+Percival is implemented in Python; learning components use NumPy without external machine-learning libraries, and anatomical processing uses FreeSurfer 8.2.0. Every run writes a manifest of input hashes, parameters, software versions and detector build. [AUTHOR CONFIRMATION REQUIRED: code- and data-availability statement.]
+
+\begin{thebibliography}{99}\small
+\bibitem{charidimou15} A.~Charidimou, J.~Linn, M.~W.~Vernooij, et al. Cortical superficial siderosis: detection and clinical significance in cerebral amyloid angiopathy and related conditions. \emph{Brain} 138:2126--2139, 2015.
+\bibitem{haacke} E.~M.~Haacke, Y.~Xu, Y.-C.~N.~Cheng, J.~R.~Reichenbach. Susceptibility weighted imaging (SWI). \emph{Magn Reson Med} 52:612--618, 2004.
+\bibitem{nandigam} R.~N.~K.~Nandigam, A.~Viswanathan, P.~Delgado, et al. MR imaging detection of cerebral microbleeds: effect of susceptibility-weighted imaging, section thickness, and field strength. \emph{AJNR} 30:338--343, 2009.
+\bibitem{greenberg} S.~M.~Greenberg, M.~W.~Vernooij, C.~Cordonnier, et al. Cerebral microbleeds: a guide to detection and interpretation. \emph{Lancet Neurol} 8:165--174, 2009.
+\bibitem{synthstrip} A.~Hoopes, J.~S.~Mora, A.~V.~Dalca, B.~Fischl, M.~Hoffmann. SynthStrip: skull-stripping for any brain image. \emph{NeuroImage} 260:119474, 2022.
+\bibitem{synthseg} B.~Billot, D.~N.~Greve, O.~Puonti, et al. SynthSeg: segmentation of brain MRI scans of any contrast and resolution without retraining. \emph{Med Image Anal} 86:102789, 2023.
+\bibitem{freesurfer} B.~Fischl. FreeSurfer. \emph{NeuroImage} 62:774--781, 2012.
+\bibitem{destrieux} C.~Destrieux, B.~Fischl, A.~Dale, E.~Halgren. Automatic parcellation of human cortical gyri and sulci using standard neuroanatomical nomenclature. \emph{NeuroImage} 53:1--15, 2010.
+\bibitem{sato} Y.~Sato, S.~Nakajima, N.~Shiraga, et al. Three-dimensional multi-scale line filter for segmentation and visualization of curvilinear structures in medical images. \emph{Med Image Anal} 2:143--168, 1998.
+\bibitem{wolpert} D.~H.~Wolpert. Stacked generalization. \emph{Neural Netw} 5:241--259, 1992.
+\end{thebibliography}
+\end{document}
