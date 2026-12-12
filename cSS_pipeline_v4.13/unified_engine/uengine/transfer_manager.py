@@ -10,7 +10,6 @@ Manages durable copy/move transfers from Mac internal NVMe SSD to External Data 
 
 import os
 import json
-import time
 import shutil
 from typing import Dict, Any, List, Optional
 
@@ -79,102 +78,8 @@ class TransferManager:
         except Exception:
             return []
 
-    def _save_queue(self, queue: List[Dict[str, Any]]) -> None:
-        tmp = self.queue_file + ".tmp"
-        with open(tmp, "w") as f:
-            json.dump(queue, f, indent=2)
-        os.replace(tmp, self.queue_file)
-
     def get_queue(self) -> List[Dict[str, Any]]:
         return self._load_queue()[::-1]
-
-    def enqueue_study(self, study_code: str, action: str = "archive") -> Dict[str, Any]:
-        """Enqueue an entire study for verified transfer to Data Vault."""
-        q = self._load_queue()
-        job_id = f"job_{study_code}_{int(time.time())}"
-
-        # Find files for study
-        src_files = []
-        review_file = os.path.join(self.base_dir, "review", f"{study_code}_candidates.csv")
-        if os.path.isfile(review_file):
-            src_files.append(review_file)
-        subj_dir = os.path.join(self.base_dir, "subjects", study_code)
-        if os.path.isdir(subj_dir):
-            for root, _, files in os.walk(subj_dir):
-                for f in files:
-                    src_files.append(os.path.join(root, f))
-
-        total_bytes = sum(os.path.getsize(f) for f in src_files if os.path.isfile(f))
-
-        entry = {
-            "job_id": job_id,
-            "study_code": study_code,
-            "action": action,
-            "total_files": len(src_files),
-            "total_bytes": total_bytes,
-            "transferred_bytes": 0,
-            "progress_pct": 0,
-            "status": "pending",  # pending, transferring, completed, paused, failed
-            "enqueued_at": time.strftime("%Y-%m-%d %H:%M:%S"),
-            "completed_at": None,
-            "error": None,
-            "retries": 0,
-        }
-        q.append(entry)
-        self._save_queue(q)
-        return {"ok": True, "job": entry}
-
-    def process_next(self) -> Dict[str, Any]:
-        """Process next pending job in queue with strict checksum verification."""
-        if not self.vault_root or not os.path.exists(self.vault_root):
-            return {"ok": False, "error": "External Data Vault is disconnected"}
-
-        q = self._load_queue()
-        pending = [j for j in q if j["status"] == "pending"]
-        if not pending:
-            return {"ok": True, "message": "Queue is empty"}
-
-        job = pending[0]
-        job["status"] = "transferring"
-        self._save_queue(q)
-
-        code = job["study_code"]
-        target_vault_dir = os.path.join(self.vault_root, "Processed_MRI", code)
-        os.makedirs(target_vault_dir, exist_ok=True)
-
-        try:
-            # Phase 1b: one verified, study-locked, all-or-nothing, write-once archive job (an archived file with different
-            # content is a conflict: nothing is written and the queue item fails with the reason)
-            from .transfer.service import TransferService
-            pairs = []
-            rev_file = os.path.join(self.base_dir, "review", f"{code}_candidates.csv")
-            if os.path.isfile(rev_file):
-                pairs.append((rev_file, os.path.join(self.vault_root, "Candidates", "ALBUS", f"{code}_candidates.csv")))
-            subj_dir = os.path.join(self.base_dir, "subjects", code)
-            if os.path.isdir(subj_dir):
-                pairs.append((subj_dir, target_vault_dir))
-            if pairs:
-                svc = TransferService(self.base_dir, self.vault_root)
-                try:
-                    rep = svc.transfer("archive", pairs, study_id=code)
-                finally:
-                    svc.close()
-                if not rep["ok"]:
-                    raise IOError(f"archive job {rep['job_id']} ended {rep['state']}: {'; '.join(rep['errors'])}")
-                job["transfer_job_id"] = rep["job_id"]
-                job["transferred_bytes"] = sum(os.path.getsize(p) for p in rep["committed"] if os.path.isfile(p))
-
-            job["status"] = "completed"
-            job["progress_pct"] = 100.0
-            job["completed_at"] = time.strftime("%Y-%m-%d %H:%M:%S")
-            self._save_queue(q)
-            return {"ok": True, "job_id": job["job_id"], "status": "completed"}
-        except Exception as e:
-            job["status"] = "failed"
-            job["error"] = str(e)
-            job["retries"] += 1
-            self._save_queue(q)
-            return {"ok": False, "error": str(e)}
 
     def free_up_mac_space_preview(self) -> Dict[str, Any]:
         """Audit studies and directories that have verified Data Vault copies and can be safely reclaimed."""

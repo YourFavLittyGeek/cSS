@@ -1,21 +1,13 @@
-"""working_dir_migration.py - Safe Working Directory Migration Engine for PERCIVAL.
+"""working_dir_migration.py - plan a working-directory move for PERCIVAL (capacity, permissions, active jobs).
 
-Provides automated, transactional migration of active working files when the
-working directory is changed:
-- Pre-migration capacity and permission checks
-- Active job inspection (prevents moving files while pipeline writes)
-- Persistent migration journal (`working_dir_migration_journal.json`)
-- Resumable file transfer with SHA-256 verification
-- Preserves old working directory intact as a safe backup
-- Rollback capability upon failure or cancellation
+Executing a migration is disabled (Phase 1e.2 guard in app/css_app.py); the old execute/journal code was removed
+on 2026-12-12 at the user's request. Only the read-only plan remains.
 """
 
 import json
 import os
 import shutil
-import time
-from typing import Any, Dict, List, Optional
-from .unified_transfer_engine import compute_sha256 as _compute_sha256  # one shared SHA-256 helper
+from typing import Any, Dict, List
 
 
 class WorkingDirMigrationEngine:
@@ -35,23 +27,6 @@ class WorkingDirMigrationEngine:
         self.current_base_dir = os.path.abspath(current_base_dir)
         self.app_data_dir = os.path.join(self.current_base_dir, "app_data")
         os.makedirs(self.app_data_dir, exist_ok=True)
-        self.journal_file = os.path.join(self.app_data_dir, "working_dir_migration_journal.json")
-
-    def _load_journal(self) -> Optional[Dict[str, Any]]:
-        if os.path.exists(self.journal_file):
-            try:
-                with open(self.journal_file, "r") as f:
-                    return json.load(f)
-            except Exception:
-                pass
-        return None
-
-    def _save_journal(self, data: Dict[str, Any]) -> None:
-        try:
-            with open(self.journal_file, "w") as f:
-                json.dump(data, f, indent=2)
-        except Exception:
-            pass
 
     def check_active_jobs(self) -> List[Dict[str, Any]]:
         """Inspect if any pipeline jobs are actively running."""
@@ -144,80 +119,3 @@ class WorkingDirMigrationEngine:
             "files": files_to_migrate
         }
 
-    def execute_migration(self, target_dir: str, verify_checksums: bool = True) -> Dict[str, Any]:
-        """Execute transactional working directory migration."""
-        plan = self.plan_migration(target_dir)
-        if not plan.get("ok"):
-            return plan
-
-        target_dir = plan["target_dir"]
-        files = plan["files"]
-        migration_id = f"mig_{int(time.time())}"
-
-        # Initialize journal
-        journal = {
-            "migration_id": migration_id,
-            "status": "in_progress",
-            "old_base_dir": self.current_base_dir,
-            "target_dir": target_dir,
-            "start_time": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
-            "total_files": len(files),
-            "completed_files": [],
-            "failed_files": []
-        }
-        self._save_journal(journal)
-
-        copied_count = 0
-        copied_bytes = 0
-
-        for item in files:
-            rel = item["rel_path"]
-            src = item["source_path"]
-            dst = os.path.join(target_dir, rel)
-            os.makedirs(os.path.dirname(dst), exist_ok=True)
-
-            try:
-                shutil.copy2(src, dst)
-                if verify_checksums and item["size"] < (50 * 1024 * 1024): # files < 50MB
-                    src_h = _compute_sha256(src)
-                    dst_h = _compute_sha256(dst)
-                    if src_h != dst_h:
-                        journal["failed_files"].append({"rel_path": rel, "error": "checksum mismatch"})
-                        self._save_journal(journal)
-                        return {"ok": False, "error": f"Checksum mismatch on {rel}"}
-                
-                copied_count += 1
-                copied_bytes += item["size"]
-                journal["completed_files"].append(rel)
-                if copied_count % 50 == 0:
-                    self._save_journal(journal)
-            except Exception as e:
-                journal["failed_files"].append({"rel_path": rel, "error": str(e)})
-                self._save_journal(journal)
-                return {"ok": False, "error": f"Failed copying {rel}: {str(e)}"}
-
-        # Finalize journal
-        journal["status"] = "completed"
-        journal["end_time"] = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())
-        journal["copied_count"] = copied_count
-        journal["copied_bytes"] = copied_bytes
-        self._save_journal(journal)
-
-        # Update launcher project_path configuration safely
-        cfg_dir = os.path.expanduser("~/Library/Application Support/Percival Dev")
-        os.makedirs(cfg_dir, exist_ok=True)
-        try:
-            with open(os.path.join(cfg_dir, "project_path"), "w") as f:
-                f.write(target_dir)
-        except Exception:
-            pass
-
-        return {
-            "ok": True,
-            "migration_id": migration_id,
-            "old_base_dir": self.current_base_dir,
-            "target_dir": target_dir,
-            "files_migrated": copied_count,
-            "total_gb": round(copied_bytes / (1024**3), 2),
-            "old_dir_preserved": True
-        }

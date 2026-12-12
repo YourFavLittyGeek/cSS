@@ -23,12 +23,9 @@ for p in (os.path.join(ROOT, "scripts"), os.path.join(ROOT, "app"), os.path.join
         sys.path.insert(0, p)
 
 from uengine import safety as SF                                     # noqa: E402
-from uengine import unified_transfer_engine as UTE                   # noqa: E402
 from uengine.file_manager import FileManager                         # noqa: E402
 from uengine.cleaning_manager import CleaningManager                 # noqa: E402
 from uengine.study_workspace_manager import StudyWorkspaceManager    # noqa: E402
-from uengine.storage.storage_paths import StoragePathsService        # noqa: E402
-from uengine.storage.sync_manager import SyncManager                 # noqa: E402
 from uengine.storage import eject_manager as EJ                      # noqa: E402
 from uengine.storage.models import VolumeInfo, DriveSafetyState      # noqa: E402
 
@@ -109,10 +106,6 @@ class TestStudyCodes(Base):
         self.assertFalse(self.fm.clean_staging("")["ok"])
         self.assertFalse(self.cm.delete_by_study("")["ok"])
         self.assertFalse(self.cm.delete_by_study("", target="all")["ok"])
-        self.assertFalse(self.fm.stage_study("").get("ok", True))
-        self.assertFalse(self.fm.archive_study("").get("ok", True))
-        ok, _ = StudyWorkspaceManager(self.P.base, self.P.vault).clean_eligible_workspace("")
-        self.assertFalse(ok)
         self.assertTrue(os.path.isfile(self.P.stg) and os.path.isfile(self.P.stg10))
         self.P.intact(self)
 
@@ -132,9 +125,6 @@ class TestStudyCodes(Base):
     def test_s2_code_boundary_m1_does_not_match_m10(self):
         self.assertTrue(SF.study_file_matches("M1_candidates.csv", "M1"))
         self.assertFalse(SF.study_file_matches("M10_candidates.csv", "M1"))
-        res = self.fm.archive_study("M1")
-        self.assertEqual(res["files_archived"], 0)
-        self.assertFalse(os.path.exists(os.path.join(self.P.vault, "studies", "M1", "M10_candidates.csv")))
 
 
 # S3 ----------------------------------------------------------------------------------------------------------------------
@@ -290,45 +280,6 @@ class TestProtectedLocations(Base):
         self.P.intact(self)
 
 
-# S7 ----------------------------------------------------------------------------------------------------------------------
-class TestSync(Base):
-    def setUp(self):
-        super().setUp()
-        self.new = _w(os.path.join(self.P.base, "work", "M01", "new_output.nii"), b"NEW-OUTPUT")
-        self.sm = SyncManager(StoragePathsService(self.P.base, self.P.vault))
-
-    def test_s7_forged_source_or_destination_is_refused(self):
-        prev = self.sm.generate_sync_preview(study_ids="M01").to_dict()       # comma string, as from a query
-        self.assertTrue(prev["can_proceed"], prev)
-        rels = {i["relative_path"] for i in prev["items_to_copy"]}
-        self.assertIn("new_output.nii", rels)
-        forged = [
-            dict(study_id="M01", relative_path="new_output.nii", source_path=self.P.raw,
-                 destination_path=os.path.join(self.P.vault, "original_mri", "M01", "evil.nii")),
-            dict(study_id="M01", relative_path="../../raw/M01/SWI/swi.nii", source_path=self.P.raw, destination_path=self.P.v_orig),
-            dict(study_id="M01", relative_path="not_in_plan.nii", source_path=self.P.raw, destination_path=self.P.v_study),
-            dict(study_id="../M01", relative_path="new_output.nii"),
-        ]
-        for it in forged:
-            with self.subTest(item=it):
-                r = self.sm.execute_sync({"items_to_copy": [it]})
-                self.assertFalse(r["ok"], r)
-                self.assertEqual(r["transferred_count"], 0)
-        # a forged item mixed into a valid plan refuses the whole request: nothing is copied
-        r = self.sm.execute_sync({"items_to_copy": prev["items_to_copy"] + [forged[0]]})
-        self.assertFalse(r["ok"])
-        self.assertFalse(os.path.exists(os.path.join(self.P.vault, "studies", "M01", "new_output.nii")))
-        self.assertFalse(os.path.exists(os.path.join(self.P.vault, "original_mri", "M01", "evil.nii")))
-        self.P.intact(self)
-
-    def test_s7_valid_plan_still_syncs_and_never_overwrites(self):
-        prev = self.sm.generate_sync_preview(study_ids=["M01"]).to_dict()
-        r = self.sm.execute_sync(prev)
-        self.assertTrue(r["ok"], r)
-        self.assertEqual(open(os.path.join(self.P.vault, "studies", "M01", "new_output.nii"), "rb").read(), b"NEW-OUTPUT")
-        self.P.intact(self)
-
-
 # S8 ----------------------------------------------------------------------------------------------------------------------
 class _Paths:
     def __init__(self, mount, workspace_root=None):
@@ -421,26 +372,6 @@ class TestForceFlags(Base):
 
 # S9 / S10 -----------------------------------------------------------------------------------------------------------------
 class TestReplaceSafety(Base):
-    def _bad_part_hash(self):
-        real = UTE.compute_sha256
-        return mock.patch.object(UTE, "compute_sha256", side_effect=lambda p, *a, **k: "0" * 64 if str(p).endswith(".part") else real(p, *a, **k))
-
-    def test_s9_checksum_failure_keeps_existing_destination(self):
-        src = _w(os.path.join(self.P.base, "work", "M01", "new.nii"), b"NEW-CONTENT")
-        dst = _w(os.path.join(self.P.base, "work", "M02", "new.nii"), b"OLD-VALID")
-        eng = UTE.UnifiedTransferEngine(os.path.join(self.P.base, "app_data", "transfers"))
-        with self._bad_part_hash():
-            with self.assertRaises(IOError):
-                eng.copy_file_streaming(src, dst, verify_sha=True)
-        self.assertEqual(open(dst, "rb").read(), b"OLD-VALID")
-        self.assertFalse(os.path.exists(dst + ".part"))
-        for clone in (True, False):
-            with self.subTest(prefer_clone=clone), self._bad_part_hash():
-                ok, _, _ = eng.transfer_path(src, dst, operation="copy", verify_sha=True, prefer_clone=clone)
-                self.assertFalse(ok)
-                self.assertEqual(open(dst, "rb").read(), b"OLD-VALID")
-                self.assertFalse(os.path.exists(dst + ".part"))
-
     def test_s9_file_manager_replace_keeps_target_until_verified(self):
         src = _w(os.path.join(self.P.base, "work", "M01", "out.nii"), b"WORK-OUT")
         dst_dir = os.path.join(self.P.base, "work", "M02")

@@ -174,36 +174,5 @@ class TestFileManagerAndStorage(unittest.TestCase):
         self.assertFalse(blocked_plan["ok"])
         self.assertIn("Pipeline jobs are currently running", blocked_plan["error"])
 
-    def test_08_working_dir_migration_execution(self):
-        """Test transactional working directory migration with journal and file verification."""
-        # Reset patients.json to idle
-        pat_file = os.path.join(self.workspace_dir, "app_data", "patients.json")
-        with open(pat_file, "w") as f:
-            json.dump([{"code": "SUBJ_999", "status": "done"}], f)
-
-        migrator = WorkingDirMigrationEngine(self.workspace_dir)
-        target_dir = os.path.join(self.tmp_dir, "migrated_workspace")
-
-        exec_res = migrator.execute_migration(target_dir, verify_checksums=True)
-        self.assertTrue(exec_res["ok"])
-        self.assertTrue(exec_res["old_dir_preserved"])
-        self.assertGreater(exec_res["files_migrated"], 0)
-
-        # Verify destination files
-        self.assertTrue(os.path.exists(os.path.join(target_dir, "data", "test_mri.nii.gz")))
-        self.assertTrue(os.path.exists(os.path.join(target_dir, "app_data", "patients.json")))
-
-        # Verify old files preserved
-        self.assertTrue(os.path.exists(self.sample_mri))
-
-        # Verify migration journal
-        journal_path = os.path.join(self.workspace_dir, "app_data", "working_dir_migration_journal.json")
-        self.assertTrue(os.path.exists(journal_path))
-        with open(journal_path, "r") as f:
-            j = json.load(f)
-        self.assertEqual(j["status"], "completed")
-        self.assertEqual(j["copied_count"], exec_res["files_migrated"])
-
-
 if __name__ == "__main__":
     unittest.main()

@@ -32,7 +32,6 @@ PIPELINE_STAGES = [
 ]
 
 
-from .unified_transfer_engine import compute_sha256 as file_sha256  # noqa: E402  one shared SHA-256 helper
 
 
 class JobRecoveryManager:
@@ -94,68 +93,6 @@ class JobRecoveryManager:
         }
         self._save(data)
         return job_id
-
-    def start_stage(self, job_id: str, stage_name: str, input_files: Optional[List[str]] = None) -> None:
-        """Mark a pipeline stage as in_progress with recorded input checksums."""
-        if stage_name not in PIPELINE_STAGES:
-            raise ValueError(f"Unknown pipeline stage: {stage_name}")
-        data = self._load()
-        if job_id not in data["jobs"]:
-            raise KeyError(f"Job not found: {job_id}")
-
-        job = data["jobs"][job_id]
-        in_hashes = {}
-        if input_files:
-            for p in input_files:
-                if os.path.isfile(p):
-                    in_hashes[os.path.basename(p)] = file_sha256(p)
-
-        job["current_stage"] = stage_name
-        job["stages"][stage_name].update({
-            "status": "in_progress",
-            "started_at": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
-            "input_hashes": in_hashes,
-            "error": None,
-        })
-        self._save(data)
-
-    def complete_stage(self, job_id: str, stage_name: str, output_files: Optional[List[str]] = None) -> None:
-        """Mark a stage completed with atomic output checksum recording."""
-        data = self._load()
-        if job_id not in data["jobs"]:
-            raise KeyError(f"Job not found: {job_id}")
-
-        job = data["jobs"][job_id]
-        out_hashes = {}
-        if output_files:
-            for p in output_files:
-                if os.path.isfile(p):
-                    out_hashes[os.path.basename(p)] = file_sha256(p)
-
-        job["stages"][stage_name].update({
-            "status": "completed",
-            "completed_at": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
-            "output_hashes": out_hashes,
-        })
-
-        # Advance to next stage or mark job finished
-        cur_idx = PIPELINE_STAGES.index(stage_name)
-        if cur_idx + 1 < len(PIPELINE_STAGES):
-            job["current_stage"] = PIPELINE_STAGES[cur_idx + 1]
-        else:
-            job["status"] = "completed"
-
-        self._save(data)
-
-    def fail_stage(self, job_id: str, stage_name: str, error: str) -> None:
-        """Record stage failure and mark job paused for recovery."""
-        data = self._load()
-        if job_id in data["jobs"]:
-            job = data["jobs"][job_id]
-            job["status"] = "paused_failure"
-            job["stages"][stage_name]["status"] = "failed"
-            job["stages"][stage_name]["error"] = str(error)
-            self._save(data)
 
     def get_resumable_jobs(self) -> List[Dict[str, Any]]:
         """Identify jobs interrupted mid-run that can resume from the last verified completed stage."""

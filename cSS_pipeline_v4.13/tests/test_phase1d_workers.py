@@ -618,8 +618,6 @@ class TestEndpoints(unittest.TestCase):
             self.assertIn(r["job_id"], [j["job_id"] for j in lst["jobs"]])
             with self.assertRaises(urllib.error.HTTPError):                       # POST without the app header: forbidden
                 urllib.request.urlopen(urllib.request.Request(base + "jobs/create", data=body), timeout=20)
-            legacy = json.loads(urllib.request.urlopen(base + "summary", timeout=20).read())   # legacy endpoint unchanged
-            self.assertIn("active_count", legacy)
         finally:
             srv.shutdown()
             srv.server_close()

@@ -128,21 +128,6 @@ class StorageStateService:
                 cur = con.execute("SELECT * FROM storage_audit_events ORDER BY timestamp DESC LIMIT ?", (limit,))
             return [dict(r) for r in cur.fetchall()]
 
-    def update_job_status(self, job_id: str, status: str, completed_files: int = 0,
-                          completed_bytes: int = 0, current_mb_s: float = 0.0,
-                          avg_mb_s: float = 0.0, eta_seconds: float = 0.0,
-                          error: Optional[str] = None) -> None:
-        now = time.time()
-        completed_at = now if status in ("completed", "failed", "cancelled") else None
-        with self._lock, self._get_connection() as con:
-            con.execute(
-                """UPDATE transfer_jobs
-                   SET status = ?, completed_files = ?, completed_bytes = ?, current_mb_s = ?,
-                       avg_mb_s = ?, eta_seconds = ?, error = ?, updated_at = ?, completed_at = COALESCE(?, completed_at)
-                   WHERE job_id = ?""",
-                (status, completed_files, completed_bytes, current_mb_s, avg_mb_s, eta_seconds, error, now, completed_at, job_id)
-            )
-
     def get_active_transfers_count(self) -> int:
         with self._lock, self._get_connection() as con:
             row = con.execute("SELECT COUNT(*) FROM transfer_jobs WHERE status IN ('running', 'transferring')").fetchone()

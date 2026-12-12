@@ -11,7 +11,7 @@ import shutil
 import time
 from typing import Any, Dict, List, Optional
 
-from .safety import (PathPolicy, SafetyError, canon, inside, is_simple_name, study_file_matches, validate_study_code,
+from .safety import (PathPolicy, SafetyError, canon, inside, is_simple_name, validate_study_code,
                      volumes_root)
 
 STATUS_LOCAL_ONLY = "LOCAL_ONLY"
@@ -230,110 +230,6 @@ class FileManager:
             "vault_files_count": len(vault_files),
             "local_files": local_files,
             "vault_files": vault_files,
-        }
-
-    def _study_job(self, operation: str, pairs, study_code: str) -> Dict[str, Any]:
-        """Phase 1b: one verified, all-or-nothing transfer job for a study's files (stage: previous local versions kept
-        until the job is verified; archive: never overwrites anything in the Vault)"""
-        from .transfer.service import TransferService
-        svc = TransferService(self.base_dir, self.vault_root)
-        try:
-            return svc.transfer(operation, pairs, study_id=study_code)
-        finally:
-            svc.close()
-
-    def stage_study(self, study_code: str) -> Dict[str, Any]:
-        """Stage files from external Data Vault to local Mac SSD staging."""
-        try:
-            study_code = validate_study_code(study_code)
-        except SafetyError as e:
-            return {"ok": False, "study_code": study_code, "error": f"Refused: {e}", "files_staged": 0}
-        if not self.is_vault_connected() or not self.vault_root:
-            raise RuntimeError("Data Vault is disconnected. Cannot stage.")
-
-        dest_dir = self.policy.check_write_target(os.path.join(self.staging_dir, study_code))
-        os.makedirs(dest_dir, exist_ok=True)
-
-        pairs = []
-        for sub in ("studies", "archive", "original_mri"):
-            src_dir = os.path.join(self.vault_root, sub, study_code)
-            if os.path.isdir(src_dir):
-                for f in sorted(os.listdir(src_dir)):
-                    sp = os.path.join(src_dir, f)
-                    if os.path.isfile(sp) and not os.path.islink(sp):
-                        pairs.append((sp, os.path.join(dest_dir, f)))
-        if not pairs:
-            return {"ok": True, "study_code": study_code, "staged_dir": dest_dir, "files_staged": 0}
-        rep = self._study_job("stage", pairs, study_code)
-        return {
-            "ok": rep["ok"],
-            "study_code": study_code,
-            "staged_dir": dest_dir,
-            "files_staged": len(rep["committed"]) + len(rep["skipped_identical"]) if rep["ok"] else 0,
-            "job_id": rep["job_id"], "state": rep["state"],
-            **({} if rep["ok"] else {"error": "; ".join(rep["errors"]) or rep["state"], "conflicts": rep["conflicts"]}),
-        }
-
-    def archive_study(self, study_code: str) -> Dict[str, Any]:
-        """Archive local study outputs to external Data Vault."""
-        try:
-            study_code = validate_study_code(study_code)
-        except SafetyError as e:
-            return {"ok": False, "study_code": study_code, "error": f"Refused: {e}", "files_archived": 0}
-        if not self.is_vault_connected() or not self.vault_root:
-            raise RuntimeError("Data Vault is disconnected. Cannot archive.")
-
-        dest_dir = self.policy.check_write_target(os.path.join(self.vault_root, "studies", study_code))
-        os.makedirs(dest_dir, exist_ok=True)
-
-        pairs = []
-        # This study's review files (code boundary: M1 does not match M10_*); the Vault copy is write-once
-        for f in sorted(os.listdir(self.review_dir)) if os.path.isdir(self.review_dir) else []:
-            sp = os.path.join(self.review_dir, f)
-            if os.path.isfile(sp) and not os.path.islink(sp) and study_file_matches(f, study_code):
-                pairs.append((sp, os.path.join(dest_dir, f)))
-        if not pairs:
-            return {"ok": True, "study_code": study_code, "vault_dir": dest_dir, "files_archived": 0}
-        rep = self._study_job("archive", pairs, study_code)
-        return {
-            "ok": rep["ok"],
-            "study_code": study_code,
-            "vault_dir": dest_dir,
-            "files_archived": len(rep["committed"]) + len(rep["skipped_identical"]) if rep["ok"] else 0,
-            "job_id": rep["job_id"], "state": rep["state"],
-            **({} if rep["ok"] else {"error": "; ".join(rep["errors"]) or rep["state"], "conflicts": rep["conflicts"]}),
-        }
-
-    def verify_study_checksums(self, study_code: str) -> Dict[str, Any]:
-        """Compare checksums between local files and external vault files."""
-        tree = self.browse_study_tree(study_code)
-        local_map = {f["name"]: f["path"] for f in tree["local_files"]}
-        vault_map = {f["name"]: f["path"] for f in tree["vault_files"]}
-
-        common_files = set(local_map.keys()) & set(vault_map.keys())
-        results = []
-        all_match = True
-
-        for fn in sorted(common_files):
-            lp = local_map[fn]
-            vp = vault_map[fn]
-            lh = compute_hash(lp)
-            vh = compute_hash(vp)
-            match = (lh == vh)
-            if not match:
-                all_match = False
-            results.append({
-                "filename": fn,
-                "local_hash": lh,
-                "vault_hash": vh,
-                "match": match,
-            })
-
-        return {
-            "study_code": study_code,
-            "common_files_count": len(common_files),
-            "all_match": all_match and len(common_files) > 0,
-            "files": results,
         }
 
     def clean_staging(self, study_code: str) -> Dict[str, Any]:

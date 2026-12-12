@@ -203,17 +203,3 @@ class StoragePathsService:
             read_only=not os.access(vp, os.W_OK)
         )
 
-    def is_contained_path(self, target_path: str, allowed_parents: Optional[List[str]] = None) -> bool:
-        """Validate that target_path resides strictly within authorized directories."""
-        real_target = os.path.realpath(os.path.abspath(target_path))
-        parents = allowed_parents or [self.workspace_root]
-        vp = self.get_vault_path()
-        if vp:
-            parents.append(os.path.realpath(vp))
-            parents.append(os.path.realpath(os.path.dirname(vp)))
-
-        for p in parents:
-            real_p = os.path.realpath(os.path.abspath(p))
-            if real_target == real_p or real_target.startswith(real_p + os.sep):
-                return True
-        return False

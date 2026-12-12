@@ -67,13 +67,5 @@ class TestPercivalDataVault(unittest.TestCase):
         self.assertTrue(ok_b)
         self.assertTrue(os.path.exists(backup_dir))
 
-        # Test migration
-        new_parent = os.path.join(self.temp_dir, "faster_nvme")
-        os.makedirs(new_parent, exist_ok=True)
-        ok_m, msg_m = vault.migrate_data(new_parent)
-        self.assertTrue(ok_m)
-        self.assertTrue(vault.is_connected())
-        self.assertTrue(os.path.exists(vault.path("models", "ALBUS", "model_v1.json")))
-
 if __name__ == "__main__":
     unittest.main()

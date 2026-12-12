@@ -15,3 +15,11 @@ git history (commit `81d9bd4` is the last commit that contains every retired ite
 | 7 | frozen app bundles in the repository (`app/mac/cSS Pipeline.app`, `docs/gui_v514/rc1–rc5/dist`) | `install.sh` (backup first) / `tools/build_percival_dev_app.sh` from the current tree | 2026-11-24 | removed from the tree (654 files); `app/mac/START_HERE.txt` explains why. The old launcher copied the frozen, pre-Phase-3 code into `~/css_project/app` with `rsync --update` at every start | done (recover: `git checkout 81d9bd4 -- <path>`). An installed `/Applications/cSS Pipeline.app` is not touched |
 
 Readers checked before retiring (imports, API routes, GUI, tests): see the commit message of the Stage 1 commit.
+
+**Older storage system, removed 2026-12-12 (user request).** The pre-Phase-1 copy paths that the Pensieve move
+(`app/pensieve_move.py`) and the verified transfer engine (`uengine/transfer/`) replaced are deleted: `uengine/staging.py`,
+`uengine/pensieve_backup.py`, the `UnifiedTransferEngine` class (only `compute_sha256` and `flush_durability` remain in
+`unified_transfer_engine.py`), the workspace stage / archive / queue flow, the transfer-manager queue, `TransferQueueManager`,
+`VolumeWatcher`, sync execution and the disabled migration executors. Their API ops already answered `retired` and still do.
+Read-only parts stay (sync preview, migration plans, transfer policies and queue view). Recover with
+`git checkout 248cf03 -- <path>`.

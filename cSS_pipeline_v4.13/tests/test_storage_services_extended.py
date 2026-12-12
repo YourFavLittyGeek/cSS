@@ -72,29 +72,11 @@ class TestStorageServicesExtended(unittest.TestCase):
         self.assertTrue(res["ok"])
         self.assertTrue(os.path.exists(test_file))
 
-    def test_transfer_manager_policies_and_queue(self):
+    def test_transfer_manager_policies(self):
         tm = TransferManager(self.workspace, vault_root=self.vault.root_path)
         policies = tm.get_policies()
         self.assertIn("original_mri", policies)
         self.assertIn("pensieve_backups", policies)
-
-        # Create dummy study files in review
-        rev_dir = os.path.join(self.workspace, "review")
-        os.makedirs(rev_dir, exist_ok=True)
-        cand_csv = os.path.join(rev_dir, "SCAN01_candidates.csv")
-        with open(cand_csv, "w") as f:
-            f.write("cand_id,call\n1,cSS\n")
-
-        # Enqueue study
-        enq = tm.enqueue_study("SCAN01", action="archive")
-        self.assertTrue(enq["ok"])
-        q = tm.get_queue()
-        self.assertEqual(len(q), 1)
-
-        # Process next
-        p = tm.process_next()
-        self.assertTrue(p["ok"])
-        self.assertEqual(p["status"], "completed")
 
     def test_detect_external_volumes_and_auto_vault(self):
         vols = PercivalDataVault.detect_external_volumes()

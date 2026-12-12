@@ -22,8 +22,6 @@ import sqlite3
 import pathlib
 import subprocess
 from .safety import volumes_root
-import select
-import threading
 from typing import Dict, List, Optional, Tuple, Any
 
 VAULT_DIRS = [
@@ -345,29 +343,6 @@ class PercivalDataVault:
                 "archived_badge": "ARCHIVED — DRIVE REQUIRED",
             }
 
-    @staticmethod
-    def get_emergency_scratch_quota(base_dir: str) -> Dict[str, Any]:
-        """Calculate local emergency scratch quota when external drive is disconnected."""
-        try:
-            usage = shutil.disk_usage(base_dir)
-            free_gb = usage.free / (1024**3)
-            # Cap emergency quota at min(15 GB, 20% of free space)
-            quota_gb = min(15.0, free_gb * 0.20)
-            can_proceed = quota_gb >= 2.0
-            return {
-                "free_ssd_gb": round(free_gb, 1),
-                "emergency_quota_gb": round(quota_gb, 1),
-                "can_proceed": can_proceed,
-                "warning": None if can_proceed else "Insufficient Mac SSD space for emergency local scratch fallback.",
-            }
-        except Exception as e:
-            return {
-                "free_ssd_gb": 0.0,
-                "emergency_quota_gb": 0.0,
-                "can_proceed": False,
-                "warning": str(e),
-            }
-
     def path(self, *parts: str) -> str:
         """Resolve a safe path within the authoritative external vault."""
         if not self.is_connected():
@@ -497,36 +472,6 @@ class PercivalDataVault:
         self._is_connected = False
         return True, "Safe to unmount external drive."
 
-    def migrate_data(self, new_destination_parent: str) -> Tuple[bool, str]:
-        """Safely copy vault data to a new location, verify checksums, then update active config."""
-        if not self.is_connected():
-            return False, "Active vault is disconnected."
-
-        new_vault_path = os.path.join(new_destination_parent, os.path.basename(self.root_path))
-        if os.path.exists(new_vault_path):
-            return False, f"Target destination already exists: {new_vault_path}"
-
-        # Copy data without deleting original
-        try:
-            shutil.copytree(self.root_path, new_vault_path)
-        except Exception as e:
-            if os.path.exists(new_vault_path):
-                shutil.rmtree(new_vault_path, ignore_errors=True)
-            return False, f"Copy failed: {e}"
-
-        # Validate copied vault
-        migrated_vault = PercivalDataVault(new_vault_path)
-        check = migrated_vault.verify_integrity()
-        if not check.get("ok"):
-            shutil.rmtree(new_vault_path, ignore_errors=True)
-            return False, f"Migrated vault failed integrity check: {check}"
-
-        # Update active config only after confirmed verification
-        self.root_path = new_vault_path
-        self._is_connected = True
-        self.save_configuration()
-        return True, f"Successfully migrated to {new_vault_path}. Original data preserved."
-
     def create_backup(self, backup_destination: str) -> Tuple[bool, str]:
         """Create an independent VERIFIED backup of PENSIEVE, models, manifests and reports (2026-11-25, audit item 9): every file is
         copied to a temporary name, read back and compared by SHA-256 before it is renamed (uengine/transfer/checked_copy.py); the
@@ -612,127 +557,6 @@ def get_vault(root_path: Optional[str] = None) -> PercivalDataVault:
     return _DEFAULT_VAULT
 
 
-class TransferQueueManager:
-    """Manages asynchronous and resumable file transfers to/from Data Vault with disconnection protection."""
-    def __init__(self, base_dir: str):
-        self.base_dir = os.path.abspath(base_dir)
-        self.queue_file = os.path.join(self.base_dir, "app_data", "transfer_queue.json")
-        os.makedirs(os.path.dirname(self.queue_file), exist_ok=True)
-        self._ensure_queue()
-
-    def _ensure_queue(self) -> None:
-        if not os.path.exists(self.queue_file):
-            with open(self.queue_file, "w") as f:
-                json.dump([], f)
-
-    def _load(self) -> List[Dict[str, Any]]:
-        try:
-            with open(self.queue_file, "r") as f:
-                return json.load(f)
-        except Exception:
-            return []
-
-    def _save(self, items: List[Dict[str, Any]]) -> None:
-        tmp = self.queue_file + ".tmp"
-        with open(tmp, "w") as f:
-            json.dump(items, f, indent=2)
-        os.replace(tmp, self.queue_file)
-
-    def enqueue(self, job_id: str, src: str, dst: str, file_type: str = "output") -> Dict[str, Any]:
-        items = self._load()
-        tid = f"tx_{int(time.time()*1000)}_{len(items)+1}"
-        entry = {
-            "transfer_id": tid,
-            "job_id": job_id,
-            "source": src,
-            "destination": dst,
-            "file_type": file_type,
-            "status": "pending",
-            "enqueued_at": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
-            "updated_at": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
-            "attempts": 0,
-            "error": None,
-        }
-        items.append(entry)
-        self._save(items)
-        return entry
-
-    def update_status(self, transfer_id: str, status: str, error: Optional[str] = None) -> bool:
-        items = self._load()
-        for it in items:
-            if it["transfer_id"] == transfer_id:
-                it["status"] = status
-                it["updated_at"] = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())
-                if error:
-                    it["error"] = error
-                self._save(items)
-                return True
-        return False
-
-    def pause_for_disconnection(self) -> int:
-        """Mark all in-flight active/transferring operations as PAUSED_DISCONNECTED."""
-        items = self._load()
-        count = 0
-        for it in items:
-            if it["status"] in ("transferring", "active"):
-                it["status"] = "PAUSED_DISCONNECTED"
-                it["updated_at"] = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())
-                count += 1
-        if count > 0:
-            self._save(items)
-        return count
-
-    def resume_transfers(self, vault: PercivalDataVault) -> List[Dict[str, Any]]:
-        """Resume paused or pending transfers once vault is reconnected."""
-        if not vault.is_connected():
-            return []
-        items = self._load()
-        resumed = []
-        from .safety import PathPolicy
-        from .transfer.service import TransferService
-        policy = PathPolicy(self.base_dir, vault.root_path)
-        for it in items:
-            if not isinstance(it, dict) or "source" not in it or "destination" not in it:
-                continue                                   # entries of the other queue schema (TransferManager) are not ours
-            if it.get("status") in ("pending", "PAUSED_DISCONNECTED"):
-                src = it["source"]
-                dst = it["destination"]
-                if os.path.exists(src):
-                    try:
-                        # Phase 0: both ends must pass the safety policy, and the copy is verified before it replaces dst
-                        policy.check_source(src)
-                        policy.check_write_target(dst)
-                        it["status"] = "transferring"
-                        it["attempts"] = int(it.get("attempts", 0)) + 1
-                        # Phase 1b: verified, write-once job - an existing different destination is a conflict, never
-                        # overwritten (the item is left "failed" with the reason, nothing is replaced)
-                        svc = TransferService(self.base_dir, vault.root_path)
-                        try:
-                            job = svc.transfer("copy", [(src, dst)], mode="never_overwrite")
-                        finally:
-                            svc.close()
-                        if not job["ok"]:
-                            raise RuntimeError(f"job {job['job_id']} ended {job['state']}: {'; '.join(job['errors'])}")
-                        it["status"] = "completed"
-                        it["error"] = None
-                        it["completed_at"] = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())
-                        resumed.append(it)
-                    except Exception as e:
-                        it["status"] = "PAUSED_DISCONNECTED" if not vault.is_connected() else "failed"
-                        it["error"] = str(e)
-                else:
-                    it["status"] = "failed"
-                    it["error"] = f"Source not found: {src}"
-        self._save(items)
-        return resumed
-
-    def list_transfers(self, status: Optional[str] = None) -> List[Dict[str, Any]]:
-        items = self._load()
-        if status:
-            return [it for it in items if it.get("status") == status]
-        return items
-
-
 def detect_external_volumes() -> List[Dict[str, Any]]:
     """Inspect /Volumes and return rich status for all connected storage volumes."""
     volumes = []
@@ -809,60 +633,3 @@ def detect_external_volumes() -> List[Dict[str, Any]]:
             "status": status,
         })
     return volumes
-
-
-class VolumeWatcher(threading.Thread):
-    """Background watcher for macOS volume events with immediate kqueue and fallback polling."""
-    def __init__(self, on_change_callback):
-        super().__init__(daemon=True, name="PercivalVolumeWatcher")
-        self.callback = on_change_callback
-        self._running = True
-
-    def run(self):
-        kq = None
-        fd = -1
-        try:
-            if hasattr(select, "kqueue") and os.path.isdir("/Volumes"):
-                kq = select.kqueue()
-                fd = os.open("/Volumes", os.O_RDONLY)
-                ke = select.kevent(fd, filter=select.KQ_FILTER_VNODE,
-                                   flags=select.KQ_EV_ADD | select.KQ_EV_CLEAR,
-                                   fflags=select.KQ_NOTE_WRITE | select.KQ_NOTE_ATTRIB)
-                kq.control([ke], 0, 0)
-        except Exception:
-            kq = None
-
-        while self._running:
-            try:
-                if kq:
-                    events = kq.control([], 1, 2.0)
-                    if events:
-                        self.callback("mount_change")
-                    else:
-                        self.callback("poll_check")
-                else:
-                    time.sleep(2.5)
-                    self.callback("poll_check")
-            except Exception:
-                time.sleep(2.5)
-
-        if fd >= 0:
-            try: os.close(fd)
-            except Exception: pass
-        if kq:
-            try: kq.close()
-            except Exception: pass
-
-    def stop(self):
-        self._running = False
-
-
-_VOLUME_WATCHER: Optional[VolumeWatcher] = None
-
-def get_volume_watcher(callback=None) -> Optional[VolumeWatcher]:
-    global _VOLUME_WATCHER
-    if _VOLUME_WATCHER is None and callback:
-        _VOLUME_WATCHER = VolumeWatcher(callback)
-        _VOLUME_WATCHER.start()
-    return _VOLUME_WATCHER
-

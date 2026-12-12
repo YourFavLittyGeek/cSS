@@ -10,7 +10,6 @@ candidate calls, and radiologist reviews across the user's filesystem, offering 
 
 import json
 import os
-import shutil
 import time
 from typing import Any, Dict, List, Optional
 from .unified_transfer_engine import compute_sha256 as file_sha256  # noqa: F401  one shared SHA-256 helper, kept importable
@@ -174,93 +173,6 @@ class LegacyMigrationEngine:
             "plan_items": plan_items,
             "created_at": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
         }
-
-    def execute_migration(
-        self,
-        plan: Dict[str, Any],
-        vault_dir: Optional[str] = None,
-        pensieve_db_path: Optional[str] = None,
-        dry_run: bool = False,
-    ) -> Dict[str, Any]:
-        """Safely execute the approved migration plan."""
-        plan_items = plan.get("plan_items", [])
-        migrated = []
-        errors = []
-
-        for item in plan_items:
-            code = item["study_code"]
-            strat = item["strategy"]
-            details = item["details"]
-
-            if dry_run:
-                migrated.append({"study_code": code, "action": f"DRY_RUN: {strat}"})
-                continue
-
-            try:
-                if strat == "archive_to_vault":
-                    if not vault_dir or not os.path.isdir(vault_dir):
-                        raise RuntimeError("Cannot archive to vault: Data Vault directory not connected.")
-                    target_dir = os.path.join(vault_dir, "archive", code)
-                    os.makedirs(target_dir, exist_ok=True)
-                    # Copy candidates and calls
-                    if details.get("candidates_csv") and os.path.exists(details["candidates_csv"]):
-                        shutil.copy2(details["candidates_csv"], target_dir)
-                    for c in details.get("radiologist_calls", []):
-                        if os.path.exists(c):
-                            shutil.copy2(c, target_dir)
-                    for r in details.get("raw_mri", []):
-                        if os.path.exists(r):
-                            shutil.copy2(r, target_dir)
-
-                elif strat == "import_pensieve_only":
-                    # Register into review or Pensieve
-                    review_dir = os.path.join(self.base_dir, "review")
-                    os.makedirs(review_dir, exist_ok=True)
-                    if details.get("candidates_csv") and os.path.exists(details["candidates_csv"]):
-                        dest_csv = os.path.join(review_dir, f"{code}_candidates.csv")
-                        shutil.copy2(details["candidates_csv"], dest_csv)
-                    for c in details.get("radiologist_calls", []):
-                        if os.path.exists(c):
-                            shutil.copy2(c, review_dir)
-
-                elif strat == "reevaluate_candidates":
-                    # Place in review directory ready for scoring
-                    review_dir = os.path.join(self.base_dir, "review")
-                    os.makedirs(review_dir, exist_ok=True)
-                    if details.get("candidates_csv") and os.path.exists(details["candidates_csv"]):
-                        shutil.copy2(details["candidates_csv"], os.path.join(review_dir, f"{code}_candidates.csv"))
-
-                elif strat == "reprocess_full":
-                    # Stage raw MRI in app_data/staging for processing
-                    staging_dir = os.path.join(self.app_data_dir, "staging", code)
-                    os.makedirs(staging_dir, exist_ok=True)
-                    for r in details.get("raw_mri", []):
-                        if os.path.exists(r):
-                            shutil.copy2(r, staging_dir)
-
-                migrated.append({"study_code": code, "strategy": strat, "status": "success"})
-
-            except Exception as e:
-                errors.append({"study_code": code, "strategy": strat, "error": str(e)})
-
-        # Log results
-        result = {
-            "timestamp": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
-            "total": len(plan_items),
-            "migrated": len(migrated),
-            "errors_count": len(errors),
-            "migrated_items": migrated,
-            "errors": errors,
-            "dry_run": dry_run,
-        }
-
-        try:
-            with open(self.history_file, "a") as f:
-                f.write(json.dumps(result) + "\n")
-        except Exception:
-            pass
-
-        return result
 
     def get_migration_history(self) -> List[Dict[str, Any]]:
         history = []
