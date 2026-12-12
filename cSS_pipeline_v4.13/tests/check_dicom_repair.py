@@ -44,7 +44,7 @@ def write_series(folder, sn, n, desc, itype, missing=(), spacing=1.5, ts=JPEG_LL
         img = (vals(i) if vals else (100 + 10 * i + np.add.outer(np.arange(64), np.arange(64)))).astype(np.uint16)
         ds.PixelData = encapsulate([img.tobytes()]) if ts == JPEG_LL else img.tobytes(); truth.append(img)
         if ts == JPEG_LL: ds["PixelData"].VR = "OB"
-        f = f"{folder}/04-541-321-2019-10-24-1111111-Series-{sn}-{i}.dcm"
+        f = f"{folder}/00-000-000-2000-01-01-0000000-Series-{sn}-{i}.dcm"
         ds.save_as(f, enforce_file_format=True)
         if i in missing:                                      # cut off part-way, like the browser download
             b = open(f, "rb").read(); open(f, "wb").write(b[:int(len(b) * 0.6)]); open(f + ".crswap", "wb").write(b"")
