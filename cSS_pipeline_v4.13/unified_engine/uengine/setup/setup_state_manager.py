@@ -11,7 +11,18 @@ from typing import Dict, Any, Optional, Tuple
 from .models import SetupStateEnum, SetupMode
 from ..safety import volumes_root
 
-CURRENT_APP_VERSION = "v5.26-Master-Setup-Rebuild"
+def _app_version() -> str:
+    """The one Percival version: the first line of scripts/VERSION (up to any '('), next to unified_engine in the
+    source tree and in the app bundle (pipeline/scripts, pipeline/unified_engine). 2026-12-12: was a second number here."""
+    p = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "..", "scripts", "VERSION")
+    try:
+        with open(p, encoding="utf-8") as f:
+            return f.readline().split("(")[0].strip() or "unknown"
+    except FileNotFoundError:
+        return "unknown"
+
+
+CURRENT_APP_VERSION = _app_version()
 
 
 class SetupStateManager:

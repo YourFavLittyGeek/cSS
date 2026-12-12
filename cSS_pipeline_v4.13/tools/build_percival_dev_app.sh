@@ -19,7 +19,7 @@ if [ -n "$WT" ]; then                      # snapshot of the working tree as a g
   TREE="$(GIT_INDEX_FILE="$IDX" git -C "$REPO" write-tree)"; rm -f "$IDX"; SHORT="wt${TREE:0:7}"
   DIRTY=" + working tree (uncommitted changes INCLUDED; tree $TREE)"
 fi
-VER="v5.25-dev"; NAME="Percival_${VER}_${SHORT}"; STAGE="$(mktemp -d)"; SRC="$STAGE/src"; PKG="$STAGE/$NAME"; APP="$PKG/Percival Dev.app"
+VER="$(head -1 "$ROOT/scripts/VERSION" | awk '{print $1}')-dev"; NAME="Percival_${VER}_${SHORT}"; STAGE="$(mktemp -d)"; SRC="$STAGE/src"; PKG="$STAGE/$NAME"; APP="$PKG/Percival Dev.app"
 if [ -n "$WT" ]; then mkdir -p "$SRC" && git -C "$REPO" archive "$TREE:$SUB" | tar -x -C "$SRC"
 else mkdir -p "$SRC" && git -C "$ROOT" archive HEAD . | tar -x -C "$SRC"; fi        # committed files of the package root only
 R="$APP/Contents/Resources"; mkdir -p "$APP/Contents/MacOS" "$R/app/guard" "$R/pipeline/scripts" "$R/pipeline/tests"
