@@ -42,9 +42,12 @@ def _js(p, obj):
 
 
 def _jl(p, d=None):
+    """a missing file -> d. A file that exists but cannot be read stops the run (2026-12-12): it was treated as missing."""
+    if not os.path.exists(p): return d
     try:
         with open(p) as f: return json.load(f)
-    except Exception: return d
+    except (OSError, ValueError) as e:
+        raise RegistryError(f"{p} exists but cannot be read ({type(e).__name__}: {e}) - restore or remove it, then try again") from e
 
 
 def _log(store, comp, **ev):

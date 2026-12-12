@@ -31,7 +31,8 @@ def build(B, out=None):
     recs = {}
     for p in sorted(glob.glob(f"{B}/review/*_final.json")) + sorted(glob.glob(f"{B}/review/*_final_*.json")):
         try: f = json.load(open(p))
-        except Exception: continue
+        except (OSError, ValueError) as e:                             # 2026-12-12: was skipped, so a reviewer's grades went missing
+            sys.exit(f"{p} cannot be read ({type(e).__name__}: {e}) - restore it, then run the report again")
         k = (f.get("study", ""), f.get("reviewer", ""))                # v5.7: one row per study and reviewer, newest wins
         if k not in recs or str(f.get("saved", "")) >= str(recs[k].get("saved", "")): recs[k] = f
     hide = _lockbox_codes(B, {k[0] for k in recs})                     # P2.2b: lockbox exams never appear in the workbook

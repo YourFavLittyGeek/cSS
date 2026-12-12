@@ -723,7 +723,7 @@ def discover(Z, y, g, w=None, k=5, seed=0, fid=None):
             if len(np.unique(y[tr])) < 2: continue
             Ztr = {c: v[tr] for c, v in Z.items()}; Zte = {c: v[te] for c, v in Z.items()}
             try: oof[te] = Meta(kind).fit(Ztr, y[tr], g[tr], None if w is None else w[tr]).logit(Zte)
-            except Exception: pass
+            except LR.FIT_ERRORS: pass                          # this fold cannot be fitted: left out (NaN), as before
         res[kind] = dict(metrics=metrics(y, sigmoid(oof), g), oof=oof)
     if "boosted" not in kinds:
         res["boosted"] = dict(metrics=dict(skipped=f"needs >= 50 candidates and >= 8 patients per class (cSS {n_pos} in {pos_pts} pts, not cSS {n_neg} in {neg_pts} pts)"), oof=None)
@@ -1035,7 +1035,7 @@ def train_cycle(rows, version, seed=0, cnn_epochs=30, progress=None, mins=None, 
     # 2026-11-25 PERCIVAL scores the re-detected missed cSS with NOX + LUMOS only (ALBUS did not score them; never an input here)
     NA = None
     try: NA = NoAlbus().fit(Z, y, g, w)
-    except Exception: NA = None
+    except LR.FIT_ERRORS: NA = None                    # cannot be fitted on this data: no NOX + LUMOS-only score, as before
     mk_dev = None
     if NA is not None and MO.get("keys"):
         zi = np.array([MO.get("image_by_key", {}).get(k, np.nan) for k in MO["keys"]], float)
@@ -1048,7 +1048,7 @@ def train_cycle(rows, version, seed=0, cnn_epochs=30, progress=None, mins=None, 
     for b in range(20):
         pick = rng.choice(u, len(u)); idx = np.concatenate([np.where(g == p)[0] for p in pick])
         try: ens.append(Meta(chosen).fit({c: v[idx] for c, v in Z.items()}, y[idx], g[idx], w[idx]).to_json())   # P2.2 item 1: weighted
-        except Exception: pass
+        except LR.FIT_ERRORS: pass                          # this bootstrap sample cannot be fitted: left out, as before
     model = dict(schema="percival-score-model/1.0", version=version, created=now(), local_only=True, seed=seed,
                  components=C.to_json(), meta=M.to_json(), meta_ensemble=ens, calibration=cal, thresholds=th,
                  discovery=D, component_metrics=comp_metrics, agreement=agreement(Z, y), intelligence=intel,
@@ -1165,7 +1165,7 @@ def score_rows(model, rows):
         try:
             Xc = CI.NOX.features(rows, char_cols=C.char_cols)["char"]
             meas = np.where(np.isfinite(Xc), np.asarray(C.char.contributions(Xc), float), np.nan)   # a missing measurement explains nothing
-        except Exception: meas = None
+        except LR.FIT_ERRORS: meas = None                 # no measurement contributions for these rows; other errors stop
     dis_table = (model.get("intelligence") or {}).get("disagreement"); lim = X["ood_limit"]
     for i, r in enumerate(rows):
         avail = [c for c in INDEP if np.isfinite(Z[c][i])]; learned = [c for c in avail if c != "math"]

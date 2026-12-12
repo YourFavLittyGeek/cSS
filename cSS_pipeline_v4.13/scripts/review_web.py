@@ -110,6 +110,12 @@ def score_path(sid, reviewer):
 def final_path(sid, reviewer): return f"{B}/review/{sid}_final_{slug(reviewer)}.json"
 
 
+def _calls_rule_text(sid):
+    """the rule that decides which call counts, for the reviewer screen; an unreadable policy file is shown, not hidden"""
+    try: return CL.effective(B, sid)["rule_text"]
+    except CL.PolicyUnreadable as e: return f"call policy unreadable - ask the study admin ({e})"
+
+
 def load_final(sid, reviewer):
     """the reviewer's own final record; the legacy single ID_final.json only when it was made by this reviewer"""
     for p in (final_path(sid, reviewer), f"{B}/review/{sid}_final.json"):
@@ -1284,7 +1290,7 @@ def _meta_full(sid, reviewer, mode, s, blind=False):
                 seqs=[dict(key=k, **{a: b for a, b in s.meta_seq.get(k, dict(label=SEQ_NAMES[k])).items()}) for k in s.avail],
                 missing_seqs=[SEQ_NAMES[k] for k in ("flair", "t1", "t2", "phase") if k not in s.avail], ai_score=None if no_ai else ai_score(s),
                 reader_score=(_score_json(score_path(sid, reviewer)) if calls else None),
-                final=load_final(sid, reviewer) if reviewer else None, primary=primary(sid), calls_rule="" if blind else CL.effective(B, sid)["rule_text"],
+                final=load_final(sid, reviewer) if reviewer else None, primary=primary(sid), calls_rule="" if blind else _calls_rule_text(sid),
                 import_sources=s.import_sources(reviewer) if reviewer else [],
                 ref=dict(mu=s.mu, sd=s.sd, src=s.ref_src), missed=s.with_extent_fate(s.missed().to_dict("records")), reviewers=reviewers(),
                 call_names=CALLS, fine_labels={k: [[c, LABELS[c][0]] for c in v] for k, v in FINE.items()}, side_check=side_check(s), snapdir=f"{B}/review/snapshots/{sid}", acq=acq_info(sid))

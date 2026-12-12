@@ -193,12 +193,19 @@ def _upgrade_rule(r):
     return r
 
 
+class PolicyUnreadable(ValueError):
+    """the call policy file exists but cannot be read"""
+
+
 def load_policy(base):
     p = policy_path(base); P = None
     if os.path.exists(p):
         try:
             with open(p) as f: P = json.load(f)
-        except Exception: P = None
+        except (OSError, ValueError) as e:
+            # 2026-12-12: was read as the default policy, so labels followed another rule and the next policy save replaced the
+            # file (its history lost). Now it stops; the reviewer screen shows the problem instead of the rule.
+            raise PolicyUnreadable(f"call policy {p} exists but cannot be read ({type(e).__name__}: {e}) - restore it from its backup") from e
     if not isinstance(P, dict): return dict(schema=POLICY_V2, default=dict(DEFAULT_RULE), cohorts={}, studies={}, history=[])
     if P.get("schema") != POLICY_V2:                                       # 1.0 file: read as 2.0 (the file itself is migrated by review_migrate)
         P = dict(schema=POLICY_V2, legacy_schema=P.get("schema"), default=_upgrade_rule(P.get("default")),

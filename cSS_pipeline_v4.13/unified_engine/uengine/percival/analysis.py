@@ -58,6 +58,7 @@ def reproducibility(M1, M2):
 def learning_curve(Z, y, g, kind, fractions=(0.25, 0.5, 0.75, 1.0), reps=5, seed=0):
     """meta-model AUC by patient-grouped CV on random patient subsets of the development out-of-fold table"""
     from .meta import Meta, folds
+    from .learners import FIT_ERRORS
     y = np.asarray(y, float); g = np.asarray(g).astype(str); u = np.unique(g); r = np.random.default_rng(seed + 404); pts = []
     for f in fractions:
         k = max(4, int(round(f * len(u)))); vals = []
@@ -71,7 +72,7 @@ def learning_curve(Z, y, g, kind, fractions=(0.25, 0.5, 0.75, 1.0), reps=5, seed
             for tr, te in Fl:
                 if len(np.unique(ys[tr])) < 2: continue
                 try: oof[te] = Meta(kind).fit({c: v[tr] for c, v in Zs.items()}, ys[tr], gs[tr]).logit({c: v[te] for c, v in Zs.items()})
-                except Exception: pass
+                except FIT_ERRORS: pass                 # this fold cannot be fitted: left out (NaN); other errors stop
             fin = np.isfinite(oof)
             if fin.sum() >= 5 and len(np.unique(ys[fin])) == 2:
                 from .validation import fold_auc

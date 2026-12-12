@@ -40,7 +40,10 @@ base = os.environ.get("CSS_BASE", os.path.expanduser("~/css_project"))
 _qcp = f"{base}/review/{subj}_qc.json"
 if os.path.exists(_qcp) and os.environ.get("CSS_ALLOW_BAD_REG", "") != "1":
     try: _qc = json.load(open(_qcp))
-    except Exception: _qc = {}
+    except (OSError, ValueError) as e:                                  # 2026-12-12: was read as 'no QC verdict' and scored
+        print(f"{subj}: NOT SCORED - {_qcp} exists but cannot be read ({type(e).__name__}: {e}). Re-run the detection (it rewrites it), "
+              f"or CSS_ALLOW_BAD_REG=1 to score knowingly.")
+        sys.exit(5)
     if _qc.get("registration_ok") is False:
         print(f"{subj}: NOT SCORED - registration not acceptable: {_qc.get('registration_note')}. Re-register (prep_anat.sh) and re-run the detection, "
               f"or CSS_ALLOW_BAD_REG=1 to score knowingly.")

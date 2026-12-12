@@ -77,7 +77,9 @@ def build(base):
         if sid and sid not in have: files.append((p, sid))
     for p, sid in files:
         try: d = pd.read_csv(p, dtype=str)
-        except Exception: continue
+        except pd.errors.EmptyDataError: continue                      # an empty calls file holds no labels
+        except (OSError, ValueError) as e:                             # 2026-12-12: was skipped, so its labels were silently missing
+            raise ValueError(f"calls file {p} cannot be read ({type(e).__name__}: {e}) - its labels would be missing") from e
         legacy = not os.path.basename(p).startswith(f"{sid}_calls_")
         for _, r in d.iterrows():
             call = norm_call(r.get("call")); call = call.strip() if isinstance(call, str) else call

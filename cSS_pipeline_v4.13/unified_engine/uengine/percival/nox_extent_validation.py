@@ -453,6 +453,7 @@ def robustness(base, sids, char_of=None):
     """per extent measure: invariants, exact repeat, translation, dark map shifted 1 voxel (6 directions), every second slice;
     leak share and correlation with vessel measurements. Read only (nothing is written)."""
     import nibabel as nib
+    from nibabel.filebasedimages import ImageFileError
     KEYS = [e[len("extent_"):] for e in dict.fromkeys(EXTENT_V1 + SPECS[SPEC_DEFAULT]["predictors"])]; per = {k: dict(translation=[], registration=[], resolution=[]) for k in KEYS}
     inv_fail, repeat_ok, n_cand, leak, vess = [], True, 0, [], {v: ([], []) for v in VESSEL}; done = []
     rel = lambda a, b: None if a is None or b is None else abs(float(b) - float(a)) / max(abs(float(a)), 1e-6)
@@ -461,7 +462,7 @@ def robustness(base, sids, char_of=None):
             S = nib.load(os.path.join(base, "data", f"{sid}_swi.nii")); swi = np.asarray(S.dataobj, np.float32); vox = S.header.get_zooms()[:3]
             lab = np.asarray(nib.load(os.path.join(base, "review", f"{sid}_candidates.nii.gz")).dataobj).astype(np.int32)
             dark = np.asarray(nib.load(os.path.join(base, "work", f"{sid}_dark.nii.gz")).dataobj) > 0
-        except Exception: continue
+        except (OSError, ValueError, ImageFileError): continue   # a study without its SWI / candidate / dark images is left out
         M0 = _measures(lab, dark, swi, vox)
         if not M0: continue
         done.append(sid); n_cand += len(M0)
