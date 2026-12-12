@@ -46,7 +46,7 @@ RETIRED = [
     dict(item="CORE fixed-weight engine", module="uengine/percival_core.py", replacement="PERCIVAL Decision Engine (learned, validated)",
          state="REMOVED 2026-11-28 (user request): module, app wiring, routes, setting"),
     dict(item="legacy ALBUS / NOX engines, LUMOS Vault loader", module="uengine/albus.py, uengine/nox.py, uengine/lumos.py (_load_active_checkpoint)",
-         replacement="real detector measurements; LUMOS.from_percival_model", state="adapter only (their CORE caller was removed 2026-11-28); no memory / Vault access"),
+         replacement="real detector measurements; LUMOS.from_percival_model", state="REMOVED 2026-12-12 (user request): modules and their tests deleted (their CORE caller was removed 2026-11-28)"),
     dict(item="legacy PENSIEVE sqlite writers and GUI tiles", module="uengine/pensieve.py (writers), /api/percival/pensieve, pensieve_query",
          replacement="uengine/pensieve_index.py", state="routes retired; module kept for its tests"),
     dict(item="older prototypes", module="uengine/shadow.py (Stage-1 engine), uengine/synthetic.py image model, uengine/unified_fusion.py, scripts/train_ranker.py, scripts/classify_surface_patches.py",

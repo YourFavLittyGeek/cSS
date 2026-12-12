@@ -26,23 +26,16 @@ import os as _o, sys as _s; _s.path.insert(0, _o.path.dirname(_o.path.abspath(__
 
 import os
 import sys
-import json
-import math
 import shutil
 import tempfile
 import unittest
-import numpy as np
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, "unified_engine"))
 
 from uengine.vault import PercivalDataVault
 from uengine.pensieve import PensieveCoreMemory, DurableLocalJournal
-from uengine.nox import NoxCharacteristicsEngine
-from uengine.lumos import LumosImageIntelligence
-from uengine.albus import AlbusDiscoveryEngine
 from uengine.governance import PercivalGovernance
-from uengine.contracts import NoxMeasurements, LumosInference, AlbusCandidate
 
 class TestTwentyFailureScenarios(unittest.TestCase):
     def setUp(self):
@@ -52,61 +45,6 @@ class TestTwentyFailureScenarios(unittest.TestCase):
 
     def tearDown(self):
         shutil.rmtree(self.temp_dir, ignore_errors=True)
-
-    def test_01_missing_mri_sequence(self):
-        """Scenario 1: Missing MRI sequence returns graceful degraded status."""
-        lumos = LumosImageIntelligence(pensieve=self.pensieve, vault=self.vault)
-        # Pass None or empty patch dict
-        inf = lumos.analyze_patch("S_MISSING", 1, patch_arrays=None)
-        self.assertEqual(inf.status, "unavailable")
-        self.assertFalse(inf.has_visual_evidence)
-        self.assertEqual(inf.uncertainty, 1.0)
-        self.assertIsNone(inf.prob)
-
-    def test_02_corrupted_mri(self):
-        """Scenario 2: Corrupted MRI with NaNs and Infs is safely filtered."""
-        lumos = LumosImageIntelligence(pensieve=self.pensieve, vault=self.vault)
-        swi = np.full((49, 25, 16), np.nan, dtype=np.float32)
-        valid = np.zeros((49, 25, 16), dtype=bool) # no valid pixels
-        obj = np.zeros((49, 25, 16), dtype=bool)
-        inf = lumos.analyze_patch("S_CORRUPT", 2, {"image_swi": swi, "valid_swi": valid, "object_mask": obj})
-        self.assertEqual(inf.status, "unavailable")
-        self.assertFalse(inf.has_visual_evidence)
-        self.assertIsNone(inf.prob)
-
-    def test_03_invalid_voxel_spacing(self):
-        """Scenario 3: Zero or invalid voxel spacing rejects physical fabrication."""
-        nox = NoxCharacteristicsEngine(pensieve=self.pensieve)
-        mask = np.zeros((10, 10, 10), dtype=bool)
-        mask[2:5, 2:5, 2:5] = True
-        # Spacing with 0.0 or negative values must NOT fabricate physical measurements
-        meas = nox.measure_candidate("S_SPACING", 3, {"mask_3d": mask, "voxel_spacing_mm": [0.0, 0.0, 0.0]})
-        self.assertIsNone(meas.morphology["surface_area_mm2"])
-        self.assertIsNone(meas.morphology["sphericity"])
-        self.assertIsNone(meas.morphology["volume_mm3"])
-        self.assertEqual(meas.morphology["geometry_status"], "invalid_spacing")
-
-    def test_04_empty_candidate_mask(self):
-        """Scenario 4: Empty candidate mask (0 voxels) handled explicitly."""
-        nox = NoxCharacteristicsEngine(pensieve=self.pensieve)
-        mask = np.zeros((10, 10, 10), dtype=bool) # 0 voxels
-        meas = nox.measure_candidate("S_EMPTY", 4, {"mask_3d": mask})
-        self.assertEqual(meas.morphology["volume_mm3"], 0.0)
-        self.assertIsNone(meas.morphology["sphericity"])
-        self.assertEqual(meas.morphology["geometry_status"], "empty_mask")
-
-    def test_05_planar_candidate_mask(self):
-        """Scenario 5: Planar candidate mask preserves lambda3 = 0.0 without crash."""
-        nox = NoxCharacteristicsEngine(pensieve=self.pensieve)
-        planar = np.zeros((10, 10, 10), dtype=bool)
-        planar[2:7, 2:7, 4] = True # single slice k=4
-        meas = nox.measure_candidate("S_PLANAR", 5, {"mask_3d": planar, "voxel_spacing_mm": [1.0, 1.0, 2.0]})
-        self.assertTrue(meas.morphology["is_planar"])
-        self.assertAlmostEqual(meas.morphology["raw_lambda3_mm2"], 0.0, delta=1e-5)
-        self.assertTrue(np.isfinite(meas.morphology["elongation"]))
-
-
-
 
     def test_09_pensieve_database_unavailable(self):
         """Scenario 9: Unconnected Pensieve returns safe fallbacks rather than crashing."""
@@ -169,30 +107,6 @@ class TestTwentyFailureScenarios(unittest.TestCase):
         # Second sync attempt is a no-op (no pending left)
         res2 = self.pensieve.sync_local_journal()
         self.assertEqual(res2["synced_count"], 0)
-
-    def test_17_invalid_model_checkpoint(self):
-        """Scenario 17: Corrupted model checkpoint file does not crash LUMOS loader and refuses inference."""
-        bad_weights = self.vault.path("models", "LUMOS", "lumos_active_weights.npz")
-        os.makedirs(os.path.dirname(bad_weights), exist_ok=True)
-        with open(bad_weights, "wb") as f:
-            f.write(b"CORRUPTED_NON_NPZ_DATA_BYTES")
-
-        # Loading must not crash, should mark checkpoint corrupted and refuse inference
-        lumos = LumosImageIntelligence(pensieve=self.pensieve, vault=self.vault)
-        self.assertEqual(lumos.checkpoint_status, "checkpoint_corrupted")
-        inf = lumos.analyze_patch("S17", 17, {
-            "image_swi": np.ones((49, 25, 17), dtype=np.float32),
-            "valid_swi": np.ones((49, 25, 17), dtype=bool),
-            "object_mask": np.zeros((49, 25, 17), dtype=bool)
-        })
-        self.assertEqual(inf.status, "checkpoint_unavailable")
-        self.assertIsNone(inf.prob)
-
-    def test_18_incompatible_model_version(self):
-        """Scenario 18: Incompatible formula identifier raises informative ValueError."""
-        albus = AlbusDiscoveryEngine(pensieve=self.pensieve)
-        with self.assertRaises(ValueError):
-            albus.set_formula("non_existent_future_formula_v99")
 
     def test_19_duplicate_study_ingestion(self):
         """Scenario 19: Duplicate study ingestion is idempotent and prevents silent overwrite."""

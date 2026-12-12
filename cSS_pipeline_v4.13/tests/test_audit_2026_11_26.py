@@ -3,8 +3,7 @@ A1 the PERCIVAL study grade uses the model's own calibrated bands (green = likel
    fixed 50; candidates PERCIVAL holds back for expert review make the study 'needs_review' (lower bound), never a silent negative;
 A2 one AI opinion: the reviewer and the Results table show the PERCIVAL grade when it exists, the rule meter only labelled as a fallback;
    the new result fields are withheld during a blind read;
-A3 legacy albus.py: 'threshold_before' is the value before the update; one patient with many misses no longer moves the threshold more
-   than the same misses spread over several patients.
+A3 (legacy albus.py; the module and this check were removed 2026-12-12).
 Synthetic only. Isolated (tests/_isolation.py)."""
 import os as _o, sys as _s; _s.path.insert(0, _o.path.dirname(_o.path.abspath(__file__))); import _isolation; _isolation.activate()  # Phase 0: test isolation (must stay first)
 import json
@@ -19,25 +18,6 @@ HERE = os.path.dirname(os.path.abspath(__file__)); ROOT = os.path.dirname(HERE)
 for p in (os.path.join(ROOT, "app"), os.path.join(ROOT, "scripts"), os.path.join(ROOT, "unified_engine")):
     if p not in sys.path: sys.path.insert(0, p)
 NODE = shutil.which("node"); HTML = os.path.join(ROOT, "scripts", "review_web.html")
-
-
-class Mem:
-    def __init__(self, missed, fp=()): self.m, self.fp = list(missed), list(fp)
-    def ask_albus_memory(self, limit=100): return dict(missed_lesions_count=len(self.m), missed_lesions=self.m, false_positive_corrections=self.fp)
-    def record_correction(self, **k): return "c1"
-    def get_study(self, sid): return {}
-
-
-class TestLegacyAlbus(unittest.TestCase):
-    def test_normalisation_and_threshold_before(self):
-        from uengine.albus import AlbusDiscoveryEngine as A
-        one = A(threshold=0.5, pensieve=Mem([dict(study_id="P1")] * 12)); one.update_adaptive_threshold()
-        spread = A(threshold=0.5, pensieve=Mem([dict(study_id=f"P{i}") for i in range(12)])); spread.update_adaptive_threshold()
-        self.assertGreater(one.threshold, spread.threshold)                     # one scan moves it LESS than 12 scans (was the opposite)
-        self.assertGreater(one.threshold, 0.45)
-        e = A(threshold=0.5, pensieve=Mem([dict(study_id="P1")]))
-        ev = e.learn_from_missed_lesion("P1", (1, 2, 3), (1.0, 2.0, 3.0), dict(darkness_z=-2.0, pdist=0.2, tube_ratio=0.3))
-        self.assertEqual(ev["threshold_before"], 0.5); self.assertLess(ev["threshold_after"], 0.5)
 
 
 class TestStudyGrade(unittest.TestCase):

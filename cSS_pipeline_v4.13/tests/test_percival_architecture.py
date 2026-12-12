@@ -81,22 +81,6 @@ class TestLumos(unittest.TestCase):
         sw = np.ones((49, 25, 16), np.float32); sw[:, :, 8:] = 0.2
         return {"image_swi": sw, "valid_swi": np.ones(sw.shape, bool), "object_mask": sw < 0.5}
 
-    def test_untrained_lumos_never_reports_a_probability(self):
-        from uengine.lumos import LumosImageIntelligence
-        L = LumosImageIntelligence.from_percival_model(None)
-        r = L.analyze_patch("S1", 1, self.patch())
-        self.assertEqual((r.status, r.prob, r.has_visual_evidence), ("untrained", None, False))
-        self.assertGreater(r.depth_gradient, 0.4)                                   # measurements still reported
-
-    def test_lumos_uses_the_registry_cnn_weights(self):
-        from uengine.lumos import LumosImageIntelligence
-        from uengine.percival.learners import image_model_from
-        M = tiny_model(); L = LumosImageIntelligence.from_percival_model(M)
-        self.assertEqual((L.checkpoint_status, L.version), ("registry_trained", "lumos@v001"))
-        ref = image_model_from(M["components"]["image"])
-        self.assertTrue(all(np.array_equal(L.net.p[k], ref.p[k]) for k in ref.p))   # the SAME weights, no second network
-        r = L.analyze_patch("S1", 1, self.patch()); self.assertEqual(r.status, "ok"); self.assertIsNotNone(r.prob)
-
     def test_model_without_image_network_is_untrained(self):
         self.assertEqual(AR.lumos_state(tiny_model(with_image=False))["state"], "untrained")
         self.assertEqual(AR.lumos_state(None)["state"], "untrained")

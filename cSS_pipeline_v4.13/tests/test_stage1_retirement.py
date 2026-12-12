@@ -65,6 +65,14 @@ class TestRetiredLayers(unittest.TestCase):
 
 
 
+class TestLegacyEnginesRemoved(unittest.TestCase):
+    """2026-12-12 (user request): the legacy ALBUS / NOX / LUMOS engines (uengine/albus.py, nox.py, lumos.py) are removed"""
+    def test_modules_are_gone(self):
+        import importlib
+        for mod in ("uengine.albus", "uengine.nox", "uengine.lumos"):
+            with self.assertRaises(ImportError): importlib.import_module(mod)
+
+
 class TestCoreRemoved(unittest.TestCase):
     """2026-11-28 (user request): the CORE fixed-weight baseline and the Shadow Lab demonstration built on it are removed - module,
     app wiring, API routes, setting and screen text"""
