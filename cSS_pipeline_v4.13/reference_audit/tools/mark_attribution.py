@@ -20,7 +20,6 @@ Usage:
       --cache ~/PERCIVAL_P0_RUNS/armB_cache --workdir ~/PERCIVAL_P0_RUNS/reconcile_clones --python ~/miniforge3/envs/css/bin/python
 """
 import argparse
-import csv
 import glob
 import importlib.util
 import itertools

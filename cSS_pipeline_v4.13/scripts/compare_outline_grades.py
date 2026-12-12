@@ -11,7 +11,7 @@ grading rule on them would spend the test set. Studies whose partition is unknow
 Writes <out>_patients.csv (expert, core and extent L / R / total per patient, which outline is closer), <out>_summary.csv (per scale and
 outline: agreement, quadratic kappa with patient-bootstrap CI - the compare_grades.py statistics) and <out>_paired.csv (paired patient
 bootstrap of the kappa and exact-agreement difference, extent - core). Research software: patient-level grades only."""
-import argparse, json, os, subprocess, sys
+import argparse, os, subprocess, sys
 import numpy as np, pandas as pd
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE)
 sys.path.insert(0, os.path.join(os.path.dirname(HERE), "unified_engine"))

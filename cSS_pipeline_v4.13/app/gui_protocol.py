@@ -2,7 +2,7 @@
 user ticks while operating the app (3-D viewer, reviewer panel, blind read). State: $CSS_BASE/uscore/gui_protocol.json; the record
 is saved as results/test_record_<time>.xlsx + .json. Read-only on the original pipeline: the only writes are under uscore/ and
 the results folder. Fail-safe and integrity checks work on a finished patient without touching its original files."""
-import os, sys, json, glob, time, hashlib, datetime, platform, importlib
+import os, sys, json, glob, hashlib, datetime, platform, importlib
 
 HERE = os.path.dirname(os.path.abspath(__file__)); ROOT = os.path.dirname(HERE)
 B = os.environ.get("CSS_BASE", os.path.expanduser("~/css_project"))

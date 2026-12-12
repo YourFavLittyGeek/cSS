@@ -3,7 +3,7 @@ READ-ONLY on the container test bases; writes only unified_score/reconcile/{reco
 unified_score/cohort_manifest_RECONCILED.csv. No patient data exists in this container: every container identifier is a
 phantom, synthetic test case or app-test fixture (M-named fixtures are random-noise images, checked below).
 usage: python unified_score/reconcile/reconcile_cohort.py"""
-import os, csv, glob, json
+import os, csv, glob
 import numpy as np
 H = os.path.dirname(os.path.abspath(__file__)); U = os.path.dirname(H)
 prov = list(csv.DictReader(open(f"{U}/cohort_manifest_PROVISIONAL.csv")))

@@ -25,7 +25,7 @@ independent held-out evaluation (that is the locked test cohort) and not a clini
 """
 import hashlib, json
 import numpy as np
-from ..ml_component import PenalizedLogistic, sigmoid, irls
+from ..ml_component import PenalizedLogistic, sigmoid
 from . import meta as MT
 from . import intelligence as IN
 

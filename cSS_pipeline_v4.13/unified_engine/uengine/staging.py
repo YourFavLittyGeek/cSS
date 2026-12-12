@@ -9,7 +9,7 @@ import json
 import os
 import shutil
 import time
-from typing import Any, Dict, List, Optional, Tuple
+from typing import Any, Dict, List, Optional
 
 from .unified_transfer_engine import get_transfer_engine
 

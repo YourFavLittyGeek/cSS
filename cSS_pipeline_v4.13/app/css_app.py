@@ -170,7 +170,7 @@ import percival_gui as PG                             # v5.22 Percival Score (lo
 import lost_review as LRV                            # FINAL JOB M3: "Lost lesions review" page (local gallery; tags never calls)
 import pathway_rules as PR                            # 2026-11-25: method requirements, tried / not tried, next method
 import blind_gate as BG                               # Phase 3A.2: per-study AI outputs withheld until the study's blind review is complete
-try: import openpyxl, openpyxl.workbook, openpyxl.styles, openpyxl.comments   # v5.24: imported once at start-up - a first import from two
+try: pass   # v5.24: imported once at start-up - a first import from two
 except Exception: pass                                                       # server threads at once raised "partially initialized module"
 def pname(code): return IDG.ident(code, SET).get("patient_name", "")       # only in Standard mode with the vault unlocked
 PM_RECOVERED, PM_IMPORTS_ROLLED_BACK = {}, []
@@ -2522,7 +2522,6 @@ def kp_get(op, q):
     if op == "list": return dict(ok=True, projects=KP.candidates(B, SET, PM.studies_on_disk))
     return dict(error=f"unknown {op}")
 def kp_post(op, d):
-    import known_projects as KP
     path = os.path.expanduser(str(d.get("path", "")))
     if op == "toggle":
         off = set(SET.get("known_projects_off", [])); (off.discard if d.get("on") else off.add)(os.path.realpath(path)); SET["known_projects_off"] = sorted(off)
@@ -2664,9 +2663,7 @@ def setup_get(op, q):
         from uengine.setup import (
             SetupStateManager, InstallationDiscoveryService,
             SystemReadinessService, DiagnosticExportService,
-            validate_python, validate_pipeline, validate_freesurfer,
-            validate_license, validate_mri_tool, validate_workspace,
-            validate_vault, validate_pensieve, CURRENT_APP_VERSION
+            CURRENT_APP_VERSION
         )
         sm = SetupStateManager(B)
         disc = InstallationDiscoveryService(B)
@@ -2742,10 +2739,9 @@ def setup_post(op, d):
     try:
         from uengine.setup import (
             SetupStateManager, InstallationDiscoveryService,
-            SystemReadinessService, DiagnosticExportService,
             validate_python, validate_pipeline, validate_freesurfer,
             validate_license, validate_mri_tool, validate_workspace,
-            validate_vault, validate_pensieve, CURRENT_APP_VERSION
+            validate_vault, validate_pensieve
         )
         sm = SetupStateManager(B)
         disc = InstallationDiscoveryService(B)

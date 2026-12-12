@@ -5,9 +5,8 @@ and synchronization candidates, and enforces safety invariants.
 """
 
 import os
-import glob
-from typing import Dict, Any, List, Optional
-from .models import StorageCategory, StudyStorageState
+from typing import Dict, Any, Optional
+from .models import StorageCategory
 from .storage_paths import StoragePathsService
 
 

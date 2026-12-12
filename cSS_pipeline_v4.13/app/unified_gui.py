@@ -5,7 +5,7 @@ SUBPROCESS: a crash there can never take the app or the original pipeline down. 
 Reader files (review/*_calls*.csv, *_score*.json, viewer settings) are never written here.
 Held-out labels: not reachable from the GUI at all. Training never freezes; freezing needs the typed word FREEZE.
 Synthetic demo mode (CSS_USCORE_DEMO=1 + CSS_USCORE_MANIFEST): SYN studies only, every screen and file stamped SYNTHETIC."""
-import os, sys, json, glob, time, threading, subprocess, hashlib, datetime, re, io
+import os, sys, json, glob, time, threading, subprocess, hashlib, datetime
 
 HERE = os.path.dirname(os.path.abspath(__file__)); ROOT = os.path.dirname(HERE)
 B = os.environ.get("CSS_BASE", os.path.expanduser("~/css_project"))

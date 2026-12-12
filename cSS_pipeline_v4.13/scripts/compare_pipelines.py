@@ -8,7 +8,7 @@ READ-ONLY. Every object of A (shown candidate, excluded object, gate-dropped obj
 Your calls (the reads of the PROJECT, plus review/adjudication.csv, which replaces them) are attached to the A objects, so the report says how many
 objects you called cSS were LOST or GAINED, and how many non-cSS shown objects went away or appeared, per study and per rule.
 Writes review/compare_pipelines_<A>_vs_<B>.csv and ..._summary.txt in the project."""
-import sys, os, numpy as np, pandas as pd, nibabel as nib
+import sys, os, numpy as np, pandas as pd
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from css_common import base as _base
 import probe_common as pc

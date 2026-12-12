@@ -13,7 +13,6 @@ gallery 1.2 values) report, per lesion:
 Grid: the inputs' sha256 against the detector manifest (same SWI / labels as the detector run) and the read time against the file times.
 Writes --out/s027_labels.json (study code, lesion ids, numbers only); the clone is deleted at once."""
 import argparse
-import glob
 import hashlib
 import json
 import os

@@ -7,13 +7,11 @@ Manages dual-storage topology between Mac internal SSD and External Data Vault:
 
 import glob
 import hashlib
-import json
 import os
 import shutil
 import time
-from typing import Any, Dict, List, Optional, Tuple
+from typing import Any, Dict, List, Optional
 
-from .unified_transfer_engine import get_transfer_engine
 from .safety import (PathPolicy, SafetyError, canon, inside, is_simple_name, study_file_matches, validate_study_code,
                      volumes_root)
 

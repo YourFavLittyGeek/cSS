@@ -31,13 +31,11 @@ Classifications:
 import glob
 import json
 import os
-import platform
 import shutil
 import sqlite3
-import subprocess
 import sys
 import time
-from typing import Any, Dict, List, Optional, Tuple
+from typing import Any, Dict, List, Optional
 
 HEALTHY = "HEALTHY"
 HEALTHY_WITH_WARNINGS = "HEALTHY_WITH_WARNINGS"

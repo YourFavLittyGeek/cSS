@@ -110,7 +110,7 @@ for d, g in df.groupby("depth", sort=False):
           f"({100*g.found.sum()/g.total.sum():.0f}%)  median worst rank #{g.worst.median():.0f}  "
           f"median non-lesions above {g.above.median():.0f}  mean AUC {g.auc.mean():.2f}")
 print(f"clean-scan candidates per host: {df.groupby('host').clean_candidates.first().to_dict()}")
-if lost: print(f"missed synthetic lesions: " + ", ".join(f"{v} {k}" for k, v in lost.items()))
+if lost: print("missed synthetic lesions: " + ", ".join(f"{v} {k}" for k, v in lost.items()))
 if sum(decoys.values()):
     print(f"decoy veins: {decoys['shown']} still shown, {decoys['excluded']} excluded "
           f"({', '.join(f'{v} {k}' for k, v in why.items()) or '-'}), {decoys['not detected']} not detected")

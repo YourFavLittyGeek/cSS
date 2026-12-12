@@ -23,7 +23,6 @@ Usage:
       --plan <phaseA_plan.csv> [--prior-name "<name in review/ file names>" ...] [--threshold-reader] [--port 8850] [--no-browser]
 """
 import argparse
-import csv
 import json
 import os
 import re

@@ -24,7 +24,6 @@ Needs >= --min-patients labelled patients with >= 1 positive and >= 1 negative r
 With fewer than ~10 patients every number here is noisy: read the intervals, not the point estimates.
 rank_candidates.py applies the model. Research software, not for clinical use."""
 import sys, os, json, argparse, numpy as np, pandas as pd
-from scipy.optimize import minimize
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from css_common import base as _base, cand_uid, label_class, FP, use_derived, sha256, build_id
 import css_model as CM

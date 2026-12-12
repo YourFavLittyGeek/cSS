@@ -18,11 +18,10 @@ Responsibilities:
   5. Generating standardized AlbusCandidate objects with spatial fingerprints.
 """
 
-import math
 import numpy as np
 from typing import Dict, List, Optional, Any, Tuple
 from uengine.contracts import AlbusCandidate
-from uengine.pensieve import get_pensieve, PensieveCoreMemory
+from uengine.pensieve import PensieveCoreMemory
 
 class AlbusFormulaRegistry:
     """Registry of mathematical discovery formulas with physical-unit scaling."""

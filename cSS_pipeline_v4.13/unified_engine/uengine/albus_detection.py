@@ -14,7 +14,6 @@ ALBUS owns candidate generation, rules E1-E30 and score_v4. This module never ru
                that loses an eligible cSS the previous version detected, or whose sensitivity is lower, is rejected whatever its FP gain.
   propose_and_approve()  records an approved detector version in the component registry (person + phrase + reason); rollback is the
                registry's. Re-running the detector with the approved settings stays a deliberate, separate step (redetect.py)."""
-import json
 import os
 import sys
 

@@ -4,7 +4,7 @@ usage: python reference_audit/blind_read/blind_read.py PACKET READER [--port 879
 Serves http://127.0.0.1:<port>/ (this computer only). Every change is saved at once to
   whole_scan/<PACKET>/lesion_annotations_<READER>.csv  and  patient_annotations_<READER>.csv   (schema of annotation_schema.py)
 plus an append-only blind_read_log_<READER>.csv. Rows of other cases are never touched."""
-import sys, os, io, json, csv, time, threading, webbrowser, numpy as np, pandas as pd, nibabel as nib
+import sys, os, json, csv, time, threading, webbrowser, numpy as np, pandas as pd, nibabel as nib
 from http.server import ThreadingHTTPServer, BaseHTTPRequestHandler
 from urllib.parse import urlparse, parse_qs
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, os.path.dirname(HERE))

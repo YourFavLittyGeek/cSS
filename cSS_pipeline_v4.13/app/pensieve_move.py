@@ -18,7 +18,6 @@ import glob
 import hashlib
 import json
 import os
-import shutil
 import threading
 import time
 

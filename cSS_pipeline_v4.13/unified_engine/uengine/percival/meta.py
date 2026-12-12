@@ -1284,7 +1284,7 @@ def acceptance(model, active):
         ms_ = t.get("math_same") or mt                                   # 2026-11-28: ALBUS on the SAME candidates PERCIVAL scored
         if ms_.get("auc") is not None and pc["auc"] + 1e-9 < ms_["auc"]: reasons.append(f"test AUC {pc['auc']:.3f} below ALBUS alone {ms_['auc']:.3f} (same candidates)")
         if active and (active.get("test", {}).get("percival", {}).get("auc") is not None) and pc["auc"] < active["test"]["percival"]["auc"] - 0.01:
-            reasons.append(f"test AUC below the active model by more than 0.01")
+            reasons.append("test AUC below the active model by more than 0.01")
         if active and active.get("test", {}).get("percival", {}).get("brier") is not None and pc.get("brier") is not None and pc["brier"] > active["test"]["percival"]["brier"] + 0.01:
             reasons.append("Brier score worse than the active model by more than 0.01")
         sl = pc.get("calib_slope")

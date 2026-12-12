@@ -10,7 +10,7 @@ import json
 import shutil
 import sqlite3
 import subprocess
-from typing import Dict, Any, List, Optional
+from typing import Dict, Any, Optional
 
 REQUIRED_PYTHON_PKGS = [
     "numpy", "scipy", "nibabel", "pandas", "skimage",

@@ -14,9 +14,9 @@ Responsibilities:
 
 import math
 import numpy as np
-from typing import Dict, List, Optional, Any, Tuple
+from typing import Dict, Optional, Any, Tuple
 from uengine.contracts import NoxMeasurements
-from uengine.pensieve import get_pensieve, PensieveCoreMemory
+from uengine.pensieve import PensieveCoreMemory
 
 VALID_RANGES = {
     # Morphology

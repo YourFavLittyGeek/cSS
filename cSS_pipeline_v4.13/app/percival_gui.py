@@ -403,7 +403,6 @@ def label_summary(sid):
     to the wrong lesion, and reviews brought in from an earlier project were never used.
     -> dict(labels {cand_id: 1/0}, detail {cand_id: dict(kind, y, call, source, reviewer, conflict, calls)}, css, mimic, unused, stale,
             conflicts, historical, state, state_label)"""
-    import label_schema as LS
     files = sorted(glob.glob(os.path.join(B(), "review", f"{sid}_*"))) + sorted(glob.glob(os.path.join(B(), "historical", sid, "review", "*")))
     files.append(os.path.join(B(), "review", "project_roles_events.jsonl"))   # I0: expert roles / adjudication permission decide eligibility
     import review_calls_gui as RCG
@@ -669,7 +668,7 @@ def _score_v4_now(cp):
 def _gather(sid, labelled=True):
     if lockbox_blocked(sid): return []                                     # P2.2 item 8: no rows, no cache for a lockbox exam
     import pandas as pd
-    from uengine.percival.meta import CHAR, PREDICTORS, test_assignment
+    from uengine.percival.meta import CHAR, PREDICTORS
     cp = os.path.join(B(), "review", f"{sid}_candidates.csv")
     if not os.path.exists(cp): return []
     deps = [cp, os.path.join(B(), "uscore", "features", f"{sid}.json"), os.path.join(B(), "review", f"{sid}_missed.csv")]   # + LUMOS marks
@@ -1113,7 +1112,6 @@ def _cached_rows(sid):
 def _examples(sid, meta, rows=None):
     """every CALLED candidate of one study with its eligibility (eligibility.py). rows: gathered rows (training) or None (screen: cache)"""
     from uengine.percival import eligibility as EL
-    from uengine.percival.meta import test_assignment
     S = CTX["SET"]; lab = label_summary(sid); det = lab.get("detail", {}); idn = identity(sid); pat = idn.get("patient") or None
     test = bool(pat) and _partition(pat) == "test"; cache = rows if rows is not None else (_cached_rows(sid) or {})   # 3D split authority
     out = []
@@ -1163,7 +1161,6 @@ def selection_now():
     arch_ok = S.get("features", {}).get("train_include_archived", True) if isinstance(S.get("features"), dict) else True
     out = []
     mode = S.get("percival_learn_from", "labelled")
-    from uengine.percival.meta import test_assignment
     for p in _study_list():
         c = p["code"]; lab = label_summary(c); rev = lab.get("state") == "reviewed"
         meta = dict(excluded=c in ex or (mode == "finished" and not rev), archived_out=bool(p.get("archived")) and not arch_ok)
@@ -2021,7 +2018,6 @@ def snapshot_study(sid):
         for L in history_of(sid):
             if L.get("created") and L["created"] <= saved and (shown is None or L["created"] >= shown["created"]): shown = L
         if cand is None:
-            from uengine.percival.meta import CHAR
             cand = []; rows = {}
             try: rows = {r["cand_id"]: r for r in gather(sid, labelled=False)}
             except Exception as e: log(f"{CTX['label'](sid)}: review snapshot without measurements ({type(e).__name__})")
@@ -2458,7 +2454,6 @@ def _shadow_rows():
     rows = [r for r in rows if r["study"] not in bad and IDS().partition(r["patient"]) == "development"]
     # Stage 4: LUMOS pattern variables = statistics of the candidate's patch maps (per channel mean / SD / mean |gradient| along u and v)
     from uengine.percival.meta import patch_stats
-    from uengine.percival.cnn import CHANNELS
     names = [f"patch_{c}_{st}" for st in ("mean", "sd", "grad_u", "grad_v") for c in ("minip", "mean", "footprint")]
     for sid in {r["study"] for r in rows}:
         mp = {g_["cand_id"]: g_.get("maps") for g_ in gather(sid, labelled=False)}

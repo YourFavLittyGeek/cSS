@@ -14,7 +14,6 @@ import time
 import shutil
 import hashlib
 from typing import Dict, Any, List, Optional
-from .unified_transfer_engine import get_transfer_engine
 
 
 TRANSFER_CATEGORIES = [

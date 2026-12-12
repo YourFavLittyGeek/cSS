@@ -50,7 +50,6 @@ def file_key(paths, rel=None):
     """Phase 3D review: cache key from file CONTENT. A file rewritten within the same clock tick (same size, same mtime) must never be taken
     for the unchanged file: every review / label text file (and any file up to 8 MB) is identified by its sha256; only larger binary files
     (images - never label sources) fall back to size + nanosecond mtime + inode. -> list of [name, digest] (JSON-serialisable)"""
-    import hashlib
     out = []
     for f in sorted(set(paths)):
         try:

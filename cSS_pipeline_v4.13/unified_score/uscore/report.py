@@ -1,7 +1,6 @@
 """report.py - cohort-level markdown report from development_report.json, candidates.json (and heldout_report.json if present).
 Development (nested LOPO, out-of-fold) and independent held-out estimates are kept in separate, labelled sections."""
 import os, json, collections
-import numpy as np
 from .common import PREDICTORS
 
 

@@ -36,7 +36,7 @@ ROOT = os.path.abspath(os.path.join(HERE, "..", ".."))
 sys.path.insert(0, HERE)
 import p21_verify as PV  # noqa: E402
 import p1_free_read_analysis as FA  # noqa: E402
-from p1_free_read_analysis import CR, PCR, PMV, PA, W, to_mark, Gen, mark_fate, lesion_fate  # noqa: E402
+from p1_free_read_analysis import CR, PCR, PMV, PA, to_mark, Gen, mark_fate, lesion_fate  # noqa: E402
 import rule_counterfactual as RC  # noqa: E402
 
 TOOL = "final_m/1.1"

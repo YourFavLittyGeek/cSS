@@ -16,7 +16,7 @@ from typing import Any, Dict, Iterable, List, Optional, Sequence
 
 from .models import (FileState, JobState, NON_TERMINAL_JOB_STATES, TransitionError, check_file_transition,
                      check_job_transition)
-from ..safety import PathPolicy, SafetyError, is_simple_name
+from ..safety import PathPolicy, is_simple_name
 
 SCHEMA_VERSION = 3          # v2 (1c): identities, intents, recovery decision, created folders; v3 (1d): control request
 JOURNAL_RELPATH = os.path.join("app_data", "transfers", "journal.db")

@@ -17,7 +17,7 @@ import argparse
 import glob
 import json
 import os
-from collections import Counter, defaultdict
+from collections import Counter
 
 import numpy as np
 

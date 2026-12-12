@@ -17,11 +17,11 @@ import json
 import shutil
 import hashlib
 import numpy as np
-from typing import Dict, List, Optional, Any, Tuple
+from typing import Dict, Optional, Any
 from uengine.contracts import LumosInference
-from uengine.percival.cnn import SmallCNN, patch_maps, IN_SHAPE
-from uengine.pensieve import get_pensieve, PensieveCoreMemory
-from uengine.vault import get_vault, PercivalDataVault
+from uengine.percival.cnn import SmallCNN, patch_maps
+from uengine.pensieve import PensieveCoreMemory
+from uengine.vault import PercivalDataVault
 
 class LumosImageIntelligence:
     def __init__(self, weights: Optional[Dict[str, np.ndarray]] = None,

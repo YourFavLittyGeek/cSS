@@ -21,7 +21,7 @@ import matplotlib.pyplot as plt
 warnings.simplefilter("ignore", pd.errors.PerformanceWarning)
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from css_common import base as _base
-from qc_figures import load, window, objects, short_rule, rule_colour, overview, show, outline, plane
+from qc_figures import load, window, objects, overview, show, outline, plane
 
 
 def reader_calls(B, s):

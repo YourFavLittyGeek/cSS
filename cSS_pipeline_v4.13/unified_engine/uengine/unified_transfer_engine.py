@@ -17,7 +17,6 @@ import os
 import sys
 import time
 import json
-import shutil
 import hashlib
 import subprocess
 from enum import Enum

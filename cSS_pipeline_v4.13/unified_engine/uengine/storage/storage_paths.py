@@ -5,11 +5,8 @@ and canonical PERCIVAL storage directory layout.
 """
 
 import os
-import sys
-import uuid
-import shutil
 import subprocess
-from typing import Dict, Any, List, Optional, Tuple
+from typing import List, Optional
 from .models import VolumeInfo
 from ..safety import volumes_root
 

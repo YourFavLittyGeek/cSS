@@ -12,7 +12,6 @@ from typing import Dict, Any, List, Optional
 from .models import SyncItem, SyncPreview
 from .storage_paths import StoragePathsService
 from .storage_state import StorageStateService
-from ..unified_transfer_engine import get_transfer_engine, compute_sha256
 from ..safety import SafetyError, canon, inside, parse_study_codes, validate_study_code
 
 

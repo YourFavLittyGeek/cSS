@@ -1,7 +1,7 @@
 """Simulation check of the stratified-SRS miss-rate estimator used in evaluate.py (same formulas): bias and 95 % CI coverage.
 Population built like the real rejected pool (stratum sizes of EXCLUDED_OBJECT_SAMPLING.csv) with known cSS rates."""
 import numpy as np, pandas as pd
-from scipy.stats import beta, norm
+from scipy.stats import beta
 plan = pd.read_csv(__import__("os").path.join(__import__("os").path.dirname(__file__), "..", "EXCLUDED_OBJECT_SAMPLING.csv"))
 plan = plan[pd.to_numeric(plan.population_N, errors="coerce").notna()].copy(); N = plan.population_N.astype(int).to_numpy(); n = plan.n.astype(int).to_numpy()
 def cp(k, m): return (0.0 if k == 0 else beta.ppf(.025, k, m - k + 1), 1.0 if k == m else beta.ppf(.975, k + 1, m - k))

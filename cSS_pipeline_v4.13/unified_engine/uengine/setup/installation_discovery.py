@@ -5,7 +5,6 @@ Mission ID: PERCIVAL-SETUP-REDESIGN-2026
 
 import os
 import sys
-import glob
 import shutil
 import platform
 import subprocess

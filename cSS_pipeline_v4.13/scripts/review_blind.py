@@ -14,7 +14,7 @@ random permutation (secrets.SystemRandom) - unrelated to the detector rank (cand
 (candidate fingerprint -> blinded id) is kept in the reviewer's append-only journal ('blind_ids' events); new objects after a re-detection get
 new ids above the existing ones. Requests carry blinded ids and are translated on the server; responses never contain the original ids.
 A reviewer without a name gets a mapping held in memory only (nothing written)."""
-import os, re, secrets, threading
+import re, secrets, threading
 import review_io as RIO
 
 INITIAL, SECOND = "initial", "second_look"

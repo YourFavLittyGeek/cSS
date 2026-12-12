@@ -6,7 +6,6 @@ and dual-destination snapshot rotation (Data Vault + secondary local/cloud desti
 """
 
 import hashlib
-import json
 import os
 import shutil
 import sqlite3

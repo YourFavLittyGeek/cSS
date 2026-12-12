@@ -8,13 +8,12 @@ candidate calls, and radiologist reviews across the user's filesystem, offering 
 - Option D: Archive directly to external Data Vault
 """
 
-import glob
 import hashlib
 import json
 import os
 import shutil
 import time
-from typing import Any, Dict, List, Optional, Tuple
+from typing import Any, Dict, List, Optional
 
 
 def file_sha256(path: str) -> str:

@@ -6,9 +6,8 @@ Mission ID: PERCIVAL-SETUP-REDESIGN-2026
 import os
 import json
 import time
-import shutil
 import datetime
-from typing import Dict, Any, Optional, List, Tuple
+from typing import Dict, Any, Optional, Tuple
 from .models import SetupStateEnum, SetupMode
 from ..safety import volumes_root
 

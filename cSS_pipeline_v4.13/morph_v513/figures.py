@@ -36,7 +36,7 @@ case_fig(items, f"{H}/results/fig_decomposition_dev.png")
 
 B = os.environ.get("CSS_BASE", "")
 if B and os.path.exists(f"{B}/review/PH6_candidates.csv"):
-    sys.argv = sys.argv[:1]; import review_web as rw; from scipy import ndimage as ndi
+    sys.argv = sys.argv[:1]; import review_web as rw; 
     rw.IDS[:] = ["PH6"]; s = rw.study("PH6"); I = s.can.get_fdata(dtype=np.float32); tr = s._grid(f"{B}/work/PH6_truth.nii.gz", 0) > 0
     ve = (s._grid(f"{B}/work/PH6_veins.nii.gz", 0) > 0) | (s._grid(f"{B}/work/PH6_surfvein.nii.gz", 0) > 0)
     psd = s._grid(f"{B}/work/PH6_pial_sd.nii.gz", 1); items = []; rows = []

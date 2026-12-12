@@ -9,7 +9,6 @@ Architectural backbone managing the end-to-end lifecycle of every MRI study in P
 """
 
 import os
-import sys
 import json
 import time
 import shutil
@@ -17,7 +16,6 @@ import hashlib
 from enum import Enum
 from typing import Dict, List, Optional, Any, Tuple, Set
 
-from .unified_transfer_engine import get_transfer_engine, UnifiedTransferEngine
 from .safety import PathPolicy, SafetyError, validate_study_code, volumes_root
 
 

@@ -16,14 +16,11 @@ Responsibilities:
   4. Records decisions and justifications permanently in PENSIEVE.
 """
 
-import os
 import time
-import json
-import shutil
 from typing import Dict, List, Optional, Any, Tuple
 from uengine.contracts import GovernanceProposal
-from uengine.pensieve import get_pensieve, PensieveCoreMemory
-from uengine.vault import get_vault, PercivalDataVault
+from uengine.pensieve import PensieveCoreMemory
+from uengine.vault import PercivalDataVault
 
 class PercivalGovernance:
     def __init__(self, pensieve: Optional[PensieveCoreMemory] = None,

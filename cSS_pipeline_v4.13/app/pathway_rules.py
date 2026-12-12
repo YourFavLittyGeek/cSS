@@ -15,7 +15,6 @@ Next method: first suitable, untried one in ORDER. If two T1 methods both missed
 is probably from another session (or the patient moved), so SWI-only is recommended instead of more T1 methods.
 Pure functions on plain data (header facts are read by facts()); no side effects."""
 import glob
-import json
 import os
 
 ORDER = ["synthseg", "coreg_masked", "synthmorph", "recon", "swi_only"]

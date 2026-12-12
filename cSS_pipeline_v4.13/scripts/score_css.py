@@ -413,7 +413,7 @@ if result["infratentorial_accepted"]:
           f"{result['infratentorial_accepted']} candidates")
 if "boston2_css_lesions" in result:
     b2 = result["boston2_css_lesions"]
-    print(f"  Boston v2.0 cSS count: " + ("0" if b2 == 0 else "1 focus (1 haemorrhagic lesion)" if b2 == 1
+    print("  Boston v2.0 cSS count: " + ("0" if b2 == 0 else "1 focus (1 haemorrhagic lesion)" if b2 == 1
           else ">=2 (multifocal cSS = >=2 strictly lobar haemorrhagic lesions)"))
 if ich_excl:
     print(f"  ICH rule (<3 unaffected sulci to the lobar ICH, Charidimou 2017): candidates {sorted(ich_excl)} "

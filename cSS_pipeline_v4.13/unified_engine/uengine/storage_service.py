@@ -6,7 +6,6 @@ Never performs blocking recursive scans on GUI renders.
 """
 
 import os
-import sys
 import time
 import shutil
 import hashlib
@@ -402,7 +401,7 @@ class StorageService:
             "id": "required_vault_folders",
             "name": "Standard Vault Directory Hierarchy",
             "status": "PASS" if vault_exists and not missing else ("WARNING" if vault_exists else "NOT TESTED"),
-            "details": f"All standard directories verified" if vault_exists and not missing else (f"Missing folders: {', '.join(missing)}" if vault_exists else "Vault not connected"),
+            "details": "All standard directories verified" if vault_exists and not missing else (f"Missing folders: {', '.join(missing)}" if vault_exists else "Vault not connected"),
             "action": "Run Rebuild File Index in Settings to recreate standard hierarchy" if missing else "None"
         })
 

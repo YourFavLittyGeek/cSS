@@ -4,7 +4,6 @@ Scans configured directories for MRI studies (DICOM/NIfTI) that are not yet
 registered in the Pensieve database and registers them.
 """
 import os
-import json
 import pathlib
 from typing import List
 

@@ -688,7 +688,7 @@ class TransferQueueManager:
             return []
         items = self._load()
         resumed = []
-        from .safety import PathPolicy, SafetyError
+        from .safety import PathPolicy
         from .transfer.service import TransferService
         policy = PathPolicy(self.base_dir, vault.root_path)
         for it in items:
