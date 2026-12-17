@@ -1495,7 +1495,11 @@ def pg_post(op, d):
             return dict(ok=False, error="unknown job action")
         if op == "vault_connect": return vault_post("connect", d)                               # updates SET["vault_mount"]
         if op == "vault_create": return vault_post("create", d)                                 # updates SET["vault_mount"]
-        if op == "vault_eject": return PG.vault_eject(SET.get("vault_mount"))
+        if op == "vault_eject":                                  # same checks as Storage > Eject (active transfers refuse); never forced here
+            from uengine.storage import StoragePathsService, EjectManager
+            r_ = EjectManager(StoragePathsService(B, SET.get("vault_mount"))).eject_vault(emergency=False, force=False)
+            if r_.get("ok"): DRIVE["ejected"] = True
+            return dict(r_, message=r_.get("message") or r_.get("error", ""))
         if op == "vault_backup": return PG.vault_backup(str(d.get("destination", "")), SET.get("vault_mount"))
         if op == "missed_lesion":                                                             # Phase 3A.5: disabled (it wrote unvalidated rows)
             return dict(ok=False, error="disabled: missed-cSS marks are recorded in the reviewer (validated, one journaled file per reviewer)")

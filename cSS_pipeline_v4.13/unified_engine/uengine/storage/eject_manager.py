@@ -161,6 +161,27 @@ class EjectManager:
             act = journal_activity(self.paths.workspace_root, mount_point)
         return act
 
+    def _checkpoint_pensieve(self) -> Optional[str]:
+        """None when the Vault's Pensieve database is absent or fully checkpointed, else the reason it is not safe."""
+        import sqlite3
+        vp = self.paths.get_vault_path()
+        if not vp:
+            return None
+        for db in (os.path.join(vp, "Pensieve", "pensieve.db"), os.path.join(vp, "PENSIEVE", "pensieve.db")):
+            if not os.path.isfile(db):
+                continue
+            try:
+                con = sqlite3.connect(db, timeout=10)
+                try:
+                    busy = con.execute("PRAGMA wal_checkpoint(TRUNCATE);").fetchone()[0]
+                finally:
+                    con.close()
+            except sqlite3.Error as e:
+                return f"the Pensieve database on the drive could not be checkpointed ({type(e).__name__})"
+            if busy:
+                return "the Pensieve database on the drive is still in use"
+        return None
+
     def eject_vault(self, emergency: bool = False, force: bool = False, force_token: str = "",
                     confirm_volume_name: str = "") -> Dict[str, Any]:
         """Perform verified macOS volume unmount with controlled emergency support.
@@ -208,6 +229,14 @@ class EjectManager:
 
         try:
             # 1. (1e) jobs on this drive were already paused above (journal-based); nothing else writes here
+
+            # 1b. Fold the Pensieve database's write-ahead log into the database file on the drive. A refusal here
+            #     stops a normal eject; a confirmed force eject goes on (the user accepted the risk).
+            ck = self._checkpoint_pensieve()
+            if ck and not force:
+                self._preparing_eject = False
+                self.state.record_audit_event("eject_refused", "pensieve_checkpoint", details={"mount_point": mount_point, "why": ck})
+                return {"ok": False, "state": DriveSafetyState.BLOCKED.value, "error": f"Refused: {ck}"}
 
             # 2. Flush filesystem buffers
             try:

@@ -458,17 +458,20 @@ class PercivalDataVault:
         """Gracefully prepare external storage for physical removal or unmounting."""
         if not self.is_connected():
             return True, "Already disconnected"
-        # Check active lockfiles
-        lock_pattern = os.path.join(self.root_path, "**", "*.lock")
-        # In a real environment, checkpoint sqlite WAL
+        # Active transfers are checked by storage.EjectManager before it gets here. The Pensieve database's
+        # write-ahead log must be folded into the database file before the drive goes: if that fails, refuse.
         db_path = self.pensieve_db_path()
         if os.path.exists(db_path):
             try:
-                con = sqlite3.connect(db_path)
-                con.execute("PRAGMA wal_checkpoint(TRUNCATE);")
-                con.close()
-            except Exception:
-                pass
+                con = sqlite3.connect(db_path, timeout=10)
+                try:
+                    busy, _, _ = con.execute("PRAGMA wal_checkpoint(TRUNCATE);").fetchone()
+                finally:
+                    con.close()
+            except sqlite3.Error as e:
+                return False, f"Not safe to unmount: the Pensieve database could not be checkpointed ({type(e).__name__}: {e})"
+            if busy:
+                return False, "Not safe to unmount: the Pensieve database is in use; close the running job and try again"
         self._is_connected = False
         return True, "Safe to unmount external drive."
 
