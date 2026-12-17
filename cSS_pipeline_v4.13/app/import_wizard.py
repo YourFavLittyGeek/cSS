@@ -547,10 +547,6 @@ def _neutral_copy(chosen, fk, root, tick=None):
     from uengine.transfer import checked_copy as CCP
     if not root: return dict(chosen)
     out = {}; d = os.path.join(root, fk); os.makedirs(d, exist_ok=True)
-    try:
-        dest_dev = os.stat(d).st_dev
-    except Exception:
-        dest_dev = None
 
     def cp(a, b):
         # 2026-11-25 (audit item 9): verified copy - temporary name, read back, SHA-256 compared with the source, then renamed
