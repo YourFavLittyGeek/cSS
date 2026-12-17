@@ -121,6 +121,20 @@ def _log_ignored(step, e):
     print(f"[review_web] {step} skipped: {type(e).__name__}", file=sys.stderr, flush=True)
 
 
+def _set_aside_if_unreadable(path):
+    """Before a record is rewritten: a file that is not valid JSON is moved to <name>.unreadable_<time> (kept, never deleted)."""
+    if not os.path.exists(path):
+        return None
+    try:
+        with open(path) as f: json.load(f)
+        return None
+    except (ValueError, UnicodeDecodeError, OSError):
+        dst = f"{path}.unreadable_{time.strftime('%Y%m%d_%H%M%S')}"
+        os.replace(path, dst)
+        print(f"[review_web] unreadable record kept as {os.path.basename(dst)}", file=sys.stderr, flush=True)
+        return dst
+
+
 def load_final(sid, reviewer):
     """the reviewer's own final record; the legacy single ID_final.json only when it was made by this reviewer"""
     for p in (final_path(sid, reviewer), f"{B}/review/{sid}_final.json"):
@@ -1143,7 +1157,9 @@ def reviewers(add=None):
         except Exception as e: _log_ignored("unreadable reviewers.json (list starts empty)", e)
     if add and add.strip():
         add = add.strip(); d["names"] = [add] + [n for n in d["names"] if n != add]; d["last"] = add
-        with RIO.project_lock(B, "reviewers"): RIO.atomic_write_json(p, d)
+        with RIO.project_lock(B, "reviewers"):
+            _set_aside_if_unreadable(p)
+            RIO.atomic_write_json(p, d)
     return d
 
 def acq_info(sid):
@@ -1825,6 +1841,7 @@ class H(BaseHTTPRequestHandler):
                                         for k, v in sorted(au.items()) if v.get("call") == "cSS"]
                     with RIO.study_lock(B, s.sid):                       # Phase 3A.1: the final record is journaled, then written atomically
                         RIO.journal_append(B, s.sid, rev, "final", file=os.path.relpath(final_path(s.sid, rev), B), record=fin)
+                        _set_aside_if_unreadable(final_path(s.sid, rev))
                         RIO.atomic_write_json(final_path(s.sid, rev), fin)
 
                     _pensieve_update(s.sid)                                       # PENSIEVE: completion is read from the journals

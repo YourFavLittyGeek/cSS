@@ -36,8 +36,8 @@ commit messages and checked here only through the test comparison. They are **no
 | `uengine/storage_service.py:121` | disk usage unreadable -> 0 % free | Not scientific; TD3 |
 
 | `app/percival_gui.py:480` missed-cSS marks | all marks of a study are read in one `try`; one bad row stops the loop and the remaining expert-marked positives are dropped | **S3 - FIXED (commit 'Read every missed-cSS mark ...').** Category C, done at the owner's instruction (2026-12-17: fix bugs, no silent failures). A bad row is now skipped and logged by its missed_id; later rows are read. Effect: studies whose missed-cSS file had an unreadable row can gain expert-marked positives at the next training. Test test_cleansy_missed_marks_rows fails on the old code. |
-| `scripts/review_web.py` `load_final` | an unreadable final review record reads as "no final record" | **Concern S4.** Now logged. A reviewer could redo and overwrite the study. Proposal: show "record unreadable" and refuse to overwrite. Category D. |
-| `scripts/review_web.py` `reviewers()` | unreadable `reviewers.json` becomes an empty list and is written back on the next add | **Concern S5.** Now logged. Proposal: keep the damaged file as `.bad` before writing. Category D. |
+| `scripts/review_web.py` `load_final` | an unreadable final review record reads as "no final record" | **S4 - FIXED.** Final saves are journaled first (history kept); an unreadable final file is now moved to `<name>.unreadable_<time>` before the new one is written, so nothing is lost. |
+| `scripts/review_web.py` `reviewers()` | unreadable `reviewers.json` becomes an empty list and is written back on the next add | **S5 - FIXED.** The damaged `reviewers.json` is kept as `reviewers.json.unreadable_<time>` before the new list is written. Test test_cleansy_review_records. |
 
 Remaining ~55 silent handlers are in the app UI (`css_app.py` 31, `percival_gui.py` 10, `study_admin.py` 6, ...);
 not yet reviewed one by one (TD2).
