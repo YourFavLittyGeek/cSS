@@ -106,7 +106,7 @@ def after(sid):
            f"excluded {int(tb.fate.str.startswith('excluded').sum())}, gone {int((tb.fate == 'gone').sum())})",
            "excluded by: " + (", ".join(f"{k} {v}" for k, v in tb[tb.fate.str.startswith('excluded')].fate.str.replace("excluded: ", "").value_counts().items()) or "-"),
            f"reader calls: {b['n_read']} before -> {len(carried)} carried over unchanged, {n_lost} need a new read; {len(ta) - len(carried)} candidates unread now",
-           f"  cSS calls needing a new read: " + (", ".join(f"#{i} {r.replace('ctx-', '')} ({f})" for i, r, f in css_lost) or "none"),
+           "  cSS calls needing a new read: " + (", ".join(f"#{i} {r.replace('ctx-', '')} ({f})" for i, r, f in css_lost) or "none"),
            f"AI meter bands green/yellow/red: {b['bands']['green']}/{b['bands']['yellow']}/{b['bands']['red']} -> {bands_a['green']}/{bands_a['yellow']}/{bands_a['red']}",
            f"AI score:     {sc(b['ai'])}  ->  {sc(ai_after)}",
            f"reader score: {sc(b['reader'])}  ->  {sc(reader_carried)} with the carried calls only (lower bound until re-read)",

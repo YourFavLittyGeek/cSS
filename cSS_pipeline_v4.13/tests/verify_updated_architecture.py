@@ -8,12 +8,13 @@ contracts that should hold after the Claude Code changes:
   2. Surface-aligned patches use a physical millimetre frame and orthogonal
      u/v/n axes, including an oblique affine.
   3. Multimodal patch extraction preserves channel and validity metadata.
-  4. The patch classifier trains with study/patient-grouped LOPO evaluation.
-  5. Missing modalities remain explicit instead of silently becoming ordinary
-     image data.
-  6. The manifest contract rejects duplicate patches and invalid labels.
-  7. Existing detector/QC/evaluation safeguards remain present.
-  8. An optional object-fate ledger is checked if implemented.
+  4. Existing detector QC safeguards remain present.
+  5. An optional object-fate ledger is checked if implemented.
+
+The patch classifier (classify_surface_patches.py), evaluate.py and
+train_ranker.py were retired with the old label tools, so the checks on the
+classifier's LOPO grouping and manifest contract and the static contract
+tokens of the two retired scripts were removed with them.
 
 Usage from the project root:
   python tests/verify_updated_architecture.py
@@ -24,13 +25,8 @@ reported as SKIP and do not fail the suite.
 
 from __future__ import annotations
 
-import csv
 import importlib.util
-import json
-import os
 import py_compile
-import shutil
-import sys
 import tempfile
 import traceback
 from pathlib import Path
@@ -76,7 +72,7 @@ def load_module(path: Path, name: str):
 
 
 def test_source_compiles():
-    targets = [SCRIPTS / "surface_aligned_patch.py", SCRIPTS / "classify_surface_patches.py"]
+    targets = [SCRIPTS / "surface_aligned_patch.py"]
     missing = [str(p) for p in targets if not p.exists()]
     if missing:
         raise FileNotFoundError(", ".join(missing))
@@ -86,28 +82,14 @@ def test_source_compiles():
 
 
 def test_static_pipeline_contracts():
-    legacy = [SCRIPTS / "detect_css.py", SCRIPTS / "evaluate.py", SCRIPTS / "train_ranker.py"]
-    missing_files = [str(p.name) for p in legacy if not p.exists()]
-    if len(missing_files) == len(legacy):
-        raise FileNotFoundError("legacy detector sources absent: " + ", ".join(missing_files))
-    if missing_files:
-        raise FileNotFoundError("legacy detector sources partially absent: " + ", ".join(missing_files))
-    detect = legacy[0].read_text()
-    evaluate = legacy[1].read_text()
-    ranker = legacy[2].read_text()
-    required_detect = ["qc_status", "rule_version", "n_pieces"]
-    required_eval = ["n_lost_excluded", "n_lost_dropped", "n_lost_not_generated"]
-    required_ranker = ["study_id", "LOPO", "test"]
-    for token in required_detect:
+    detect_path = SCRIPTS / "detect_css.py"
+    if not detect_path.exists():
+        raise FileNotFoundError("legacy detector source absent: detect_css.py")
+    detect = detect_path.read_text()
+    for token in ["qc_status", "rule_version", "n_pieces"]:
         if token not in detect:
             raise AssertionError(f"detect_css.py missing contract token {token}")
-    for token in required_eval:
-        if token not in evaluate:
-            raise AssertionError(f"evaluate.py missing contract token {token}")
-    for token in required_ranker:
-        if token not in ranker:
-            raise AssertionError(f"train_ranker.py missing contract token {token}")
-    return "QC, fate accounting, and grouped-ranker hooks present"
+    return "detector QC hooks present"
 
 
 def make_oblique_affine(vox=0.8):
@@ -179,87 +161,6 @@ def test_surface_frame_and_multimodal_patch():
         return f"shape={result['shape']}, valid={result['valid'].mean():.3f}, oblique affine"
 
 
-def write_npz_patch(path: Path, kind: str, include_phase=True, include_flair=True):
-    rng = np.random.default_rng(abs(hash(path.name)) % (2**32))
-    shape = (33, 17, 17)
-    x = np.zeros(shape, np.float32)
-    if kind == "css":
-        x[3:30, 7:11, 7:11] = 1.0
-    else:
-        x[14:19, 8:10, 2:15] = 1.0
-    x += rng.normal(0, 0.02, shape).astype(np.float32)
-    arrays = {"image_swi": x, "valid": np.ones(shape, np.uint8), "valid_swi": np.ones(shape, np.uint8),
-              "metadata_json": np.asarray('{"pial_sd_at_center_mm": -0.5}')}
-    if include_phase:
-        arrays.update(image_phase=(0.25 * x).astype(np.float32), valid_phase=np.ones(shape, np.uint8))
-    if include_flair:
-        arrays.update(image_flair=(0.1 * x).astype(np.float32), valid_flair=np.ones(shape, np.uint8))
-    np.savez_compressed(path, **arrays)
-
-
-def test_classifier_patient_grouping_and_missing_channels():
-    clf = load_module(SCRIPTS / "classify_surface_patches.py", "classifier_test")
-    with tempfile.TemporaryDirectory(prefix="css_arch_classifier_") as td:
-        tmp = Path(td); rows = []
-        for study_index in range(6):
-            for label, kind in (("cSS", "css"), ("vein", "vein")):
-                path = tmp / f"P{study_index:02d}_{label}.npz"
-                # Omit phase for one vein patch to test explicit missingness.
-                write_npz_patch(path, kind, include_phase=not (study_index == 0 and kind == "vein"))
-                rows.append({"patch_path": str(path), "study_id": f"P{study_index:02d}", "label": label})
-        manifest = tmp / "manifest.csv"
-        with open(manifest, "w", newline="") as f:
-            writer = csv.DictWriter(f, fieldnames=["patch_path", "study_id", "label"])
-            writer.writeheader(); writer.writerows(rows)
-        loaded = clf.read_manifest(str(manifest))
-        X, y, groups, feature_names, channels = clf.build_matrix(loaded)
-        assert len(set(groups)) == 6
-        assert set(channels) == {"flair", "phase", "swi"}
-        assert any("phase:missing" in n for n in feature_names)
-        probabilities, folds = clf.grouped_lopo(X, y, groups, l2=1.0)
-        assert np.isfinite(probabilities).sum() == len(y)
-        assert all(f["status"] == "evaluated" for f in folds)
-        # Performance is not an architecture invariant. Verify that the
-        # grouped procedure produced finite, non-constant predictions; model
-        # quality belongs in the locked expert-adjudicated evaluation set.
-        assert np.isfinite(probabilities).all()
-        assert np.all((probabilities >= 0.0) & (probabilities <= 1.0))
-        # Ensure a patient's own opposite-class patch cannot be in its training fold.
-        assert all(set(groups[f] for f in range(len(groups)) if groups[f] == fold["study_id"]) for fold in folds)
-        return f"{len(y)} patches, {len(set(groups))} studies, LOPO AUC={clf.auc(y, probabilities):.3f}"
-
-
-def test_manifest_contract_rejects_bad_inputs():
-    clf = load_module(SCRIPTS / "classify_surface_patches.py", "classifier_manifest_test")
-    with tempfile.TemporaryDirectory(prefix="css_arch_manifest_") as td:
-        tmp = Path(td)
-        patch = tmp / "x.npz"
-        write_npz_patch(patch, "css")
-        bad_duplicate = tmp / "duplicate.csv"
-        with open(bad_duplicate, "w", newline="") as f:
-            w = csv.DictWriter(f, fieldnames=["patch_path", "study_id", "label"]); w.writeheader()
-            w.writerow({"patch_path": str(patch), "study_id": "P1", "label": "cSS"})
-            w.writerow({"patch_path": str(patch), "study_id": "P1", "label": "vein"})
-        try:
-            clf.read_manifest(str(bad_duplicate))
-        except ValueError:
-            pass
-        else:
-            raise AssertionError("duplicate patches were accepted")
-        bad_label = tmp / "bad_label.csv"
-        with open(bad_label, "w", newline="") as f:
-            w = csv.DictWriter(f, fieldnames=["patch_path", "study_id", "label"]); w.writeheader()
-            w.writerow({"patch_path": str(patch), "study_id": "P1", "label": "artifact"})
-        rows = clf.read_manifest(str(bad_label))
-        try:
-            clf.build_matrix(rows)
-        except ValueError:
-            pass
-        else:
-            raise AssertionError("invalid label was accepted")
-        return "duplicate path and invalid label rejected"
-
-
 def test_optional_fate_ledger():
     ledger_path = SCRIPTS / "object_ledger.py"
     if not ledger_path.exists():
@@ -277,8 +178,6 @@ def main():
     check("source modules compile", test_source_compiles)
     check("static pipeline contracts", test_static_pipeline_contracts, optional=True)
     check("surface frame and multimodal patch", test_surface_frame_and_multimodal_patch)
-    check("classifier grouping and missing channels", test_classifier_patient_grouping_and_missing_channels)
-    check("manifest contract", test_manifest_contract_rejects_bad_inputs)
     check("object-fate ledger", test_optional_fate_ledger, optional=True)
     print("\nSummary")
     print(f"  PASS: {len(PASS)}")

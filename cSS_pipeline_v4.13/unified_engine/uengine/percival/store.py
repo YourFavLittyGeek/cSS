@@ -33,9 +33,12 @@ class StoreError(RuntimeError):
 def root(B): return os.path.join(B, "percival")
 def legacy_root(B): return os.path.join(B, "unified_engine", "percival")
 def _jl(p, d=None):
+    """a missing file -> d. A file that exists but cannot be read stops the run (2026-12-12): it was treated as missing."""
+    if not os.path.exists(p): return d
     try:
         with open(p) as f: return json.load(f)
-    except Exception: return d
+    except (OSError, ValueError) as e:
+        raise StoreError(f"{p} exists but cannot be read ({type(e).__name__}: {e}) - restore or remove it, then try again") from e
 def _js(p, o):
     os.makedirs(os.path.dirname(p), exist_ok=True)
     with open(p + ".tmp", "w") as f: json.dump(o, f, indent=1, default=str)

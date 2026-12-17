@@ -43,7 +43,8 @@ def _finals(base, sid):
     out = {}
     for p in glob.glob(os.path.join(base, "review", f"{sid}_final_*.json")):
         try: j = json.load(open(p))
-        except Exception: continue
+        except (OSError, ValueError) as e:                             # 2026-12-12: was skipped, so the migration lost that reviewer
+            raise RuntimeError(f"{p} cannot be read ({type(e).__name__}: {e}) - restore it before migrating") from e
         out[RR.slug(j.get("reviewer") or os.path.basename(p)[len(sid) + 7:-5])] = dict(reviewer=j.get("reviewer", ""), read_mode=j.get("read_mode", ""),
                                                                                     meter_visible=j.get("meter_visible", ""), saved=j.get("saved", ""))
     return out

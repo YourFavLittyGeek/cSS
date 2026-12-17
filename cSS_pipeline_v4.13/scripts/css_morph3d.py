@@ -67,14 +67,6 @@ def mesh_volume(v, f):
     return float(abs(np.einsum("ij,ij->i", a, np.cross(b, c)).sum()) / 6.0)
 
 
-def vertex_normals(v, f):
-    n = np.zeros_like(v)
-    if len(f):
-        fn = np.cross(v[f[:, 1]] - v[f[:, 0]], v[f[:, 2]] - v[f[:, 0]])
-        for k in range(3): np.add.at(n, f[:, k], fn)
-    return n / np.maximum(np.linalg.norm(n, axis=1, keepdims=True), 1e-9)
-
-
 # ---------------------------------------------------------------- thickness, skeleton
 def local_thickness(mask, vox):
     """per-voxel thickness (mm) = 2 x distance to the nearest background voxel centre minus one voxel measured along

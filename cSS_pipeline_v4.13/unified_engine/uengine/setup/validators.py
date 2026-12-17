@@ -10,7 +10,7 @@ import json
 import shutil
 import sqlite3
 import subprocess
-from typing import Dict, Any, List, Optional
+from typing import Dict, Any, Optional
 
 REQUIRED_PYTHON_PKGS = [
     "numpy", "scipy", "nibabel", "pandas", "skimage",
@@ -128,7 +128,7 @@ def validate_pipeline(pipeline_dir: str) -> Dict[str, Any]:
         }
 
     # Parse version and build
-    version = "v5.26"
+    version = "unknown"                                  # 2026-12-12: no second number; scripts/VERSION is the only one
     vf = os.path.join(scripts_dir, "VERSION")
     if os.path.isfile(vf):
         try:

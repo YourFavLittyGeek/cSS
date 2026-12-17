@@ -113,9 +113,6 @@ class TestLumosSmallData(unittest.TestCase):
         self.assertIsNotNone(E.member_variance(M[:5]))
         self.assertTrue(all(m.augmented and m.balanced for m in E.members))
         E2 = CNN.SeedEnsemble.from_json(json.loads(json.dumps(E.to_json()))); np.testing.assert_allclose(E2.logit(M[:5]), E.logit(M[:5]), rtol=1e-5)
-        from uengine.lumos import LumosImageIntelligence
-        L = LumosImageIntelligence.from_percival_model(dict(version="v009", components=dict(image=E.to_json())))
-        self.assertTrue(L.trained)
         self.assertEqual(E.to_json()["channels"], CNN.CHANNELS)
 
 

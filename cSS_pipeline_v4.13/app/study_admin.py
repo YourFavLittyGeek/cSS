@@ -132,7 +132,7 @@ def edit(ctx, code, fields, by="app user", reason=""):
             import study_library as SL
             new_rel, why = SL.place("incognito", study_code=ch["deid_code"])
         if new_rel and new_rel != lib["rel"] and os.path.exists(os.path.join(lib["root"], new_rel)):
-            errs.append(f"the study library already has a folder for the new identifier - nothing was changed")
+            errs.append("the study library already has a folder for the new identifier - nothing was changed")
     if errs: return dict(ok=False, error="; ".join(errs), checkpoint=errs)
     def apply():
         st = {k: ch[k] for k in ("accession", "deid_code", "display_name") if k in ch}

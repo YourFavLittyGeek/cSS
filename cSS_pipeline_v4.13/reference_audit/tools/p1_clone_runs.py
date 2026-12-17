@@ -19,7 +19,6 @@ Prints study codes and counts only."""
 import argparse
 import csv
 import glob
-import hashlib
 import json
 import os
 import shutil

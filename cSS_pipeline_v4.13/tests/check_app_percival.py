@@ -163,12 +163,7 @@ try:
                                                       {"Content-Type": "application/json", "X-CSS": "1"}), timeout=60).read()
         Dv = dom(r["url"], 15000)
     check("viewer receives the Percival assessment in the second look", meta2.get("percival") and meta2["percival"]["model"] == "v001", str(r)[:150])
-    # v5.24 older research prototypes: hidden by default, still working, and the old Unified Score model cannot change the Percival Score
-    st_ = get("/api/state"); feats = (st_.get("settings") or {}).get("features") or {}
-    proto = {p_: get(p_) for p_ in ("/api/u/state", "/api/se/state", "/api/im/state", "/api/train/overview")}
-    check("v5.24 older prototypes hidden by default but their back ends still answer (records, outputs, history kept)",
-          not feats.get("show_prototypes") and all(isinstance(v_, dict) and not v_.get("error") for v_ in proto.values()),
-          json.dumps({k: (v_ or {}).get("error") for k, v_ in proto.items()}))
+    # the old Unified Score model / reports (retired 2026-12-12) cannot change the Percival Score
     sc0 = post("/api/percival/score", dict(code=studies[2]))
     os.makedirs(os.path.join(B, "uscore", "reports"), exist_ok=True)
     json.dump(dict(study=studies[2], probability=0.99, category="likely cSS", note="planted by the test"), open(os.path.join(B, "uscore", "reports", f"{studies[2]}.json"), "w"))

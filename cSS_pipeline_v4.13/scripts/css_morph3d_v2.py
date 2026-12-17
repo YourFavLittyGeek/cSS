@@ -202,7 +202,6 @@ def describe(m, vox):
     stab = stability(m, vox, l2) if m.sum() <= 20000 else None
     ax = slice_axis(vox); ip, nsl = inplane(m, vox)
     # orientation: dominant A2 normal (largest eigenvector at 4 mm, whole object) vs slice axis
-    from skimage.measure import marching_cubes
     lvl = "resolved" if (rf >= 0.8 and (stab or 0) >= 0.7) else ("partially resolved" if rf >= 0.3 else "not resolvable")
     reasons = []
     if nsl <= 1: reasons.append(f"occupies {nsl} slice: through-plane shape unknown")

@@ -19,7 +19,7 @@ if [ -n "$WT" ]; then                      # snapshot of the working tree as a g
   TREE="$(GIT_INDEX_FILE="$IDX" git -C "$REPO" write-tree)"; rm -f "$IDX"; SHORT="wt${TREE:0:7}"
   DIRTY=" + working tree (uncommitted changes INCLUDED; tree $TREE)"
 fi
-VER="v5.25-dev"; NAME="Percival_${VER}_${SHORT}"; STAGE="$(mktemp -d)"; SRC="$STAGE/src"; PKG="$STAGE/$NAME"; APP="$PKG/Percival Dev.app"
+VER="$(head -1 "$ROOT/scripts/VERSION" | awk '{print $1}')-dev"; NAME="Percival_${VER}_${SHORT}"; STAGE="$(mktemp -d)"; SRC="$STAGE/src"; PKG="$STAGE/$NAME"; APP="$PKG/Percival Dev.app"
 if [ -n "$WT" ]; then mkdir -p "$SRC" && git -C "$REPO" archive "$TREE:$SUB" | tar -x -C "$SRC"
 else mkdir -p "$SRC" && git -C "$ROOT" archive HEAD . | tar -x -C "$SRC"; fi        # committed files of the package root only
 R="$APP/Contents/Resources"; mkdir -p "$APP/Contents/MacOS" "$R/app/guard" "$R/pipeline/scripts" "$R/pipeline/tests"
@@ -46,8 +46,8 @@ cp "$SRC"/app/guard/*.py "$R/app/guard/"
 for f in "$SRC"/scripts/*.py "$SRC"/scripts/*.sh "$SRC"/scripts/*.html "$SRC"/scripts/*.js "$SRC"/scripts/VERSION; do cp "$f" "$R/pipeline/scripts/"; done
 echo "$COMMIT${TREE:+ tree $TREE} $(date +%F) $BR (Percival development build $VER)" > "$R/pipeline/scripts/BUILD"
 # Unified Score: code only - no cohort manifests (study codes + split roles), no reconciliation tables, no test outputs
-mkdir -p "$R/pipeline/unified_score"; cp -R "$SRC/unified_score/uscore" "$SRC/unified_score/run_unified.py" "$R/pipeline/unified_score/"
-mkdir -p "$R/pipeline/unified_engine"; ( cd "$SRC/unified_engine" && tar cf - --exclude __pycache__ uengine models tools run_engine.py run_imaging.py ) | ( cd "$R/pipeline/unified_engine" && tar xf - )
+mkdir -p "$R/pipeline/unified_score"; cp -R "$SRC/unified_score/uscore" "$R/pipeline/unified_score/"
+mkdir -p "$R/pipeline/unified_engine"; ( cd "$SRC/unified_engine" && tar cf - --exclude __pycache__ uengine models tools run_imaging.py ) | ( cd "$R/pipeline/unified_engine" && tar xf - )
 cp "$SRC/tests/uscore_synth.py" "$SRC/tests/uscore_synth_columns.json" "$SRC/tests/check_uscore_seeds.py" "$R/pipeline/tests/"
 cp "$SRC/docs/percival_app/INSTALL_AND_USER_GUIDE.md" "$PKG/USER_GUIDE.md"; cp "$SRC/environment.yml" "$PKG/"
 cp "$SRC/app/mac_percival/INSTALL.md" "$PKG/READ ME FIRST.md"; cp "$SRC/app/mac_percival/uninstall_percival_dev.sh" "$PKG/"; chmod +x "$PKG/uninstall_percival_dev.sh"

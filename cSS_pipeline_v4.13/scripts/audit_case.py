@@ -11,7 +11,7 @@ and image headers; changes nothing. Sections:
   fates        raw components -> not generated (no strong seed) -> pieces -> merged objects -> dropped per gate /
                excluded per rule / shown; the counts must add up (the detector stops otherwise, exit 4)
 Research software: expert review of every candidate remains required; not validated for clinical use."""
-import sys, os, json, glob, nibabel as nib, numpy as np, pandas as pd
+import sys, os, json, nibabel as nib, numpy as np, pandas as pd
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from css_common import base as _base, stale_against
 

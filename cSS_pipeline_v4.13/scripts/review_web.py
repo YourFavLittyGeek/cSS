@@ -33,7 +33,7 @@ HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE)
 ROOT = os.path.dirname(HERE)
 for p in (ROOT, os.path.join(ROOT, "unified_engine")):
     if p not in sys.path: sys.path.insert(0, p)
-from css_common import base as _base, save_calls, FP, norm_call, LABELS, match_one_to_one
+from css_common import base as _base, FP, norm_call, LABELS, match_one_to_one
 import call_ledger as CL      # v5.15: every reviewer kept; shared ID_calls.csv / ID_score.json = EFFECTIVE calls (policy, default newest)
 import review_io as RIO       # Phase 3A.1: crash-safe writes, cross-process study locks, append-only reviewer event journals, recovery
 import review_blind as RB     # Phase 3A.2: server-enforced blinded initial read (phase from the journal, blinded candidate ids, redaction)
@@ -108,6 +108,12 @@ def score_path(sid, reviewer):
 
 
 def final_path(sid, reviewer): return f"{B}/review/{sid}_final_{slug(reviewer)}.json"
+
+
+def _calls_rule_text(sid):
+    """the rule that decides which call counts, for the reviewer screen; an unreadable policy file is shown, not hidden"""
+    try: return CL.effective(B, sid)["rule_text"]
+    except CL.PolicyUnreadable as e: return f"call policy unreadable - ask the study admin ({e})"
 
 
 def load_final(sid, reviewer):
@@ -1284,7 +1290,7 @@ def _meta_full(sid, reviewer, mode, s, blind=False):
                 seqs=[dict(key=k, **{a: b for a, b in s.meta_seq.get(k, dict(label=SEQ_NAMES[k])).items()}) for k in s.avail],
                 missing_seqs=[SEQ_NAMES[k] for k in ("flair", "t1", "t2", "phase") if k not in s.avail], ai_score=None if no_ai else ai_score(s),
                 reader_score=(_score_json(score_path(sid, reviewer)) if calls else None),
-                final=load_final(sid, reviewer) if reviewer else None, primary=primary(sid), calls_rule="" if blind else CL.effective(B, sid)["rule_text"],
+                final=load_final(sid, reviewer) if reviewer else None, primary=primary(sid), calls_rule="" if blind else _calls_rule_text(sid),
                 import_sources=s.import_sources(reviewer) if reviewer else [],
                 ref=dict(mu=s.mu, sd=s.sd, src=s.ref_src), missed=s.with_extent_fate(s.missed().to_dict("records")), reviewers=reviewers(),
                 call_names=CALLS, fine_labels={k: [[c, LABELS[c][0]] for c in v] for k, v in FINE.items()}, side_check=side_check(s), snapdir=f"{B}/review/snapshots/{sid}", acq=acq_info(sid))

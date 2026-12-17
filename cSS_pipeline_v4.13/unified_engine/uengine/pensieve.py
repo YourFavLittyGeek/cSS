@@ -823,18 +823,6 @@ class PensieveCoreMemory:
     # -------------------------------------------------------------
     # 5. Scientific Findings Memory
     # -------------------------------------------------------------
-    def record_scientific_finding(self, category: str, hypothesis: str,
-                                  evidence_strength: str = "exploratory",
-                                  details: Optional[Dict[str, Any]] = None,
-                                  created_by: str = "SHADOW_ML") -> str:
-        fid = f"find_{hashlib.sha256(f'{hypothesis}_{time.time()}'.encode()).hexdigest()[:12]}"
-        with self._get_connection() as con:
-            con.execute("""
-                INSERT INTO scientific_findings (finding_id, category, hypothesis, evidence_strength,
-                                                details, created_by, created_at)
-                VALUES (?, ?, ?, ?, ?, ?, ?)
-            """, (fid, category, hypothesis, evidence_strength, json.dumps(details or {}), created_by, time.time()))
-        return fid
 
     # -------------------------------------------------------------
     # 6. Component-Specific Query Interfaces (Support all agents)
@@ -1029,16 +1017,6 @@ class PensieveCoreMemory:
             r = cur.fetchone()
             return dict(r) if r else default
 
-    def get_expert_annotations(self, study_id: Optional[str] = None) -> List[Dict[str, Any]]:
-        if not self.vault.is_connected():
-            return []
-        with self._get_connection() as con:
-            if study_id:
-                cur = con.execute("SELECT * FROM expert_annotations WHERE study_id = ? ORDER BY created_at ASC", (study_id,))
-            else:
-                cur = con.execute("SELECT * FROM expert_annotations ORDER BY created_at ASC")
-            return [dict(r) for r in cur.fetchall()]
-
     def get_status(self) -> Dict[str, Any]:
         """Telemetry of Pensieve memory contents."""
         connected = self.vault.is_connected()
@@ -1095,19 +1073,9 @@ class PensieveCoreMemory:
             rows = [dict(r) for r in cur.fetchall()]
         return rows
 
-    def get_all_studies(self) -> List[Dict[str, Any]]:
-        with self._get_connection() as con:
-            cur = con.execute("SELECT * FROM studies_memory ORDER BY created_at DESC")
-            return [dict(r) for r in cur.fetchall()]
-
     def get_all_corrections(self) -> List[Dict[str, Any]]:
         with self._get_connection() as con:
             cur = con.execute("SELECT * FROM corrections_memory ORDER BY created_at DESC")
-            return [dict(r) for r in cur.fetchall()]
-
-    def get_all_findings(self) -> List[Dict[str, Any]]:
-        with self._get_connection() as con:
-            cur = con.execute("SELECT * FROM scientific_findings ORDER BY created_at DESC")
             return [dict(r) for r in cur.fetchall()]
 
 # Singleton Helper

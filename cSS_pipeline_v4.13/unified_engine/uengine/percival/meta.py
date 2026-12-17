@@ -723,7 +723,7 @@ def discover(Z, y, g, w=None, k=5, seed=0, fid=None):
             if len(np.unique(y[tr])) < 2: continue
             Ztr = {c: v[tr] for c, v in Z.items()}; Zte = {c: v[te] for c, v in Z.items()}
             try: oof[te] = Meta(kind).fit(Ztr, y[tr], g[tr], None if w is None else w[tr]).logit(Zte)
-            except Exception: pass
+            except LR.FIT_ERRORS: pass                          # this fold cannot be fitted: left out (NaN), as before
         res[kind] = dict(metrics=metrics(y, sigmoid(oof), g), oof=oof)
     if "boosted" not in kinds:
         res["boosted"] = dict(metrics=dict(skipped=f"needs >= 50 candidates and >= 8 patients per class (cSS {n_pos} in {pos_pts} pts, not cSS {n_neg} in {neg_pts} pts)"), oof=None)
@@ -970,24 +970,14 @@ def nested_top30(dev, arrays, unlabelled=None, missed=None):
         return dict(error=f"{type(e).__name__}: {str(e)[:120]}")
 
 
-def train_cycle(rows, version, seed=0, cnn_epochs=30, progress=None, mins=None, nested=True, features=None, frozen=None, previous=None, image_extra=None,
-                char_extra=None, test_css_patients=None, recipe=None, unlabelled=None):
-    """one complete, reproducible training cycle -> model dict (components + meta + calibration + thresholds + full report)"""
-    mins = mins or dict(studies=MIN_STUDIES, candidates=MIN_CANDIDATES, per_class=MIN_PER_CLASS)
-    d2 = d2_enabled()
-    if d2:                                                             # P1 D2: the internal-validation partition is dropped before anything
-        rows = [r for r in rows if not r.get("test")]                  # reads it - only the partition marker is looked at
-        char_extra = [r for r in (char_extra or []) if not r.get("test")]
-        image_extra = [r for r in (image_extra or []) if not r.get("test")]
-        test_css_patients = None
-    check_partitions(rows)
-    from . import lockbox as LB                                       # P0.5: inert unless a lockbox is sealed (percival/lockbox/sealed.json)
-    LB.assert_no_lockbox(list(rows) + list(image_extra or []) + list(char_extra or []), "train_cycle")
+def prepare_cycle(rows, mins, say, d2, features=None, frozen=None, image_extra=None, char_extra=None, test_css_patients=None, recipe=None):
+    """training step 1, prepare (after train_cycle's D2, partition and lockbox gate): split development and test, the feature set
+    and frozen families, and the extra marks each side may use. -> dict for the next steps"""
     test = [r for r in rows if r.get("test")]; dev = [r for r in rows if not r.get("test")]
     if len(dev) < 10: raise ValueError(f"too few development candidates ({len(dev)})")
     y = np.array([r["y"] for r in dev], float); g = np.array([r["patient"] for r in dev]); w = training_weights(dev)   # T6
     if min(y.sum(), (1 - y).sum()) < 3: raise ValueError(f"both classes are needed (cSS {int(y.sum())}, not cSS {int((1 - y).sum())})")
-    say = progress or (lambda *a: None); say("component out-of-fold predictions", 0.08)
+    say("component out-of-fold predictions", 0.08)
     CC = list((features or {}).get("char") or CHAR_NEW)            # P2.2 item 3: built-in default = CHAR_NEW                # Stage 2: the approved NOX feature set (component registry), else built-in
     FZ = {k: v for k, v in (frozen or {}).items() if v}            # Stage 2: frozen component families (component registry) - no re-selection
     kinds = dict(char_kinds=[FZ["char"]] if "char" in FZ else None, image_kinds=[FZ["image"]] if "image" in FZ else None)
@@ -998,6 +988,14 @@ def train_cycle(rows, version, seed=0, cnn_epochs=30, progress=None, mins=None, 
     XI = [r for r in (image_extra or []) if str(r["patient"]) in dev_p and str(r["patient"]) not in test_p and not r.get("test")]   # never a test patient
     XC = [r for r in (char_extra or []) if str(r["patient"]) in dev_p and str(r["patient"]) not in test_p and not r.get("test")]
     TM = [r for r in (char_extra or []) if str(r["patient"]) in test_p or r.get("test")]                 # locked-test marks: evaluation only
+    return dict(rows=rows, mins=mins, d2=d2, image_extra=image_extra, char_extra=char_extra, test_css_patients=test_css_patients,
+                test=test, dev=dev, y=y, g=g, w=w, CC=CC, FZ=FZ, kinds=kinds, RC=RC, dev_p=dev_p, test_p=test_p, XI=XI, XC=XC, TM=TM)
+
+
+def fit_cycle(P, seed, cnn_epochs, say, recipe=None):
+    """training step 2, train: component out-of-fold predictions, meta-model discovery, calibration, thresholds, the final fit
+    of the components and the meta-model, the NOX + LUMOS combiner and the bootstrap ensemble. -> dict of the trained parts"""
+    dev, y, g, w, CC, kinds, RC, XI, XC = (P[k] for k in ("dev", "y", "g", "w", "CC", "kinds", "RC", "XI", "XC"))
     Z, fam = component_oof(dev, seed=seed, cnn_epochs=cnn_epochs, progress=say, char_cols=CC, image_extra=XI, char_extra=XC,
                            compare_outline=(RC or {}).get("compare_outline", True), **kinds)
     MO = fam.pop("_mark_oof", None) or {}
@@ -1035,7 +1033,7 @@ def train_cycle(rows, version, seed=0, cnn_epochs=30, progress=None, mins=None, 
     # 2026-11-25 PERCIVAL scores the re-detected missed cSS with NOX + LUMOS only (ALBUS did not score them; never an input here)
     NA = None
     try: NA = NoAlbus().fit(Z, y, g, w)
-    except Exception: NA = None
+    except LR.FIT_ERRORS: NA = None                    # cannot be fitted on this data: no NOX + LUMOS-only score, as before
     mk_dev = None
     if NA is not None and MO.get("keys"):
         zi = np.array([MO.get("image_by_key", {}).get(k, np.nan) for k in MO["keys"]], float)
@@ -1048,7 +1046,17 @@ def train_cycle(rows, version, seed=0, cnn_epochs=30, progress=None, mins=None, 
     for b in range(20):
         pick = rng.choice(u, len(u)); idx = np.concatenate([np.where(g == p)[0] for p in pick])
         try: ens.append(Meta(chosen).fit({c: v[idx] for c, v in Z.items()}, y[idx], g[idx], w[idx]).to_json())   # P2.2 item 1: weighted
-        except Exception: pass
+        except LR.FIT_ERRORS: pass                          # this bootstrap sample cannot be fitted: left out, as before
+    return dict(Z=Z, fam=fam, MO=MO, XI=XI, XC=XC, seed_runs=seed_runs, comp_metrics=comp_metrics, FID=FID, D=D, chosen=chosen, MFID=MFID,
+                cal=cal, p_dev=p_dev, th=th, intel=intel, C=C, M=M, NA=NA, mk_dev=mk_dev, ens=ens, u=u)
+
+
+def record_cycle(P, T, version, seed, cnn_epochs, features=None, recipe=None):
+    """end of step 2: the model record of what was trained (parts, data counts, features, component configuration)"""
+    rows, test, dev, CC, FZ, image_extra, TM = (P[k] for k in ("rows", "test", "dev", "CC", "FZ", "image_extra", "TM"))
+    XI, XC, fam, MO, C, M, NA, mk_dev, ens, u = (T[k] for k in ("XI", "XC", "fam", "MO", "C", "M", "NA", "mk_dev", "ens", "u"))
+    cal, th, D, comp_metrics, intel, Z, chosen = (T[k] for k in ("cal", "th", "D", "comp_metrics", "intel", "Z", "chosen"))
+    y = P["y"]
     model = dict(schema="percival-score-model/1.0", version=version, created=now(), local_only=True, seed=seed,
                  components=C.to_json(), meta=M.to_json(), meta_ensemble=ens, calibration=cal, thresholds=th,
                  discovery=D, component_metrics=comp_metrics, agreement=agreement(Z, y), intelligence=intel,
@@ -1087,6 +1095,15 @@ def train_cycle(rows, version, seed=0, cnn_epochs=30, progress=None, mins=None, 
         LUMOS=dict(image_kind=fam["image"]["chosen"], outline=((fam["image"].get("outline") or {}).get("chosen", "core")), epochs=cnn_epochs, frozen="image" in FZ, registry_version=(features or {}).get("lumos_version", "v000")),
         PERCIVAL=dict(meta=chosen))
     model["component_interface"] = CI.describe(model)
+    return model
+
+
+def check_cycle(model, P, T, seed, cnn_epochs, say, previous=None, nested=True, unlabelled=None, recipe=None):
+    """training step 3, check: module comparison, development analyses, nested cross-fitting, and the locked test cohort
+    (or, under D2, the internal check only)"""
+    rows, mins, d2, image_extra, char_extra, test_css_patients = (P[k] for k in ("rows", "mins", "d2", "image_extra", "char_extra", "test_css_patients"))
+    test, dev, y, g, CC, kinds, RC, dev_p, TM = (P[k] for k in ("test", "dev", "y", "g", "CC", "kinds", "RC", "dev_p", "TM"))
+    fam, FID, comp_metrics, chosen, Z, p_dev, th, seed_runs, D = (T[k] for k in ("fam", "FID", "comp_metrics", "chosen", "Z", "p_dev", "th", "seed_runs", "D"))
     try: _pm = paired_modules(dev, FID, previous, CC, fam["char"]["chosen"], seed)
     except Exception as e: _pm = {}; say(f"paired module comparison not possible ({type(e).__name__})", 0.86)
     model["modules"] = module_report(comp_metrics, fam, previous, paired=_pm)
@@ -1128,9 +1145,6 @@ def train_cycle(rows, version, seed=0, cnn_epochs=30, progress=None, mins=None, 
         model["internal_check"] = internal_check(model, comp_metrics)
         from . import second_look as SLK                               # the LUMOS activation gate is still recorded: without a held-out check it is "not ready"
         model["second_look"] = {k: v for k, v in SLK.status(model, {}).items() if k not in ("active", "switched_on")}
-        model["model_hash"] = AN.model_hash(model)
-        model["model_hash_basis"] = ("sha256 of the trained parts (components, meta-model, ensemble, calibration, thresholds, discovery, feature list, "
-                                     "component configuration); retraining on the same dataset with the same seed must reproduce it")
         return model
     say("evaluation on the locked test cohort", 0.85)
     model["test"] = evaluate_test(model, test, n_missed=len(TM), extra_pos=test_css_patients or ())
@@ -1144,10 +1158,39 @@ def train_cycle(rows, version, seed=0, cnn_epochs=30, progress=None, mins=None, 
                                                      note="patients with cSS = a detector candidate called cSS OR an expert-marked missed cSS")
     from . import second_look as SLK                                   # 2026-11-25 LUMOS second look: the activation gate for this model
     model["second_look"] = {k: v for k, v in SLK.status(model, {}).items() if k not in ("active", "switched_on")}
+    return model
+
+
+def finish_cycle(model):
+    """training step 4, save: fixes the model hash over the trained parts, so the saved model can be checked; the caller
+    (app/percival_gui.py) writes the file"""
+    from . import analysis as AN
     model["model_hash"] = AN.model_hash(model)
     model["model_hash_basis"] = ("sha256 of the trained parts (components, meta-model, ensemble, calibration, thresholds, discovery, feature list, "
                                  "component configuration); retraining on the same dataset with the same seed must reproduce it")
     return model
+
+
+def train_cycle(rows, version, seed=0, cnn_epochs=30, progress=None, mins=None, nested=True, features=None, frozen=None, previous=None, image_extra=None,
+                char_extra=None, test_css_patients=None, recipe=None, unlabelled=None):
+    """one complete, reproducible training cycle -> model dict (components + meta + calibration + thresholds + full report)"""
+    mins = mins or dict(studies=MIN_STUDIES, candidates=MIN_CANDIDATES, per_class=MIN_PER_CLASS)
+    say = progress or (lambda *a: None)
+    d2 = d2_enabled()
+    if d2:                                                             # P1 D2: the internal-validation partition is dropped before anything
+        rows = [r for r in rows if not r.get("test")]                  # reads it - only the partition marker is looked at
+        char_extra = [r for r in (char_extra or []) if not r.get("test")]
+        image_extra = [r for r in (image_extra or []) if not r.get("test")]
+        test_css_patients = None
+    check_partitions(rows)
+    from . import lockbox as LB                                       # P0.5: inert unless a lockbox is sealed (percival/lockbox/sealed.json)
+    LB.assert_no_lockbox(list(rows) + list(image_extra or []) + list(char_extra or []), "train_cycle")
+    P = prepare_cycle(rows, mins, say, d2, features=features, frozen=frozen, image_extra=image_extra, char_extra=char_extra,
+                      test_css_patients=test_css_patients, recipe=recipe)
+    T = fit_cycle(P, seed, cnn_epochs, say, recipe=recipe)
+    model = record_cycle(P, T, version, seed, cnn_epochs, features=features, recipe=recipe)
+    model = check_cycle(model, P, T, seed, cnn_epochs, say, previous=previous, nested=nested, unlabelled=unlabelled, recipe=recipe)
+    return finish_cycle(model)
 
 
 # ------------------------------------------------------------------ scoring (final Percival Score) and test evaluation
@@ -1165,7 +1208,7 @@ def score_rows(model, rows):
         try:
             Xc = CI.NOX.features(rows, char_cols=C.char_cols)["char"]
             meas = np.where(np.isfinite(Xc), np.asarray(C.char.contributions(Xc), float), np.nan)   # a missing measurement explains nothing
-        except Exception: meas = None
+        except LR.FIT_ERRORS: meas = None                 # no measurement contributions for these rows; other errors stop
     dis_table = (model.get("intelligence") or {}).get("disagreement"); lim = X["ood_limit"]
     for i, r in enumerate(rows):
         avail = [c for c in INDEP if np.isfinite(Z[c][i])]; learned = [c for c in avail if c != "math"]
@@ -1284,7 +1327,7 @@ def acceptance(model, active):
         ms_ = t.get("math_same") or mt                                   # 2026-11-28: ALBUS on the SAME candidates PERCIVAL scored
         if ms_.get("auc") is not None and pc["auc"] + 1e-9 < ms_["auc"]: reasons.append(f"test AUC {pc['auc']:.3f} below ALBUS alone {ms_['auc']:.3f} (same candidates)")
         if active and (active.get("test", {}).get("percival", {}).get("auc") is not None) and pc["auc"] < active["test"]["percival"]["auc"] - 0.01:
-            reasons.append(f"test AUC below the active model by more than 0.01")
+            reasons.append("test AUC below the active model by more than 0.01")
         if active and active.get("test", {}).get("percival", {}).get("brier") is not None and pc.get("brier") is not None and pc["brier"] > active["test"]["percival"]["brier"] + 0.01:
             reasons.append("Brier score worse than the active model by more than 0.01")
         sl = pc.get("calib_slope")

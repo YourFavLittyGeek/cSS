@@ -12,7 +12,7 @@ Inputs per study (all in $CSS_BASE/review):
 Writes review/compare_reads.csv (one row per old call + per new-only object) and compare_reads_summary.txt:
 per study the old and new scores, what happened to every old call, agreement of the kept one-to-one pairs (exact class,
 cSS vs not, kappa) and the list of changed calls to look at again."""
-import sys, os, re, json, glob, numpy as np, pandas as pd, nibabel as nib
+import sys, os, re, json, numpy as np, pandas as pd, nibabel as nib
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from css_common import base as _base, match_calls, cohen_kappa
 from review_web import ai_opinion

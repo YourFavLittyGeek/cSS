@@ -27,9 +27,8 @@ Title: the v4 definition features - on-surface distance, plate/tube shape, tram-
 nearby ICH, FLAIR - as a reading aid; the call is always yours.
 At the end, accepted candidates are scored automatically (score_css.py)."""
 import signal; signal.signal(signal.SIGPIPE, signal.SIG_DFL)
-import sys, os, subprocess, numpy as np, nibabel as nib, pandas as pd
+import sys, os, numpy as np, nibabel as nib, pandas as pd
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from css_common import load_calls, save_calls
 import matplotlib
 if os.environ.get("CSS_REVIEW_TEST"): matplotlib.use("Agg")
 import matplotlib.pyplot as plt

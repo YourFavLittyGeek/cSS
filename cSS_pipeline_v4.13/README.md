@@ -33,4 +33,3 @@ tools/     build_workbook.py (Excel validation workbook)
 RUNBOOK.md   the full procedure, DICOM to score, with every command
 PIPELINE.md  how to read it, method details, validation plan
 CLAUDE.md  project context for Claude Code
-ALL_CODE.md every script in one file for reading

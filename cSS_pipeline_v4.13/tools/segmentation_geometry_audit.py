@@ -17,7 +17,6 @@ Parts (synthetic evidence is kept apart from real MRI evidence in every output):
 """
 import csv
 import glob
-import hashlib
 import json
 import os
 import sys

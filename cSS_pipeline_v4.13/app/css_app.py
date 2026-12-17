@@ -170,7 +170,7 @@ import percival_gui as PG                             # v5.22 Percival Score (lo
 import lost_review as LRV                            # FINAL JOB M3: "Lost lesions review" page (local gallery; tags never calls)
 import pathway_rules as PR                            # 2026-11-25: method requirements, tried / not tried, next method
 import blind_gate as BG                               # Phase 3A.2: per-study AI outputs withheld until the study's blind review is complete
-try: import openpyxl, openpyxl.workbook, openpyxl.styles, openpyxl.comments   # v5.24: imported once at start-up - a first import from two
+try: import openpyxl, openpyxl.workbook, openpyxl.styles, openpyxl.comments   # noqa: F401  v5.24: imported once at start-up - a first import from two
 except Exception: pass                                                       # server threads at once raised "partially initialized module"
 def pname(code): return IDG.ident(code, SET).get("patient_name", "")       # only in Standard mode with the vault unlocked
 PM_RECOVERED, PM_IMPORTS_ROLLED_BACK = {}, []
@@ -280,11 +280,6 @@ def pm_execute(code, plan, note):
                         except Exception: pass
                         pm_rank_like_production(code, env, logf)            # = run_css.sh [3c]: ranking model only for dev-split studies
                         e_ = ai_score(code, env); open(logf, "a").write("AI score (green-band candidates, not validated): " + ("written\n" if not e_ else "not available: " + e_ + "\n"))
-                elif stage == "unified":
-                    import unified_gui as UG
-                    r = UG.score_patient(code); open(logf, "a").write(f"\nunified: {json.dumps(r, default=str)[:600]}\n")
-                    if pget(code): pget(code).update(uscore=r, uscore_status=r.get("status", "failed"), uscore_error=r.get("error", "")); save_pat()
-                    if r.get("status") != "completed": ok, msg = False, "unified failed: " + str(r.get("error", ""))[:300]; st.stage_done(rid, stage, False, msg); break
                 else:
                     ok, msg = False, f"{stage} cannot run from the Processing Manager (needs the raw series): use Patients -> Re-run"; st.stage_done(rid, stage, False, msg); break
                 st.stage_done(rid, stage)
@@ -314,10 +309,8 @@ def after_run_done(code, rid):
         L = RCG._ledger(B)                                   # makes the project's scripts importable
         import candidate_lineage as CLN
         lin = CLN.after_run(B, code, rid)
-        st = PM.Study(B, code); p = pget(code) or {}
-        mdl = dict(deterministic_math=f"detector {version()}", unified_score=p.get("uscore_status") or ("off" if not SET["features"].get("unified_score") else "pending"),
-                   shadow_ml="on (after each finished study)" if SET["features"].get("shadow_engine") else "off",
-                   image_ml="withheld: only a SYNTHETIC-trained model exists" if not os.path.exists(f"{B}/unified_engine/SYNTHETIC_BASE") else "synthetic study: Image ML screen")
+        st = PM.Study(B, code)
+        mdl = dict(deterministic_math=f"detector {version()}")
         st._upd(rid, models=mdl, lineage=(lin or {}).get("summary"), ledger=L.LEDGER_VERSION)
         return lin
     except Exception as e: print("lineage / provenance not recorded:", e, flush=True)
@@ -337,7 +330,6 @@ def pm_end_full(p, ok, msg=""):
     try:
         st = PM.Study(B, p["code"])
         for s_ in ("anatomy", "registration", "align", "detect"): st.stage_state(rid, s_, "done" if ok else "not completed")
-        st.stage_state(rid, "unified", "runs separately after 'done' (opt-in)" if ok else "not run")
         st.finish_run(rid, ok, msg)
         if ok: after_run_done(p["code"], rid)
     except Exception as e: print("processing history not updated:", e, flush=True)
@@ -443,18 +435,12 @@ def sel_post(op, d):
         if r.get("ok"): notify_c("done", "training", f"Study selection v{r['version']} (restored from v{d.get('version')})")
         return r
     if op == "gate":
-        if any(j.get("status") == "running" for j in [UG_job("train")]) and not d.get("open"):
-            return dict(ok=False, error="a training run is in progress; close the gate after it finishes (or stop it in step 4)")
         g = SS.set_gate(B, d.get("open"), by); notify_c("done", "training", f"Training gate {'opened' if g['open'] else 'closed'}", f"by {g['by']}")
         return dict(ok=True, gate=g)
     if op == "autotrain":
         SET["autotrain"] = dict(on=bool(d.get("on")), threshold=max(1, int(d.get("threshold") or 3))); jsave("settings.json", SET)
         return dict(ok=True, autotrain=SET["autotrain"])
     return dict(ok=False, error="unknown")
-def UG_job(name):
-    try:
-        import unified_gui as UG; return UG.job(name)
-    except Exception: return dict(status="idle")
 def notif_running():
     out = []
     try:
@@ -464,11 +450,6 @@ def notif_running():
     for c, j in list(PM_JOBS.items()): out.append(dict(title=f"Processing run · {c}", text=f"stage {j.get('stage') or 'starting'}", progress=None))
     for p in PAT:
         if p.get("status") == "running": out.append(dict(title=f"Pipeline · {p['code']}", text=f"step {p.get('step', '')}", progress=None))
-    try:
-        import unified_gui as UG
-        for n, j in list(UG.JOBS.items()):
-            if j.get("status") == "running": out.append(dict(title=f"Unified · {n}", text=(j.get("log") or [""])[-1][:120], progress=j.get("progress")))
-    except Exception: pass
     return out
 def notif_get(op, q):
     if op == "list":
@@ -566,35 +547,6 @@ def watcher():
                                  actions=["open_selection"], key=k, study=r["study"])
             for it in NC.log(B):
                 if it.get("key") and it["key"].split(":")[0] in ("stale", "conflict") and it["key"] not in live and not it.get("resolved"): NC.resolve(B, it["key"])
-            try:
-                import unified_gui as UG
-                for n, j in (list(UG.JOBS.items()) if proto else []):
-                    cur = j.get("status"); tag = j.get("started")
-                    if cur in ("completed", "failed", "stopped") and WATCH["jobs"].get(n) != tag:   # every finished run, however short
-                        WATCH["jobs"][n] = tag
-                        if n == "train" and cur == "completed":
-                            v = UG.validation() if hasattr(UG, "validation") else {}
-                            ci = v.get("outer_auc_ci"); au = v.get("outer_auc_calibrated")
-                            txt = f"AUC {au:.2f}" if isinstance(au, (int, float)) else "AUC n/a"
-                            txt += (f" ({ci[0]:.2f}–{ci[1]:.2f})" if ci else "") + f" · {v.get('n_patients', '?')} patients, {v.get('n_cSS', '?')} cSS · probability {'allowed' if v.get('probability_output') else 'withheld'} · trained, NOT active"
-                            notify_c("action", "training", "Trained model ready", txt, actions=["open_train"])
-                        elif cur == "failed":
-                            err = [l.strip() for l in (j.get("error") or "").splitlines() if l.strip()]
-                            notify_c("action", "training", f"uScore prototype {n} failed", (err[-1] if err else "see the job log")[:240], actions=["open_unified"])
-                        else: notify_c("done", "training", f"uScore prototype {n} {cur}")
-            except Exception: pass
-            A = SET["autotrain"]
-            if A.get("on") and SS.gate(B).get("open") and UG_job("train").get("status") != "running" and time.time() - WATCH["autotrain_last"] > float(os.environ.get("CSS_AUTOTRAIN_GAP_S", "300")):
-                pend = SS.pending_training(B, sel_studies())
-                if len(pend) >= int(A.get("threshold", 3)):
-                    import unified_gui as UG
-                    WATCH["autotrain_last"] = time.time(); r_ = UG.train() or {}
-                    if r_.get("disabled"):                   # I0: uScore training is disabled - say so once, never claim a run started
-                        if not WATCH.get("autotrain_disabled_said"):
-                            WATCH["autotrain_disabled_said"] = True
-                            notify_c("action", "training", "uScore auto-train is disabled", "The separate uScore scorer can no longer train (no expert-provenance "
-                                     "safeguards). Train PERCIVAL in PERCIVAL › Training Center instead.")
-                    else: notify_c("done", "training", "Auto-train started", f"{len(pend)} train studies with new or changed reads: {', '.join(pend[:8])}")
         except Exception as e: print("watcher:", e, flush=True)
         try: PG.snapshot_reviews()                        # v5.23: immutable expert-review snapshots (labels + outputs shown at review time)
         except Exception as e: print("percival snapshots:", e, flush=True)
@@ -1255,10 +1207,6 @@ def process(p):
     except Exception: pass
     try: write_results_file()
     except Exception as e: open(logf, "a").write(f"\nresults file not updated: {e}\n")
-    queue_unified(p)                                # v5.14-gui: AFTER results are saved and the patient is done; background; opt-in
-    try:                                            # Unified Score engine, SHADOW MODE: opt-in, subprocess, never changes this patient
-        import shadow_engine_gui as SEG; SEG.after_done(p["code"], SET)
-    except Exception as e: open(logf, "a").write(f"\nshadow engine not started: {e}\n")
 def _cohort_status(code):
     import pandas as pd
     p = f"{B}/review/cohort_run.csv"
@@ -1301,94 +1249,6 @@ def qc_grade(p):
     if st == "low_confidence_review" and i < len(GRADES) - 1 and (sh > 1.5 or i < 3): i += 1      # a passed registration stays >= B
     return GRADES[i][1], f"label shift {sh:.2f} mm" + (" · QC status low confidence (one grade lower)" if st == "low_confidence_review" else "") + \
         " · A+ <= 0.5 · A <= 0.8 · B+ <= 1.0 · B <= 1.5 (pass) · C <= 2.5 · F > 2.5 mm"
-# ------------------------------------------------------------------ v5.14-gui: Unified (experimental) section (screens A and C)
-def unified_get(op, q):
-    import unified_gui as UG, gui_protocol as GP
-    try:
-        if op == "state":
-            st = UG.state()
-            st["enabled"] = bool(SET["features"].get("unified_score"))
-            st["patients"] = [dict(code=p["code"], status=p["status"], unified=p.get("uscore_status", ""), error=p.get("uscore_error", ""),
-                                   counts={k: (p.get("uscore") or {}).get(k) for k in ("css_compatible", "uncertain", "alternative_high_confidence")}) for p in PAT]
-            return st
-        if op == "audit": return json.load(open(f"{UG.OUT}/gui_audit.json")) if os.path.exists(f"{UG.OUT}/gui_audit.json") else dict(available=False)
-        if op == "reliability": return UG.reliability()
-        if op == "validation": return UG.validation()
-        if op == "candidates": return dict(study=q["study"], candidates=UG.candidates(q["study"]))
-        if op == "candidate": return UG.candidate(q["study"], int(q["cand"])) or dict(available=False)
-        if op == "perturb": return UG.perturbation(q["study"], int(q["cand"]))
-        if op == "log": return UG.joblog(q.get("job", ""))
-        if op == "protocol": return GP.load()
-        if op == "robustness": return json.load(open(f"{UG.OUT}/gui_robustness.json")) if os.path.exists(f"{UG.OUT}/gui_robustness.json") else dict(available=False)
-        return dict(error=f"unknown {op}")
-    except Exception as e:
-        return dict(error=str(e)[-400:])
-def unified_post(op, d):
-    import unified_gui as UG, gui_protocol as GP
-    try:
-        if op == "enable":
-            SET["features"]["unified_score"] = bool(d.get("on")); jsave("settings.json", SET); return dict(ok=True, enabled=SET["features"]["unified_score"])
-        if op == "audit": return UG.start("audit", UG.audit)
-        if op == "extract": return UG.extract(d.get("which", "all"))
-        if op == "train": return UG.train()
-        if op == "freeze": return UG.freeze(d.get("confirm", ""))                                    # Stage 1: retired (refuses)
-        if op == "score": return UG.score_all()
-        if op == "score_patient":
-            p = next((x for x in PAT if x["code"] == d["code"]), None)
-            if p is None or p["status"] != "done": return dict(ok=False, error="patient not finished")
-            queue_unified(p, force=True); return dict(ok=True)
-        if op == "robustness": return UG.robustness(int(d.get("seeds", 3)))
-        if op == "export": return dict(ok=True, **UG.export())
-        if op == "stop": return UG.stop(d.get("job", ""))
-        if op == "protocol_run": return GP.run_auto(PAT, write_results_file, queue_unified)
-        if op == "protocol_mark": return GP.mark(d["id"], d["result"], d.get("note", ""))
-        if op == "protocol_save": return dict(ok=True, **GP.save_record())
-        return dict(ok=False, error=f"unknown {op}")
-    except Exception as e:
-        return dict(ok=False, error=str(e)[-400:])
-# ------------------------------------------------------------------ Unified Score engine (SHADOW MODE) - app/shadow_engine_gui.py
-def shadow_get(op, q):
-    try:
-        import shadow_engine_gui as SEG
-        if op == "state": return SEG.state(PAT, SET)
-        if op == "result": return SEG.result(q["study"])
-        if op == "models": return SEG.models(force=q.get("force") == "1")
-        return dict(error=f"unknown {op}")
-    except Exception as e:
-        return dict(error=f"shadow engine screen unavailable: {type(e).__name__}: {e}"[-400:], shadow_mode=True)
-def shadow_post(op, d):
-    try:
-        import shadow_engine_gui as SEG
-        if op == "enable":
-            SET["features"]["shadow_engine"] = bool(d.get("on")); jsave("settings.json", SET); return dict(ok=True, enabled=SET["features"]["shadow_engine"])
-        if op == "run":
-            p = next((x for x in PAT if x["code"] == d.get("code")), None)
-            if p is None or p.get("status") != "done": return dict(ok=False, error="study not finished")
-            return SEG.run(p["code"])
-        if op == "run_all":
-            done = [x["code"] for x in PAT if x.get("status") == "done"]
-            for c in done: SEG.run(c)
-            return dict(ok=True, started=len(done))
-        return dict(ok=False, error=f"unknown {op}")
-    except Exception as e:
-        return dict(ok=False, error=f"{type(e).__name__}: {e}"[-400:])
-# ------------------------------------------------------------------ Image ML prototype (SYNTHETIC ONLY) - app/image_ml_gui.py
-def image_get(op, q):
-    try:
-        import image_ml_gui as IMG
-        if op == "state": return IMG.state()
-        if op == "result": return IMG.result(q.get("study", ""))
-        if op == "models": return IMG.models(force=q.get("force") == "1")
-        return dict(error=f"unknown {op}")
-    except Exception as e:
-        return dict(error=f"Image ML screen unavailable: {type(e).__name__}: {e}"[-400:], synthetic_only=True)
-def image_post(op, d):
-    try:
-        import image_ml_gui as IMG
-        if op == "run": return IMG.run(str(d.get("code", "")))
-        return dict(ok=False, error=f"unknown {op}")
-    except Exception as e:
-        return dict(ok=False, error=f"{type(e).__name__}: {e}"[-400:])
 # ------------------------------------------------------------------ reviewer calls: every reviewer kept, effective call by policy (v5.15)
 def calls_get(op, q):
     try:
@@ -1589,7 +1449,6 @@ def pg_post(op, d):
     try:
         if op == "authorize":
             r = PG.authorize(bool(d.get("on", True)), by=str(d.get("by") or "app user"))
-            if d.get("on", True): SET["features"]["unified_score"] = True; jsave("settings.json", SET)
             return r
         if op == "train": return PG.train_async("started by you")
         if op == "promote": return PG.promote(str(d.get("version", "")), by=str(d.get("by") or "app user"), why=str(d.get("why") or "made active by you"),
@@ -1850,9 +1709,6 @@ def storage_post(op, d):
         vault_root = SET.get("vault_mount")
         fm = FileManager(B, vault_root=vault_root)
         sa = StorageAdvisor(B, vault_mount=vault_root)
-        if op == "stage": return fm.stage_study(d.get("code", ""))
-        if op == "archive": return fm.archive_study(d.get("code", ""))
-        if op == "verify": return fm.verify_study_checksums(d.get("code", ""))
         if op == "eject":
             from uengine.storage import StoragePathsService, EjectManager
             em = EjectManager(StoragePathsService(B, vault_root))
@@ -1867,15 +1723,10 @@ def storage_post(op, d):
             r_ = drive_reconnect(force=True)
             if r_.get("ok"): storage_autofix()
             return r_
-        if op == "sync_execute":
-            from uengine.storage import StoragePathsService, SyncManager
-            sm = SyncManager(StoragePathsService(B, vault_root))
-            return sm.execute_sync(d.get("preview", {}))
         if op == "sync_policy":
             from uengine.storage import StoragePathsService, SyncManager
             sm = SyncManager(StoragePathsService(B, vault_root))
             return sm.save_sync_policy(d.get("policy", {}))
-        if op == "clean": return fm.clean_staging(d.get("code", ""))
         if op == "prune": return sa.execute_prune(d.get("action", ""), max(1, int(d.get("days", 7))), skip_codes=set(RUNNING) | set(PM_JOBS))   # Phase 0: never "everything" (days 0)
         if op == "delete": return fm.delete_study(d.get("code", ""), target=d.get("target", "local"))
         if op == "free_space_execute":
@@ -1886,15 +1737,6 @@ def storage_post(op, d):
             from uengine.working_dir_migration import WorkingDirMigrationEngine
             engine = WorkingDirMigrationEngine(B)
             return engine.plan_migration(d.get("target_dir", ""))
-        if op == "migrate_execute":
-            from uengine.working_dir_migration import WorkingDirMigrationEngine
-            engine = WorkingDirMigrationEngine(B)
-            res = engine.execute_migration(d.get("target_dir", ""), bool(d.get("verify_checksums", True)))
-            if res.get("ok"):
-                with LOCK:
-                    SET["workspace_dir"] = res["target_dir"]
-                    jsave("settings.json", SET)
-            return res
         return dict(ok=False, error=f"unknown storage post op {op}")
     except Exception as e: return dict(ok=False, error=f"{type(e).__name__}: {e}")
 
@@ -1930,20 +1772,6 @@ def workspace_post(op, d):
             return dict(ok=True, study=rec)
         if op == "batch_register":
             return swm.batch_register_discovered(d.get("study_ids"))
-        if op == "stage":
-            ok, msg, rec = swm.stage_study(d.get("study_id", ""), d.get("source_paths"))
-            return dict(ok=ok, message=msg, study=rec)
-        if op == "archive":
-            ok, msg = swm.archive_study(d.get("study_id", ""))
-            return dict(ok=ok, message=msg)
-        if op == "clean":
-            ok, msg = swm.clean_eligible_workspace(d.get("study_id", ""))     # Phase 0: no client-controlled force
-            return dict(ok=ok, message=msg)
-        if op == "enqueue":
-            return swm.enqueue_study(d.get("study_id", ""), priority=int(d.get("priority", 0)))
-        if op == "process_next":
-            ok, msg, cur = swm.process_next_in_queue()
-            return dict(ok=ok, message=msg, current=cur)
         return dict(ok=False, error=f"unknown workspace post op {op}")
     except Exception as e: return dict(ok=False, error=str(e))
 
@@ -2273,30 +2101,8 @@ def transfer_get(op, q):
             return dict(ok=False, error=dict(code="internal", message=f"{type(e).__name__}: {e}"))
     try:
         from uengine.transfer_manager import TransferManager
-        from uengine.unified_transfer_engine import get_transfer_engine
         tm = TransferManager(B, vault_root=SET.get("vault_mount"))
-        engine = get_transfer_engine(os.path.join(B, "app_data", "transfers"))
         if op == "queue": return dict(ok=True, queue=tm.get_queue())
-        if op == "active": return dict(ok=True, active=engine.get_active_jobs())
-        if op == "history": return dict(ok=True, history=engine.list_manifest_jobs(limit=int(q.get("limit", 50))))
-        if op == "interrupted": return dict(ok=True, interrupted=engine.scan_interrupted_transfers())
-        if op == "summary":
-            active = engine.get_active_jobs()
-            hist = engine.list_manifest_jobs(limit=100)
-            completed_cnt = sum(1 for j in hist if j.get("status") in ("Completed", "completed"))
-            failed_cnt = sum(1 for j in hist if j.get("status") in ("Failed", "failed"))
-            interrupted_list = engine.scan_interrupted_transfers()
-            total_active_bytes = sum(j.get("total_bytes", 0) for j in active)
-            return dict(
-                ok=True,
-                active_count=len(active),
-                queued_count=len(tm.get_queue()),
-                completed_count=completed_cnt,
-                failed_count=failed_cnt,
-                interrupted_count=len(interrupted_list),
-                total_active_bytes=total_active_bytes,
-                active=active
-            )
         if op == "policies": return dict(ok=True, policies=tm.get_policies())
         return dict(ok=False, error=f"unknown transfer op {op}")
     except Exception as e: return dict(ok=False, error=str(e))
@@ -2311,20 +2117,8 @@ def transfer_post(op, d):
             return dict(ok=False, error=dict(code="internal", message=f"{type(e).__name__}: {e}"))
     try:
         from uengine.transfer_manager import TransferManager
-        from uengine.unified_transfer_engine import get_transfer_engine
         if retired("transfer", op): return retired("transfer", op)
         tm = TransferManager(B, vault_root=SET.get("vault_mount"))
-        engine = get_transfer_engine(os.path.join(B, "app_data", "transfers"))
-        if op == "enqueue":
-            return tm.enqueue_study(str(d.get("study_code", "")), action=str(d.get("action", "archive")))
-        if op == "process_next":
-            return tm.process_next()
-        if op == "pause":
-            ok = engine.pause_job(str(d.get("job_id", "")))
-            return dict(ok=ok)
-        if op == "cancel":
-            ok = engine.cancel_job(str(d.get("job_id", "")))
-            return dict(ok=ok)
         if op == "policies":
             return tm.update_policies(d.get("policies", {}))
         return dict(ok=False, error=f"unknown transfer post op {op}")
@@ -2450,28 +2244,19 @@ def health_get():
 def recovery_get(op, q):
     try:
         from uengine.recovery import JobRecoveryManager
-        from uengine.vault import TransferQueueManager
         jrm = JobRecoveryManager(B)
-        tqm = TransferQueueManager(B)
         if op == "summary": return jrm.get_recovery_summary()
         if op == "resumable": return dict(resumable=jrm.get_resumable_jobs())
-        if op == "transfers": return dict(transfers=tqm.list_transfers(q.get("status")))
         return dict(error=f"unknown recovery op {op}")
     except Exception as e: return dict(error=f"{type(e).__name__}: {e}")
 
 def recovery_post(op, d):
     try:
         from uengine.recovery import JobRecoveryManager
-        from uengine.vault import TransferQueueManager, PercivalDataVault
         jrm = JobRecoveryManager(B)
-        tqm = TransferQueueManager(B)
         if op == "rollback":
             jrm.rollback_incomplete_stage(d.get("job_id", ""), d.get("stage", ""))
             return dict(ok=True)
-        if op == "resume_transfers":
-            v = PercivalDataVault(SET.get("vault_mount"))
-            resumed = tqm.resume_transfers(v)
-            return dict(ok=True, resumed_count=len(resumed), resumed=resumed)
         return dict(ok=False, error=f"unknown recovery post op {op}")
     except Exception as e: return dict(ok=False, error=f"{type(e).__name__}: {e}")
 
@@ -2492,7 +2277,6 @@ def migration_post(op, d):
         from uengine.legacy_migration import LegacyMigrationEngine
         lme = LegacyMigrationEngine(B)
         if op == "plan": return lme.create_migration_plan(d.get("studies", []), default_strategy=d.get("default_strategy", "import_pensieve_only"), custom_strategies=d.get("custom_strategies"))
-        if op == "execute": return lme.execute_migration(d.get("plan", {}), vault_dir=SET.get("vault_mount"), dry_run=bool(d.get("dry_run", False)))
         return dict(ok=False, error=f"unknown migration post op {op}")
     except Exception as e: return dict(ok=False, error=f"{type(e).__name__}: {e}")
 # ------------------------------------------------------------------ v5.20 study administration - app/study_admin.py
@@ -2522,7 +2306,6 @@ def kp_get(op, q):
     if op == "list": return dict(ok=True, projects=KP.candidates(B, SET, PM.studies_on_disk))
     return dict(error=f"unknown {op}")
 def kp_post(op, d):
-    import known_projects as KP
     path = os.path.expanduser(str(d.get("path", "")))
     if op == "toggle":
         off = set(SET.get("known_projects_off", [])); (off.discard if d.get("on") else off.add)(os.path.realpath(path)); SET["known_projects_off"] = sorted(off)
@@ -2640,33 +2423,13 @@ def lineage_post(op, d):
                                                  str(d.get("decision", "")), str(d.get("by", "")))
         return dict(ok=False, error=f"unknown {op}")
     except Exception as e: return dict(ok=False, error=f"{type(e).__name__}: {e}"[-300:])
-# ------------------------------------------------------------------ Training screen (v5.17) - app/training_gui.py
-def train_get(op, q):
-    try:
-        import training_gui as TG, shadow_engine_gui as SEG, unified_gui as UG, review_calls_gui as RCG
-        if op == "overview": return TG.overview(B, AD, PAT, SET, version, SEG.models, lambda: unified_get("state", {}), UG.validation, lambda: RCG.policy(B, PAT))
-        if op == "job": return dict(TG.JOB)
-        return dict(error=f"unknown {op}")
-    except Exception as e: return dict(error=f"Training screen unavailable: {type(e).__name__}: {e}"[-300:])
-def train_post(op, d):
-    try:
-        import training_gui as TG
-        if op == "evaluate": return TG.run_evaluation(AD, n=int(d.get("n", 12)))
-        return dict(ok=False, error=f"unknown {op}")
-    except Exception as e: return dict(ok=False, error=f"{type(e).__name__}: {e}"[-300:])
 # ------------------------------------------------------------------ PERCIVAL Setup Center & Configuration (v5.26)
-def _image_model_ok():
-    import image_ml_gui as IMG
-    return any(m.get("status") == "ok" for m in IMG.models(force=True).get("models", []))
-
 def setup_get(op, q):
     try:
         from uengine.setup import (
             SetupStateManager, InstallationDiscoveryService,
             SystemReadinessService, DiagnosticExportService,
-            validate_python, validate_pipeline, validate_freesurfer,
-            validate_license, validate_mri_tool, validate_workspace,
-            validate_vault, validate_pensieve, CURRENT_APP_VERSION
+            CURRENT_APP_VERSION
         )
         sm = SetupStateManager(B)
         disc = InstallationDiscoveryService(B)
@@ -2714,7 +2477,7 @@ def setup_get(op, q):
 
         if op == "state":
             import setup_gui as SG
-            items = SG.checks(B, AD, SET, fs_env, find_license, which, os.path.join(os.path.dirname(HERE), "unified_engine"), _image_model_ok)
+            items = SG.checks(B, AD, SET, fs_env, find_license, which, os.path.join(os.path.dirname(HERE), "unified_engine"), lambda: False)
             vols = SG.detected_volumes()
             def_vault = SET.get("vault_mount") or (vols[0]["vault_path"] if vols else "")
             lm = sm.detect_launch_mode(CURRENT_APP_VERSION)
@@ -2742,10 +2505,9 @@ def setup_post(op, d):
     try:
         from uengine.setup import (
             SetupStateManager, InstallationDiscoveryService,
-            SystemReadinessService, DiagnosticExportService,
             validate_python, validate_pipeline, validate_freesurfer,
             validate_license, validate_mri_tool, validate_workspace,
-            validate_vault, validate_pensieve, CURRENT_APP_VERSION
+            validate_vault, validate_pensieve
         )
         sm = SetupStateManager(B)
         disc = InstallationDiscoveryService(B)
@@ -2938,7 +2700,7 @@ def _setup_finish(sm, disc, rep=None):
     readiness = SystemReadinessService.evaluate_capabilities(cfg, disc_data)
     sm.mark_completed(readiness)
     r(11, "Running the final system checks")
-    items = SG.checks(B, AD, SET, fs_env, find_license, which, os.path.join(os.path.dirname(HERE), "unified_engine"), _image_model_ok)
+    items = SG.checks(B, AD, SET, fs_env, find_license, which, os.path.join(os.path.dirname(HERE), "unified_engine"), lambda: False)
     r(12, "Writing the setup report")
     SG.report(items, AD, done=True)
     wd = SET.get("workspace_dir") or ""
@@ -2966,28 +2728,6 @@ def ai_score(code, env=None):
     if lockbox_hidden(code): return "lockbox exam - not scored"                # P2.2c
     r = subprocess.run([sys.executable, f"{HERE}/ai_score_cli.py", code], capture_output=True, text=True, env=env or fs_env())
     return "" if r.returncode == 0 else (r.stderr or r.stdout)[-300:]
-UQ_LOCK = threading.Lock()                          # unified jobs run one at a time, in the background
-def queue_unified(p, force=False):
-    """v5.14-gui fail-safe: the experimental unified score runs only when enabled (Unified tab), only for a finished patient,
-    after its original results were saved; status pending -> running -> completed / failed; 15-minute limit. It can never change
-    the patient's status, its detector files, reader files or the original exports."""
-    if not (SET["features"].get("unified_score") or force) or p.get("status") != "done": return
-    if lockbox_hidden(p["code"]): return                                       # P2.2c: never scored
-    p["uscore_status"] = "pending"; p["uscore_error"] = ""; save_pat()
-    def run():
-        with UQ_LOCK:
-            p["uscore_status"] = "running"; p["uscore_started"] = time.time(); save_pat()
-            try:
-                el = ensure_local(p["code"])
-                if not el.get("ok"): raise RuntimeError(el["error"])
-                import unified_gui as UG
-                r = UG.score_patient(p["code"])
-            except Exception as e:
-                r = dict(status="failed", error=str(e)[:400])
-            p["uscore"] = r; p["uscore_status"] = r.get("status", "failed"); p["uscore_error"] = r.get("error", ""); save_pat()
-            try: write_results_file()
-            except Exception: pass
-    threading.Thread(target=run, daemon=True).start()
 SCORE_REPAIR = dict(running=False, done=[], failed={}, pending=[])
 
 
@@ -3035,9 +2775,6 @@ def ai_backfill():
         if lockbox_hidden(p["code"]): continue                                 # P2.2c: a lockbox exam is never scored (e.g. imported with reuse)
         if p["status"] == "done" and os.path.exists(f"{B}/review/{p['code']}_candidates.csv") and not os.path.exists(f"{B}/review/{p['code']}_score_ai.json"):
             p["ai_note"] = ai_score(p["code"])
-        if p["status"] == "done" and SET["features"].get("unified_score") and os.path.exists(f"{B}/review/{p['code']}_candidates.csv") \
-                and not os.path.exists(f"{B}/uscore/reports/{p['code']}.json") and p.get("uscore_status") not in ("pending", "running"):
-            queue_unified(p)
     try: write_results_file()
     except Exception as e: print("results file not written:", e, flush=True)
 def results_file():
@@ -3191,10 +2928,6 @@ def worker():
             time.sleep(1); continue
         RUNNING[nxt["code"]].start(); time.sleep(2 if not FAKE else 0.1)
 CLOUD_MARKERS = ("/Library/Mobile Documents/", "/Library/CloudStorage/", "/Dropbox", "/Google Drive", "/OneDrive", "/iCloud", "/Box/", "/pCloud")
-def cloud_synced(path):
-    """local-only rule: clinical-derived data must not go to a cloud-synced folder"""
-    p = os.path.realpath(os.path.expanduser(path)) + "/"
-    return any(m.lower() in p.lower() for m in CLOUD_MARKERS)
 def verify_local_dest(path):
     """(ok, reason): one rule set for every user-chosen destination (export, share, backup, results) - css_writeguard.check_dest:
     refuses the production project and anything inside it or resolving into it, cloud-synced folders, ~/Desktop, ~/Documents,
@@ -3756,12 +3489,10 @@ class H(BaseHTTPRequestHandler):
                 f = f"{B}/review/viewer_settings.json"; return self.send(json.load(open(f)) if os.path.exists(f) else {})
             if u.path in ("/icon_dark.png", "/icon_light.png"): return self.send(open(f"{HERE}{u.path}", "rb").read(), ctype="image/png")
             if re.fullmatch(r"/[A-Za-z0-9_]+\.js", u.path) and os.path.isfile(f"{HERE}{u.path}"): return self.send(open(f"{HERE}{u.path}", "rb").read(), ctype="text/javascript; charset=utf-8")
-            if u.path == "/unified_view.js": return self.send(open(f"{HERE}/unified_view.js", "rb").read(), ctype="text/javascript; charset=utf-8")
-            if u.path == "/shadow_view.js": return self.send(open(f"{HERE}/shadow_view.js", "rb").read(), ctype="text/javascript; charset=utf-8")
-            if u.path in ("/identity_view.js", "/import_wizard_view.js", "/lineage_view.js", "/training_view.js", "/setup_view.js", "/export_view.js", "/study_admin_view.js", "/percival_view.js", "/workstation_view.js"): return self.send(open(f"{HERE}{u.path}", "rb").read(), ctype="text/javascript; charset=utf-8")
+            if u.path == "/selection_view.js": return self.send(open(f"{HERE}/selection_view.js", "rb").read(), ctype="text/javascript; charset=utf-8")
+            if u.path in ("/identity_view.js", "/import_wizard_view.js", "/lineage_view.js", "/setup_view.js", "/export_view.js", "/study_admin_view.js", "/percival_view.js", "/workstation_view.js"): return self.send(open(f"{HERE}{u.path}", "rb").read(), ctype="text/javascript; charset=utf-8")
             if u.path == "/qc_view.js": return self.send(open(f"{HERE}/qc_view.js", "rb").read(), ctype="text/javascript; charset=utf-8")
             if u.path == "/calls_view.js": return self.send(open(f"{HERE}/calls_view.js", "rb").read(), ctype="text/javascript; charset=utf-8")
-            if u.path == "/image_ml_view.js": return self.send(open(f"{HERE}/image_ml_view.js", "rb").read(), ctype="text/javascript; charset=utf-8")
             if u.path == "/api/preflight": return self.send(preflight())
             if u.path == "/api/log":
                 f = f"{AD}/logs/{q['code']}.log"; t = open(f).read()[-30000:] if os.path.exists(f) else "(no log yet)"
@@ -3797,13 +3528,9 @@ class H(BaseHTTPRequestHandler):
             if u.path.startswith("/api/sel/"): return self.send(sel_get(u.path[9:], {k: v[0] for k, v in parse_qs(u.query).items()}))
             if u.path.startswith("/api/notif/"): return self.send(notif_get(u.path[11:], {k: v[0] for k, v in parse_qs(u.query).items()}))
             if u.path.startswith("/api/proc/"): return self.send(proc_get(u.path[10:], {k: v[0] for k, v in parse_qs(u.query).items()}))
-            if u.path.startswith("/api/u/"): return self.send(unified_get(u.path[7:], {k: v[0] for k, v in parse_qs(u.query).items()}))
-            if u.path.startswith("/api/se/"): return self.send(shadow_get(u.path[8:], {k: v[0] for k, v in parse_qs(u.query).items()}))
-            if u.path.startswith("/api/im/"): return self.send(image_get(u.path[8:], {k: v[0] for k, v in parse_qs(u.query).items()}))
             if u.path.startswith("/api/calls/"): return self.send(calls_get(u.path[11:], {k: v[0] for k, v in parse_qs(u.query).items()}))
             if u.path.startswith("/api/fsqc/"): return self.send(fsqc_get(u.path[10:], {k: v[0] for k, v in parse_qs(u.query).items()}))
             if u.path.startswith("/api/lineage/"): return self.send(lineage_get(u.path[13:], {k: v[0] for k, v in parse_qs(u.query).items()}))
-            if u.path.startswith("/api/train/"): return self.send(train_get(u.path[11:], {k: v[0] for k, v in parse_qs(u.query).items()}))
             if u.path.startswith("/api/setup/"): return self.send(setup_get(u.path[11:], {k: v[0] for k, v in parse_qs(u.query).items()}))
             if u.path == "/api/id/import/thumb":
                 q_ = {k: v[0] for k, v in parse_qs(u.query).items()}
@@ -3987,13 +3714,9 @@ class H(BaseHTTPRequestHandler):
             if u.path.startswith("/api/sel/"): return self.send(sel_post(u.path[9:], d))
             if u.path.startswith("/api/notif/"): return self.send(notif_post(u.path[11:], d))
             if u.path.startswith("/api/proc/"): return self.send(proc_post(u.path[10:], d))
-            if u.path.startswith("/api/u/"): return self.send(unified_post(u.path[7:], d))
-            if u.path.startswith("/api/se/"): return self.send(shadow_post(u.path[8:], d))
-            if u.path.startswith("/api/im/"): return self.send(image_post(u.path[8:], d))
             if u.path.startswith("/api/calls/"): return self.send(calls_post(u.path[11:], d))
             if u.path.startswith("/api/fsqc/"): return self.send(fsqc_post(u.path[10:], d))
             if u.path.startswith("/api/lineage/"): return self.send(lineage_post(u.path[13:], d))
-            if u.path.startswith("/api/train/"): return self.send(train_post(u.path[11:], d))
             if u.path.startswith("/api/setup/"): return self.send(setup_post(u.path[11:], d))
             if u.path.startswith("/api/id/"): return self.send(id_post(u.path[8:], d))
             if u.path.startswith("/api/xs/"): return self.send(xs_post(u.path[8:], d))

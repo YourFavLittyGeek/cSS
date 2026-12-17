@@ -3,7 +3,7 @@
 Reports sensitivity, worst rank, how many NON-lesion candidates (real veins/artifacts
 of the host scan) rank above the worst lesion, and a ranking AUC."""
 import signal; signal.signal(signal.SIGPIPE, signal.SIG_DFL)   # quiet when piped to head
-import sys, os, numpy as np, nibabel as nib, pandas as pd
+import sys, os, numpy as np, nibabel as nib
 from scipy import ndimage as ndi
 subj = sys.argv[1]
 base = os.environ.get("CSS_BASE", os.path.expanduser("~/css_project"))

@@ -17,6 +17,11 @@ Missing values: trees impute the training median (recorded in the model); logist
 import numpy as np
 from ..ml_component import PenalizedLogistic, sigmoid
 
+# 2026-12-12: errors that mean one fit cannot be made on this data (one class only, a singular matrix, overflow). A fold or a
+# bootstrap fit that raises one of these is left out, as before; any other error (TypeError, KeyError, IndexError, ...) is a bug
+# and now stops the run instead of being skipped silently. numpy's LinAlgError is a ValueError.
+FIT_ERRORS = (ValueError, ArithmeticError)
+
 LAMBDAS = np.logspace(-2, 3, 9)
 CHAR_KINDS = ["logistic", "gbt", "forest"]          # simplicity order
 IMAGE_KINDS = ["pixel_logistic", "cnn"]

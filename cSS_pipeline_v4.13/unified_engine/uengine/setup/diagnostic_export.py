@@ -3,9 +3,6 @@
 Mission ID: PERCIVAL-SETUP-REDESIGN-2026
 """
 
-import os
-import json
-import time
 import datetime
 from typing import Dict, Any
 
@@ -84,7 +81,7 @@ class DiagnosticExportService:
         read = report_dict["readiness"]
 
         lines = [
-            f"# PERCIVAL System Diagnostic Report",
+            "# PERCIVAL System Diagnostic Report",
             f"**Generated:** {meta['generated_at']}  ",
             f"**Application Version:** {meta['app_version']}  ",
             f"**Setup State:** `{meta['setup_state']}` (Completed: {meta['completed']})  ",

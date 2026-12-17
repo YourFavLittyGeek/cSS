@@ -11,13 +11,7 @@ import time
 import unittest
 import json
 
-from uengine.unified_transfer_engine import (
-    UnifiedTransferEngine,
-    TransferProgress,
-    TransferState,
-    compute_sha256,
-    flush_durability
-)
+from uengine.unified_transfer_engine import flush_durability
 from uengine.storage.models import (
     StorageCategory,
     DriveSafetyState,
@@ -42,9 +36,6 @@ class TestStorageUXRebuild(unittest.TestCase):
         os.makedirs(self.ssd_dir, exist_ok=True)
         os.makedirs(self.hdd_vault, exist_ok=True)
 
-        self.transfer_dir = os.path.join(self.ssd_dir, "app_data", "transfers")
-        self.transfer_engine = UnifiedTransferEngine(state_dir=self.transfer_dir)
-
         self.paths_service = StoragePathsService(
             workspace_root=self.ssd_dir,
             configured_vault_mount=self.hdd_vault
@@ -67,41 +58,6 @@ class TestStorageUXRebuild(unittest.TestCase):
     def tearDown(self):
         shutil.rmtree(self.tmp_dir, ignore_errors=True)
 
-    def test_transfer_states_and_part_file_staging(self):
-        """Test TransferState enumeration and staged .part file commit."""
-        self.assertEqual(TransferState.QUEUED, "Queued")
-        self.assertEqual(TransferState.COPYING, "Copying")
-        self.assertEqual(TransferState.VERIFYING, "Verifying")
-        self.assertEqual(TransferState.COMMITTING, "Committing")
-        self.assertEqual(TransferState.COMPLETED, "Completed")
-        self.assertEqual(TransferState.INTERRUPTED, "Interrupted")
-
-        src_file = os.path.join(self.ssd_dir, "sample_brain.nii")
-        data = b"PERCIVAL_NEUROIMAGING_REBUILD_2026_TEST_DATA" * 500
-        with open(src_file, "wb") as f:
-            f.write(data)
-
-        dst_file = os.path.join(self.hdd_vault, "transferred_brain.nii")
-        progress_events = []
-
-        def on_prog(prog_dict):
-            progress_events.append(prog_dict.get("current_phase"))
-
-        ok, msg, res = self.transfer_engine.transfer_path(
-            src=src_file,
-            dst=dst_file,
-            study_id="TEST_STUDY",
-            verify_sha=True,
-            on_progress=on_prog
-        )
-        self.assertTrue(ok)
-        self.assertTrue(os.path.isfile(dst_file))
-        # Ensure temporary .part file was cleaned up and committed
-        self.assertFalse(os.path.exists(dst_file + ".part"))
-        self.assertEqual(compute_sha256(src_file), compute_sha256(dst_file))
-        self.assertIn("Copying", progress_events)
-        self.assertIn("Completed", progress_events)
-
     def test_durability_flushing(self):
         """Test durability flush on open file descriptor using F_FULLFSYNC or fsync."""
         test_file = os.path.join(self.ssd_dir, "flush_test.bin")
@@ -111,20 +67,6 @@ class TestStorageUXRebuild(unittest.TestCase):
             # flush_durability should execute without error
             flush_durability(f.fileno())
         self.assertTrue(os.path.isfile(test_file))
-
-    def test_scan_interrupted_transfers(self):
-        """Test scanning and detecting dangling .part files as interrupted transfers."""
-        # Create an orphaned .part file in vault
-        orphaned_part = os.path.join(self.hdd_vault, "incomplete_study.nii.part")
-        with open(orphaned_part, "wb") as f:
-            f.write(b"INCOMPLETE_STREAM")
-
-        interrupted = self.transfer_engine.scan_interrupted_transfers(search_dirs=[self.hdd_vault])
-        self.assertGreaterEqual(len(interrupted), 1)
-        part_items = [item for item in interrupted if item.get("has_part_file")]
-        self.assertGreaterEqual(len(part_items), 1)
-        target_names = [os.path.basename(item["destination"]) for item in part_items]
-        self.assertIn("incomplete_study.nii", target_names)
 
     def test_drive_safety_states_and_emergency_eject(self):
         """Test DriveSafetyState 10 states and emergency unmount handling."""
@@ -228,8 +170,8 @@ class TestStorageUXRebuild(unittest.TestCase):
         self.assertEqual(recon2["total_registered"], 3)
 
     def test_css_app_storage_and_transfer_api_endpoints(self):
-        """Test css_app HTTP handler dispatch functions for storage, transfer, and reconciliation."""
-        from app.css_app import storage_get, transfer_get, workspace_get, workspace_post
+        """Test css_app HTTP handler dispatch functions for storage and reconciliation."""
+        from app.css_app import storage_get, workspace_get, workspace_post
 
         # 1. Detailed storage metrics
         st_res = storage_get("detailed_metrics", {})
@@ -241,16 +183,6 @@ class TestStorageUXRebuild(unittest.TestCase):
         sync_res = storage_get("sync_overview", {})
         self.assertTrue(sync_res.get("ok"))
         self.assertIn("policy", sync_res)
-
-        # 3. Transfer summary and active jobs
-        trans_res = transfer_get("summary", {})
-        self.assertTrue(trans_res.get("ok"))
-        self.assertIn("active_count", trans_res)
-        self.assertIn("queued_count", trans_res)
-
-        interrupted_res = transfer_get("interrupted", {})
-        self.assertTrue(interrupted_res.get("ok"))
-        self.assertIn("interrupted", interrupted_res)
 
         # 4. Workspace reconcile
         rec_res = workspace_get("reconcile", {})

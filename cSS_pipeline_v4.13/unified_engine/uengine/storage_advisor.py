@@ -5,11 +5,10 @@ Monitors local Mac SSD and external Data Vault storage capacity, enforces retent
 """
 
 import glob
-import json
 import os
 import shutil
 import time
-from typing import Any, Dict, List, Optional, Tuple
+from typing import Any, Dict, List, Optional
 
 TIER_HEALTHY = "HEALTHY"       # > 25% free
 TIER_WARNING = "WARNING"       # 20 - 25% free

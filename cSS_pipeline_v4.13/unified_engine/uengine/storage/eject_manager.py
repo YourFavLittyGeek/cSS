@@ -5,7 +5,6 @@ safe unmounting via macOS diskutil, and crash-resilient emergency interruption.
 """
 
 import os
-import sys
 import time
 import secrets
 import subprocess

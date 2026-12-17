@@ -44,7 +44,6 @@ Features (each object is projected onto its nearest pial vertices, <= --near-mm 
 This replaces the uploaded geodesic_vein_features.py prototype: there, "continuation" was measured on the
 bare mesh (always the search limit, 25 mm) and "branches" were mesh vertices with >= 6 neighbours."""
 import sys, os, json, argparse, numpy as np, nibabel as nib, pandas as pd
-from scipy import ndimage as ndi
 from scipy.sparse import coo_matrix
 from scipy.sparse.csgraph import dijkstra, connected_components
 from scipy.spatial import cKDTree

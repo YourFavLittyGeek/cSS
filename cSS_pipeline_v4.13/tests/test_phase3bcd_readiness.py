@@ -164,13 +164,6 @@ class TestLeakageAudit(unittest.TestCase):
 
 
 class TestLegacyPathsAndFlags(unittest.TestCase):
-    def test_labels_tools_refused_without_the_research_flag(self):
-        b = tempfile.mkdtemp(dir=os.environ["CSS_BASE"])
-        for cmd in (["train_ranker.py"], ["evaluate.py"], ["classify_surface_patches.py", "train"], ["classify_surface_patches.py", "lopo-manifest", "x.csv"]):
-            r = subprocess.run([sys.executable, os.path.join(S, cmd[0])] + cmd[1:], capture_output=True, text=True, env=dict(os.environ, CSS_BASE=b))
-            self.assertNotEqual(r.returncode, 0, cmd); self.assertIn("refused", r.stdout + r.stderr, cmd)
-
-
     def test_insufficient_data_is_a_valid_training_end_state(self):
         import percival_gui as PG
         self.assertIn("insufficient_data", PG.TRANSITIONS["preparing"]); self.assertIn("insufficient_data", PG.TERMINAL_STATES)

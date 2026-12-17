@@ -545,40 +545,14 @@ class TestKilledCopies(Base):
 
 # ================================================================================================ callers
 class TestCallers(Base):
-    def test_file_manager_and_workspace_manager_use_verified_jobs(self):
+    def test_file_manager_uses_verified_jobs(self):
         from uengine.file_manager import FileManager
-        from uengine.study_workspace_manager import StudyWorkspaceManager
         fm = FileManager(self.E.base, self.E.vault)
         r = fm.copy_item(self.E.work("M01/a.nii", b"A"), os.path.join(self.E.base, "work"))
         self.assertTrue(r["ok"], r)
         self.assertIn("job_id", r)
         self.assertEqual(self.svc.journal.get_job(r["job_id"])["state"], "completed")
-        swm = StudyWorkspaceManager(self.E.base, self.E.vault)
-        _w(os.path.join(self.E.vault, "original_mri", "W1", "s.nii"), b"ORIG")
-        swm.register_study("W1", os.path.join(self.E.vault, "original_mri", "W1"))
-        ok, msg, _ = swm.stage_study("W1")
-        self.assertTrue(ok, msg)
-        ok, msg = swm.archive_study("W1")
-        self.assertTrue(ok, msg)
-        self.assertEqual(open(os.path.join(self.E.vault, "studies", "W1", "s.nii"), "rb").read(), b"ORIG")
-        self.assertEqual(open(os.path.join(self.E.vault, "original_mri", "W1", "s.nii"), "rb").read(), b"ORIG")  # only read
-        shutil.rmtree(os.path.join(self.E.vault, "original_mri", "W1"))         # remove the test's own fixture
-        jobs = {j["operation"]: j["state"] for j in self.svc.journal.list_jobs()}
-        self.assertEqual(jobs.get("stage"), "completed")
-        self.assertEqual(jobs.get("archive"), "completed")
-
-    def test_file_manager_archive_is_write_once(self):
-        from uengine.file_manager import FileManager
-        fm = FileManager(self.E.base, self.E.vault)
-        _w(os.path.join(self.E.base, "review", "Q1_candidates.csv"), b"v1")     # synthetic study files in review/
-        self.assertTrue(fm.archive_study("Q1")["ok"])
-        with open(os.path.join(self.E.base, "review", "Q1_candidates.csv"), "wb") as f:
-            f.write(b"v2 - re-detected")
-        r = fm.archive_study("Q1")
-        self.assertFalse(r["ok"])
-        self.assertEqual(open(os.path.join(self.E.vault, "studies", "Q1", "Q1_candidates.csv"), "rb").read(), b"v1")
-        os.remove(os.path.join(self.E.base, "review", "Q1_candidates.csv"))
-
+        # (workspace stage/archive check removed 2026-12-12 with the older storage system)
 
 if __name__ == "__main__":
     unittest.main()

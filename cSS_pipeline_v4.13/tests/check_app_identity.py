@@ -140,7 +140,7 @@ try:
     r = post(U, "/api/id/mode", dict(mode="incognito")); check("switch to Incognito locks the vault", r.get("ok") and not r["unlocked"])
     bodies = []
     for path in ("/api/state", "/api/results", "/api/id/state", "/api/id/study?code=P001", "/api/id/history?code=P001", "/api/calls/policy", "/api/fsqc/state", "/api/proc/studies",
-                 "/api/se/state", "/api/im/state", "/api/u/state", f"/api/log?code={keys[0]}", "/api/export.xlsx"):
+                 f"/api/log?code={keys[0]}", "/api/export.xlsx"):
         b = raw(U, path)
         try: bodies.append((path, b.decode("utf-8", "replace") if path != "/api/export.xlsx" else pd.read_excel(io.BytesIO(b), sheet_name=None).__repr__()))
         except Exception as e: bodies.append((path, f"<{type(e).__name__}>"))

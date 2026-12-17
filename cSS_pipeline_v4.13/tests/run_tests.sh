@@ -138,8 +138,6 @@ python $ROOT/tests/check_make_swi.py | tee $T/mkswi.log | grep -v "^RESULT"
 python $ROOT/tests/check_mp2rage.py | tee $T/mp2.log | grep -v "^RESULT"
 grep -q "^RESULT mp2rage OK" $T/mp2.log || { echo "FAIL: mp2rage"; exit 1; }
 python $ROOT/tests/check_physics.py | tee $T/physics.log | grep -v "^RESULT"
-python $ROOT/tests/check_evaluate.py | tee $T/evaluate.log | grep -v "^RESULT"
-grep -q "^RESULT evaluate OK" $T/evaluate.log || { echo "FAIL: evaluate"; exit 1; }
 grep -q "^RESULT physics OK" $T/physics.log || { echo "FAIL: physics synthetic lesions"; exit 1; }
 grep -q "^RESULT make_swi OK" $T/mkswi.log || { echo "FAIL: make_swi"; exit 1; }
 grep -q "^RESULT v4.18 OK" $T/v418.log || { echo "FAIL: v4.18 checks"; exit 1; }
@@ -158,8 +156,8 @@ python $ROOT/tests/check_mimic.py | tee $T/mimic.log | grep -E "^(why not|scanne
 grep -q "RESULT mimic OK" $T/mimic.log || { cat $T/mimic.log; echo "FAIL: v5.0 mimic checks"; exit 1; }
 python $ROOT/tests/check_qc_strict.py | tee $T/qcs.log | grep -vE "^RESULT"
 grep -q "RESULT qc_strict OK" $T/qcs.log || { cat $T/qcs.log; echo "FAIL: v5.0 QC strict checks"; exit 1; }
-python $ROOT/tests/check_ranker.py | tee $T/rank.log | grep -vE "^RESULT"
-grep -q "RESULT ranker OK" $T/rank.log || { cat $T/rank.log; echo "FAIL: v5.0 ranker checks"; exit 1; }
+python $ROOT/tests/check_rank_candidates.py | tee $T/rank.log | grep -vE "^RESULT"
+grep -q "RESULT rank_candidates OK" $T/rank.log || { cat $T/rank.log; echo "FAIL: rank_candidates checks"; exit 1; }
 echo "== v4.16 surface-following branching vein draining to a sinus (PH6): vein tracking + pial-surface features"
 python $ROOT/tests/phantom_surfvein.py; python $S/align_seg.py PH6 > /dev/null
 python $ROOT/tests/check_surfvein.py | tee $T/surfvein.log | grep -E "^(vein tracking|surface features)"
@@ -176,7 +174,7 @@ grep -q "RESULT v512 OK" $T/v512.log || { cat $T/v512.log; echo "FAIL: v5.1.2 ch
 echo "== v5.1.3 review-priority tiers (reading order only)"
 python $ROOT/tests/check_v513.py | tee $T/v513.log | grep -vE "^RESULT"
 grep -q "RESULT v513 OK" $T/v513.log || { cat $T/v513.log; echo "FAIL: v5.1.3 checks"; exit 1; }
-echo "== v5.2 surface-aligned patches, patch classifier, shared model code (nested LOPO, fold skipping, provenance)"
+echo "== v5.2 surface-aligned patches and shared model code (nested LOPO, fold skipping)"
 python $ROOT/tests/check_v52.py | tee $T/v52.log | grep -vE "^RESULT"
 grep -q "RESULT v52 OK" $T/v52.log || { cat $T/v52.log; echo "FAIL: v5.2 checks"; exit 1; }
 echo "== v5.2.1 cohort import (series choice) and patient-level grade comparison"

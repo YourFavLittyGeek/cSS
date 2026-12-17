@@ -6,14 +6,13 @@ New model (prespecified; feature_schema.INITIAL_COLUMNS, <= 10 input columns):
   characteristics add BEYOND the math score - the double-counting control of the fusion design (OVERLAP_AND_DOUBLE_COUNTING.md).
   Preprocessing (median imputation, standardisation) is fitted on the training rows only and stored in the model.
   Penalty: chosen by patient-grouped inner CV; criterion = MEAN of per-inner-fold log loss (each fold scored by its own model, no
-  pooling of predictions from different models - the pooling is what produced the low AUCs, see auc_investigation.py).
+  pooling of predictions from different models - the pooling is what produced the low AUCs; auc_investigation.py was retired 2026-12-12).
   No class weighting by default (balanced weights distort calibration; available, recorded when used).
 
 Legacy adapters (verbatim procedures from the snapshot, for comparison on IDENTICAL folds):
   LegacyConfidence  css_confidence.fit / confidence (30 features, median imputation, class-balanced L2; l2 by the verbatim nested
                     LOPO of css_model.lopo as fit_confidence.py does)
-  LegacyRanker      train_ranker procedure: css_model prep + fit_lr on the train_ranker FEATURES present, l2 by inner LOPO AUC
-  LegacyUnified     uscore.model.fit on three PROXY predictors (synthetic tables have no image-derived x1-x5)"""
+  (LegacyRanker and LegacyUnified were retired 2026-12-12 with train_ranker.py and uscore/model.py.)"""
 from dataclasses import dataclass, field
 import numpy as np
 from . import provenance as pv
@@ -185,39 +184,3 @@ class LegacyConfidence:
 
     def score(self, df):
         return pv.load_legacy("css_confidence").confidence(self.model, df) / 100.0
-
-
-class LegacyRanker:
-    name = "legacy_ranker_v5.2"
-
-    def fit(self, df, y, patients):
-        cm, tr = pv.load_legacy("css_model"), pv.load_legacy("train_ranker")
-        self.feats = [f for f in tr.FEATURES if f in df.columns and df[f].notna().any()]
-        X = df[self.feats].apply(lambda c: c.astype(float)).to_numpy(float); y = np.asarray(y, int); g = np.asarray(patients)
-        best = (-1, 1.0)
-        for cand in cm.L2_GRID:                                       # as train_ranker.py (final-model l2 by LOPO AUC)
-            s_in = cm.lopo(X, y, g, cand)[0]; f_ = np.isfinite(s_in); v = cm.auc(y[f_], s_in[f_])
-            if np.isfinite(v) and v > best[0]: best = (v, cand)
-        self.l2 = best[1]; Z, self.med, self.mu, self.sd = cm.prep(X); self.w, self.b = cm.fit_lr(Z, y, self.l2); return self
-
-    def score(self, df):
-        cm = pv.load_legacy("css_model")
-        return cm.predict(df[self.feats].apply(lambda c: c.astype(float)).to_numpy(float), self.med, self.mu, self.sd, self.w, self.b)
-
-
-class LegacyUnified:
-    """uscore.model.fit (ridge LR, training-mean imputation of unreliable values) on PROXY predictors; penalty by the verbatim inner LOPO"""
-    name = "legacy_unified_procedure_on_proxies"
-    PROXY = {"x1_vessel_continuity_mm": "local_cont_max_mm", "x2_core_contrast_nu": "darkness_z", "x3_pial_distance_mm": "pial_dist_mm"}
-
-    def _rows(self, df):
-        return [dict(F={k: dict(value=None if not np.isfinite(float(r[c])) else float(r[c]),
-                                 status="reliable" if np.isfinite(float(r[c])) else "unreliable") for k, c in self.PROXY.items()})
-                for r in df[list(self.PROXY.values())].to_dict("records")]
-
-    def fit(self, df, y, patients):
-        md = pv.load_legacy("uscore.model", "unified_score")
-        R = self._rows(df); y = np.asarray(y, float); g = np.asarray(patients).astype(str); preds = list(self.PROXY)
-        lam, _ = md.inner_lopo(R, y, g, preds); self.m = md.fit(R, y, preds, lam); return self
-
-    def score(self, df): return self.m.p_raw(self._rows(df))

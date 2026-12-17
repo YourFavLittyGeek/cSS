@@ -30,9 +30,12 @@ def _dir(store): return os.path.join(store, "split")
 
 
 def _jl(p, d=None):
+    """a missing file -> d. A file that exists but cannot be read stops the run (2026-12-12): it was treated as missing."""
+    if not os.path.exists(p): return d
     try:
         with open(p) as f: return json.load(f)
-    except Exception: return d
+    except (OSError, ValueError) as e:
+        raise SplitError(f"{p} exists but cannot be read ({type(e).__name__}: {e}) - restore or remove it, then try again") from e
 
 
 def _js(p, obj):
@@ -310,11 +313,12 @@ def held_out_elsewhere(base):
     out = set()
     p = os.path.join(base, "labels", "study_meta.csv")
     if os.path.exists(p):
-        try:
-            import pandas as pd
-            d = pd.read_csv(p, dtype=str)
-            if "split" in d.columns and "study_id" in d.columns: out |= set(d[d.split.str.lower() == "test"].study_id)
-        except Exception: pass
+        import pandas as pd
+        try: d = pd.read_csv(p, dtype=str)
+        except pd.errors.EmptyDataError: d = pd.DataFrame()   # an empty file lists no held-out studies
+        except (OSError, ValueError) as e:                  # 2026-12-12: was skipped, so its test studies could be used for development
+            raise SplitError(f"{p} exists but cannot be read ({type(e).__name__}: {e}) - its held-out studies cannot be checked") from e
+        if "split" in d.columns and "study_id" in d.columns: out |= set(d[d.split.str.lower() == "test"].study_id)
     cur = _jl(os.path.join(base, "app_data", "split", "current.json"), {}) or {}
     for k, role in (cur.get("roles") or {}).items():
         if str(role).lower() in ("held_out", "heldout", "test", "held-out"): out.add(k)

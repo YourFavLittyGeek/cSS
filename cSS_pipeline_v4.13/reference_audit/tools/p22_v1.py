@@ -22,7 +22,6 @@ Usage: python reference_audit/tools/p22_v1.py {prepare,labels,detect,train,repor
 """
 import argparse
 import glob
-import hashlib
 import json
 import os
 import shutil

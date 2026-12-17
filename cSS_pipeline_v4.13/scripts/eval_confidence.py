@@ -9,7 +9,7 @@ the objects the other rules keep (shown + those excluded as "low confidence"):
 The reference here is reader calls and patient-level grades, not expert lesion labels: this measures what the cut removes, not sensitivity.
 Studies listed in review/evaluation_studies.txt with a note (e.g. "M12,examined 2026-11") are reported with that note: a set that has been looked at is no
 longer an untouched test set. Writes review/confidence_eval.csv and confidence_eval_summary.txt."""
-import sys, os, json, numpy as np, pandas as pd
+import sys, os, numpy as np, pandas as pd
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from css_common import base as _base
 import css_confidence as cc, probe_common as pc

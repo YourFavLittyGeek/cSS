@@ -14,7 +14,7 @@ random permutation (secrets.SystemRandom) - unrelated to the detector rank (cand
 (candidate fingerprint -> blinded id) is kept in the reviewer's append-only journal ('blind_ids' events); new objects after a re-detection get
 new ids above the existing ones. Requests carry blinded ids and are translated on the server; responses never contain the original ids.
 A reviewer without a name gets a mapping held in memory only (nothing written)."""
-import os, re, secrets, threading
+import re, secrets, threading
 import review_io as RIO
 
 INITIAL, SECOND = "initial", "second_look"
@@ -43,9 +43,6 @@ def phase(base, sid, reviewer):
         if e.get("kind") == "initial_completed": out.update(completed=True, completed_at=e.get("time", ""))
         elif e.get("kind") == "unblind" and out["completed"]: out.update(phase=SECOND, unblinded_at=e.get("time", ""))
     return out
-
-
-def is_blind(base, sid, reviewer): return phase(base, sid, reviewer)["phase"] == INITIAL
 
 
 def record_completed(base, sid, reviewer, n_candidates, n_called):

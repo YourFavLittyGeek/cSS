@@ -25,7 +25,7 @@ independent held-out evaluation (that is the locked test cohort) and not a clini
 """
 import hashlib, json
 import numpy as np
-from ..ml_component import PenalizedLogistic, sigmoid, irls
+from ..ml_component import PenalizedLogistic, sigmoid
 from . import meta as MT
 from . import intelligence as IN
 
@@ -147,7 +147,7 @@ def nested_crossfit(dev, k_outer=K_OUTER, k_inner=K_INNER, seed=0, cnn_epochs=30
         for name in abl_out:
             cols = ABLATIONS[name]
             try: abl_out[name][te] = SubsetStack(cols).fit(Zin, ytr, gtr, wtr).logit(Zt)
-            except Exception: pass
+            except MT.LR.FIT_ERRORS: pass                 # this ablation cannot be fitted in this fold: left out; other errors stop
         used += int(len(np.unique(y[te])) == 2)
         prov.append(dict(fold=i, train_patients=len(set(gtr)), heldout_patients=sorted(set(g[te])), n_train=int(len(tr)), n_heldout=int(len(te)),
                          train_hash=hashlib.sha256(json.dumps(sorted(set(gtr))).encode()).hexdigest()[:12],

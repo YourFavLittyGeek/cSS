@@ -1,7 +1,7 @@
 """POST-HOC (after the held-out run; not a pre-specified test): does approach A1 (in-plane width / length) or thickness of the
 core vs the candidate separate single bands from single veins in the held-out phantoms? AUC only, no threshold."""
 import sys, os; H = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, os.path.join(os.path.dirname(H), "scripts")); sys.path.insert(0, H)
-import numpy as np, css_morph3d_v2 as v2, bloom_phantoms as bp, csv
+import numpy as np, css_morph3d_v2 as v2, bloom_phantoms as bp
 def auc(pos, neg):
     pos, neg = np.asarray(pos), np.asarray(neg); return float(((pos[:, None] > neg[None]).mean() + 0.5 * (pos[:, None] == neg[None]).mean()))
 rows = []

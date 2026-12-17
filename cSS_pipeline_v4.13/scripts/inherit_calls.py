@@ -10,7 +10,7 @@ Calls you already made on the new list are never overwritten. In the reviewer, i
 "not yet confirmed": pressing the same decision key confirms (removes the marker), another key changes it; J / auto-next stop on
 them; the final window warns about unconfirmed ones. The detector's own AI meter is not involved. Files written: review/ID_calls_<reviewer>.csv
 (+ the old-format ID_calls.csv and a log line per inherited call). Before it writes, the current files are copied to review/changes/."""
-import sys, os, shutil, numpy as np, pandas as pd
+import sys, os, shutil, pandas as pd
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from css_common import base as _base, save_calls, FP
 from review_web import slug, now, reviewers

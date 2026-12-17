@@ -27,9 +27,12 @@ PATCH_SPEC = "percival-patch/1.0"              # uengine.imaging.patches candida
 
 
 def _jl(p, d=None):
+    """a missing file -> d. A file that exists but cannot be read stops the run (2026-12-12): it was treated as missing."""
+    if not os.path.exists(p): return d
     try:
         with open(p) as f: return json.load(f)
-    except Exception: return d
+    except (OSError, ValueError) as e:
+        raise DatasetError(f"{p} exists but cannot be read ({type(e).__name__}: {e}) - restore or remove it, then try again") from e
 
 _cid_sort = lambda e: (str(e["study"]), 0, int(e["cand_id"]), "") if str(e["cand_id"]).isdigit() else (str(e["study"]), 1, 0, str(e["cand_id"]))   # 3C: deterministic (no hash())
 _cid_val = lambda cid: int(cid) if str(cid).isdigit() else str(cid)
