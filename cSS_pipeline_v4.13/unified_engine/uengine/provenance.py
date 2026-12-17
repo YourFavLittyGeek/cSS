@@ -22,12 +22,21 @@ DETECTOR_PIN_HISTORY = [dict(old="c15b29f69af7af29aae408810ad859f5ba900b7c85ce9f
 PINNED = {
     "scripts/detect_css.py": DETECTOR_SHA256,
     "scripts/css_tiers.py": "ae88423bdf3b581fd3ef546771690f85bdbc877dff75d1f1386d21efa08cdc2a",
-    "scripts/css_common.py": "9fe6a2fb09fbb4d5cbd2fcc472b1c31caf7a271b213b44abb91be174c707355c",
+    "scripts/css_common.py": "b77a259492e2a92b6707ab7d072ea9add7b10a741d2434136c64244c4f4dfcb5",
     "scripts/css_features.py": "539f0a56c15d130feb02cfa28a7f47b5e7b05621ba9323b5d9904e157dc5b48e",
     "scripts/css_confidence.py": "46ddbeb5fdfb7e28ef708e1dd233035052ea2b56dd3e4138e95aaa43216179c7",
     "scripts/css_model.py": "6ff8ee522dc1c6d038f0cea67e472cdab634115ae093462d6882acec888b2f08",
     "unified_score/uscore/common.py": "7c52e83a33fe36c14e648fdb38f1335adfff5444e98d897aaf8ca6c89d247819",
 }
+# Re-pins of supporting files (owner approval 2026-12-17). The pins had gone stale after reviewed feature commits; detection is not affected.
+SOURCE_PIN_HISTORY = [
+    dict(file="scripts/css_common.py", old="9fe6a2fb09fbb4d5cbd2fcc472b1c31caf7a271b213b44abb91be174c707355c",
+         new="b77a259492e2a92b6707ab7d072ea9add7b10a741d2434136c64244c4f4dfcb5", at="2026-12-17",
+         reason="label re-attachment: one-to-one matching with millimetre tolerances, voxel_size_mm (commits 26568a1, 106593a, 773b6c4, 19d2f40)"),
+    dict(file="scripts/css_qc.py", old="ffc6af1656f7e23ce8262e6ffe3de6f73981d4629c424839acb86d2f3cf0442c",
+         new="a8f8aed940a991e038fbe5bf6903fd39f76d937c4e7eda2c432fbc3cbd51564d", at="2026-12-17",
+         reason="acquisition read from the imported SWI sidecar, missing values None not 0 (19d2f40); unused import removed (80d6774)"),
+]
 # scripts/train_ranker.py and unified_score/uscore/model.py were un-pinned on 2026-12-12: both were retired (removed from the tree).
 
 

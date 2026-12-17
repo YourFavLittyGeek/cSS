@@ -92,3 +92,10 @@ secret keys and passwords in tracked .py/.js/.sh files found none (personal iden
   logged when skipped (expert labels no longer drop out of training without notice). call_ledger: an unreadable final record is
   listed as "final save (record unreadable)" instead of disappearing.
 - SHA-1 fingerprints marked usedforsecurity=False (identical digests). Docs: TD1/3/4/10/12 and S2 marked fixed.
+
+## Source pins re-approved (owner approval 2026-12-17)
+- provenance.PINNED / imaging.PINNED: css_common.py had failed its pin since 2026-11-24 (label matching, mm tolerances) and css_qc.py since
+  2026-12-08 (acquisition from the imported sidecar; unused import removed in 80d6774). Both re-pinned to the current files; old/new hashes
+  and reasons recorded in provenance.SOURCE_PIN_HISTORY. The detector pin is unchanged.
+- Why it was missed: the provenance tests live in unified_engine/tests, which the main runner does not run. tests/test_cleansy_source_pins.py
+  now checks every pin in the main suite (fails on the old pins).

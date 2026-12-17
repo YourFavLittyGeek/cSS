@@ -18,7 +18,7 @@ INDEX_SCHEMA = "css-image-index/1.0"
 CSS_QC = os.path.join(pv.SCRIPTS, "css_qc.py")
 CSS_SURFACE = os.path.join(pv.SCRIPTS, "css_surface.py")
 PINNED = {
-    "scripts/css_qc.py": "ffc6af1656f7e23ce8262e6ffe3de6f73981d4629c424839acb86d2f3cf0442c",
+    "scripts/css_qc.py": "a8f8aed940a991e038fbe5bf6903fd39f76d937c4e7eda2c432fbc3cbd51564d",   # re-pinned 2026-12-17, see provenance.SOURCE_PIN_HISTORY
     "scripts/css_surface.py": "674216e9135592c7384a793ba2512f1a82f97a6f64b9356f76e298b422584720",
     "scripts/detect_css.py": pv.DETECTOR_SHA256,
     "scripts/surface_aligned_patch.py": "ff18972a4fc74e0ecfead9c3fc1dc84e47e4d7fbfec2d4ecfc2af7960aa8508c",
