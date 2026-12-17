@@ -28,6 +28,21 @@ from uengine.vault import get_vault, PercivalDataVault
 
 JOURNAL_DB_FILE = os.path.expanduser("~/.percival_local_journal.db")
 
+
+def _is_scratch_vault(root: str) -> bool:
+    """A Vault used by tests or a throw-away run keeps its live database inside itself. Decided by the test-isolation
+    switch or by the Vault really being inside a temporary folder - never by words in the path (a drive called
+    'Latest' or 'Contemporary' is a real Vault)."""
+    import tempfile
+    if os.environ.get("PERCIVAL_TEST_ISOLATION") == "1":
+        return True
+    r = os.path.realpath(root)
+    for t in {tempfile.gettempdir(), "/tmp", "/private/tmp", "/var/folders", "/private/var/folders"}:
+        t = os.path.realpath(t)
+        if r == t or r.startswith(t.rstrip(os.sep) + os.sep):
+            return True
+    return False
+
 class DurableLocalJournal:
     """Persistent local journal preserving transactions when external Data Vault is disconnected.
     
@@ -270,7 +285,7 @@ class PensieveCoreMemory:
         # Verified backups, snapshots, and journals sync into PERCIVAL_VAULT/Pensieve/ on external HDD.
         if live_db_path:
             self._live_db_path = os.path.abspath(live_db_path)
-        elif self.vault and self.vault.root_path and any(p in self.vault.root_path for p in ("/tmp", "/var/folders", "test", "temp")):
+        elif self.vault and self.vault.root_path and _is_scratch_vault(self.vault.root_path):
             self._live_db_path = os.path.join(self.vault.root_path, "live_pensieve.db")
         elif os.environ.get("CSS_BASE"):
             # architecture integration: one legacy memory per PROJECT (was always the live project's file, shared by every project)
