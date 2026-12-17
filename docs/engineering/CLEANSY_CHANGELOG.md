@@ -38,3 +38,19 @@ Tests: 61 modules, no change against the baseline (CLEANSY_TEST_REPORT.md).
   9 errors as at `ce3ed20`.
 - Left on purpose: unused imports in `percival/lumos3d/selection.py`, `lumos3d/trace.py` (scientific modules) and
   `unified_score/uscore/common.py:150` (import inside a function, may serve as an availability check).
+
+## Group 3 - silent failures in the app now leave a trace (B, error handling)
+
+`app/css_app.py`: new helper `_log_ignored(step, e)` writes one line to stderr (launcher.log): step and exception
+type only - no patient name, no path. Used at five places that used to be `except Exception: pass`:
+
+| Step | Why it matters |
+|---|---|
+| writing the results file after a detection run | a stale results file looked current |
+| `detection_run` event (Pensieve / provenance) | a gap in the run history was invisible |
+| patient name given at import | the name could be lost without notice |
+| saving the project path / the vault path in setup | the app could reopen on the wrong folder without a reason in the log |
+
+Behaviour otherwise unchanged (the app still carries on). The other 26 silent handlers in `css_app.py` were reviewed
+and left: notifications, memory readings, size estimates, optional imports, shutdown.
+Tests: 77 modules, no change against the baseline.

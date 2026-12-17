@@ -172,6 +172,11 @@ import pathway_rules as PR                            # 2026-11-25: method requi
 import blind_gate as BG                               # Phase 3A.2: per-study AI outputs withheld until the study's blind review is complete
 try: import openpyxl, openpyxl.workbook, openpyxl.styles, openpyxl.comments   # noqa: F401  v5.24: imported once at start-up - a first import from two
 except Exception: pass                                                       # server threads at once raised "partially initialized module"
+def _log_ignored(step, e):
+    """A best-effort step failed and the caller carries on: leave a trace in launcher.log (no patient name, no path)."""
+    print(f"[percival] {step} skipped: {type(e).__name__}", file=sys.stderr, flush=True)
+
+
 def pname(code): return IDG.ident(code, SET).get("patient_name", "")       # only in Standard mode with the vault unlocked
 PM_RECOVERED, PM_IMPORTS_ROLLED_BACK = {}, []
 if _APP_STARTUP:
@@ -277,7 +282,7 @@ def pm_execute(code, plan, note):
                         try:                                                 # Stage 5: every detection run is an event with its detector version
                             from uengine.percival import architecture as _AR
                             PG._event("detection_run", "ALBUS", study=code, run=rid, detector=_AR.detector_version(B, code))
-                        except Exception: pass
+                        except Exception as e: _log_ignored(f"detection_run event for {code}", e)
                         pm_rank_like_production(code, env, logf)            # = run_css.sh [3c]: ranking model only for dev-split studies
                         e_ = ai_score(code, env); open(logf, "a").write("AI score (green-band candidates, not validated): " + ("written\n" if not e_ else "not available: " + e_ + "\n"))
                 else:
@@ -296,7 +301,7 @@ def pm_execute(code, plan, note):
                 if SET["features"].get("qc_snapshot"): qc_snapshot(code)
                 save_pat()
                 try: write_results_file()
-                except Exception: pass
+                except Exception as e: _log_ignored(f"results file after run {rid}", e)
         finally: PM_JOBS.pop(code, None)
     threading.Thread(target=run, daemon=True).start()
     return rid
@@ -1040,7 +1045,7 @@ def add_to_queue(items, st):
     IDG.ensure(PAT)                                   # v5.16: every new study gets a uuid / patient record (deid code = its code)
     for code, nm in pending_names.items():
         try: IDG.edit(dict(code=code, patient_name=nm, confirm=True, reason="name given at import"), SET, by="add studies")
-        except Exception: pass
+        except Exception as e: _log_ignored(f"name given at import for {code}", e)
     return dict(ok=True, added=added)
 def apply_pathway(p, pw):
     """set the run options for a pathway (SWI-only drops the T1 / FLAIR; registration methods go to prep_anat.sh)"""
@@ -2585,7 +2590,7 @@ def setup_post(op, d):
                     os.makedirs(cfg_dir, exist_ok=True)
                     try:
                         with open(os.path.join(cfg_dir, "project_path"), "w") as pf: pf.write(wdir)
-                    except Exception: pass
+                    except Exception as e: _log_ignored("saving the project path", e)
                     SET["workspace_dir"] = wdir
                     cfg_updates["workspace_dir"] = wdir
                     cfg_updates["workspace_valid"] = True
@@ -2604,7 +2609,7 @@ def setup_post(op, d):
                         vc = json.load(open(vcp)) if os.path.exists(vcp) else {}
                         vc.update(vault_path=vdir, active_vault_path=vdir, updated_at=datetime.datetime.now().isoformat())
                         with open(vcp, "w") as vf: json.dump(vc, vf, indent=2)
-                    except Exception: pass
+                    except Exception as e: _log_ignored("saving the vault path", e)
 
                 if "candidate_redetection" in d:
                     SET["candidate_redetection"] = bool(d["candidate_redetection"])
