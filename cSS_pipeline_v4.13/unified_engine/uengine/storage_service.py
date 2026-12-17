@@ -17,6 +17,7 @@ TIER_WARNING = "WARNING"       # 20 - 25% free
 TIER_CRITICAL = "CRITICAL"     # 10 - 20% free
 TIER_EMERGENCY = "EMERGENCY"   # < 10% free
 TIER_DISCONNECTED = "DISCONNECTED"
+TIER_UNKNOWN = "UNKNOWN"         # disk usage could not be read: never shown as healthy or as full
 
 _CACHE: Dict[str, Any] = {}
 _LAST_MEASURE_TIME: float = 0.0
@@ -118,10 +119,15 @@ class StorageService:
             mac_used_gb = mac_usage.used / (1024**3)
             mac_free_pct = (mac_usage.free / mac_usage.total * 100.0) if mac_usage.total > 0 else 0.0
             mac_used_pct = 100.0 - mac_free_pct
-        except Exception:
-            mac_total_gb = mac_free_gb = mac_used_gb = mac_free_pct = mac_used_pct = 0.0
+            mac_error = None
+        except Exception as e:
+            mac_total_gb = mac_free_gb = mac_used_gb = mac_free_pct = mac_used_pct = 0.0   # numbers kept numeric for the UI
+            mac_error = type(e).__name__
 
-        if mac_free_pct >= 25.0:
+        if mac_error:
+            mac_tier = TIER_UNKNOWN
+            mac_msg = f"Mac storage could not be measured ({mac_error}); free space is unknown."
+        elif mac_free_pct >= 25.0:
             mac_tier = TIER_HEALTHY
             mac_msg = "Mac internal storage is healthy (>25% free)."
         elif mac_free_pct >= 20.0:
@@ -163,6 +169,7 @@ class StorageService:
             "free_pct": round(mac_free_pct, 1),
             "used_pct": round(mac_used_pct, 1),
             "tier": mac_tier,
+            "measured": mac_error is None,
             "status_message": mac_msg,
             "percival_managed_gb": percival_managed_gb,
             "breakdown": {

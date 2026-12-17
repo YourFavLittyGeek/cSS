@@ -79,7 +79,7 @@ function renderSettingsLayout(v) {
   // Capacity mini widgets
   const mac = (SV.storageData && SV.storageData.mac_internal) || { free_pct: 0, available_gb: 0, total_gb: 0, tier: "HEALTHY" };
   const vault = (SV.storageData && SV.storageData.external_vault) || { connected: false, free_pct: 0, available_gb: 0, tier: "DISCONNECTED" };
-  const macClass = mac.tier === "EMERGENCY" ? "bad" : mac.tier === "CRITICAL" ? "warn" : "ok";
+  const macClass = mac.tier === "EMERGENCY" ? "bad" : (mac.tier === "CRITICAL" || mac.tier === "UNKNOWN") ? "warn" : "ok";
   const vaultClass = vault.connected ? (vault.tier === "EMERGENCY" ? "bad" : vault.tier === "CRITICAL" ? "warn" : "ok") : "bad";
 
   // Phase 1 mockup layout: compact grouped section list (search, gold active marker) + section with serif title and row layout
@@ -255,7 +255,7 @@ async function renderSectionStorageOverview(el) {
   const bd = mac.breakdown || {};
   const dm = data.detailed_metrics || {};
 
-  const macClass = mac.tier === "EMERGENCY" ? "bad" : mac.tier === "CRITICAL" ? "warn" : "ok";
+  const macClass = mac.tier === "EMERGENCY" ? "bad" : (mac.tier === "CRITICAL" || mac.tier === "UNKNOWN") ? "warn" : "ok";
   const vaultClass = v.connected ? (v.tier === "EMERGENCY" ? "bad" : v.tier === "CRITICAL" ? "warn" : "ok") : "bad";
 
   el.innerHTML = `

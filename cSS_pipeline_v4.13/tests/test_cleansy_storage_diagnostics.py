@@ -49,5 +49,24 @@ class TestStorageDiagnostics(unittest.TestCase):
         self.assertIn("external_hdd_detected", t)
 
 
+class TestMacUsageUnreadable(unittest.TestCase):
+    def test_failed_reading_is_unknown_not_full(self):
+        from unittest import mock
+        import uengine.storage_service as SS
+        base = tempfile.mkdtemp(prefix="ov_")
+        try:
+            with mock.patch.object(SS.shutil, "disk_usage", side_effect=OSError("boom")):
+                ov = StorageService.get_overview(base, vault_root=None, force_refresh=True)
+            mi = ov["mac_internal"]
+            self.assertEqual(mi["tier"], "UNKNOWN")
+            self.assertFalse(mi["measured"])
+            self.assertIn("could not be measured", mi["status_message"])
+            ov2 = StorageService.get_overview(base, vault_root=None, force_refresh=True)
+            self.assertTrue(ov2["mac_internal"]["measured"])
+            self.assertNotEqual(ov2["mac_internal"]["tier"], "UNKNOWN")
+        finally:
+            shutil.rmtree(base, ignore_errors=True)
+
+
 if __name__ == "__main__":
     unittest.main()
