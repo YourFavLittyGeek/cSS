@@ -114,8 +114,12 @@ def module_constants(path=DETECTOR, names=None):
         if not ids or not all(i.isupper() or i.replace("_", "").isupper() for i in ids): continue
         if names is not None and not set(ids) & set(names): continue
         try: exec(compile(ast.Module([n], []), path, "exec"), ns)
-        except Exception: pass
-    return {k: v for k, v in ns.items() if k not in ("np", "os", "sys", "__builtins__")}
+        except Exception: pass          # upper-case names computed per scan (VES, SULC, QC, FATES ...) are not constants
+    out = {k: v for k, v in ns.items() if k not in ("np", "os", "sys", "__builtins__")}
+    missing = sorted(set(names or ()) - set(out))
+    if missing:
+        raise ProvenanceError(f"constants {missing} could not be read from {os.path.basename(path)} (not defined, or computed per scan)")
+    return out
 
 
 def list_assignment(name, path=DETECTOR):
