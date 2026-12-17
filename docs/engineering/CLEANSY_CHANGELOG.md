@@ -63,3 +63,9 @@ Same pattern as group 3 (`_log_ignored`: step + exception type, no name or path)
 Reviewed and left: resource readings, size sums, best-effort `rmdir`, `safe_json.py` backup/fsync handling (already
 reports problems through `PROBLEMS`), per-row parse skips in `percival_gui.py:2706`.
 Concerns S3-S5 recorded in the scientific integrity report. Tests: 66 modules, no change against the baseline.
+
+## Security scan (no code change)
+
+bandit 1.x on `app`, `uengine`, `scripts`, `unified_score` (medium and high): findings reviewed one by one,
+recorded as TD10 (high, Pensieve database location heuristic) and TD11 (no action needed). A pattern search for hard-coded API keys,
+secret keys and passwords in tracked .py/.js/.sh files found none (personal identifiers were not searched for).
