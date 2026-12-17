@@ -161,13 +161,17 @@ class EjectManager:
             act = journal_activity(self.paths.workspace_root, mount_point)
         return act
 
-    def _checkpoint_pensieve(self) -> Optional[str]:
-        """None when the Vault's Pensieve database is absent or fully checkpointed, else the reason it is not safe."""
+    def _checkpoint_pensieve(self, mount_point: str) -> Optional[str]:
+        """None when the Pensieve database of the Vault on this drive is absent or fully checkpointed, else why it is not safe."""
         import sqlite3
-        vp = self.paths.get_vault_path()
-        if not vp:
-            return None
-        for db in (os.path.join(vp, "Pensieve", "pensieve.db"), os.path.join(vp, "PENSIEVE", "pensieve.db")):
+        from .storage_paths import VAULT_DIRNAME
+        roots = [os.path.join(mount_point, VAULT_DIRNAME)]
+        getter = getattr(self.paths, "get_vault_path", None)
+        vp = getter() if callable(getter) else None
+        if vp and os.path.realpath(vp).startswith(os.path.realpath(mount_point) + os.sep):
+            roots.insert(0, vp)
+        dbs = [os.path.join(r, d, "pensieve.db") for r in roots for d in ("Pensieve", "PENSIEVE")]
+        for db in dict.fromkeys(dbs):
             if not os.path.isfile(db):
                 continue
             try:
@@ -232,7 +236,7 @@ class EjectManager:
 
             # 1b. Fold the Pensieve database's write-ahead log into the database file on the drive. A refusal here
             #     stops a normal eject; a confirmed force eject goes on (the user accepted the risk).
-            ck = self._checkpoint_pensieve()
+            ck = self._checkpoint_pensieve(mount_point)
             if ck and not force:
                 self._preparing_eject = False
                 self.state.record_audit_event("eject_refused", "pensieve_checkpoint", details={"mount_point": mount_point, "why": ck})

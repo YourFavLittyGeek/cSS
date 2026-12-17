@@ -19,6 +19,10 @@ class _Paths:
     def get_vault_path(self): return self.vp
 
 
+class _NoGetter:
+    pass
+
+
 def _wal_db(path):
     os.makedirs(os.path.dirname(path), exist_ok=True)
     con = sqlite3.connect(path); con.execute("PRAGMA journal_mode=WAL"); con.execute("CREATE TABLE t(x)")
@@ -53,15 +57,17 @@ class TestEjectCheckpoint(unittest.TestCase):
 
     def test_eject_manager_checkpoint(self):
         em = EjectManager.__new__(EjectManager)
+        mount = os.path.dirname(self.vault.root_path)          # the drive: <mount>/PERCIVAL_VAULT
         em.paths = _Paths(self.vault.root_path)
         if os.path.exists(self.db): os.remove(self.db)
         _wal_db(self.db)
-        self.assertIsNone(em._checkpoint_pensieve())
+        self.assertIsNone(em._checkpoint_pensieve(mount))
         os.remove(self.db)
         with open(self.db, "wb") as f: f.write(b"garbage" * 200)
-        self.assertIn("could not be checkpointed", em._checkpoint_pensieve())
-        em.paths = _Paths(None)
-        self.assertIsNone(em._checkpoint_pensieve())
+        self.assertIn("could not be checkpointed", em._checkpoint_pensieve(mount))
+        em.paths = _NoGetter()                                  # no configured path: found under the mount
+        self.assertIn("could not be checkpointed", em._checkpoint_pensieve(mount))
+        self.assertIsNone(em._checkpoint_pensieve(os.path.join(self.tmp, "other_drive")))
 
 
 if __name__ == "__main__":
