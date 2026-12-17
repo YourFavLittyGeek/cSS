@@ -31,7 +31,8 @@ def protective_flags(F, D, detectors, stab, reg, cand_row=None):
             if float(cand_row.get("infra_frac", 0) or 0) >= 0.3 or str(cand_row.get("infratentorial", "")).lower() in ("1", "true"):
                 fl.append("out of scope: infratentorial superficial siderosis pattern")
             if str(cand_row.get("near_ich_suggest", "")).lower() in ("1", "true"): fl.append("out of scope: near lobar ICH")
-        except Exception: pass
+        except (TypeError, ValueError):
+            fl.append("scope check failed: infratentorial / near-ICH values unreadable")   # never read as "in scope"
     return fl
 
 

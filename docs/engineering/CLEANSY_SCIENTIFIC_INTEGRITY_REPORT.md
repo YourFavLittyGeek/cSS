@@ -31,7 +31,7 @@ commit messages and checked here only through the test comparison. They are **no
 | `nox_extent_validation.py:126`, `intelligence.py:61` | fold fit `ValueError` -> prediction stays NaN | Correct; no comment says so (comment could be added; left untouched because the files are protected) |
 | `meta.py:486` | LUMOS image fold `ValueError` -> stays NaN, masked by `_common` afterwards | Correct |
 | `css_common.py:39` voxel size | unreadable header -> `None` ("cannot be read"), callers fall back to voxel tolerances | Correct |
-| `uscore/decision.py:34` | if `infra_frac` cannot be parsed, both out-of-scope flags are skipped -> a candidate can be categorised as in scope | **Concern S1.** Only used by `tests/check_uscore_seeds.py`, not by the app. Proposal: add a flag "scope check failed". Category C - not changed. |
+| `uscore/decision.py:34` | if `infra_frac` cannot be parsed, both out-of-scope flags are skipped -> a candidate can be categorised as in scope | **S1 - FIXED.** Unreadable values now add the protective flag "scope check failed", so the candidate is categorised uncertain, never in scope by default. Only used by `tests/check_uscore_seeds.py`. Test test_cleansy_scope_flags. |
 | `uengine/provenance.py:117` `module_constants` | a constant whose assignment cannot be evaluated is silently left out of the provenance record | **Concern S2.** Proposal: raise when a *requested* name is missing. Category B/D - not changed. |
 | `uengine/storage_service.py:121` | disk usage unreadable -> 0 % free | Not scientific; TD3 |
 
