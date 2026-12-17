@@ -38,7 +38,10 @@ tests against a real project. Optional lint (advisory): `ruff check .` in `cSS_p
 ## Data handling
 
 - Study codes only in code, logs and commits; patient names stay in the local identity vault.
-- No MRI or patient data are stored in this repository; test fixtures are synthetic.
+- No MRI images are stored in this repository; test fixtures are synthetic.
+- Research records under `cSS_pipeline_v4.13/reference_audit/`, `audit/`, `docs/` and `unified_score/` (expert calls,
+  missed marks, cohort manifests) are pseudonymised: study codes and hashed patient keys, no names. They are provenance
+  and must not be edited.
 - A search of the Python code for network calls found only calls to 127.0.0.1 (the local app and reviewer).
 
 ## What is and is not validated
