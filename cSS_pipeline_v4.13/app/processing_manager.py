@@ -16,7 +16,7 @@ Rules:
 Categories (user's specification): compatible, compatible_with_limitations, incomplete, incompatible,
 corrupted, unknown; plus missing (no output) and upstream (an earlier stage must be re-run first).
 """
-import hashlib, json, os, shutil, time, glob
+import hashlib, json, os, shutil, threading, time, glob
 
 STAGES = ["anatomy", "registration", "align", "detect", "unified"]
 COMPAT, LIMITED, INCOMPLETE, INCOMPAT, CORRUPT, UNKNOWN = "compatible", "compatible_with_limitations", "incomplete", "incompatible", "corrupted", "unknown"
@@ -40,7 +40,7 @@ def _jl(p, d=None):
     except Exception: return d
 
 def _js(p, d):
-    os.makedirs(os.path.dirname(p), exist_ok=True); t = p + ".tmp"
+    os.makedirs(os.path.dirname(p), exist_ok=True); t = f"{p}.tmp.{os.getpid()}.{threading.get_ident()}"
     with open(t, "w") as f: json.dump(d, f, indent=1)
     os.replace(t, p)
 

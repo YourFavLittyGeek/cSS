@@ -1173,7 +1173,7 @@ def process(p):
         if bak is not None and os.path.exists(tab):
             import pandas as pd
             new = pd.read_csv(tab, dtype=str); old = pd.read_csv(io.StringIO(bak), dtype=str)
-            pd.concat([old[~old.study_id.isin(new.study_id)], new]).to_csv(tab + ".tmp", index=False); os.replace(tab + ".tmp", tab)
+            t_ = f"{tab}.tmp.{os.getpid()}.{threading.get_ident()}"; pd.concat([old[~old.study_id.isin(new.study_id)], new]).to_csv(t_, index=False); os.replace(t_, tab)
     if p["status"] in ("stopped", "waiting"): return
     if rc != 0: return fail(p, f"import failed (exit {rc}) - see the log")
     step_end(p, "import")
@@ -2798,7 +2798,7 @@ def results_file():
     d = os.path.expanduser(d) if d and verify_local_dest(d)[0] else f"{B}/results"       # outside the base only when verified local
     os.makedirs(d, exist_ok=True); return f"{d}/cSS_results.xlsx"
 def write_results_file():
-    f = results_file(); open(f + ".tmp", "wb").write(export_xlsx()); os.replace(f + ".tmp", f); return f
+    f = results_file(); t = f"{f}.tmp.{os.getpid()}.{threading.get_ident()}"; open(t, "wb").write(export_xlsx()); os.replace(t, f); return f
 
 def explain_reg(shift):
     return (f"the T1 labels do not line up with the SWI (shift {shift} mm, limit 1.5 mm) - nothing was written. "
@@ -3761,7 +3761,9 @@ class H(BaseHTTPRequestHandler):
             if u.path == "/api/vset":                  # reviewer settings (same file the reviewer reads at start)
                 f = f"{B}/review/viewer_settings.json"; os.makedirs(os.path.dirname(f), exist_ok=True)
                 cur = json.load(open(f)) if os.path.exists(f) else {}; cur.update(d)
-                json.dump(cur, open(f + ".tmp", "w"), indent=1); os.replace(f + ".tmp", f); return self.send(dict(ok=True))
+                t_ = f"{f}.tmp.{os.getpid()}.{threading.get_ident()}"
+                with open(t_, "w") as fh: json.dump(cur, fh, indent=1)
+                os.replace(t_, f); return self.send(dict(ok=True))
             if u.path == "/api/export":
                 out = export_as(d.get("fmt", "xlsx"), d.get("cohort", ""))
                 if mac(): subprocess.run(["open", out])

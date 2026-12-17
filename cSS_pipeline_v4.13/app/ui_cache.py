@@ -104,7 +104,7 @@ def flush(min_gap_s=2.0):
             files = {k[1]: list(v[0]) for k, v in _MEMO.items() if k[0] == kind and v[1] is True}
             P["dirty"] = False; P["t"] = time.time()
         try:
-            os.makedirs(os.path.dirname(P["path"]), exist_ok=True); tmp = P["path"] + ".tmp"
+            os.makedirs(os.path.dirname(P["path"]), exist_ok=True); tmp = f"{P['path']}.tmp.{os.getpid()}.{threading.get_ident()}"
             with open(tmp, "w") as f: json.dump(dict(schema="percival-ui-cache/1", kind=kind, files=files), f)
             os.replace(tmp, P["path"])
         except OSError: P["dirty"] = True

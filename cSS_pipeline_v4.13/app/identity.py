@@ -196,7 +196,7 @@ class Identity:
         return dict(schema=SCHEMA, created=_now(), patients={}, studies={}, history=[])
 
     def _save_registry(self):
-        tmp = self.rpath + ".tmp"
+        tmp = f"{self.rpath}.tmp.{os.getpid()}.{threading.get_ident()}"
         with open(tmp, "w") as f: json.dump(self.R, f, indent=1)
         os.replace(tmp, self.rpath)
 
