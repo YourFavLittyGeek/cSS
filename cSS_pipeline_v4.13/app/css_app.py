@@ -744,7 +744,14 @@ def footprint_gb(pids):
     try:
         import psutil
         return sum(psutil.Process(x).memory_info().rss for x in pids if psutil.pid_exists(x)) / 1e9
-    except Exception: return 0.0
+    except ImportError: pass                               # not in the 'css' environment
+    except Exception as e: _log_ignored("memory reading with psutil", e)
+    try:                                                   # ps exists on macOS and Linux; rss in KiB (lower bound on macOS)
+        out = subprocess.run(["ps", "-o", "rss=", "-p", ",".join(str(x) for x in pids)], capture_output=True, text=True, timeout=10).stdout
+        vals = [int(v) for v in out.split() if v.isdigit()]
+        if vals: return sum(vals) * 1024 / 1e9
+    except Exception as e: _log_ignored("memory reading with ps", e)
+    return 0.0
 
 
 def mem_profile(): return jload(MEM_PROFILE, {})
