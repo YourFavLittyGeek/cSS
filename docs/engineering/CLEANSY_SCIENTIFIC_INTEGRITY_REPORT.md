@@ -44,7 +44,8 @@ not yet reviewed one by one (TD2).
 
 ## Labels, provenance and patient separation
 
-- No label, review record, Pensieve record or study identifier was modified. No data files are in the repository.
+- No label, review record, Pensieve record or study identifier was modified. The tracked pseudonymised research CSVs
+  (expert calls, missed marks, cohort manifests) were not touched by any cleansy commit.
 - `split.py`, `grade_split.py`, `lockbox*.py`, `nested.py`: only one comment changed. Patient-level grouping (`g`
   arrays in every fold loop) untouched.
 - Expert labels and AI predictions: no schema change.

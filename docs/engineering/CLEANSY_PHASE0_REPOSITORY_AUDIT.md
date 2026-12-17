@@ -99,7 +99,8 @@ Run here in a Linux container as root (the suite is written for macOS); details 
 - Scientific logic: `scripts/detect_css.py`, `albus_rules.py`, `albus_measure.py`, `css_features.py`, `css_shape.py`, `css_missing.py`, `label_schema.py`, `percival/meta.py` (scoring, calibration, thresholds), `split.py`, `nested.py`, `grade_split.py`, `lockbox*.py`, `eligibility.py`, `lumos3d/*`, `nox_extent_validation.py` - only comment/typo fixes after review, never formulas, thresholds or order of operations.
 - Frozen or provenance material: `morph_v513/` (FREEZE.json), `reference_audit/`, `audit/`, `reports/`, `docs/archive/`, `percival/audit_used_codes.txt`, `scripts/VERSION`, `scripts/BUILD`.
 - Never committed (HANDOVER 2): `.claude/`, `docs/handover_claude/`, `docs/engineering/PHASE1_TRANSFER_ENGINE_PLAN.md`, `docs/engineering/PHASE3A_GROUND_TRUTH_PLAN.md`.
-- No real study data is in the repository; fixtures are synthetic (SYN001-006).
+- No MRI images are in the repository; test fixtures are synthetic (SYN001-006). Pseudonymised research records
+  (study codes, hashed patient keys) are tracked under `reference_audit/`, `audit/`, `docs/`, `unified_score/` - provenance, do not edit.
 
 ## 9. Cleanup plan (in order, small commits)
 

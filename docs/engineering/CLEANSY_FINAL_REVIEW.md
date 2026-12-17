@@ -4,15 +4,17 @@ Branch content: `ce3ed20` (main line) + `claude/simplify-core` + cleansy groups 
 Pushed to `claude/jolly-lovelace-or78os`; no remote branch named `cleansy` yet (needs the owner's OK).
 
 ## Done
-- Branch decision with evidence (Phase 0 audit section 1).
-- Phase 0 audit, test baseline, changelog, technical debt, scientific integrity, architecture.
+- Branch decision with evidence (Phase 0 audit section 1); branch `cleansy` pushed.
+- Phase 0 audit, test baseline, changelog, technical debt, scientific integrity, architecture, root README.
 - Group 1: dead local variables; group 2: advisory ruff settings, one unused import.
-- Silent exception handlers in scientific result paths reviewed (12 sites): correct except S1, S2 (proposals).
+- Silent exception handlers reviewed in scientific paths (12), `css_app.py` (31), `percival_gui.py` (10),
+  `study_admin.py` (6), `review_web.py` (4), `safe_json.py` (4); 11 now logged; concerns S1-S5 recorded.
+- Security scan (bandit) reviewed; one high-severity data-location risk recorded (TD10).
 
 ## Not done yet (from the cleansy prompt)
-- Review of the ~55 silent handlers in the app UI (TD2).
-- Comment, docstring and type-annotation pass; terminology pass; GUI review; README rewrite.
-- Security / dependency scan; performance review.
+- Remaining ~25 single silent handlers in smaller modules (TD2).
+- Comment, docstring and type-annotation pass; terminology pass; GUI review.
+- Dependency vulnerability scan; performance review.
 - Numeric before/after comparison of detector and Percival outputs on synthetic fixtures (needs the Mac).
 
 ## Acceptance criteria
