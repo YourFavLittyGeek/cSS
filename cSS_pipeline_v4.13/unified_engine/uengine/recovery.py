@@ -142,8 +142,12 @@ class JobRecoveryManager:
                             shutil.rmtree(p, ignore_errors=True)
                         else:
                             os.remove(p)
-                    except Exception:
-                        pass
+                    except Exception as e:   # a partial output left behind must be visible
+                        import sys
+                        print(f"[recovery] could not remove partial output {p}: {e}", file=sys.stderr)
+                    if os.path.exists(p):
+                        import sys
+                        print(f"[recovery] partial output still present: {p}", file=sys.stderr)
 
         self._save(data)
 

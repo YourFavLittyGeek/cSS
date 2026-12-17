@@ -179,10 +179,16 @@ class LegacyMigrationEngine:
         if os.path.exists(self.history_file):
             try:
                 with open(self.history_file, "r") as f:
-                    for line in f:
+                    for n, line in enumerate(f, 1):
                         line = line.strip()
-                        if line:
+                        if not line:
+                            continue
+                        try:
                             history.append(json.loads(line))
-            except Exception:
-                pass
+                        except ValueError as e:   # one damaged line must not hide the rest of the history
+                            import sys
+                            print(f"[legacy_migration] history line {n} unreadable, skipped: {e}", file=sys.stderr)
+            except OSError as e:
+                import sys
+                print(f"[legacy_migration] history file unreadable: {e}", file=sys.stderr)
         return history
