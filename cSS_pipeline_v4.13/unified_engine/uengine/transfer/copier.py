@@ -245,7 +245,7 @@ def _volume_lock_path(dst: str) -> str:
     while not os.path.ismount(p) and os.path.dirname(p) != p:
         p = os.path.dirname(p)
     import tempfile
-    return os.path.join(tempfile.gettempdir(), f"percival_guarded_commit_{hashlib.sha1(p.encode()).hexdigest()[:16]}.lock")
+    return os.path.join(tempfile.gettempdir(), f"percival_guarded_commit_{hashlib.sha1(p.encode(), usedforsecurity=False).hexdigest()[:16]}.lock")
 
 
 def _rename_guarded(src: str, dst: str) -> str:

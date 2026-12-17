@@ -891,7 +891,7 @@ async function renderSectionCleaning(el) {
     if (!await uiConfirm("Execute safe cleaning on all policy-eligible categories? Files will be safely moved to quarantine.")) return;
     toast("Cleaning eligible items…");
     const r = await api("/api/clean/execute", { use_quarantine: true });
-    toast(r.ok ? `Cleaned ${r.items_cleaned} items (${r.reclaimed_mb} MB reclaimed)` : "Cleaning failed", !r.ok);
+    toast(r.ok ? `Cleaned ${r.items_cleaned} items (${r.reclaimed_mb} MB reclaimed)` : (r.failed_count ? `Cleaned ${r.items_cleaned || 0} items; ${r.failed_count} could not be cleaned (first: ${(r.failed && r.failed[0] && r.failed[0].reason) || "unknown"})` : (r.error || "Cleaning failed")), !r.ok);
     renderSectionCleaning(el);
   };
 

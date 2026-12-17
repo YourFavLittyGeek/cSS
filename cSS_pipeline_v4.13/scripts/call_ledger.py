@@ -473,7 +473,9 @@ def completions(base, sid):
         try:
             with open(p) as f: j = json.load(f)
             out.append(dict(reviewer=j.get("reviewer") or p.rsplit("_final_", 1)[1][:-5], kind="final save", time=j.get("saved") or _mtime_str(p)))
-        except Exception: pass
+        except Exception as e:                       # cleansy: the record exists but is unreadable - say so, do not hide the finish
+            import sys; print(f"[call_ledger] final record unreadable: {os.path.basename(p)}: {e}", file=sys.stderr)
+            out.append(dict(reviewer=p.rsplit("_final_", 1)[1][:-5], kind="final save (record unreadable)", time=_mtime_str(p)))
     for p in [os.path.join(base, "review", f"{sid}_score.json")] + glob.glob(os.path.join(base, "review", f"{sid}_score_rev_*.json")):
         if os.path.exists(p): out.append(dict(reviewer=p.rsplit("_score_rev_", 1)[1][:-5] if "_score_rev_" in p else "(shared score)", kind="finish",
                                               time=_mtime_str(p)))

@@ -51,7 +51,7 @@ def _dicom_info(files):
 
 def _v1(p, n=16):
     """the pre-v5.15 fingerprint (first 64 KB), kept only to recognise studies recorded before v5.15"""
-    with open(p, "rb") as fh: return hashlib.sha1(fh.read(1 << 16)).hexdigest()[:n]
+    with open(p, "rb") as fh: return hashlib.sha1(fh.read(1 << 16), usedforsecurity=False).hexdigest()[:n]
 
 
 def content_fingerprint(path):

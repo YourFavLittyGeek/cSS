@@ -384,7 +384,7 @@ def _historical(sid, cand):
     out = {}
     for f in files:
         try: t = pd.read_csv(f, dtype=str)
-        except Exception: continue
+        except Exception as e: _log_ignored(f"earlier-version review file {os.path.basename(f)} (skipped)", e); continue
         if "call" not in t.columns or not all(c in t.columns for c in FP) or not len(cand): continue
         rev = os.path.basename(f).split("_calls_", 1)[1][:-4] if "_calls_" in os.path.basename(f) else "earlier version"
         for _, r in t.iterrows():
@@ -895,7 +895,7 @@ def _mark_confirmations(sid):
     L = _ledger_mod(); roles = L.RR.current(B()); out = {}
     for f in sorted(glob.glob(os.path.join(B(), "review", f"{sid}_missed_confirm_by_*.csv"))):
         try: df = pd.read_csv(f, dtype=str).fillna("")
-        except Exception: continue
+        except Exception as e: _log_ignored(f"missed-mark confirmations {os.path.basename(f)} (skipped)", e); continue
         for _, r in df.iterrows():
             out.setdefault(f"missed_{r['missed_id']}", {})[r["reviewer"]] = dict(status=r["status"], object_sha=r["object_sha"], time=r["time"],
                                                                                 role=L.RR.role_of(B(), r["reviewer"], roles))
@@ -1049,7 +1049,7 @@ def _lumos_rejects(sid, test):
     with np.load(zp) as Zf: Z = {k: Zf[k] for k in Zf.files}
     for f in sorted(glob.glob(os.path.join(B(), "review", f"{sid}_lumos_rejects_by_*.csv"))):
         try: df = pd.read_csv(f, dtype=str).fillna("")
-        except Exception: continue
+        except Exception as e: _log_ignored(f"LUMOS reject file {os.path.basename(f)} (skipped)", e); continue
         for _, r in df.iterrows():
             if L.RR.role_of(B(), r["reviewer"], roles) != "expert" or r["key"] not in Z: continue
             out[r["key"]] = dict(study=sid, cand_id=f"lumos_reject_{r['key']}", patient=pat, test=False, maps=Z[r["key"]], y=0,
@@ -1715,8 +1715,8 @@ def completion_read(k=30):
         lab = label_summary(c)
         if not lab.get("detail") and not lab.get("n_missed"): continue      # not reviewed yet: the whole exam is still to read
         try: cand = pd.read_csv(cp)
-        except Exception: continue
-        if "cand_id" not in cand.columns: continue
+        except Exception as e: _log_ignored(f"candidate list of {c} (study skipped)", e); continue
+        if "cand_id" not in cand.columns: _log_ignored(f"candidate list of {c} (study skipped)", "no cand_id column"); continue
         albus = {int(r["cand_id"]): _score_v4(r, cand.columns) for _, r in cand.iterrows()}
         sc = _jl(P("scores", f"{c}.json"), {}) or {}
         model = {int(x["cand_id"]): x.get("percival_score") for x in (sc.get("candidates") or []) if str(x.get("cand_id", "")).lstrip("-").isdigit()}

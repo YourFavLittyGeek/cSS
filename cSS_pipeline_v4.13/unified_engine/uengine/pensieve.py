@@ -386,8 +386,13 @@ class PensieveCoreMemory:
                 try:
                     with open(manifest_file, "r") as f:
                         history = json.load(f)
-                except Exception:
-                    pass
+                    if not isinstance(history, list):
+                        raise ValueError("backup history is not a list")
+                except Exception as e:                # cleansy: keep the damaged history instead of overwriting it
+                    keep = manifest_file + time.strftime(".unreadable_%Y%m%d_%H%M%S")
+                    os.replace(manifest_file, keep)
+                    sys.stderr.write(f"[Pensieve] backup history unreadable ({e}); kept as {os.path.basename(keep)}\n")
+                    history = []
             history.append(manifest_entry)
             with open(manifest_file + ".tmp", "w") as f:
                 json.dump(history, f, indent=2)

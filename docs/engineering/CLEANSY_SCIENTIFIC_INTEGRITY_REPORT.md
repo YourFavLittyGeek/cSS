@@ -32,7 +32,7 @@ commit messages and checked here only through the test comparison. They are **no
 | `meta.py:486` | LUMOS image fold `ValueError` -> stays NaN, masked by `_common` afterwards | Correct |
 | `css_common.py:39` voxel size | unreadable header -> `None` ("cannot be read"), callers fall back to voxel tolerances | Correct |
 | `uscore/decision.py:34` | if `infra_frac` cannot be parsed, both out-of-scope flags are skipped -> a candidate can be categorised as in scope | **S1 - FIXED.** Unreadable values now add the protective flag "scope check failed", so the candidate is categorised uncertain, never in scope by default. Only used by `tests/check_uscore_seeds.py`. Test test_cleansy_scope_flags. |
-| `uengine/provenance.py:117` `module_constants` | a constant whose assignment cannot be evaluated is silently left out of the provenance record | **Concern S2.** Proposal: raise when a *requested* name is missing. Category B/D - not changed. |
+| `uengine/provenance.py:117` `module_constants` | a constant whose assignment cannot be evaluated is silently left out of the provenance record | **S2 - FIXED (0b235c1).** `module_constants` raises ProvenanceError naming any requested constant that is missing. |
 | `uengine/storage_service.py:121` | disk usage unreadable -> 0 % free | Not scientific; TD3 |
 
 | `app/percival_gui.py:480` missed-cSS marks | all marks of a study are read in one `try`; one bad row stops the loop and the remaining expert-marked positives are dropped | **S3 - FIXED (commit 'Read every missed-cSS mark ...').** Category C, done at the owner's instruction (2026-12-17: fix bugs, no silent failures). A bad row is now skipped and logged by its missed_id; later rows are read. Effect: studies whose missed-cSS file had an unreadable row can gain expert-marked positives at the next training. Test test_cleansy_missed_marks_rows fails on the old code. |
@@ -67,5 +67,5 @@ be run on the Mac before promotion (SYN001-006 demo project).
 | LUMOS behaviour preserved | Verified for cleansy commits (unused imports deliberately left) |
 | Patient-level separation | No change made; not re-tested numerically |
 | Expert labels | No change made |
-| Missing-value semantics | Unchanged; concerns S1-S5 open (S3-S5 now logged) |
+| Missing-value semantics | Unchanged semantics; S1-S5 fixed |
 | MRI processing | No change made |

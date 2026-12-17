@@ -78,3 +78,17 @@ secret keys and passwords in tracked .py/.js/.sh files found none (personal iden
   logged. recovery: a failed cleanup of partial outputs is now logged. Test: tests/test_cleansy_migration_history.py.
 - test_grade_split `test_seal_once_no_mrn_on_disk` failed once; 5 reruns passed. Treated as an intermittent false match on
   random digits; not caused by these changes.
+
+## Silent-failure audit, round 2
+- cleaning_manager quarantine: restore record (.meta) is now written BEFORE the move; previously a failed write left the file
+  quarantined and unrestorable while the clean reported success. Failed items are returned (failed / failed_count, ok False) and
+  the Settings toast shows them. Test: tests/test_cleansy_quarantine.py (fails on the old code).
+- pensieve backup_to_vault: an unreadable backup_history.json was silently replaced by the newest entry only (history erased);
+  it is now kept as backup_history.json.unreadable_<time> and logged.
+- health checks 9/11/12/18: a check that crashed fell through to HEALTHY; it now returns HEALTHY_WITH_WARNINGS "Could not be
+  checked: <error>". Test: tests/test_cleansy_health_failed_checks.py (fails on the old code).
+- validators.validate_pensieve: a failed count is None ("unknown number of studies"), not 0.
+- percival_gui: unreadable earlier-version review files, missed-mark confirmations, LUMOS reject files and candidate lists are
+  logged when skipped (expert labels no longer drop out of training without notice). call_ledger: an unreadable final record is
+  listed as "final save (record unreadable)" instead of disappearing.
+- SHA-1 fingerprints marked usedforsecurity=False (identical digests). Docs: TD1/3/4/10/12 and S2 marked fixed.

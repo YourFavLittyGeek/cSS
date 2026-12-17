@@ -364,7 +364,7 @@ class InstallationDiscoveryService:
                 component_id="pensieve",
                 name="Active Pensieve Database" if is_active else f"Pensieve Backup ({os.path.basename(real_p)})",
                 path=real_p,
-                version=f"{val.get('table_count', 0)} tables · {val.get('studies_count', 0)} studies",
+                version=f"{val.get('table_count', 0)} tables · {val.get('studies_count') if val.get('studies_count') is not None else 'unknown number of'} studies",
                 is_valid=val.get("ok", False),
                 validation_message="Integrity verified" if val.get("ok") else val.get("error", "Integrity error"),
                 is_preferred=is_active,

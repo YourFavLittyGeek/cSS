@@ -892,7 +892,7 @@ def upgrade_fingerprint(p):
         if os.path.isdir(f"{d}/_dicom") and os.listdir(f"{d}/_dicom"): new = SD.content_fingerprint(f"{d}/_dicom")
         else:
             for f in sorted(glob.glob(f"{d}/*.nii") + glob.glob(f"{d}/*.nii.gz")):
-                with open(f, "rb") as fh: h1 = hashlib.sha1(fh.read(1 << 16)).hexdigest()[:16]
+                with open(f, "rb") as fh: h1 = hashlib.sha1(fh.read(1 << 16), usedforsecurity=False).hexdigest()[:16]
                 if h1 == old: new = SD.content_fingerprint(f); break
     except Exception: return False
     if not new: return False
@@ -1043,7 +1043,7 @@ def add_to_queue(items, st):
                      series=it["chosen"], fingerprint=it.get("fingerprint", ""), fingerprint_v1=it.get("fingerprint_v1", ""), step="", steps_done={}, added=time.time(),
                      status="imported" if st.get("import_only") else ("decision" if (rec != (st.get("anatomy") or "synthseg") and not SET.get("auto_path", True) and it.get("decided") is not True) else "waiting"),   # P2.2b: "Import only, do not process"
                      path_note=(it.get("pathway_reason") or "") if rec != (st.get("anatomy") or "synthseg") or it.get("check") in ("changed", "look") else "", path_ack=False,
-                     source_folder_hash=hashlib.sha1(it.get("folder", "").encode()).hexdigest()[:12])     # the folder path itself is not stored (may hold a name)
+                     source_folder_hash=hashlib.sha1(it.get("folder", "").encode(), usedforsecurity=False).hexdigest()[:12])     # the folder path itself is not stored (may hold a name)
             apply_pathway(p, pw); PAT.append(p); added.append(code)
             coh = jload("cohorts.json", [])
             if p["cohort"] and p["cohort"] not in coh: coh.append(p["cohort"]); jsave("cohorts.json", coh)

@@ -268,6 +268,7 @@ class CleaningManager:
         moved_count = 0
         reclaimed_bytes = 0
         refused: List[Dict[str, str]] = []
+        failed: List[Dict[str, str]] = []
 
         for item in files:
             src = item["path"]
@@ -286,12 +287,9 @@ class CleaningManager:
                 bname = os.path.basename(src)
                 qname = f"{ts}_{item['category']}_{bname}"
                 dst = os.path.join(self.quarantine_dir, qname)
+                meta_p = dst + ".meta"
                 try:
-                    shutil.move(src, dst)
-                    moved_count += 1
-                    reclaimed_bytes += sz
-                    # Save metadata
-                    meta_p = dst + ".meta"
+                    # cleansy: the restore record is written BEFORE the move, so a quarantined item is never unrestorable
                     with open(meta_p, "w") as mf:
                         json.dump({
                             "original_path": src,
@@ -299,8 +297,16 @@ class CleaningManager:
                             "quarantined_at": time.strftime("%Y-%m-%d %H:%M:%S"),
                             "size_bytes": sz
                         }, mf)
-                except Exception:
-                    pass
+                    shutil.move(src, dst)
+                    moved_count += 1
+                    reclaimed_bytes += sz
+                except Exception as e:
+                    failed.append({"path": src, "reason": str(e)})
+                    if not os.path.lexists(dst) and os.path.exists(meta_p):
+                        try:
+                            os.remove(meta_p)
+                        except OSError:
+                            pass
             else:
                 try:
                     if os.path.isfile(src):
@@ -309,24 +315,27 @@ class CleaningManager:
                         shutil.rmtree(src)
                     moved_count += 1
                     reclaimed_bytes += sz
-                except Exception:
-                    pass
+                except Exception as e:
+                    failed.append({"path": src, "reason": str(e)})
 
         self._record_history({
             "operation": "clean_categories",
             "categories": category_ids or "all_policy_eligible",
             "items_cleaned": moved_count,
             "bytes_reclaimed": reclaimed_bytes,
-            "quarantined": use_quarantine
+            "quarantined": use_quarantine,
+            "items_failed": len(failed)
         })
 
         return {
-            "ok": True,
+            "ok": not failed,
             "items_cleaned": moved_count,
             "reclaimed_mb": round(reclaimed_bytes / (1024**2), 2),
             "quarantined": use_quarantine,
             "refused_count": len(refused),
             "refused": refused[:50],
+            "failed_count": len(failed),                  # cleansy: items that could not be cleaned are reported, not hidden
+            "failed": failed[:50],
         }
 
     def list_quarantine(self) -> List[Dict[str, Any]]:

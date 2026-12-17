@@ -392,12 +392,12 @@ def validate_pensieve(db_path: str) -> Dict[str, Any]:
             try:
                 cur.execute("SELECT COUNT(*) FROM patients;")
                 studies_cnt = cur.fetchone()[0]
-            except Exception: pass
+            except Exception: studies_cnt = None          # cleansy: unknown, not 0
         if "adjudication_calls" in tables:
             try:
                 cur.execute("SELECT COUNT(*) FROM adjudication_calls;")
                 calls_cnt = cur.fetchone()[0]
-            except Exception: pass
+            except Exception: calls_cnt = None          # cleansy: unknown, not 0
 
         con.close()
         return {

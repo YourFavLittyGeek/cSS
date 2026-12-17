@@ -439,8 +439,8 @@ class StartupHealthCheck:
                     "status": HEALTHY_WITH_WARNINGS,
                     "details": f"Found {len(pending)} uncommitted recovery transactions.",
                 }
-        except Exception:
-            pass
+        except Exception as e:                       # cleansy: a check that crashed is not a clean result
+            return {"id": 9, "name": "Recovery Journal Status", "status": HEALTHY_WITH_WARNINGS, "details": f"Could not be checked: {e}"}
         return {
             "id": 9,
             "name": "Recovery Journal Status",
@@ -487,8 +487,8 @@ class StartupHealthCheck:
                     "status": HEALTHY_WITH_WARNINGS,
                     "details": f"Detected {len(interrupted)} interrupted transfers to reconcile.",
                 }
-        except Exception:
-            pass
+        except Exception as e:                       # cleansy: a check that crashed is not a clean result
+            return {"id": 11, "name": "Transfer Queue Reconciliation", "status": HEALTHY_WITH_WARNINGS, "details": f"Could not be checked: {e}"}
         return {
             "id": 11,
             "name": "Transfer Queue Reconciliation",
@@ -516,8 +516,8 @@ class StartupHealthCheck:
                     "status": HEALTHY_WITH_WARNINGS,
                     "details": f"{len(running)} jobs marked 'running' from prior session (will auto-requeue).",
                 }
-        except Exception:
-            pass
+        except Exception as e:                       # cleansy: a check that crashed is not a clean result
+            return {"id": 12, "name": "Pending Job Ledger Consistency", "status": HEALTHY_WITH_WARNINGS, "details": f"Could not be checked: {e}"}
         return {
             "id": 12,
             "name": "Pending Job Ledger Consistency",
@@ -612,8 +612,8 @@ class StartupHealthCheck:
                         "status": HEALTHY_WITH_WARNINGS,
                         "details": f"Paused migration found ({st.get('migrated', 0)} of {st.get('total', 0)} studies migrated).",
                     }
-            except Exception:
-                pass
+            except Exception as e:                       # cleansy: a check that crashed is not a clean result
+                return {"id": 18, "name": "Unfinished Legacy Migrations", "status": HEALTHY_WITH_WARNINGS, "details": f"Could not be checked: {e}"}
         return {
             "id": 18,
             "name": "Unfinished Legacy Migrations",

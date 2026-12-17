@@ -49,7 +49,7 @@ class TransferLocks:
         os.makedirs(self.dir, exist_ok=True)
 
     def _file(self, key: str) -> str:
-        return os.path.join(self.dir, hashlib.sha1(key.encode()).hexdigest() + ".lock")
+        return os.path.join(self.dir, hashlib.sha1(key.encode(), usedforsecurity=False).hexdigest() + ".lock")
 
     @contextmanager
     def hold(self, keys: Iterable[str], timeout: float = 30.0):
