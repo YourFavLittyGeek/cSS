@@ -313,14 +313,26 @@ class StorageService:
             tests.append({"id": "scratch_dir_writable", "name": "Scratch Directory Writable", "status": "FAIL", "details": str(e), "action": "Ensure app_data/scratch exists and is writable"})
 
         # 4. External HDD detected
-        v_root = vault_root or (get_vault().root_path if "get_vault" in globals() else None)
-        hdd_mounted = False
-        v_mount = None
-        if os.path.isdir("/Volumes"):
-            vols = [os.path.join("/Volumes", e) for e in os.listdir("/Volumes") if os.path.isdir(os.path.join("/Volumes", e)) and not e.startswith(".")]
-            if vols:
-                hdd_mounted = True
-                v_mount = vols[0]
+        # The Vault root comes from the caller (settings) or, when none is set yet, from the engine's vault object.
+        # External volumes come from vault.detect_external_volumes(): it skips the internal disk ("Macintosh HD")
+        # and links, and follows PERCIVAL_VOLUMES_ROOT in tests. The mount reported is the one holding the Vault.
+        from .vault import get_vault, detect_external_volumes
+        v_root = vault_root
+        if not v_root:
+            try:
+                v_root = get_vault().root_path
+            except Exception as e:
+                tests.append({"id": "vault_lookup", "name": "Vault Location", "status": "WARNING",
+                              "details": f"Vault location could not be read ({type(e).__name__})", "action": "Choose the Data Vault in Settings"})
+        try:
+            vols = [v["mount_point"] for v in detect_external_volumes() if v.get("mount_point")]
+        except Exception as e:
+            vols = []
+            tests.append({"id": "volume_scan", "name": "External Volume Scan", "status": "FAIL",
+                          "details": f"Mounted volumes could not be listed ({type(e).__name__})", "action": "Check that the drive is mounted"})
+        hdd_mounted = bool(vols)
+        v_mount = next((m for m in vols if v_root and os.path.abspath(v_root).startswith(os.path.abspath(m) + os.sep)), None) \
+            or (vols[0] if vols else None)
 
         tests.append({
             "id": "external_hdd_detected",
