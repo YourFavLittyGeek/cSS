@@ -77,11 +77,17 @@ def _refuse(what, path, root):
 
 
 def _fd_path(fd):
-    """the folder an open directory descriptor refers to (macOS F_GETPATH), else None"""
+    """the folder an open directory descriptor refers to (macOS F_GETPATH, Linux /proc/self/fd), else None (fail closed)"""
     try:
         import fcntl
-        return os.fsdecode(fcntl.fcntl(fd, fcntl.F_GETPATH, bytes(1024))).rstrip("\x00") or None
+        if hasattr(fcntl, "F_GETPATH"):
+            return os.fsdecode(fcntl.fcntl(fd, fcntl.F_GETPATH, bytes(1024))).rstrip("\x00") or None
     except Exception:
+        return None
+    try:
+        p = os.readlink(f"/proc/self/fd/{fd}")
+        return p if os.path.isabs(p) and not p.endswith(" (deleted)") else None
+    except OSError:
         return None
 
 
