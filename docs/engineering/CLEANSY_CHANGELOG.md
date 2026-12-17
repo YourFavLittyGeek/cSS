@@ -69,3 +69,12 @@ Concerns S3-S5 recorded in the scientific integrity report. Tests: 66 modules, n
 bandit 1.x on `app`, `uengine`, `scripts`, `unified_score` (medium and high): findings reviewed one by one,
 recorded as TD10 (high, Pensieve database location heuristic) and TD11 (no action needed). A pattern search for hard-coded API keys,
 secret keys and passwords in tracked .py/.js/.sh files found none (personal identifiers were not searched for).
+
+## Later fixes (f36bcd5, 5fe5b94)
+- f36bcd5: atomic writes in css_app (results file, cohort table, /api/vset), processing_manager, identity, ui_cache used a fixed
+  `<file>.tmp`. When two threads saved the same file at once, one rename failed and that save was lost. They now use a
+  per-process, per-thread temp name. Test: tests/test_cleansy_concurrent_writes.py (fails on the old code).
+- 5fe5b94: legacy_migration lost the whole migration history when one line was damaged; bad lines are now skipped one by one and
+  logged. recovery: a failed cleanup of partial outputs is now logged. Test: tests/test_cleansy_migration_history.py.
+- test_grade_split `test_seal_once_no_mrn_on_disk` failed once; 5 reruns passed. Treated as an intermittent false match on
+  random digits; not caused by these changes.
