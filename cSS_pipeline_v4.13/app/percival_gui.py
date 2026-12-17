@@ -461,7 +461,10 @@ def label_summary(sid):
             try:
                 import pandas as _mpd
                 m_df = _mpd.read_csv(missed_csv, dtype=str).fillna("")
-                for _, mr in m_df.iterrows():
+            except Exception as e:
+                m_df = None; _log_ignored(f"missed-cSS marks file of {sid}", e)
+            for _, mr in (m_df.iterrows() if m_df is not None else ()):
+                try:   # one unreadable row is skipped and logged; it never hides the rows after it
                     mid = str(mr.get("missed_id", "")).strip()
                     if not mid: continue
                     rev = str(mr.get("reviewer", "")); role = L.RR.role_of(B(), rev, roles)
@@ -477,7 +480,7 @@ def label_summary(sid):
                         shape=str(mr.get("shape", "point")), points=str(mr.get("points", "[]")), comment=str(mr.get("comment", "")),
                         detector_fate=str(mr.get("detector_fate", "")), context=str(mr.get("context", "")), gt_class=klass, gt_block=blk,
                         albus_detected=False, kind="css", y=1 if blk is None else None)
-            except Exception as e: _log_ignored(f"missed-cSS marks of {sid} (rows after the failing one are not read)", e)
+                except Exception as e: _log_ignored(f"missed-cSS mark {str(mr.get('missed_id', '?'))} of {sid} (row skipped)", e)
 
         res = dict(labels=out, detail=det, css=sum(out.values()), mimic=len(out) - sum(out.values()),
                    missed_detail=missed_detail, n_missed=len(missed_detail), css_with_missed=sum(out.values()) + sum(1 for m_ in missed_detail.values() if m_["y"] == 1),
