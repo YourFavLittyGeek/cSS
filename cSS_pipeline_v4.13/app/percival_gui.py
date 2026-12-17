@@ -30,6 +30,11 @@ CTX = {}; LOCK = threading.Lock(); GLOCK = threading.RLock(); JOB = dict(state="
 
 
 STORE = dict(ok=True, error="", migration=None)
+def _log_ignored(step, e):
+    """A best-effort read failed and the caller carries on: leave a trace in the log (no patient name, no path)."""
+    print(f"[{__name__}] {step} skipped: {type(e).__name__}", file=sys.stderr, flush=True)
+
+
 def init(**ctx):
     """v5.24: the Percival store is checked and, when needed, migrated (backup first) before anything reads it"""
     CTX.update(ctx); _LCACHE.clear()
@@ -472,7 +477,7 @@ def label_summary(sid):
                         shape=str(mr.get("shape", "point")), points=str(mr.get("points", "[]")), comment=str(mr.get("comment", "")),
                         detector_fate=str(mr.get("detector_fate", "")), context=str(mr.get("context", "")), gt_class=klass, gt_block=blk,
                         albus_detected=False, kind="css", y=1 if blk is None else None)
-            except Exception: pass
+            except Exception as e: _log_ignored(f"missed-cSS marks of {sid} (rows after the failing one are not read)", e)
 
         res = dict(labels=out, detail=det, css=sum(out.values()), mimic=len(out) - sum(out.values()),
                    missed_detail=missed_detail, n_missed=len(missed_detail), css_with_missed=sum(out.values()) + sum(1 for m_ in missed_detail.values() if m_["y"] == 1),
@@ -498,7 +503,7 @@ def _conflicts(sid):
         try:
             d = pd.read_csv(f, dtype=str).fillna("")
             for _, r in d.iterrows(): calls.setdefault(str(r["cand_id"]), set()).add(r.get("call", ""))
-        except Exception: pass
+        except Exception as e: _log_ignored("reading review calls", e)
     return sorted(c for c, v in calls.items() if len(v - {""}) > 1)
 
 
@@ -1018,7 +1023,7 @@ def _sl_decided(sid, model):
         try:
             for _, r in pd.read_csv(f, dtype=str).fillna("").iterrows():
                 if r.get("model") == model: out[r["key"]] = "rejected"
-        except Exception: pass
+        except Exception as e: _log_ignored("reading rejected LUMOS suggestions", e)
     mp = os.path.join(B(), "review", f"{sid}_missed.csv")
     if os.path.exists(mp):
         try:
@@ -1026,7 +1031,7 @@ def _sl_decided(sid, model):
             for _, r in pd.read_csv(mp, dtype=str).fillna("").iterrows():
                 m_ = _re.match(r"LUMOS suggestion (spot_\d+) \(([^)]*)\)", str(r.get("comment", "")))
                 if m_ and m_.group(2) == model: out[m_.group(1)] = "accepted"
-        except Exception: pass
+        except Exception as e: _log_ignored("reading accepted LUMOS suggestions", e)
     return out
 
 

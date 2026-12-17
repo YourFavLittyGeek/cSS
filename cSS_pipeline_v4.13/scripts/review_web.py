@@ -116,6 +116,11 @@ def _calls_rule_text(sid):
     except CL.PolicyUnreadable as e: return f"call policy unreadable - ask the study admin ({e})"
 
 
+def _log_ignored(step, e):
+    """A read failed and the caller carries on: leave a trace in the reviewer's log (no patient name, no path)."""
+    print(f"[review_web] {step} skipped: {type(e).__name__}", file=sys.stderr, flush=True)
+
+
 def load_final(sid, reviewer):
     """the reviewer's own final record; the legacy single ID_final.json only when it was made by this reviewer"""
     for p in (final_path(sid, reviewer), f"{B}/review/{sid}_final.json"):
@@ -124,7 +129,7 @@ def load_final(sid, reviewer):
                 f = json.load(open(p))
                 if p.endswith(f"{sid}_final.json") and f.get("reviewer") != reviewer: continue
                 return f
-            except Exception: pass
+            except Exception as e: _log_ignored(f"unreadable final review record of {sid}", e)
     return None
 
 
@@ -1135,7 +1140,7 @@ def reviewers(add=None):
     p = f"{B}/review/reviewers.json"; d = dict(names=[], last="")
     if os.path.exists(p):
         try: d = json.load(open(p))
-        except Exception: pass
+        except Exception as e: _log_ignored("unreadable reviewers.json (list starts empty)", e)
     if add and add.strip():
         add = add.strip(); d["names"] = [add] + [n for n in d["names"] if n != add]; d["last"] = add
         with RIO.project_lock(B, "reviewers"): RIO.atomic_write_json(p, d)

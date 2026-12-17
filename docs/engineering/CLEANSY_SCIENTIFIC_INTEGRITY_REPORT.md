@@ -35,6 +35,10 @@ commit messages and checked here only through the test comparison. They are **no
 | `uengine/provenance.py:117` `module_constants` | a constant whose assignment cannot be evaluated is silently left out of the provenance record | **Concern S2.** Proposal: raise when a *requested* name is missing. Category B/D - not changed. |
 | `uengine/storage_service.py:121` | disk usage unreadable -> 0 % free | Not scientific; TD3 |
 
+| `app/percival_gui.py:480` missed-cSS marks | all marks of a study are read in one `try`; one bad row stops the loop and the remaining expert-marked positives are dropped | **Concern S3.** Now logged. Proposal: skip only the bad row and record it. Category C (changes which positives reach training) - not changed. |
+| `scripts/review_web.py` `load_final` | an unreadable final review record reads as "no final record" | **Concern S4.** Now logged. A reviewer could redo and overwrite the study. Proposal: show "record unreadable" and refuse to overwrite. Category D. |
+| `scripts/review_web.py` `reviewers()` | unreadable `reviewers.json` becomes an empty list and is written back on the next add | **Concern S5.** Now logged. Proposal: keep the damaged file as `.bad` before writing. Category D. |
+
 Remaining ~55 silent handlers are in the app UI (`css_app.py` 31, `percival_gui.py` 10, `study_admin.py` 6, ...);
 not yet reviewed one by one (TD2).
 
@@ -62,5 +66,5 @@ be run on the Mac before promotion (SYN001-006 demo project).
 | LUMOS behaviour preserved | Verified for cleansy commits (unused imports deliberately left) |
 | Patient-level separation | No change made; not re-tested numerically |
 | Expert labels | No change made |
-| Missing-value semantics | Unchanged; concerns S1, S2 open |
+| Missing-value semantics | Unchanged; concerns S1-S5 open (S3-S5 now logged) |
 | MRI processing | No change made |

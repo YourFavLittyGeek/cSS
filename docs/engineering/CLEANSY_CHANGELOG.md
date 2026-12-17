@@ -54,3 +54,12 @@ type only - no patient name, no path. Used at five places that used to be `excep
 Behaviour otherwise unchanged (the app still carries on). The other 26 silent handlers in `css_app.py` were reviewed
 and left: notifications, memory readings, size estimates, optional imports, shutdown.
 Tests: 77 modules, no change against the baseline.
+
+## Group 4 - label and review reads leave a trace on failure (B, error handling)
+
+Same pattern as group 3 (`_log_ignored`: step + exception type, no name or path), behaviour otherwise unchanged:
+- `app/percival_gui.py`: missed-cSS marks of a study; review calls; rejected and accepted LUMOS suggestions.
+- `scripts/review_web.py`: unreadable final review record; unreadable `reviewers.json`.
+Reviewed and left: resource readings, size sums, best-effort `rmdir`, `safe_json.py` backup/fsync handling (already
+reports problems through `PROBLEMS`), per-row parse skips in `percival_gui.py:2706`.
+Concerns S3-S5 recorded in the scientific integrity report. Tests: 66 modules, no change against the baseline.
