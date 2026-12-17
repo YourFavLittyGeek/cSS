@@ -1,0 +1,14 @@
+# Advisory lint settings (cleansy). Not a gate: run `ruff check .` from this folder.
+# Only pyflakes rules: unused or undefined names, redefinitions, star imports.
+# Formatting is not enforced: the code base uses dense one-line style on purpose in places.
+target-version = "py311"
+line-length = 150
+extend-exclude = ["morph_v513", "reference_audit", "audit", "docs", "reports"]
+
+[lint]
+select = ["F"]
+ignore = ["E731"]
+
+[lint.per-file-ignores]
+"__init__.py" = ["F401"]            # re-exports
+"tests/**" = ["F401", "F841"]       # imports kept for side effects / readability in tests

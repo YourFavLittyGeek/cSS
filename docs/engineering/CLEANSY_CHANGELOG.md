@@ -28,3 +28,13 @@ Work done on 2026-12-12 on a side branch and never merged; reviewed by commit me
 Not changed on purpose: unused variables in scientific modules (`percival/cnn.py`, `pensieve.py`), frozen studies
 (`morph_v513/`), research scripts (`reference_audit/`) and the two that point at missing logic (TD3, TD4).
 Tests: 61 modules, no change against the baseline (CLEANSY_TEST_REPORT.md).
+
+## Group 2 - advisory lint configuration (A)
+
+- New `cSS_pipeline_v4.13/ruff.toml`: pyflakes rules only (`F`), advisory, frozen and research folders excluded,
+  `__init__.py` re-exports and test files exempt from unused-import/variable checks. No formatter enforced.
+  With it: 25 findings remain (14 unused variables, 6 empty f-strings in tests, 4 unused imports, 1 undefined name).
+- `scripts/css_qc.py`: unused `glob` import removed. Test `test_p22` (the only one that imports css_qc): same
+  9 errors as at `ce3ed20`.
+- Left on purpose: unused imports in `percival/lumos3d/selection.py`, `lumos3d/trace.py` (scientific modules) and
+  `unified_score/uscore/common.py:150` (import inside a function, may serve as an availability check).
