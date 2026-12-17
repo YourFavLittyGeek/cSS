@@ -118,7 +118,7 @@ class StorageService:
             mac_used_gb = mac_usage.used / (1024**3)
             mac_free_pct = (mac_usage.free / mac_usage.total * 100.0) if mac_usage.total > 0 else 0.0
             mac_used_pct = 100.0 - mac_free_pct
-        except Exception as e:
+        except Exception:
             mac_total_gb = mac_free_gb = mac_used_gb = mac_free_pct = mac_used_pct = 0.0
 
         if mac_free_pct >= 25.0:

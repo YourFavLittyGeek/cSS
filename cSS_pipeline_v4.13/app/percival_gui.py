@@ -1111,7 +1111,7 @@ def _cached_rows(sid):
 def _examples(sid, meta, rows=None):
     """every CALLED candidate of one study with its eligibility (eligibility.py). rows: gathered rows (training) or None (screen: cache)"""
     from uengine.percival import eligibility as EL
-    S = CTX["SET"]; lab = label_summary(sid); det = lab.get("detail", {}); idn = identity(sid); pat = idn.get("patient") or None
+    lab = label_summary(sid); det = lab.get("detail", {}); idn = identity(sid); pat = idn.get("patient") or None
     test = bool(pat) and _partition(pat) == "test"; cache = rows if rows is not None else (_cached_rows(sid) or {})   # 3D split authority
     out = []
     for cid, d in sorted(det.items()):
@@ -1203,7 +1203,7 @@ def eligibility_record():
     """v5.24: persist the eligibility of EVERY called candidate (all components, reasons, missing requirements, partition, dataset
     membership, rules version, evaluation time) -> percival/eligibility/current.json; the previous one is kept as eligibility/<time>.json"""
     from uengine.percival import eligibility as EL, datasets as DS
-    S = CTX["SET"]; ex = set(S.get("learner_exclude", [])); mem = {}
+    mem = {}
     for d in DS.listing(P()):
         m = DS.load(P(), d["id"]) or {}
         for e in m.get("examples", []):

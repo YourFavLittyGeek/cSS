@@ -319,7 +319,7 @@ class SetupWizard:
                         vol_info["is_vault_candidate"] = True
 
                     detected_volumes.append(vol_info)
-            except Exception as e:
+            except Exception:
                 pass
 
         result = {

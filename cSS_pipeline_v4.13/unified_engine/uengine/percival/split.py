@@ -241,7 +241,7 @@ def sealed(store):
 def open_final(store, by, reason, confirm):
     """P2.3 item 2: RETIRED - always refused (FRESH_RETIRED). The lockbox is opened once through lockbox.authorize_evaluation instead."""
     raise SplitError("refused: OPEN FINAL TEST is " + FRESH_RETIRED + " (the lockbox is opened once through its own authorisation)")
-    by, reason = _who(by, reason)                                                       # noqa: unreachable, kept for reference
+    by, reason = _who(by, reason)                                                       # unreachable, kept for reference
     if confirm != CONFIRM_OPEN: raise PermissionError(f"refused: type exactly '{CONFIRM_OPEN}' to confirm")
     with _LOCK:
         S = current(store) or {}; F = S.get("fresh")
