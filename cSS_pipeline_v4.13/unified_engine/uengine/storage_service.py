@@ -195,7 +195,8 @@ class StorageService:
         v_path = vault_root or ""
         # Auto-detect if not set
         if not v_path or not os.path.exists(v_path):
-            vol_dir = "/Volumes"
+            from .safety import volumes_root            # cleansy: /Volumes in the app; the temporary folder in tests
+            vol_dir = volumes_root()
             if os.path.isdir(vol_dir):
                 for ent in os.listdir(vol_dir):
                     cand = os.path.join(vol_dir, ent, "PERCIVAL_VAULT")

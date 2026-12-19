@@ -9,7 +9,7 @@ Rules:
   * reader files (review/<ID>_calls*.csv, reviewers.json, final/score files written by the reviewer) are
     never touched;
   * FreeSurfer is never re-run when a complete, compatible recon exists unless the user confirms;
-  * dependencies: anatomy -> registration -> align -> detect -> unified. Re-running a stage re-runs every
+  * dependencies: anatomy -> registration -> align -> detect -> unified (NOX extra measurements x1 / x2 / x5). Re-running a stage re-runs every
     later stage; a stage is reusable only when every earlier stage is;
   * a failed run restores the previous outputs of the stages it touched, so the active result is unchanged.
 
@@ -190,13 +190,14 @@ class Study:
             qc = _jl(f"{B}/review/{S}_qc.json", {}) or {}
             if qc.get("status") == "low_confidence_review": return dict(status=LIMITED, why="detection QC: low confidence (see QC notes)")
             if not ins and recorded.get("swi") != m["swi"]: return dict(status=UNKNOWN, why="detection manifest has no input hashes")
-        if st == "unified":
-            if not os.path.exists(f"{B}/uscore/reports/{S}.json"): return dict(status=INCOMPLETE, why="report missing (step not finished)")
-            f = _jl(f"{B}/uscore/features/{S}.json", {}) or {}
+        if st == "unified":                                     # cleansy: NOX extra measurements (x1 / x2 / x5); the uScore report is retired
+            fp = f"{B}/uscore/features/{S}.json"
+            if not os.path.exists(fp): return dict(status=INCOMPLETE, why="NOX extra measurements missing (step not finished)")
+            f = _jl(fp, {}) or {}
             h = f.get("swi_sha256") or (f.get("inputs") or {}).get("swi_sha256")
-            if h and h != m["swi"]: return dict(status=INCOMPAT, why="unified features came from a different SWI")
+            if h and h != m["swi"]: return dict(status=INCOMPAT, why="NOX extra measurements came from a different SWI")
             cand = f"{B}/review/{S}_candidates.csv"
-            if os.path.exists(cand) and os.path.getmtime(f"{B}/uscore/reports/{S}.json") < os.path.getmtime(cand):
+            if os.path.exists(cand) and os.path.getmtime(fp) < os.path.getmtime(cand):
                 return dict(status=INCOMPAT, why="older than the current candidate list (detection was re-run after it)")
         if recorded and recorded.get("swi") and recorded.get("swi") != m["swi"]:
             return dict(status=INCOMPAT, why="the active run was made from a different SWI")

@@ -254,8 +254,35 @@ def ensure_local(code):
     except ImportError:
         return dict(ok=True, restored=0)
 
+PM_NOX_TIMEOUT_S = int(os.environ.get("CSS_USCORE_TIMEOUT_S", "900"))   # 15 min per patient, as the retired uScore step
+
+
+def pm_nox_measurements(code, logf, env):
+    """Processing Manager step 'unified': (re)extract the NOX extra measurements x1 / x2 / x5 into uscore/features/<ID>.json,
+    exactly as the retired uScore app step did (uscore.pipeline.extract_study, application mode, perturbations on). Labels are
+    never read and the study is not added to any cohort. Runs in a child process with a time limit. -> "" or the error."""
+    pkg = next((p for p in (os.path.join(os.path.dirname(HERE), "unified_score"), os.path.join(B, "unified_score"))
+                if os.path.isfile(os.path.join(p, "uscore", "pipeline.py"))), None)
+    if not pkg: return "the unified_score package was not found"
+    prog = ("import sys, json\n"
+            "sys.path.insert(0, sys.argv[1])\n"
+            "from uscore import pipeline as PL, common as CM\n"
+            "class AppCohort:\n"
+            "    synthetic = False\n"
+            "    def role(self, s): raise CM.CohortError('application')\n"
+            "r = PL.extract_study(sys.argv[2], sys.argv[3], AppCohort(), sys.argv[2] + '/uscore', application=True)\n"
+            "print(json.dumps(dict(study=sys.argv[3], candidates=len(r))))\n")
+    e = dict(env); e["CSS_BASE"] = B
+    try:
+        r = subprocess.run([sys.executable, "-c", prog, pkg, B, code], capture_output=True, text=True, env=e, timeout=PM_NOX_TIMEOUT_S)
+    except subprocess.TimeoutExpired:
+        return f"no result after {PM_NOX_TIMEOUT_S} s (step stopped)"
+    with open(logf, "a") as lf: lf.write("\nNOX extra measurements: " + (r.stdout.strip()[-600:] or "-") + ("\n" + r.stderr[-1500:] if r.returncode else "") + "\n")
+    return "" if r.returncode == 0 else ((r.stderr or r.stdout).strip().splitlines() or [f"exit {r.returncode}"])[-1][:300]
+
+
 def pm_execute(code, plan, note):
-    """runs plan['run'] for an existing study in the background: align / detect (+ surface features) / unified.
+    """runs plan['run'] for an existing study in the background: align / detect (+ surface features) / unified (NOX extra measurements).
     Anatomy and registration are NOT run here: they need the raw series and run_css.sh (Patients -> Re-run, which reuses a
     finished FreeSurfer automatically)."""
     el = ensure_local(code)
@@ -285,6 +312,9 @@ def pm_execute(code, plan, note):
                         except Exception as e: _log_ignored(f"detection_run event for {code}", e)
                         pm_rank_like_production(code, env, logf)            # = run_css.sh [3c]: ranking model only for dev-split studies
                         e_ = ai_score(code, env); open(logf, "a").write("AI score (green-band candidates, not validated): " + ("written\n" if not e_ else "not available: " + e_ + "\n"))
+                elif stage == "unified":                                  # cleansy: NOX extra measurements only (the uScore scorer is retired)
+                    e_ = pm_nox_measurements(code, logf, env)
+                    if e_: ok, msg = False, "NOX extra measurements failed: " + e_[:300]; st.stage_done(rid, stage, False, msg); break
                 else:
                     ok, msg = False, f"{stage} cannot run from the Processing Manager (needs the raw series): use Patients -> Re-run"; st.stage_done(rid, stage, False, msg); break
                 st.stage_done(rid, stage)
