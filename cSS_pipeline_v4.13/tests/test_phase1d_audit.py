@@ -199,6 +199,9 @@ class TestShutdownSafety(Base):
                 for u in unrec:
                     self.assertTrue(os.path.exists(u), "an unrecognized temporary file was deleted")
                     os.remove(u)
+                    d = os.path.dirname(u)                                       # a discard keeps a folder that holds such a file;
+                    while os.path.commonpath([d, sc.dst]) == sc.dst and os.path.isdir(d) and not os.listdir(d):   # once the test has
+                        os.rmdir(d); d = os.path.dirname(d)                      # removed it, the folder is empty: prune it (inside dst only)
                     outcomes["unrecognized_left_untouched"] = outcomes.get("unrecognized_left_untouched", 0) + 1
                 if decision == "resume":
                     self.assertTrue(r["ok"], r)

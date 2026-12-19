@@ -254,7 +254,7 @@ def ensure_local(code):
     except ImportError:
         return dict(ok=True, restored=0)
 
-PM_NOX_TIMEOUT_S = int(os.environ.get("CSS_USCORE_TIMEOUT_S", "900"))   # 15 min per patient, as the retired uScore step
+PM_NOX_TIMEOUT_S = 900                                 # 15 min per patient, as the retired uScore step
 
 
 def pm_nox_measurements(code, logf, env):
